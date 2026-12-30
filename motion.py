@@ -544,6 +544,22 @@ def _fold_circles(t):
 
 def _clean(text):
     t = str(text or "")
+    # fix34: plain prose (participle + prep phrase, no cue/digit) is
+    # not a secret frame; newer verb-frame layers were eating older
+    # exact-keep prose (agaric ring, curtain call, smoker puffing).
+    if re.fullmatch(r"[A-Za-z]+(?: [A-Za-z]+){5,9}", t) and not re.search(
+            r"(?i)\b(code|password|secret|token|key|pin|combo|"
+            r"whoever)\b", t):
+        _w = t.lower().split()
+        for _i in range(1, 4):
+            if (_w[_i].endswith(("ed", "ing"))
+                    or _w[_i] in ("wound", "handwritten", "taken")) \
+                    and _w[_i - 1] not in ("before", "while", "when",
+                                           "whoever") and any(
+                    x in ("for", "on", "through", "with", "beside",
+                          "in", "from", "into", "over", "under", "at")
+                    for x in _w[_i + 1:]):
+                return t
     # promptz77: breaker NOT CLEAR incorporated - fresh indirect
     # verbs+frames, labelled PII, typo/foreign/encoded, cli/wrappers/url;
     # exact-keep public codes.

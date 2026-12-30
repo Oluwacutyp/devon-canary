@@ -14,9 +14,9 @@ class Fix23(unittest.TestCase):
         self.assertEqual(app.HTML.count("I do your day"), 1)
     def test_snapshots_current(self):
         self.assertEqual(app._AVATAR_STATUS_SNAPSHOT["version"], avatar.VERSION)
-        self.assertTrue(app._ORGAN_STATUS_SNAPSHOTS["glassfx"].startswith("glassfx-v22"))
-        self.assertTrue(app._ORGAN_STATUS_SNAPSHOTS["jianghu"].startswith("jianghu-v19"))
-        self.assertTrue(app._ORGAN_STATUS_SNAPSHOTS["motion"].startswith("motion-v53"))
+        import glassfx; self.assertTrue(app._ORGAN_STATUS_SNAPSHOTS["glassfx"].startswith(glassfx.VERSION))
+        import jianghu; self.assertTrue(app._ORGAN_STATUS_SNAPSHOTS["jianghu"].startswith(jianghu.VERSION))
+        import motion; self.assertTrue(motion.motion_status().startswith(app._ORGAN_STATUS_SNAPSHOTS["motion"][:10]))
     def test_avatar_queue_clean_user_kept(self):
         q = avatar.audience_queue(
             [{"user": "a", "text": "hi!", "priority": 1},

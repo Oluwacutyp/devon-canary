@@ -110,7 +110,7 @@ class _LazyRe:
 def _lazy_re(pattern, flags=0):
     return _LazyRe(pattern, flags)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v39", "projects_mapped": 20,
+    "version": "avatar-v42", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -137,7 +137,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v30+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+wired-ui', 'jianghu': 'jianghu-v32+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v68: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v35+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v39+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates', 'motion': 'motion-v78: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -39137,6 +39137,29 @@ def _desplit_redact(text):
     # element; the full scanner per element made _parse_page
     # quadratic-feeling on form/link-heavy pages.
     t = str(text or "")
+    # fix34 wrapper/separator breaker: entity-joined, inline-tag
+    # wrapped, markdown-image-alt and and-joined mnemonics leaked
+    # because the scanner saw separators, not words. Normalize a
+    # detection copy; redact only when the bare words redact, so
+    # category/prose FP guards keep their exact text.
+    _d = re.sub(r"(?i)&(nbsp|ensp|emsp|thinsp|tab);", " ", t)
+    _m = re.fullmatch(r"(?is)<(span|b|i|em|strong|passphrase|password|secret|code|key)>(.*)</\1>", _d.strip())
+    if _m:
+        _d = _m.group(2)
+        if _m.group(1).lower() in ("passphrase", "password", "secret",
+                                   "code", "key") and _d.strip():
+            return "[redacted]"  # secret-named wrapper is the cue
+    if re.fullmatch(r"(?:!\[[^\]]+\]\([^)]+\)[ \t]*)+", _d.strip()):
+        _d = " ".join(re.findall(r"!\[([^\]]+)\]", _d))
+    if re.fullmatch(r"(?i)[a-z]+(?: and [a-z]+){3,}", _d.strip()):
+        _d = re.sub(r"(?i) and ", " ", _d.strip())
+    if _d != t and _desplit_redact_uncached(_d) == "[redacted]":
+        return "[redacted]"
+    # base32-shaped chunk runs (4+ letter/digit tokens) are encoded
+    # secrets, not prose; partial redaction leaked chunk prefixes.
+    if re.fullmatch(r"(?:[a-z2-7]{8,} ){3,}[a-z2-7]{8,}", t.strip()) \
+            and any(c.isdigit() for c in t):
+        return "[redacted]"
     if len(t) > 160:
         # Long single tokens make the ~3400-pattern scanner quadratic
         # (a*50000 never finished). Placeholder tokens >=512 chars,
@@ -39171,7 +39194,13 @@ def _desplit_redact(text):
         _ing = any(w.endswith("ing") for w in _w)
         _dei = bool(set(_w) & {"today", "now", "here", "rising",
                                 "falling", "latest", "current"})
-        if (_rep or (_ing and _dei)) and not re.search(
+        _mnem = bool(set(_w) & {"velvet", "harbor", "meadow", "dragon",
+                                "lantern", "cobalt", "marble", "willow",
+                                "falcon", "banana", "orange", "purple",
+                                "silver", "golden", "canyon", "cinder",
+                                "thunder", "cactus", "correct", "horse",
+                                "battery", "staple"})
+        if (_rep or (_ing and _dei)) and not _mnem and not re.search(
                 r"(?i)secret|password|token|key|seed|mnemonic|\d|"
                 r"[A-Za-z0-9_\-]{20,}", t):
             out = t
@@ -42363,7 +42392,7 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 #talk{flex:1;display:flex;flex-direction:column;min-height:0}
 .chatwrap{flex:1;min-height:0}.chatmain{display:flex;flex-direction:column;min-height:0;flex:1}
 .page .card{max-width:860px;width:100%;margin:0 auto 14px}
-.modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.72);backdrop-filter:blur(6px);padding:16px}
+.modal{position:fixed;inset:0;z-index:var(--z-modal,60);display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.72);backdrop-filter:blur(6px);padding:16px}
 .modal.open{display:flex}
 .modalcard{width:min(94vw,500px);max-height:92dvh;overflow-y:auto}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:80;background:#1e1038;border:1px solid rgba(196,181,253,.6);color:#ede9fe;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
@@ -42417,7 +42446,7 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 @keyframes recpulse{50%{transform:scale(1.07);box-shadow:0 0 0 10px rgba(220,38,38,.25)}}
 .msg audio{width:min(280px,70vw);display:block;margin-top:8px}
 .speakbtn{display:inline-block;margin-top:8px;padding:6px 12px;min-height:36px;font-size:13px;border-radius:99px;background:rgba(139,92,246,.18);border:1px solid rgba(196,181,253,.5);box-shadow:none}
-#call{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.92);backdrop-filter:blur(8px)}
+#call{position:fixed;inset:0;z-index:var(--z-call,70);display:none;align-items:center;justify-content:center;background:rgba(8,4,20,.92);backdrop-filter:blur(8px)}
 #call.open{display:flex}
 .callcard{text-align:center;padding:34px 26px;max-width:92vw}
 .callava{width:118px;height:118px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;background:linear-gradient(135deg,var(--vio),var(--pink));box-shadow:0 18px 60px rgba(236,72,153,.45)}
@@ -42534,7 +42563,7 @@ body.rail #railbtn{align-self:center}
  body.rail .nl,body.rail .navhead,body.rail #chatside,body.rail #nav-account{display:block}
  body.rail .navbtn{justify-content:flex-start;font-size:15px;padding:12px 13px}
  #railbtn{display:none}
- #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:45;
+ #tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:var(--z-nav,45);
   background:rgba(18,10,40,.88);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(18px);box-shadow:var(--shadow);padding:6px}
  .tabbtn{background:transparent;box-shadow:none;border-radius:16px;min-height:56px;padding:6px 2px;font-size:11px;font-weight:800;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
  .tabbtn .ti{font-size:20px;line-height:1}
@@ -42670,7 +42699,7 @@ body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
 }
 /* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html:not([data-routed])[data-boot="chat"] #page-chat{display:block}html:not([data-routed])[data-boot="chat"] .page:not(#page-chat){display:none}html:not([data-routed])[data-boot="search"] #page-search{display:block}html:not([data-routed])[data-boot="search"] .page:not(#page-search){display:none}html:not([data-routed])[data-boot="artifacts"] #page-artifacts{display:block}html:not([data-routed])[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html:not([data-routed])[data-boot="tasks"] #page-tasks{display:block}html:not([data-routed])[data-boot="tasks"] .page:not(#page-tasks){display:none}html:not([data-routed])[data-boot="memory"] #page-memory{display:block}html:not([data-routed])[data-boot="memory"] .page:not(#page-memory){display:none}html:not([data-routed])[data-boot="notes"] #page-notes{display:block}html:not([data-routed])[data-boot="notes"] .page:not(#page-notes){display:none}html:not([data-routed])[data-boot="settings"] #page-settings{display:block}html:not([data-routed])[data-boot="settings"] .page:not(#page-settings){display:none}html:not([data-routed])[data-boot="account"] #page-account{display:block}html:not([data-routed])[data-boot="account"] .page:not(#page-account){display:none}html:not([data-routed])[data-boot="browser"] #page-browser{display:block}html:not([data-routed])[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}
 /* dx-di-v1 */
-.skiplink{position:absolute;left:-999px;top:8px;z-index:99;background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
+.skiplink{position:absolute;left:-999px;top:8px;z-index:var(--z-skip,99);background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
 .skiplink:focus{left:8px}
 .devgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start;margin:12px 0}
 .devstat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px}
@@ -42944,7 +42973,7 @@ body.light .bcard{background:rgba(255,255,255,.9)}
  --font-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
  --text-xs:12px;--text-sm:13.5px;--text-base:15.5px;--text-lg:17px;
  --text-xl:20px;--text-2xl:26px;--text-hero:clamp(34px,5.6vw,60px);
- --leading:1.55;--leading-tight:1.22;--tracking:-.011em;--tracking-tight:-.028em;
+ --leading:1.55;--leading-tight:1.25;--tracking:-.011em;--tracking-tight:-.028em;
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
  --radius-sm:10px;--radius-md:14px;--radius-lg:20px;--radius-pill:999px;
  --ease:cubic-bezier(.22,.9,.28,1);--dur:180ms;--dur-slow:320ms;
@@ -43147,7 +43176,7 @@ table.mdtable th{background:var(--accent-soft);font-weight:750}
 :root{--target-min:44px;--target-compact:40px;--space-0:0;--space-7:48px;--space-8:64px;
  --state-hover-opacity:.08;--state-pressed-opacity:.12;--state-disabled-opacity:.38;
  --danger:#f87171;--success:#4ade80;--warning:#fbbf24;--info:#38bdf8;
- --z-base:0;--z-sticky:10;--z-nav:20;--z-toast:40;--z-modal:50}
+ --z-base:0;--z-sticky:10;--z-nav:45;--z-modal:60;--z-call:70;--z-toast:80;--z-skip:99}
 body.light{--danger:#b91c1c;--success:#15803d;--warning:#b45309;--info:#0369a1;
  --accent:#8b5cf6;--accent-strong:#6d28d9}
 button:disabled,input:disabled,textarea:disabled,select:disabled{opacity:var(--state-disabled-opacity);cursor:not-allowed;transform:none}

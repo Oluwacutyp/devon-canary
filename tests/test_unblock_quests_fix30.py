@@ -69,8 +69,8 @@ class WorldQuestsFix30(unittest.TestCase):
         self.assertTrue(r["ok"], r)
         qs = r["quests"]; self.assertGreaterEqual(len(qs), 3)
         for q in qs:
-            self.assertIn(q["kind"], J.QUEST_KINDS + ["temper", "return",
-                                                      "awaken", "begin"])
+            self.assertIn(q["kind"], J.QUEST_KINDS + ["temper", "return", "awaken", "begin",
+                                                      "attribute"])  # fix33 board kind
             self.assertIn("stress_cost", q); self.assertIn("source", q)
             self.assertIn("affordable", q); self.assertTrue(q["id"])
         # missing equipment slots surface as a quest source

@@ -50,8 +50,9 @@ COMPONENT = {
     "space": [0, 4, 8, 12, 16, 24, 32, 48, 64],   # 4pt base, 8pt rhythm
     "radius": {"sm": 10, "md": 14, "lg": 20, "pill": 999},
     "type": {"xs": 12, "sm": 13.5, "base": 15.5, "lg": 17, "xl": 20, "2xl": 26},
-    "z": {"base": 0, "sticky": 10, "nav": 20, "toast": 40, "modal": 50},
-    "breakpoints": {"mobile": 760, "tablet": 980, "desktop": 901},
+    "z": {"base": 0, "sticky": 10, "nav": 45, "modal": 60,
+          "call": 70, "toast": 80, "skip": 99},
+    "breakpoints": {"mobile": 760, "tablet": 900, "desktop": 901},
     "motion": {"dur": "180ms", "dur-slow": "320ms",
                "ease": "cubic-bezier(.22,.9,.28,1)"},
 }
@@ -126,11 +127,22 @@ def audit_css(css):
         r"@media\(max-width:760px\)[^}]*#q[^{]*\{[^}]*font-size:16px", css, re.S))
         or "input-no-zoom" in css)
     add("disabled-state", ":disabled" in css and "state-disabled" in css)
-    # theme parity: every semantic role present in both theme blocks
+    # theme parity: every semantic role present in a body.light block
+    # (fix34: counting occurrences anywhere passed with light --ink
+    # deleted, aurora/midnight blocks masked the hole)
+    light = "".join(re.findall(r"body\.light\{[^}]*\}", css))
     for role in SEMANTIC["dark"]:
-        add(f"parity --{role}", css.count(f"--{role}:") >= 2)
+        add(f"parity --{role}", f"--{role}:" in light)
+    # z-stack order: toast above modal above nav/tabbar (fix34 render:
+    # token --z-toast:40 sat under modal 60 and tabbar 45)
+    def _z(name):
+        m = re.search(rf"--z-{name}:(\d+)", css)
+        return int(m.group(1)) if m else -1
+    add("z-stack toast>modal>nav", _z("toast") > _z("modal") > _z("nav"),
+        f"toast={_z('toast')} modal={_z('modal')} nav={_z('nav')}")
     # hardcoded hex outside token definitions = drift (report, soft cap)
-    body = re.sub(r":root\{[^}]*\}|body\.light\{[^}]*\}", "", css)
+    body = re.sub(r"(?::root|body\.light(?:\.aurora-theme)?|"
+                  r"body\.midnight)\{[^}]*\}", "", css)
     hexes = re.findall(r"#[0-9a-fA-F]{6}\b", body)
     add("hardcoded-hex-budget", len(hexes) <= 260, f"{len(hexes)} raw hex in components")
     fails = [c for c in checks if not c["ok"]]
