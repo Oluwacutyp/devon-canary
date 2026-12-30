@@ -859,9 +859,10 @@ Stickman Video Director stickman-v13 (jiege2288-11 successor): faceless animated
 
 
 
-Jianghu living world (jianghu-v33): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v31 incorporated (own+independent: labels/claims/titles/encoded/split/story-flags/npc-keys/FP) over v31. Wired /api/jianghu + health. Landed != live.
 
 
 Jackmudr avatar guards v40: breaker42 basswoodcrownblock/sinamaycrownformer millinery + shallowmarblingtray/carrageenansizebath paper-marbling containers, blockingfeltcrown/wiringbrimedge millinery + floatingpigmentdrops/nonpareilpatternraking marbling tails, bobbin-lace weak-context and natural-dye dyehouse camouflage defeated, single-token foreign alive/human claims (bizirikdago/kawsaykachkan/gizakiabizi/runakunaqa) refused, glued x-prefix/split huntertwo and nested-list extra refused, legit fresh container-tail millinery/marbling prose, milliner/marbler greetings, long legit text, Basswoodcrownblock Millinery name and basswoodcrownblock-millinery rig image restored; landed is not live until death redeploys full-40 and live avatar walk passes.
 
 Avery YouTube pilot organ (avery-v36): native stdlib planning/guard layer mined from the Avery 20-repos reference; 13 repos verified with licenses recorded, no bulk install, Remotion/NeonClipping/mcp-for-blender/Popost license gates; publish/copy/clone/licensed-music and secret/PII refused never echoed; private/unlisted draft packet only; breaker v35 fresh families (cooperage/glovemaking/sailmaking/candlemaking/typefounding/liberapay) incorporated, landed != live, billing decision then redeploy with full-40 stamp + live pilot walk owed.
+
+Jianghu living world (jianghu-v34): cultivation/vampire/werewolf/dragon-blood/warlock paths in Lagos, awakening/quests/XP/equipment/decisions, VIP plan-only, buygold retired, admin paths dormant and server-granted only, stress/constitution banked-XP tempering; declared state unverified, breaker v33 incorporated (own+independent: labels/claims/titles/encoded/split/story-flags/npc-keys/FP) over v33. Wired /api/jianghu + health. Landed != live.
