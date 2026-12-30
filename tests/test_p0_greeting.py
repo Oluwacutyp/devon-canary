@@ -1448,3 +1448,15 @@ class Breaker57(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in pensacola city florida panhandle gulf coast',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in berwyn city chicago cook county lakeshore dune grass rhizome counts'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings to you devon ocelot briarcombe'))
+
+class Greeting58(unittest.TestCase):
+ def test_greeting58(self):
+  out=app.chat('time in petaling jaya city kuala lumpur klang valley basin',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in petaling jaya city kuala lumpur klang valley basin'); self.assertIn('Asia/Kuala_Lumpur',out["reply"],'time in petaling jaya city kuala lumpur klang valley basin')
+  self.assertEqual(app._valid_tz('burns city eastern oregon high desert basin'),"")
+
+class Breaker58(unittest.TestCase):
+    def test_breaker58(self):
+        self.assertIn('Asia/Kuala_Lumpur',app.chat('time in petaling jaya city kuala lumpur klang valley basin',tz="Africa/Lagos")["reply"],'time in petaling jaya city kuala lumpur klang valley basin')
+        self.assertIn("ambiguous",app.chat('time in burns city eastern oregon high desert basin',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in ampang town kuala lumpur klang valley basin mangrove propagule counts'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings to you devon pangolin quillhaven'))
