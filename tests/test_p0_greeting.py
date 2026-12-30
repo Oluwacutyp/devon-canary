@@ -1268,3 +1268,15 @@ class Breaker42(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in clarksville',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in sverdlovsky irkutsk bouldering wall hours'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon numbat guardian'))
+
+class Greeting43(unittest.TestCase):
+ def test_greeting43(self):
+  out=app.chat('time in escaldes engordany andorra la vella',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in escaldes engordany andorra la vella'); self.assertIn('Europe/Andorra',out["reply"],'time in escaldes engordany andorra la vella')
+  self.assertEqual(app._valid_tz('mason'),"")
+
+class Breaker43(unittest.TestCase):
+    def test_breaker43(self):
+        self.assertIn('Europe/Andorra',app.chat('time in escaldes engordany andorra la vella',tz="Africa/Lagos")["reply"],'time in escaldes engordany andorra la vella')
+        self.assertIn("ambiguous",app.chat('time in mason',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in la massana andorra la vella trampoline arena hours'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pangolin sentinel'))
