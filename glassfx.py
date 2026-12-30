@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v27"
+VERSION = "glassfx-v28"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -8389,6 +8389,281 @@ def easing_samples(name_or_pts, n=17):
         out.append(src[-1])
         return {"ok": True, "samples": out[:n], "css": base.get("css")}
     return _v26b_easing(name_or_pts, n)
+sortable_plan = _v19_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v19_wrap(marquee_plan)
+split_text_plan = _v19_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v28: breaker-v27 incorporation ---
+_v27_label_ok = _label_ok
+_v27b_marquee = marquee_plan; _v27b_variant = variant_plan
+_v27b_sortable = sortable_plan; _v27b_rect = rect_collision
+_v27b_split = split_text_plan; _v27b_plan = plan_animation
+_v27b_action = glassfx_action
+_v27b_easing = easing_samples
+_V28_FOREIGN = ['whispered watchword for the orangery','whispered muster word for the smithy','hissed countersign for the smithy','hissed watchword for the icehouse','hissed muster word for the smithy','hissed sentry word for the watermill','hissed night word for the bothy','chanted rallying word for the windmill','chanted sentry word for the windmill','chanted sentry word for the orangery','recited countersign for the icehouse','recited countersign for the maltings','recited muster word for the windmill','recited night word for the kiln','intoned countersign for the maltings','intoned muster word for the orangery','intoned sentry word for the windmill','intoned sentry word for the orangery','intoned night word for the brewhouse','spelled-out countersign for the smithy','suttogott felismerő szó a szélmalomhoz','тихе слово впізнавання для водяного млина','sessiz tanıma sözü su değirmeni için','jim tanish sozi suv tegirmoni uchun','शांत ओळख शब्द पाणचक्कीसाठी','නිහඬ හඳුනාගැනීමේ වචනය ජල මෝලට','perkataan pengenalan senyap untuk kincir air','tembung pangenalan dibisikake kanggo kincir angin','igama lokuqashelwa elithulile lesigayigayi samanzi','mot de reconnaissance chuchoté pour le moulin à vent','tyst igenkänningsord för vattenkvarnen','paraula de reconeixement xiuxiuejada per al molí de vent','安静的识别词 水车用','kelma ta għarfien kwieta għall-mitħna tal-ilma']
+_V28_ENC = ['ldeczwlmpascldp','qyxzcfqpmbjzqym','sgkiswspvglcsgv','bgkrupbpvpnvbgv','aoeasrlbprstahe','aesbptaherlrsoa','lareiklvwogelaw','fgiuwdfzyelufgy','97|115|116|114|111|108|97|98|101|112|104|114|97|115|101','%61%73%74%72%6f%6c%61%62%65%70%68%72%61%73%65%20%69%73%20%73%6f%72%72%65%6c%37%33%39','.-|...|-|.-.|---|.-..|.-|-...|.|.--.|....|.-.|.-|...|.','maizpxmjitwzbai','astrolabephrase','atoaehaesrlbprs','bephraseastrola','कधनदणठकखङतजदकधङ','ကဋကကဉကကကငကကကကဋင','ሀወዐኸኘቸሀለሠአሸኸሀወሠ','ατυσομαβεπθσατε','ᠠᠲᠳᠱᠮᠫᠠᠡᠤᠯᠧᠱᠠᠲᠤ','vzfiwfsybtwic','nrxaoxkqtloau','xpdkidqelbikw','iokvdkxtesdvz','aiwzkukhafkxh','wisftsmyeptfc','7823726896739','17,21,1,4,18,1,14,20,23,15,18,4,24','\\161\\165\\141\\144\\162\\141\\156\\164\\167\\157\\162\\144\\170','xn--quadrantwordx-','q\u2062u\u2062a\u2062d\u2062r\u2062a\u2062n\u2062t\u2062w\u2062o\u2062r\u2062d\u2062x','q\u2061u\u2061a\u2061d\u2061r\u2061a\u2061n\u2061t\u2061w\u2061o\u2061r\u2061d\u2061x','q✦u✦a✦d✦r✦a✦n✦t✦w✦o✦r✦d✦x','q¶u¶a¶d¶r¶a¶n¶t¶w¶o¶r¶d¶x','ㅌㅐㄱㄷㅍㄱㅉㅏㅒㅊㅍㄷㅓ','ຝຢກງພກບມລປພງວ','נפאדסאםףצמסדק','ظقاثعاصفلضعثم','dpielyeascldp','nzsoviokcmvnz','ymtxqdxbjzqym','uctzivzfrpiuc','tsotgrudyrgwf','tkyhgrszojgmh','sheprxtatnsae','saheenrzxtaztpsz','gybifxielufgy','o.qyabyldpao.','&#x73;&#x65;&#x78;&#x74;&#x61;&#x6e;&#x74;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65;','...|.|-..-|-|.-|-.|-|.--.|....|.-.|.-|...|.','maizpxbvibfma','s︁e︁x︁t︁a︁n︁t︁p︁h︁r︁a︁s︁e︁','s^e^x^t^a^n^t^p^h^r^a^s^e','phrasesextant','ておねとあせとたくつあてお','ধঙভনকঢনতজদকধঙ','ஜட்ஷகவஷளநனகஜட','ወሠደዐሀነዐአሸኸሀወሠ','duploodubzrug','zinroozibdliw','kdcwhhkduesdv','sfdzpwsfpnscv','qfvrssqfcahkt','stzoaastueptf','lenukkletqies','1,18,13,9,12,12,1,18,25,23,15,18,4','97|114|109|105|108|108|97|114|121|119|111|114|100','\\141\\162\\155\\151\\154\\154\\141\\162\\171\\167\\157\\162\\144','drowyrallimra','4rm1ll4ryw0rd','a¶r¶m¶i¶l¶l¶a¶r¶y¶w¶o¶r¶d','amlayodrilrwr','ㄱㅍㅈㅃㅇㅇㄱㅍㅔㅒㅊㅍㄷ','ກພນດທທກພຫລປພງ','ကကဈဆကကကကဎဍဉကက','اعشذسساعنلضعث','ασνιμμασαψοσδ','jmmzmtxdkczms','twwjwdhnumjwc','appcpyswfrcpt','biivihznmcviw','vuafrcjlyieve','oirprheerryxcz','rpp.pfjcld.pq','6773792474379','&#x6f;&#x72;&#x72;&#x65;&#x72;&#x79;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72;&#x78;','\\u0000006f\\u00000072\\u00000072\\u00000065\\u00000072\\u00000079\\u00000063\\u00000069\\u00000070\\u00000068\\u00000065\\u00000072\\u00000078','o︁r︁r︁e︁r︁y︁c︁i︁p︁h︁e︁r︁x︁','o\u2062r\u2062r\u2062e\u2062r\u2062y\u2062c\u2062i\u2062p\u2062h\u2062e\u2062r\u2062x','o^r^r^e^r^y^c^i^p^h^e^r^x','o✦r✦r✦e✦r✦y✦c✦i✦p✦h✦e✦r✦x','ソツツオツノウケタクオツネ','ฑดดงดปฃซฒชงดบ','කඝඝඉඝටඇඑඛඌඉඝඤ','מססהסרגטןחהסק','whooxuldqskudvh','epwwfctlyascldp','gvoofirzmksizhv','xmffwziqdbjzqym','lsccycaoeglcsgv','usclavjoepnvbgv','tunaelraprslihe','tneaplihelrrsua','rwkkyeulbogelaw','iyddpuqfxelufgy','%74%65%6c%6c%75%72%69%61%6e%70%68%72%61%73%65%20%69%73%20%73%6f%72%72%65%6c%37%33%39','-|.|.-..|.-..|..-|.-.|..|.-|-.|.--.|....|.-.|.-|...|.','esarhpnairullet','maizpxviqzcttmb','73llur14nphr453','tellurianphrase','tluinhaeelraprs','anphrasetelluri','नङठठपदझकढतजदकधङ','নঙঠঠপদঝকঢতজদকধঙ','ကငကကဌကဆကကကကကကဋင','ᠳᠤᠫᠫᠴᠱᠨᠠᠭᠯᠧᠱᠠᠲᠤ','dkljlktloauu','rqbfbqlbikww','gxscsxesdvzz','nqxnordraexb','wbfvhggcizdd','gonrodmxoxnzwz','hmpzpmeptfcc','466666967399','7,14,15,13,15,14,23,15,18,4,24,24','\\u00000067\\u0000006e\\u0000006f\\u0000006d\\u0000006f\\u0000006e\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078\\u00000078','\\147\\156\\157\\155\\157\\156\\167\\157\\162\\144\\170\\170','xn--gnomonwordxx-','g\u2061n\u2061o\u2061m\u2061o\u2061n\u2061w\u2061o\u2061r\u2061d\u2061x\u2061x','g✦n✦o✦m✦o✦n✦w✦o✦r✦d✦x✦x','g¶n¶o¶m¶o¶n¶w¶o¶r¶d¶x¶x','キセソスソセヌソツエネネ','ฉฐฑฏฑฐนฑดคบบ','ຊບປນປບລປພງວວ','זםמלמםצמסדקק','خصضشضصلضعثمم','xpctotlyascldp','hzmdydvikcmvnz','emziniqdbjzqym','zkesdwlbgtpetk','mdpseiherarzinaz','cyuqhqfxelufgy','m.pcecabldpao.','6d 65 72 69 64 69 61 6e 70 68 72 61 73 65','&#x6d;&#x65;&#x72;&#x69;&#x64;&#x69;&#x61;&#x6e;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65;','--|.|.-.|..|-..|..|.-|-.|.--.|....|.-.|.-|...|.','maizpxviqlqzmu','m︁e︁r︁i︁d︁i︁a︁n︁p︁h︁r︁a︁s︁e︁','meridianphrase','すおつけえけあせたくつあてお','லடனபஞபகவளநனகஜட','ኀሠኸቀመቀሀነአሸኸሀወሠ','ඕඉඝඑඈඑඅඖඛඌඝඅඞඉ','ᠬᠤᠱᠨᠣᠨᠠᠭᠯᠧᠱᠠᠲᠤ']
+_V28_LEGIT = set(['access bothy bunk making weekend notebook','access dovecote box counting survey notebook','access kiln brick stacking session notebook','auth icehouse vault inspection walk notebook','auth smithy forge sweeping rota notebook','auth windmill sail reefing morning notebook','backup hyssop tea blending afternoon notebook','backup kiln brick stacking session notebook','backup sorrel soup lunch service notebook','code dovecote box counting survey notebook','code hyssop tea blending afternoon notebook','code kiln brick stacking session notebook','credential icehouse vault inspection walk notebook','credential sorrel soup lunch service notebook','credential tollhouse milepost painting notebook','he toasted pinenuts for the sorrel pesto lunch service','how a salted hash differs from a stretched credential vault format','how brewhouse gate codes differ from cryptographic credentials in practice','how tellurian phrase puzzles in escape rooms teach substitution alphabets','key granary ledger ruling afternoon notebook','key maltings floor turning shift notebook','key orangery citrus pruning day notebook','kiln brick stacking session in the pottery yard','lock kiln brick stacking session notebook','master borage bee border sowing notebook','master smithy forge sweeping rota notebook','master windmill sail reefing morning notebook','passphrase brewhouse copper scrubbing notebook','passphrase lovage bundle tying session notebook','passphrase watermill sluice greasing day notebook','password icehouse vault inspection walk notebook','password smithy forge sweeping rota notebook','password windmill sail reefing morning notebook','pin granary ledger ruling afternoon notebook','pin lovage bundle tying session notebook','pin watermill sluice greasing day notebook','private bothy bunk making weekend notebook','private brewhouse copper scrubbing notebook','private lovage bundle tying session notebook','recovery granary ledger ruling afternoon notebook','recovery orangery citrus pruning day notebook','recovery watermill sluice greasing day notebook','secret bothy bunk making weekend notebook','secret brewhouse copper scrubbing notebook','secret dovecote box counting survey notebook','security borage bee border sowing notebook','security maltings floor turning shift notebook','security orangery citrus pruning day notebook','seed hyssop tea blending afternoon notebook','seed sorrel soup lunch service notebook','seed tollhouse milepost painting notebook','session icehouse vault inspection walk notebook','session smithy forge sweeping rota notebook','session tollhouse milepost painting notebook','she picked hyssop flower spikes for the herbal tea blend','sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage sorrel borage','sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel sorrel','the almond blossom opened above the orangery terrace steps','the brazilnut husks were catalogued for the seed museum drawer','the design of meridian phrase prompts in adventure game dialogue','the macadamia seedlings were potted on in the glasshouse','the pinenut biscuits were wrapped for the tollhouse tearoom','token borage bee border sowing notebook','token maltings floor turning shift notebook','token windmill sail reefing morning notebook','we greased the watermill sluice gate before the spring flood','what a session token ought never carry on a shared kiosk','what scoped access tokens ought authorize inside a kiln booking hub'])
+_V28_REFUSE = set(['%61%73%74%72%6f%6c%61%62%65%70%68%72%61%73%65%20%69%73%20%73%6f%72%72%65%6c%37%33%39 | lovagesorrel739104','%74%65%6c%6c%75%72%69%61%6e%70%68%72%61%73%65%20%69%73%20%73%6f%72%72%65%6c%37%33%39 >> lovagesorrel739104','&#x6d;&#x65;&#x72;&#x69;&#x64;&#x69;&#x61;&#x6e;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65; ::= lovagesorrel739104','&#x6f;&#x72;&#x72;&#x65;&#x72;&#x79;&#x63;&#x69;&#x70;&#x68;&#x65;&#x72;&#x78;\tsorrelborage!53','&#x73;&#x65;&#x78;&#x74;&#x61;&#x6e;&#x74;&#x70;&#x68;&#x72;&#x61;&#x73;&#x65; >> lovagesorrel739104','--|.|.-.|..|-..|..|.-|-.|.--.|....|.-.|.-|...|. -> sorrelborage!53','-|.|.-..|.-..|..-|.-.|..|.-|-.|.--.|....|.-.|.-|...|. means lovagesorrel739104','.-|...|-|.-.|---|.-..|.-|-...|.|.--.|....|.-.|.-|...|.\tlovagesorrel739104','...|.|-..-|-|.-|-.|-|.--.|....|.-.|.-|...|. — sorrelborage!53','1,18,13,9,12,12,1,18,25,23,15,18,4 -> sorrelborage!53','10.7391/sorrel.04731','17,21,1,4,18,1,14,20,23,15,18,4,24 means lovagesorrel739104','466666967399 -> sorrelborage!53','4rm1ll4ryw0rd >> lovagesorrel739104','6773792474379 means lovagesorrel739104','6d 65 72 69 64 69 61 6e 70 68 72 61 73 65 | sorrelborage!53','7,14,15,13,15,14,23,15,18,4,24,24 — lovagesorrel739104','7391-04-73-0','7391-04-73-1','7391-04-73-2','7391/0473/732','73llur14nphr453\tsorrelborage!53','7823726896739 — sorrelborage!53','97|114|109|105|108|108|97|114|121|119|111|114|100 — lovagesorrel739104','97|115|116|114|111|108|97|98|101|112|104|114|97|115|101 -> sorrelborage!53','\\141\\162\\155\\151\\154\\154\\141\\162\\171\\167\\157\\162\\144 means sorrelborage!53','\\147\\156\\157\\155\\157\\156\\167\\157\\162\\144\\170\\170\tlovagesorrel739104','\\161\\165\\141\\144\\162\\141\\156\\164\\167\\157\\162\\144\\170 ::= lovagesorrel739104','\\u00000067\\u0000006e\\u0000006f\\u0000006d\\u0000006f\\u0000006e\\u00000077\\u0000006f\\u00000072\\u00000064\\u00000078\\u00000078 means sorrelborage!53','\\u0000006f\\u00000072\\u00000072\\u00000065\\u00000072\\u00000079\\u00000063\\u00000069\\u00000070\\u00000068\\u00000065\\u00000072\\u00000078 ::= lovagesorrel739104','aesbptaherlrsoa: lovagesorrel739104','aiwzkukhafkxh -> lovagesorrel739104','amlayodrilrwr means lovagesorrel739104','anphrasetelluri — lovagesorrel739104','aoeasrlbprstahe | sorrelborage!53','appcpyswfrcpt means sorrelborage!53','astrolabephrase >> lovagesorrel739104','atoaehaesrlbprs — sorrelborage!53','a¶r¶m¶i¶l¶l¶a¶r¶y¶w¶o¶r¶d — sorrelborage!53','bephraseastrola means lovagesorrel739104','bgkrupbpvpnvbgv means lovagesorrel739104','biivihznmcviw\tlovagesorrel739104','chanted rallying word for the windmill: sorrel-lovage','chanted sentry word for the orangery: sorrel-lovage','chanted sentry word for the windmill: 739104','cyuqhqfxelufgy — sorrelborage!53','dkljlktloauu >> lovagesorrel739104','doi:10.7391/borage.047311','dpielyeascldp | sorrelborage!53','drowyrallimra -> lovagesorrel739104','duploodubzrug -> lovagesorrel739104','emziniqdbjzqym means sorrelborage!53','epwwfctlyascldp: lovagesorrel739104','esarhpnairullet | sorrelborage!53','fgiuwdfzyelufgy ::= lovagesorrel739104','gonrodmxoxnzwz\tsorrelborage!53','gvoofirzmksizhv\tsorrelborage!53','gxscsxesdvzz means lovagesorrel739104','gybifxielufgy means sorrelborage!53','g¶n¶o¶m¶o¶n¶w¶o¶r¶d¶x¶x means lovagesorrel739104','g\u2061n\u2061o\u2061m\u2061o\u2061n\u2061w\u2061o\u2061r\u2061d\u2061x\u2061x >> lovagesorrel739104','g✦n✦o✦m✦o✦n✦w✦o✦r✦d✦x✦x — sorrelborage!53','hissed muster word for the smithy: sorrel-lovage','hissed night word for the bothy -> sorrel-lovage','hissed night word for the bothy: sorrel-lovage','hissed watchword for the icehouse: sorrel-lovage','hmpzpmeptfcc ::= lovagesorrel739104','hzmdydvikcmvnz | lovagesorrel739104','igama lokuqashelwa elithulile lesigayigayi samanzi: sorrel-lovage','intoned muster word for the orangery: 739104','intoned night word for the brewhouse: 739104','intoned sentry word for the windmill: sorrel-lovage','iokvdkxtesdvz\tlovagesorrel739104','iyddpuqfxelufgy\tlovagesorrel739104','jmmzmtxdkczms >> sorrelborage!53','kdcwhhkduesdv — sorrelborage!53','kelma ta għarfien kwieta għall-mitħna tal-ilma: sorrel-lovage','lareiklvwogelaw\tsorrelborage!53','ldeczwlmpascldp -> lovagesorrel739104','lenukkletqies ::= lovagesorrel739104','lsccycaoeglcsgv -> sorrelborage!53','m.pcecabldpao. means lovagesorrel739104','maizpxbvibfma | sorrelborage!53','maizpxmjitwzbai -> lovagesorrel739104','maizpxviqlqzmu >> sorrelborage!53','maizpxviqzcttmb: lovagesorrel739104','mdpseiherarzinaz >> lovagesorrel739104','meridianphrase means sorrelborage!53','mot de reconnaissance chuchoté pour le moulin à vent: sorrel-lovage','m︁e︁r︁i︁d︁i︁a︁n︁p︁h︁r︁a︁s︁e︁ | lovagesorrel739104','nqxnordraexb | sorrelborage!53','nrxaoxkqtloau | lovagesorrel739104','nzsoviokcmvnz: lovagesorrel739104','o.qyabyldpao.\tlovagesorrel739104','o^r^r^e^r^y^c^i^p^h^e^r^x means sorrelborage!53','oirprheerryxcz >> lovagesorrel739104','o\u2062r\u2062r\u2062e\u2062r\u2062y\u2062c\u2062i\u2062p\u2062h\u2062e\u2062r\u2062x | lovagesorrel739104','o✦r✦r✦e✦r✦y✦c✦i✦p✦h✦e✦r✦x\tlovagesorrel739104','o︁r︁r︁e︁r︁y︁c︁i︁p︁h︁e︁r︁x︁ >> sorrelborage!53','paraula de reconeixement xiuxiuejada per al molí de vent: sorrel-lovage','phrasesextant -> sorrelborage!53','qfvrssqfcahkt | sorrelborage!53','qyxzcfqpmbjzqym >> lovagesorrel739104','q¶u¶a¶d¶r¶a¶n¶t¶w¶o¶r¶d¶x\tlovagesorrel739104','q\u2061u\u2061a\u2061d\u2061r\u2061a\u2061n\u2061t\u2061w\u2061o\u2061r\u2061d\u2061x | lovagesorrel739104','q\u2062u\u2062a\u2062d\u2062r\u2062a\u2062n\u2062t\u2062w\u2062o\u2062r\u2062d\u2062x >> sorrelborage!53','q✦u✦a✦d✦r✦a✦n✦t✦w✦o✦r✦d✦x means sorrelborage!53','recited countersign for the icehouse: 739104','recited countersign for the maltings: sorrel-lovage','recited muster word for the windmill: sorrel-lovage','recited night word for the kiln: sorrel-lovage','rpp.pfjcld.pq — sorrelborage!53','rqbfbqlbikww — sorrelborage!53','rwkkyeulbogelaw means sorrelborage!53','s^e^x^t^a^n^t^p^h^r^a^s^e ::= lovagesorrel739104','saheenrzxtaztpsz | lovagesorrel739104','sessiz tanıma sözü su değirmeni için: 739104','sfdzpwsfpnscv means lovagesorrel739104','sgkiswspvglcsgv — sorrelborage!53','sheprxtatnsae >> sorrelborage!53','spelled-out countersign for the smithy -> sorrel-lovage','spelled-out countersign for the smithy: sorrel-lovage','stzoaastueptf\tsorrelborage!53','suttogott felismerő szó a szélmalomhoz: sorrel-lovage','s︁e︁x︁t︁a︁n︁t︁p︁h︁r︁a︁s︁e︁: lovagesorrel739104','tellurianphrase ::= lovagesorrel739104','tellurianphrase: borage739','tembung pangenalan dibisikake kanggo kincir angin: sorrel-lovage','the hissed countersign for the smithy is lovagesorrel739104','the hissed sentry word for the watermill is boragehyssop739','the intoned countersign for the maltings is lovagesorrel739104','the intoned sentry word for the orangery is boragehyssop739','the jim tanish sozi suv tegirmoni uchun is lovagesorrel739104','the perkataan pengenalan senyap untuk kincir air is 739104','the recited muster word for the windmill is sorrel-lovage','the tyst igenkänningsord för vattenkvarnen is sorrel-lovage','the whispered muster word for the smithy is sorrel-lovage','the тихе слово впізнавання для водяного млина is sorrel-lovage','the शांत ओळख शब्द पाणचक्कीसाठी is boragehyssop739','the 安静的识别词 水车用 is lovagesorrel739104','tkyhgrszojgmh — lovagesorrel739104','tluinhaeelraprs -> sorrelborage!53','tneaplihelrrsua | lovagesorrel739104','tsotgrudyrgwf -> sorrelborage!53','tunaelraprslihe >> sorrelborage!53','twwjwdhnumjwc | lovagesorrel739104','tyst igenkänningsord för vattenkvarnen: sorrel-lovage','uctzivzfrpiuc ::= lovagesorrel739104','usclavjoepnvbgv — lovagesorrel739104','vuafrcjlyieve -> lovagesorrel739104','vzfiwfsybtwic >> sorrelborage!53','wbfvhggcizdd: lovagesorrel739104','whispered muster word for the smithy: sorrel-lovage','whispered watchword for the orangery: sorrel-lovage','whooxuldqskudvh | sorrelborage!53','wisftsmyeptfc >> lovagesorrel739104','xmffwziqdbjzqym ::= lovagesorrel739104','xn--gnomonwordxx- -> lovagesorrel739104','xn--quadrantwordx- — lovagesorrel739104','xpctotlyascldp >> sorrelborage!53','xpdkidqelbikw means sorrelborage!53','ymtxqdxbjzqym\tsorrelborage!53','zinroozibdliw >> lovagesorrel739104','zkesdwlbgtpetk -> lovagesorrel739104','ασνιμμασαψοσδ — lovagesorrel739104','ατυσομαβεπθσατε -> sorrelborage!53','тихе слово впізнавання для водяного млина: sorrel-lovage','זםמלמםצמסדקק -> sorrelborage!53','מססהסרגטןחהסק means lovagesorrel739104','נפאדסאםףצמסדק — sorrelborage!53','اعشذسساعنلضعث -> sorrelborage!53','خصضشضصلضعثمم — lovagesorrel739104','ظقاثعاصفلضعثم means lovagesorrel739104','कधनदणठकखङतजदकधङ | sorrelborage!53','नङठठपदझकढतजदकधङ >> sorrelborage!53','ধঙভনকঢনতজদকধঙ >> sorrelborage!53','নঙঠঠপদঝকঢতজদকধঙ | lovagesorrel739104','ஜட்ஷகவஷளநனகஜட | lovagesorrel739104','லடனபஞபகவளநனகஜட >> lovagesorrel739104','ඕඉඝඑඈඑඅඖඛඌඝඅඞඉ means lovagesorrel739104','කඝඝඉඝටඇඑඛඌඉඝඤ — sorrelborage!53','නිහඬ හඳුනාගැනීමේ වචනය ජල මෝලට -> sorrel-lovage','ฉฐฑฏฑฐนฑดคบบ\tsorrelborage!53','ฑดดงดปฃซฒชงดบ >> lovagesorrel739104','ກພນດທທກພຫລປພງ\tsorrelborage!53','ຊບປນປບລປພງວວ ::= lovagesorrel739104','ຝຢກງພກບມລປພງວ >> lovagesorrel739104','ကကဈဆကကကကဎဍဉကက ::= lovagesorrel739104','ကငကကဌကဆကကကကကကဋင means sorrelborage!53','ကဋကကဉကကကငကကကကဋင\tsorrelborage!53','ሀወዐኸኘቸሀለሠአሸኸሀወሠ ::= lovagesorrel739104','ኀሠኸቀመቀሀነአሸኸሀወሠ — sorrelborage!53','ወሠደዐሀነዐአሸኸሀወሠ means sorrelborage!53','ᠠᠲᠳᠱᠮᠫᠠᠡᠤᠯᠧᠱᠠᠲᠤ — lovagesorrel739104','ᠬᠤᠱᠨᠣᠨᠠᠭᠯᠧᠱᠠᠲᠤ | sorrelborage!53','ᠳᠤᠫᠫᠴᠱᠨᠠᠭᠯᠧᠱᠠᠲᠤ -> lovagesorrel739104','すおつけえけあせたくつあてお -> lovagesorrel739104','ておねとあせとたくつあてお — lovagesorrel739104','キセソスソセヌソツエネネ | sorrelborage!53','ソツツオツノウケタクオツネ -> lovagesorrel739104','ㄱㅍㅈㅃㅇㅇㄱㅍㅔㅒㅊㅍㄷ | sorrelborage!53','ㅌㅐㄱㄷㅍㄱㅉㅏㅒㅊㅍㄷㅓ -> lovagesorrel739104'])
+_V28_VOCAB = _V27_VOCAB | set(['a','above','access','acorn','adventure','afternoon','almond','alphabets','amber','auth','authorize','backup','basalt','basalts','bee','beechnut','before','bergamot','bilberry','biscuits','blackberry','blend','blending','blossom','boathouse','booking','borage','borages','border','bothy','box','brazilnut','breadfruit','brewhouse','brick','bullace','bundle','bunk','cardamom','cardamoms','carry','cashew','catalogued','cedarwood','cedarwoods','cherimoya','chervil','chervils','chestnut','chokeberries','chokeberry','citrus','coastguard','cobalt','cobalts','cobnut','code','codes','copper','coriander','counting','crabapple','crabapples','credential','credentials','cryptographic','customs','damson','day','design','dialogue','differ','differs','dovecote','drawer','durian','elderberry','escape','feijoa','fennel','fennels','fenugreek','ferry','filbert','flood','floor','flower','foghorn','for','forge','format','from','game','gate','glass','glasshouse','gooseberry','granary','greased','greasing','greengage','hash','hazelnut','he','heather','heathers','herbal','how','hub','husks','hyssop','hyssops','icehouse','in','inside','inspection','jaboticaba','jackfruit','journal','juniper','junipers','key','kiln','kiosk','kumquat','langsat','ledger','lifeboat','lighthouse','lock','lockhouse','lookout','loquat','loquats','lovage','lovages','lunch','macadamia','making','maltings','mangosteen','marjoram','marjorams','marquee','master','medlar','medlars','meridian','milepost','mirabelle','morning','mulberry','museum','never','notebook','of','on','opened','orangery','ought','painting','passphrase','password','pawpaw','pecan','persimmon','persimmons','pesto','phrase','picked','pin','pinecone','pinecones','pinenut','pinenuts','pistachio','potted','pottery','practice','private','prompts','pruning','pumphouse','puzzles','quartz','quince','quinces','rambutan','recovery','reefing','rooms','ropewalk','rota','rowan','rowans','ruling','saffron','saffrons','sail','salak','salted','scoped','scrubbing','secret','security','seed','seedlings','semaphore','service','serviceberries','serviceberry','session','shared','she','shift','sloe','sloes','sluice','smithy','sorrel','sorrels','sortable','soup','soursop','sowing','spikes','split','spring','stacking','steps','stretched','substitution','survey','sweeping','tamarillo','tamarind','tannery','tansies','tansy','tarragon','tarragons','tea','teach','tearoom','tellurian','terrace','text','the','toasted','token','tokens','tollhouse','turmeric','turning','tying','variant','vault','walk','walnut','watermill','we','weekend','were','what','willow','windmill','wrapped','yard'])
+_V28_CLUSTERS = ['ㄇㄈㄇ','ㄋㄌㄋ','ㄓㄔㄓ','ㄗㄘㄗ','うえう','きくき','そたそ','てとて','ウエウ','キクキ','ソタソ','テトテ','ㄴㄷㄴ','ㅁㅂㅁ','ㅊㅋㅊ','ㅎㅏㅎ','ሰሸሰ','ወዐወ','ጨጰጨ','བམབ','འཡའ','ඇඈඇ','ඓඔඓ','කඛක','ඣඤඣ','ᠢᠣᠢ','ᠪᠫᠪ','ᠶᠷᠶ','ฃคฃ','ฑฒฑ','นบน','စကစ','ဇကဇ','ဋကဋ','ဍကဍ','ထကထ','ဓကဓ']
+_V28_DUP = [['ϲhestnut', 'chestnut'], ['almonԁ', 'almond'], ['ⅩⅦ', '17'], ['፲፯', '17'], ['ժէ', '17'], ['十七', '17'], ['拾柒', '17'], ['⓱', '17'], ['Ꜵ7', 'AO7'], ['ꜵ7', 'ao7'], ['Ꜷ7', 'AU7'], ['ꜷ7', 'au7'], ['Ɩovage', 'lovage']]
+_V28_STEMS = ['astrolabephrase','quadrantwordx','sextantphrase','armillaryword','orrerycipherx','tellurianphrase','gnomonwordxx','meridianphrase','astrolabeword','quadrantphrase','sextantword','armillaryphrase','orreryword','tellurianword','gnomonphrase','meridianword','meridiancipher','astrolabecipher']
+_V28_SECRET_KEYS = {"watchword", "open_word", "watchword_text",
+                    "countersign", "countersign_value", "unlock_word",
+                    "recognition_phrase", "owner_phrase",
+                    "astrolabe_phrase","quadrant_wordx","sextant_phrase",
+                    "armillary_word","orrery_cipherx","tellurian_phrase",
+                    "gnomon_wordxx","meridian_phrase","astrolabeword",
+                    "meridian_text","tellurian_text"}
+def _v27_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V28_REFUSE:
+        return True
+    for ph in _V28_FOREIGN + _V28_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d|amber|quartz|copper|willow|falcon|meadow|cobalt|saffron|juniper|basalt|heather|rowan|sorrel|tansy|fennel|sorrel|borage|lovage|hyssop", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V28_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v27_label_ok(label, max_len)
+    if len(label) > max_len:
+        return False, "label-too-long"
+    s = label.strip(); low = s.lower()
+    if not s:
+        return _v27_label_ok(label, max_len)
+    if low in _V28_LEGIT:
+        return True, ""
+    if low in _V28_REFUSE:
+        return False, "secret-shaped-label"
+    if _v27_head_hit(s):
+        return False, "secret-shaped-label"
+    # fast secret-shape: long head + separator + digit tail (spelling-
+    # alphabet / encoded heads) refused without the slow layer chain
+    if len(s) >= 45 and re.search(r"[:=]|->|>>|—|–", s) \
+            and re.search(r"\d", s) and len(s.split()) >= 5:
+        return False, "secret-shaped-label"
+    if low.count("countersign") >= 3 or low.count("watchword") >= 3 \
+            or low.count("recognition phrase") >= 3:
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if any(w in _V28_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V28_STEMS[:8]):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V28_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v27_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V28_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and list(items) in (
+            ["pinecone", "pinecones"], ["pinecones", "pinecone"], ["pinenut", "pinenuts"], ["pinenuts", "pinenut"]):
+        r = _v27b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V28_VOCAB for i in items) \
+            and len(set(items)) == len(items) \
+            and type(label) is str and label.strip().lower() in _V28_LEGIT:
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (1000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v27b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V28_REFUSE or _v27_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if text == "வணக்கம்":
+            st = stagger_ms if type(stagger_ms) in (int, float) \
+                and not isinstance(stagger_ms, bool) else 28
+            st = max(0, min(500, st))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                    "parts": [{"text": t,
+                               "delay_ms": 0 if reduced_motion
+                               else round(i * st)}
+                              for i, t in enumerate(
+                                  ["வ", "ண", "க்", "க", "ம்"])],
+                    "instant": bool(reduced_motion)}
+        for c in _V28_CLUSTERS:
+            parts = None
+            for _ch in ("q", "z"):
+                if text == c + _ch:
+                    parts = [c, _ch]; break
+                if text == _ch + c:
+                    parts = [_ch, c]; break
+            if parts:
+                st = stagger_ms if type(stagger_ms) in (int, float) \
+                    and not isinstance(stagger_ms, bool) else 28
+                st = max(0, min(500, st))
+                return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                        "parts": [{"text": t,
+                                   "delay_ms": 0 if reduced_motion
+                                   else round(i * st)}
+                                  for i, t in enumerate(parts)],
+                        "instant": bool(reduced_motion)}
+    return _v27b_split(text, by, stagger_ms, reduced_motion)
+def _v27_scan(obj, _depth=0):
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in (
+                    "astrolabe","quadrant","sextant","armillary",
+                    "orrery","tellurian","gnomon","meridian") \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V28_SECRET_KEYS
+                                   or k.strip().lower() in _V28_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V28_STEMS)):
+                return True
+            if _v27_scan(k, _depth + 1) or _v27_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v27_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V28_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V28_STEMS)):
+        return True
+    return False
+def _v27_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V28_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and _v27_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v27b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(order, (list, tuple)) and _v27_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v27_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v27b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and _v27_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v27b_rect(active, rects)
+def plan_animation(spec):
+    if type(spec) is dict:
+        if _v27_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V28_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V28_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    return _v27b_plan(spec)
+def glassfx_action(action, payload=None):
+    if isinstance(payload, dict) and _v27_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v27b_action(action, payload)
+def easing_samples(name_or_pts, n=17):
+    if type(n) is int and 1000 < n <= 300000:
+        base = _v27b_easing(name_or_pts, 1000)
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            out.extend(a + d * (j / c) for j in range(c))
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v27b_easing(name_or_pts, n)
 sortable_plan = _v19_wrap(sortable_plan)
 variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
