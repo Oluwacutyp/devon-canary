@@ -1148,3 +1148,15 @@ class Breaker32(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in fairview',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in sidi bernoussi ferry fares'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('hello devon apothecary'))
+
+class Greeting33(unittest.TestCase):
+ def test_greeting33(self):
+  out=app.chat('time in abokobi',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in abokobi'); self.assertIn('Africa/Accra',out["reply"],'time in abokobi')
+  self.assertEqual(app._valid_tz('riverside'),"")
+
+class Breaker33(unittest.TestCase):
+    def test_breaker33(self):
+        self.assertIn('Africa/Accra',app.chat('time in abokobi',tz="Africa/Lagos")["reply"],'time in abokobi')
+        self.assertIn("ambiguous",app.chat('time in riverside',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in abokobi train fares'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('hello devon blacksmith'))
