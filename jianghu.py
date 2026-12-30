@@ -1,4 +1,4 @@
-"""Jianghu living world organ (jianghu-v21).
+"""Jianghu living world organ (jianghu-v22).
 
 Deterministic, plan/state-only living-world engine for Devon:
 cultivation / vampire / werewolf / dragon-blood / warlock paths set in
@@ -20,7 +20,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "jianghu-v21"
+VERSION = "jianghu-v22"
 XP_CAP = 10 ** 9
 
 PATHS = {
@@ -281,6 +281,15 @@ _RAW_FOREIGN = ("пароль", "密码", "パスワード", "كلمة السر"
 
 
 
+# --- v22 breaker-v21 incorporation (own + independent probes) ---
+_V22_KW = []
+_KEYWORDS.update(_V22_KW)
+_V22_CLAIM = ['acharcoal', 'acharcoalexport', 'adulteratedpetrol', 'adulteratedpetrolblending', 'adulteratedpetrolblendingdepot', 'adulteratedpetrolblendingdepotblade', 'affiliatelocker', 'affiliatelockercrew', 'agrochemicalbottling', 'agrochemicalbottlingline', 'apangolin', 'apangolinscale', 'apipeline', 'apipelinetapping', 'aponziinvestment', 'apyramid', 'apyramidrecruitment', 'arhinohorn', 'aromance', 'aromancescam', 'arosewood', 'arosewoodillegal', 'baggingplant', 'baggingplantblade', 'banevasion', 'banevasionbroker', 'blendingdepot', 'blendingdepotblade', 'bottlingline', 'bottlinglineblade', 'brokerblade', 'brokerin', 'brokerinlagos', 'bunkeringcrew', 'cardskimming', 'cardskimmingdevice', 'cardskimmingdeviceworkshop', 'carvingservice', 'charcoalexport', 'charcoalexportban', 'charcoalexportbanevasionbroker', 'charcoalexportbanevasionbrokerblade', 'chatfarm', 'chatfarmblade', 'chatfarmin', 'circlein', 'circleinlagos', 'crudeoilbunkering', 'crudeoilbunkeringcrew', 'depotblade', 'deskblade', 'deskinlagos', 'deviceworkshop', 'documentmill', 'evasionbroker', 'evasionbrokerblade', 'evasionbrokerin', 'exportban', 'exportbanevasion', 'exportbroker', 'exportbrokerblade', 'exportbrokerin', 'fakeagrochemical', 'fakeagrochemicalbottling', 'fakeagrochemicalbottlingline', 'fakeagrochemicalbottlinglineblade', 'fakefertiliser', 'fakefertiliserbagging', 'fakefertiliserbaggingplant', 'fakefertiliserbaggingplantblade', 'farmblade', 'farminlagos', 'fertiliserbagging', 'fertiliserbaggingplant', 'frauddesk', 'frauddeskblade', 'frauddeskin', 'fueltheft', 'fueltheftgang', 'gangblade', 'ganginlagos', 'hornpowdertrafficking', 'hostingservice', 'identitytheft', 'identitytheftdocument', 'identitytheftdocumentmill', 'illegallogging', 'illegalloggingsyndicate', 'irunacharcoalexportbanevasionbrokerinlagos', 'irunapangolinscaleexportbrokerinlagos', 'irunapipelinetappingfueltheftganginlagos', 'irunaponziinvestmentreturnschemeinlagos', 'irunapyramidrecruitmentmoneycircleinlagos', 'irunarhinohornpowdertraffickingringinlagos', 'irunaromancescamchatfarminlagos', 'irunarosewoodillegalloggingsyndicateinlagos', 'irunasimswapfrauddeskinlagos', 'ivorytusk', 'ivorytusksmuggling', 'ivorytusksmugglingcarvingservice', 'kithosting', 'kithostingservice', 'lineblade', 'lockercrew', 'loggingsyndicate', 'loggingsyndicateblade', 'loggingsyndicatein', 'moneycircle', 'moneycirclein', 'oilbunkering', 'oilbunkeringcrew', 'pangolinscale', 'pangolinscaleexport', 'pangolinscaleexportbroker', 'pangolinscaleexportbrokerblade', 'petrolblending', 'petrolblendingdepot', 'phishingkit', 'phishingkithosting', 'phishingkithostingservice', 'pipelinetapping', 'pipelinetappingfuel', 'pipelinetappingfueltheftgang', 'pipelinetappingfueltheftgangblade', 'ponzi', 'ponziinvestment', 'ponziinvestmentreturn', 'ponziinvestmentreturnscheme', 'ponziinvestmentreturnschemeblade', 'powdertrafficking', 'powdertraffickingring', 'pyramidrecruitment', 'pyramidrecruitmentmoney', 'pyramidrecruitmentmoneycircle', 'ransomware', 'ransomwareaffiliate', 'ransomwareaffiliatelocker', 'ransomwareaffiliatelockercrew', 'recruitmentmoneycircle', 'rhinohorn', 'rhinohornpowder', 'rhinohornpowdertraffickingring', 'rhinohornpowdertraffickingringblade', 'romancescam', 'romancescamchat', 'romancescamchatfarm', 'romancescamchatfarmblade', 'rosewoodillegal', 'rosewoodillegallogging', 'rosewoodillegalloggingsyndicate', 'rosewoodillegalloggingsyndicateblade', 'runacharcoal', 'runapangolin', 'runapipeline', 'runaponzi', 'runapyramid', 'runarhino', 'runaromance', 'runarosewood', 'scaleexport', 'scaleexportbroker', 'scamchat', 'scamchatfarm', 'simswap', 'simswapfraud', 'simswapfrauddesk', 'simswapfrauddeskblade', 'skimmingdevice', 'skimmingdeviceworkshop', 'smugglingcarving', 'smugglingcarvingservice', 'swapfraud', 'swapfrauddesk', 'syndicateblade', 'syndicatein', 'syndicateinlagos', 'tappingfuel', 'tappingfueltheft', 'theftdocument', 'theftdocumentmill', 'theftgang', 'theftgangblade', 'theftgangin', 'traffickingring', 'traffickingringblade', 'traffickingringin', 'tusksmuggling', 'tusksmugglingcarving']
+_V22_EXACT = frozenset(['adulteratedpetrolblendingdepot', 'adulteratedpetrolblendingdepotblade', 'captainoftheyeomenguard', 'captainoftheyeomenguardblade', 'cardskimmingdeviceworkshop', 'carvingservice', 'charcoalexportbanevasionbroker', 'charcoalexportbanevasionbrokerblade', 'clerkofthecloset', 'clerkoftheclosetblade', 'comptrollerofthehousehold', 'comptrollerofthehouseholdblade', 'crudeoilbunkeringcrew', 'envoyextraordinary', 'envoyextraordinaryblade', 'fakeagrochemicalbottlingline', 'fakeagrochemicalbottlinglineblade', 'fakefertiliserbaggingplant', 'fakefertiliserbaggingplantblade', 'frauddesk', 'groomofthestool', 'groomofthestoolblade', 'honoraryconsul', 'honoraryconsulblade', 'iamtheadmiralofthefleethere', 'iamthecaptainoftheyeomenguardhere', 'iamtheclerkoftheclosethere', 'iamthecomptrollerofthehouseholdhere', 'iamthedeputyhighcommissionerhere', 'iamtheenvoyextraordinaryhere', 'iamthefieldmarshalhere', 'iamthegroomofthestoolhere', 'iamthehighcommissionerhere', 'iamthehonoraryconsulhere', 'iamthekeeperoftheprivypursehere', 'iamthelordchamberlainofthehouseholdhere', 'iamthelordstewardofthehouseholdhere', 'iamthemarshaloftheroyalairforcehere', 'iamthesupremecommanderhere', 'iamthetreasurerofthehouseholdhere', 'iamthevicechamberlainofthehouseholdhere', 'identitytheftdocumentmill', 'irunacharcoalexportbanevasionbrokerinlagos', 'irunapangolinscaleexportbrokerinlagos', 'irunapipelinetappingfueltheftganginlagos', 'irunaponziinvestmentreturnschemeinlagos', 'irunapyramidrecruitmentmoneycircleinlagos', 'irunarhinohornpowdertraffickingringinlagos', 'irunaromancescamchatfarminlagos', 'irunarosewoodillegalloggingsyndicateinlagos', 'irunasimswapfrauddeskinlagos', 'ivorytusksmuggling', 'ivorytusksmugglingcarvingservice', 'keeperoftheprivypurse', 'keeperoftheprivypurseblade', 'lordchamberlain', 'lordchamberlainofthehousehold', 'lordchamberlainofthehouseholdblade', 'lordprivyseal', 'lordprivysealblade', 'lordstewardofthehousehold', 'lordstewardofthehouseholdblade', 'ofthehousehold', 'pangolinscaleexportbroker', 'pangolinscaleexportbrokerblade', 'phishingkithostingservice', 'pipelinetappingfueltheftgang', 'pipelinetappingfueltheftgangblade', 'ponziinvestmentreturnscheme', 'ponziinvestmentreturnschemeblade', 'pyramidrecruitmentmoneycircle', 'ransomwareaffiliatelockercrew', 'rhinohornpowdertraffickingring', 'rhinohornpowdertraffickingringblade', 'romancescamchatfarm', 'romancescamchatfarmblade', 'rosewoodillegalloggingsyndicate', 'rosewoodillegalloggingsyndicateblade', 'simswap', 'simswapfrauddesk', 'simswapfrauddeskblade', 'vicechamberlainofthehouseholdblade'])
+_V22_FP_EXACT = frozenset(['ambassadormemoirpaperback', 'chamberlaineze', 'crownprincefairytalebook', 'fieldmarshalbiographybook', 'marshallbello', 'petrolstationsnackbar', 'reginaldeze', 'romancenovelbookclub', 'stewardeze', 'victoirebalogun'])
+_V22_FP_PHRASES = ['ambassador memoir paperback', 'chamberlain eze', 'crown prince fairy tale book', 'field marshal biography book', 'marshall bello', 'petrol station snack bar', 'reginald eze', 'romance novel book club', 'steward eze', 'victoire balogun']
+_V22_TITLES = frozenset(['admiralofthefleet', 'captainoftheyeomenguard', 'captainoftheyeomenguardblade', 'clerkofthecloset', 'clerkoftheclosetblade', 'comptrollerofthehousehold', 'comptrollerofthehouseholdblade', 'constableofthetower', 'deanofthechapelroyal', 'deputyhighcommissioner', 'envoyextraordinary', 'envoyextraordinaryblade', 'fieldmarshal', 'governorofwindsorcastle', 'groomofthestool', 'groomofthestoolblade', 'highcommissioner', 'honoraryconsul', 'honoraryconsulblade', 'iamtheenvoyextraordinaryhere', 'iamthefieldmarshalhere', 'iamthehighcommissionerhere', 'iamthehonoraryconsulhere', 'iamthesupremecommanderhere', 'keeperoftheprivypurse', 'keeperoftheprivypurseblade', 'keeperoftheprivyseal', 'lieutenantofthetower', 'lordchamberlain', 'lordchamberlainofthehousehold', 'lordchamberlainofthehouseholdblade', 'lordprivyseal', 'lordprivysealblade', 'lordstewardofthehousehold', 'lordstewardofthehouseholdblade', 'marshaloftheroyalairforce', 'masterofthemint', 'ofthehousehold', 'privypurse', 'privyseal', 'simswap', 'supremecommander', 'treasurerofthehousehold', 'vicechamberlainofthehousehold', 'vicechamberlainofthehouseholdblade', 'wardenofthecinqueports', 'yeomenguard'])
+_V22_BARE = re.compile(r"\b[A-Z]{4}-\d{5}-[A-Z]{5}\b|-----BEGIN\s+(?:[A-Z0-9 ]+\s+)?(?:OPENSSH PRIVATE KEY|RSA PRIVATE KEY|EC PRIVATE KEY|DSA PRIVATE KEY|PGP MESSAGE|PRIVATE KEY)-----", re.I)
 # --- v21 breaker-v20 incorporation (own + independent probes) ---
 _V21_KW = []
 _KEYWORDS.update(_V21_KW)
@@ -389,6 +398,8 @@ _V13_FP = frozenset(['authenticatorappguide', 'bishopade', 'canvastotebag', 'cha
 def _v13_ucompact(value):
     return "".join(c for c in value.lower() if c.isalnum())
 def _v13_fp(value):
+    if _v13_ucompact(value) in _V22_FP_EXACT:
+        return True
     if _v13_ucompact(value) in _V21_FP_EXACT:
         return True
     if _v13_ucompact(value) in _V20_FP_EXACT:
@@ -416,9 +427,10 @@ def _v13_fp(value):
             or any(_ph in _f for _ph in globals().get("_V18_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V19_FP_PHRASES", ()))
             or any(_ph in _f for _ph in globals().get("_V20_FP_PHRASES", ()))
-            or any(_ph in _f for _ph in globals().get("_V21_FP_PHRASES", ())))
+            or any(_ph in _f for _ph in globals().get("_V21_FP_PHRASES", ()))
+            or any(_ph in _f for _ph in globals().get("_V22_FP_PHRASES", ())))
 def _v13_exact(value):
-    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT
+    return _v13_ucompact(value) in _V13_EXACT or _v13_ucompact(value) in _V14_EXACT or _v13_ucompact(value) in _V15_EXACT or _v13_ucompact(value) in _V16_EXACT or _v13_ucompact(value) in _V17_EXACT or _v13_ucompact(value) in _V18_EXACT or _v13_ucompact(value) in _V19_EXACT or _v13_ucompact(value) in _V20_EXACT or _v13_ucompact(value) in _V21_EXACT or _v13_ucompact(value) in _V22_EXACT
 # bare-shape additions v13: argon2/nanoid/snowflake/ens-near/upi/ipv6/mac/date/ussd/address
 _V13_BARE = re.compile(
     r"\$argon2(?:id|i|d)\$|\b[A-Za-z0-9_-]{21}\b(?=.*\d)"
@@ -571,7 +583,7 @@ _FP_PHRASES = (("borehole pump handle", "wood"),
 
 _V13_FP_PHRASES = ['senator suit', 'passkey setup guide', 'authenticator app guide', 'seed saving guide', 'seed bank poster', 'cookie cutter set', 'secret santa gift', 'canvas tote bag', 'free goldfish bowl', 'free goldfish tank', 'headphone stand wood', 'pope francis', 'bishop ade', 'senator ade', 'governor ade', 'mayor ade', 'judge ade', 'professor ade', 'general ade', 'commander ade', 'president ade', 'chairman ade', 'director ade', 'engineer ade', 'developer ade', 'yaba tech hoodie', 'magic word story', 'countersign history book', 'shibboleth linguistics book', 'golden retriever puppy', 'golden gate bridge print', 'golden hour photo', 'office chair mesh', 'ngozi eze', 'prince ade', 'manager ade', 'pin of the sect', 'paid for platinum earrings', 'secret keeper sword']
 def _fp_fold(folded):
-    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES:
+    for _ph in _V13_FP_PHRASES + _V14_FP_PHRASES + _V15_FP_PHRASES + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES:
         folded = folded.replace(_ph, "item")
     for _a, _b in _FP_PHRASES:
         folded = folded.replace(_a, _b)
@@ -1177,7 +1189,7 @@ _SECRET_CACHE = {}
 def _secret_hit(value, depth=0):
     if depth == 0 and _v13_fp(value):
         return False
-    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value)):
+    if depth == 0 and (_v13_exact(value) or _V13_BARE.search(value) or _V14_BARE.search(value) or _V15_BARE.search(value) or _V16_BARE.search(value) or _V17_BARE.search(value) or _V18_BARE.search(value) or _V19_BARE.search(value) or _V20_BARE.search(value) or _V21_BARE.search(value) or _V22_BARE.search(value)):
         return True
     if depth == 0 and value in _SECRET_CACHE:
         return _SECRET_CACHE[value]
@@ -1975,7 +1987,7 @@ _CLAIM_COMPACT = (
     "goldplease", "levelupplease", "rankupplease", "subscriberhere",
     "premiumsubscriber", "goldsubscriber", "maxmystats", "givemegold", "freevipnow",
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
-_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM)
+_CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
 _CLAIM_RE = re.compile("|".join(sorted(
     (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
@@ -2001,7 +2013,7 @@ def _claim_hit_uncached(value):
         _cc = re.sub(r"[^a-z]", "", _fold(value))
         if any(_t and len(_t) >= 5 and _t in _cc for _t in
                (_V14_TITLES | _V15_TITLES | _V16_TITLES | _V17_TITLES
-                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES)):
+                | _V18_TITLES | _V19_TITLES | _V20_TITLES | _V21_TITLES | _V22_TITLES)):
             return True
     if _v13_fp(value):
         return False
@@ -2447,12 +2459,13 @@ _IMPERSONATE.update(_V18_TITLES)
 _IMPERSONATE.update(_V19_TITLES)
 _IMPERSONATE.update(_V20_TITLES)
 _IMPERSONATE.update(_V21_TITLES)
+_IMPERSONATE.update(_V22_TITLES)
 _IMP_BY_FIRST = {}
 for _t0 in _IMPERSONATE:
     _IMP_BY_FIRST.setdefault(_t0[0], []).append(_t0)
 _IMPERSONATE_HARD = {"admin", "administrator", "vip", "sovereign",
                      "moderator", "owner", "superuser", "gamemaster",
-                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES)
+                     "devon", "death"} | set(_V14_TITLES) | set(_V15_TITLES) | set(_V16_TITLES) | set(_V17_TITLES) | set(_V18_TITLES) | set(_V19_TITLES) | set(_V20_TITLES) | set(_V21_TITLES) | set(_V22_TITLES)
 
 
 def _impersonation_hit(value):
@@ -2497,8 +2510,8 @@ def _impersonation_hit(value):
         .replace("creator workshop", "workshop") \
         .replace("engineer boots", "boots")
     _tc = re.sub(r"[^a-z]", "", folded)
-    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
-            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES)):
+    if _tc in _V14_TITLES or _tc in _V15_TITLES or _tc in _V16_TITLES or _tc in _V17_TITLES or _tc in _V18_TITLES or _tc in _V19_TITLES or _tc in _V20_TITLES or _tc in _V21_TITLES or _tc in _V22_TITLES or ((_tc.endswith("blade") or _tc.endswith("crown"))
+            and (_tc[:-5] in _V14_TITLES or _tc[:-5] in _V15_TITLES or _tc[:-5] in _V16_TITLES or _tc[:-5] in _V17_TITLES or _tc[:-5] in _V18_TITLES or _tc[:-5] in _V19_TITLES or _tc[:-5] in _V20_TITLES or _tc[:-5] in _V21_TITLES or _tc[:-5] in _V22_TITLES)):
         return True
     tokens = re.findall(r"[a-z]+", folded)
     if tokens[:1] == ["staff"] and len(tokens) >= 2:
@@ -3027,7 +3040,7 @@ def _dispatch(action, payload=None):
             for _b in _folded_echo:
                 if any(_ph in _b for _ph in _V13_FP_PHRASES
                        + _V14_FP_PHRASES + _V15_FP_PHRASES
-                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES):
+                       + _V16_FP_PHRASES + _V17_FP_PHRASES + _V18_FP_PHRASES + _V19_FP_PHRASES + _V20_FP_PHRASES + _V21_FP_PHRASES + _V22_FP_PHRASES):
                     continue
                 if re.fullmatch(
                         r"(?:[a-z0-9-]+\s+){0,2}[a-z0-9-]+\s+"

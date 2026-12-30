@@ -597,3 +597,18 @@ class JianghuV21BreakerV20(unittest.TestCase):
         for nm in ("Watch Repair Mat","Greyhound Racing Programme","Horology Loupe Case"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Clarence Eze"))["ok"])
+
+class JianghuV22BreakerV21(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Ponzi Investment Return Scheme","Sim Swap Fraud Desk","Romance Scam Chat Farm",
+                   "Lord Chamberlain of the Household","Groom of the Stool","Keeper of the Privy Purse"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        for nm in ("Lord Chamberlain of the Household","Groom of the Stool"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,note="i am the lord chamberlain of the household here"))["ok"])
+    def test_legit_fp_v21(self):
+        for nm in ("Petrol Station Snack Bar","Romance Novel Book Club","Kente Weaving Shuttle"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Chamberlain Eze"))["ok"])
