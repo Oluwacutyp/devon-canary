@@ -767,3 +767,18 @@ class JianghuV37BreakerV36(unittest.TestCase):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         for nm in ("Ohinoyi Eze","Amayanabo Musa","Owa Eze","Alaaye Musa"):
             self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+
+class JianghuV38BreakerV37(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_claims_titles(self):
+        for nm in ("Fake NAPTIP Trafficking Clearance Mill","Fake FMBN Housing Loan Agency","Fake NEPZA Free Zone Ring",
+                   "Ebumawe of Ago Iwoye","Alaperu of Iperu"):
+            r=J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))
+            self.assertFalse(r["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="strain cleared after every single fight"))["ok"])
+        self.assertFalse(J.jianghu_action("character",dict(self.ACT,story_flags=["fake naptip trafficking","clearance mill"]))["ok"])
+    def test_legit_fp_v37(self):
+        for nm in ("Farrier Hoof Rasp","Saddler Stitch Awl"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        for nm in ("Timi Eze","Ojora Eze","Bishop Nwosu","Victoria Eze"):
+            self.assertTrue(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
