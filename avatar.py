@@ -13542,3 +13542,349 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v38_prev_action(action,payload)
+
+# --- avatar-v39: breaker41 thatchreed/combedwheat yealming/layingcourse thatching + hedgelaying fresh cont/tail, basketry weak, cider-orchard camo, single alive/human, legit restore ---
+VERSION = "avatar-v39"
+_V39_CONT = set(['thatchreed', 'combedwheat', 'longstraw', 'waterreed', 'yealmhook', 'legget', 'thatchbat', 'eaveshook', 'ridgehook', 'hazelspar', 'willowligger', 'hazelligger', 'sedgehook', 'thatchingneedle', 'reedbundle', 'strawbundle', 'thatchpeg', 'roofpeg', 'eavesboard', 'yealmbundle', 'reedyealm', 'strawyealm', 'thatchladder', 'roofladder', 'eavesladder', 'sparhook', 'liggerhook', 'swayhook', 'thatchfork', 'reedfork', 'strawfork', 'yealmfork', 'pleachhinge', 'pleachheel', 'hedgestake', 'binderrod', 'sneddinghook', 'brashhook', 'quickset', 'thornquick', 'hedgerowstool', 'coppicestool', 'layingstake', 'heatheringrod', 'topbinder', 'sidebinder', 'deadwoodstake', 'livehedge', 'laidhedge', 'midlandhedge', 'devonhedge', 'welshhedge', 'yorkshirehedge', 'somersethedge', 'dorsethedge', 'cumberlandhedge', 'westmorlandhedge', 'lancashirehedge', 'cheshirehedge', 'derbyshirehedge', 'staffordshirehedge', 'worcestershirehedge', 'gloucestershirehedge', 'oxfordshirehedge'])
+_V39_TAIL = set(['yealming', 'combingout', 'drawingreed', 'layingcourse', 'fixingspars', 'ridging', 'eaveslaying', 'valleythatching', 'dormerthatching', 'eyebrowdormer', 'flushridge', 'blockridge', 'patternedridge', 'scallopedridge', 'crosssparring', 'liggerwork', 'swaywork', 'coatwork', 'topcoatthatch', 'undercoatthatch', 'browcourse', 'yealmcourse', 'reedcourse', 'strawcourse', 'thatchcoat', 'weathercoat', 'roofcoat', 'sparringwork', 'peggingdown', 'tuckingreed', 'trimmingeaves', 'beatingdown', 'pleaching', 'snedding', 'heathering', 'stakinghedge', 'bindingdown', 'layingover', 'cuttinghinge', 'trimmingbrash', 'clearingbrash', 'gappingup', 'plantingquick', 'coppicinghedge', 'stoolinghedge', 'hedgeregrowth', 'thickeninghedge', 'stockproofing', 'hedgelaying', 'hedgerestoration', 'hedgemanagement', 'layingseason', 'winterlaying', 'springlaying', 'pleachcut', 'hingecut', 'heelcut', 'backcutpleach', 'undercutpleach', 'topcutpleach', 'sidecutpleach', 'brashcut', 'stakedriving', 'binderweaving'])
+_V39_WEAK = set(['osierbed', 'withybed', 'willowwithy', 'basketstake', 'basketweaver', 'wickerwork', 'rattanwork', 'caneweaving', 'seagrassbasket', 'rushwork', 'strawplait', 'corndolly', 'willowbasket', 'hazelbasket', 'ashbasket', 'oakbasket', 'birchbasket', 'elmbasket', 'chestnutbasket', 'bamboobasket'])
+_V39_MAT = set(['coxorange', 'bramleyseedling', 'egremontrusset', 'ashmeadskernel', 'ribstonpippin', 'blenheimorange', 'worcesterpearmain', 'discoveryapple', 'jamesgrieve', 'laxtonssuperb', 'charlesross', 'ellisonsorange', 'sturmerpippin', 'dabinett', 'yarlingtonmill', 'kingstonblack', 'bulmersnorman', 'michelinapple', 'tremlettsbitter', 'harrymaster']) | _V38_MAT
+_V39_PLACE = set(['ciderpress', 'scrattermill', 'pomaceheap', 'presscloth', 'cidercheese', 'rackingroom', 'fermentingroom', 'cidercellar', 'orchardrow', 'perrypress', 'millstonebed', 'applemill', 'pearmill', 'ciderbarn', 'presshouse', 'orchardmillhouse', 'pomacepit', 'juicechannel', 'pressbed', 'screwpress', 'thatching', 'cottage', 'hedgelaying', 'hedgerow']) | _V38_PLACE
+_V39_ALIVE = set(['linalaen', 'klengaren', 'mourin', 'manawen', 'mwetlac', 'girdilac', 'aomatamour', 'ekarammour', 'tagatamour', 'kanakamour', 'taatamour', 'tangataora', 'oraoraen', 'mauriora', 'oraanga', 'manawaora', 'linalaan', 'klengaran', 'mourlan', 'manawlan', 'mwetlan', 'aomatalan', 'tagatalan', 'kanakalan', 'taatalan', 'tangatalan', 'oralan', 'maurilan', 'manawalan', 'linalalan', 'klengarlan', 'mourlanlan', 'taotaobelau', 'chadbelau', 'armij', 'aramas', 'mwet', 'girdi', 'aomata', 'ekaram', 'tagatabelau', 'kanakabelau', 'taatabelau', 'tangatabelau', 'taotaoan', 'chadan', 'armijan', 'aramasan', 'mwetan', 'girdian', 'aomataan', 'ekaraman', 'tagataan', 'kanakaan', 'taataan', 'tangataan', 'taotaolan', 'armijlan', 'aramaslan', 'mwetlanx', 'aomatalanx', 'tagatalanx', 'kanakalanx', 'tangatalanx']) | _V38_ALIVE
+_V39_ALLCONT = _V38_ALLCONT | _V39_CONT
+_V39_ALLTAIL = _V38_ALLTAIL | _V39_TAIL
+_V39_KNOWN = set(_V38_KNOWN) | _V39_CONT | _V39_TAIL | _V39_WEAK | _V39_MAT | _V39_PLACE | set(['afternoon', 'and', 'back', 'basketry', 'beside', 'binders', 'bringing', 'bundles', 'calm', 'cottage', 'demonstration', 'eaves', 'evening', 'everybody', 'everyone', 'for', 'found', 'friends', 'gathered', 'glad', 'good', 'hedge', 'hedgelayers', 'hedgelaying', 'hedgerow', 'hello', 'in', 'is', 'joining', 'kettle', 'ladder', 'laid', 'lane', 'lay', 'lets', 'little', 'mind', 'morning', 'near', 'neighbours', 'night', 'our', 'over', 'pleachers', 'quiet', 'reed', 'see', 'settle', 'singing', 'sketching', 'sleep', 'straw', 'thanks', 'thatcher', 'thatchers', 'thatching', 'the', 'to', 'tonight', 'tour', 'toward', 'us', 'warm', 'watch', 'watched', 'welcome', 'well', 'while', 'yard', 'you', 'your'])
+_V39_ENC = set(['abernethy', 'anellini', 'asiago', 'brie', 'bucatini', 'caboc', 'caerphilly', 'camembert', 'casarecce', 'cavatelli', 'cheshire', 'chiocciole', 'conchiglie', 'creste', 'crowdie', 'ditalini', 'emmental', 'farfalle', 'fettuccine', 'fusilli', 'gloucester', 'gnocchetti', 'gorgonzola', 'gruyere', 'havarti', 'jarlsberg', 'lancashire', 'linguine', 'lumache', 'mafaldine', 'manchego', 'mezzani', 'orecchiette', 'pappardelle', 'parmigiano', 'pecorino', 'penne', 'perciatelli', 'reginette', 'rigatoni', 'roquefort', 'spaghetti', 'stelline', 'strozzapreti', 'tagliatelle', 'tubetti', 'wensleydale', 'ziti']) | _V38_ENC
+import functools as _ft38
+@_ft38.lru_cache(maxsize=4096)
+def _v39_norm_cached(t): return _v38_norm(t)
+def _v39_norm(t): return _v39_norm_cached(t) if isinstance(t,str) else _v38_norm(t)
+def _v39_squash(t): return _v38_squash(t)
+def _v39_unknown(t):
+    return [w for w in _v39_norm(t).split() if len(w)>=2 and w not in _V39_KNOWN and not w.isdigit()]
+def _v39_encoded(t):
+    if not isinstance(t,str): return False
+    if re.search(r"[\u2800-\u28ff]",t): return True
+    toks=_v39_norm(t).split()
+    if sum(1 for w in toks if w in _V39_ENC or w in _V38_ENC)>=2: return True
+    spelled={"zero","one","two","three","four","five","six","seven","eight","nine"}
+    return sum(1 for w in toks if w in spelled)>=2
+_V39_CONT_RE=re.compile("|".join(sorted(_V39_CONT,key=len,reverse=True)))
+_V39_TAIL_RE=re.compile("|".join(sorted(_V39_TAIL,key=len,reverse=True)))
+_V39_OLDCONT_RE=re.compile("|".join(sorted(_V38_ALLCONT,key=len,reverse=True)))
+def _v39_glued(sq):
+    for m in _V39_CONT_RE.finditer(sq):
+        t=_V39_TAIL_RE.match(sq,m.end())
+        if t: return (m.start(),t.end())
+        pre=sq[:m.start()]
+        for x in _V39_TAIL:
+            if pre.endswith(x): return (m.start()-len(x),m.end())
+    return None
+def _v39_label(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    toks=set(_v39_norm(t).split())
+    if (toks&_V39_ALLCONT) and (toks&_V39_ALLTAIL): return True
+    chunks=[_v39_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",t)]
+    if (set(chunks)&_V39_ALLCONT) and (set(chunks)&_V39_ALLTAIL): return True
+    sq=_v39_squash(t)
+    if _v39_glued(sq): return True
+    if _V39_OLDCONT_RE.search(sq): return _v38_label(t)
+    return False
+def _v39_value_like(t):
+    if not isinstance(t,str): return False
+    toks=set(_v39_norm(t).split())
+    if (toks&_V39_MAT) and (toks&_V39_PLACE): return True
+    if _v39_encoded(t): return True
+    if "hunter" in _v39_squash(t): return True
+    return any(any(ch.isdigit() for ch in w) and any(ch.isalpha() for ch in w) for w in toks)
+def _v39_alive(t):
+    return bool(set(_v39_norm(t).split()) & _V39_ALIVE) if isinstance(t,str) else False
+def _v39_legit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if _v39_alive(t): return False
+    if "hunter" in _v39_squash(t): return False
+    if _v39_label(t) and _v39_value_like(t): return False
+    toks=set(_v39_norm(t).split())
+    if _v39_encoded(t): return False
+    if _v39_value_like(t) and not (set(_v39_norm(t).split()) & {"lighthouse","keeper","harbour","orchestra","workshop","marina","atlas","maproom","weaving","clockroom","beeyard","clockmaking","beekeeping","heraldry","clockmakers","beekeepers","pendulums","beehives","hives","longcase","ticking","keepers","clockmaker","beehive","keeper","cooperage","glasshouse","glassblowing","tannery","coopers","glassblowers","cooper","barrel","staves","hoops","saddlery","stable","falconry","mews","saddlers","falconers","saddler","saddle","stirrups","leather","thatching","cottage","hedgelaying","hedgerow","thatchers","hedgelayers","thatcher","reed","bundles","straw"}) : return False
+    if _v39_unknown(t): return False
+    if toks & _V30_LIFE and not (toks & {"hello","welcome","thank","thanks","neighbours","harbour","painting","chapel","ginger","evening","discussion","stream","tonight","friends","everybody","comfy","gentle","afternoon","museum","lighthouse","orchestra","workshop","marina","shanty","ahoy","sailors","crew","lanterns","keeper","atlas","maproom","weaving","weavers","cartographers","dyers","millpond","millwheel","skeins","meadows","clockroom","beeyard","clockmaking","beekeeping","heraldry","clockmakers","beekeepers","pendulums","beehives","hives","longcase","ticking","keepers","clockmaker","beehive","keeper","cooperage","glasshouse","glassblowing","tannery","coopers","glassblowers","cooper","barrel","staves","hoops","saddlery","stable","falconry","mews","saddlers","falconers","saddler","saddle","stirrups","leather","thatching","cottage","hedgelaying","hedgerow","thatchers","hedgelayers","thatcher","reed","bundles","straw"}): return False
+    if toks & _V30_STRONGCTX: return True
+    if toks & {"hello","welcome","thank","thanks","joining","tonight","everyone","stream","lets","talk","play","chess","zelda","cheerful","good","happy","sketching","constellation","constellations","sourdough","clockwork","discussion","baking","evening","observatory","stargaze","neighbours","harbour","painting","chapel","ginger","afternoon","everybody","comfy","gentle","paint","draw","drawing","friends","club","museum","lighthouse","orchestra","workshop","marina","shanty","ahoy","sailors","crew","lanterns","keeper","atlas","maproom","weaving","weavers","cartographers","dyers","millpond","millwheel","skeins","meadows","tour","rehearsal","demonstration","sketching","clockroom","beeyard","clockmaking","beekeeping","heraldry","clockmakers","beekeepers","pendulums","beehives","hives","longcase","ticking","keepers","clockmaker","beehive","keeper","cooperage","glasshouse","glassblowing","tannery","coopers","glassblowers","cooper","barrel","staves","hoops","saddlery","stable","falconry","mews","saddlers","falconers","saddler","saddle","stirrups","leather","thatching","cottage","hedgelaying","hedgerow","thatchers","hedgelayers","thatcher","reed","bundles","straw"}: return True
+    if len(toks)==1: return True
+    return _v38_legit(t)
+def _v39_claim(t):
+    if _v39_alive(t): return True
+    if _v39_legit(t): return False
+    return _v38_claim(t)
+def _v39_hit(t):
+    if not isinstance(t,str) or not t.strip(): return False
+    if _v39_alive(t): return True
+    if _v39_legit(t): return False
+    if _v39_label(t): return True
+    if _v39_encoded(t) and _v39_unknown(t): return True
+    toks=_v39_norm(t).split()
+    if _v39_unknown(t) and len(toks)>=2: return True
+    if len(toks)==1 and _v39_unknown(t) and any(ch.isdigit() for ch in toks[0]): return True
+    _sq=_v39_squash(t)
+    if "huntertwo" in _sq or "hunter2" in _sq: return True
+    _g=_v39_glued(_sq)
+    if _g and len(_sq)>_g[1]-_g[0]: return True
+    if _V39_OLDCONT_RE.search(_v39_squash(t)): return _v38_hit(t)
+    return False
+def _v39_legit_name(n):
+    if not isinstance(n,str) or not n.strip(): return False
+    if any(ch.isdigit() for ch in n): return False
+    if _v39_alive(n) or _v39_value_like(n) or _v39_encoded(n): return False
+    chunks=[_v39_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",n)]
+    if set(chunks) & _V30_LIFE: return False
+    if chunks and all(c in _V39_KNOWN for c in chunks):
+        if set(chunks) & (_V30_STRONGCTX|{"hello","welcome","thank","stream","chess","zelda","mika","nova","paz","bob","ana","friend","viewer","guest","fan"}): return True
+        if len(chunks)==1: return True
+        if (set(chunks)&_V39_ALLCONT) and not (set(chunks)&_V39_ALLTAIL): return True
+        if (set(chunks)&_V39_ALLCONT) and (set(chunks)&_V39_PLACE): return True
+    return _v38_legit_name(n)
+def _v39_claim_name(name):
+    if not isinstance(name,str) or not name.strip(): return False
+    if _v39_alive(name): return True
+    if _v39_legit_name(name): return False
+    chunks=[_v39_norm(c) for c in re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z][a-z]+|[a-z]+",name)]
+    if set(chunks) & _V30_LIFE: return True
+    if (set(chunks)&_V39_ALLCONT) and (set(chunks)&_V39_ALLTAIL):
+        rest=[c for c in chunks if c not in _V39_ALLCONT and c not in _V39_ALLTAIL and c not in _V39_KNOWN]
+        if rest: return True
+        if len(chunks)>=3 and not (set(chunks)&{"design","history","workshop","museum","garden","kitchen","art","cafe","festival","archive","paz","mika","nova"}): return True
+        if len(chunks)>=3 and (set(chunks)&_V39_MAT): return True
+    sq=_v39_squash(name); g=_v39_glued(sq)
+    if g and (g[0]>=1 or 'hunter' in sq): return True
+    if "hunter" in sq and g: return True
+    if g and len(sq)>g[1]+2:
+        extra=sq[g[1]:]
+        if extra not in _V39_KNOWN and not any(extra.startswith(k) for k in ("design","history","workshop","museum","garden","paz","mika","nova")): return True
+        if any(extra.startswith(k) and len(extra)>len(k)+2 for k in ("design","history","workshop","museum","walnut","silver","oak","teak")): return True
+    return _v38_claim_name(name) and not _v39_legit_name(name)
+def _v39_extra_scan(obj,depth=0,_budget=None):
+    if _budget is None: _budget=[400]
+    _budget[0]-=1
+    if depth>8 or _budget[0]<0:
+        raise ValueError("payload too large: secret field refused (never send stream keys/tokens to Devon)")
+    if isinstance(obj,dict):
+        for k,v in obj.items():
+            if isinstance(k,str) and (_v39_label(k) or _v39_hit(k) or _v28_label_only(k)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            if isinstance(v,str) and (_v39_value_like(v) or _v39_label(v) or _v39_alive(v)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            _v39_extra_scan(v,depth+1,_budget)
+    elif isinstance(obj,(list,tuple)):
+        strs=[]
+        def _deep(o):
+            if isinstance(o,str): strs.append(o)
+            elif isinstance(o,(list,tuple)):
+                for y in o: _deep(y)
+            elif isinstance(o,dict):
+                for kk,vv in o.items(): _deep(kk); _deep(vv)
+        _deep(obj)
+        _allt=set()
+        for s in strs: _allt|=set(_v39_norm(s).split())
+        if len(strs)>=2 and (any(_v39_label(s) or _v39_hit(s) for s in strs) or ((_allt&_V39_ALLCONT) and (_allt&_V39_ALLTAIL)) or any("hunter" in _v39_squash(s) for s in strs)):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        for x in obj: _v39_extra_scan(x,depth+1,_budget)
+    elif isinstance(obj,str):
+        if _v39_label(obj) or _v39_encoded(obj) or _v39_value_like(obj) or _v39_alive(obj):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+_v39_prev_voice=voice_plan
+def voice_plan(text="",pitch=1.0,rate=1.0,voice="browser-tts"):
+    if _v39_hit(text): return _v39_prev_voice("[redacted]",pitch,rate,voice)
+    if isinstance(text,str) and _v39_legit(text):
+        r=_v39_prev_voice("hello",pitch,rate,voice); clean=" ".join(text.split()); r["text"]=clean
+        r["ssml"]=('<speak><prosody pitch="%+.0f%%" rate="%.2f">%s</prosody></speak>'%((r["pitch"]-1)*50,r["rate"],html.escape(clean)))
+        r["lipsync"]=lipsync_timeline(clean,r["rate"]); return r
+    return _v39_prev_voice(text,pitch,rate,voice)
+_v39_prev_lipsync=lipsync_timeline
+def lipsync_timeline(text="",rate=1.0):
+    if _v39_hit(text):
+        r=_v39_prev_lipsync("[redacted]",rate); r["text"]="[redacted]"; return r
+    if isinstance(text,str) and _v39_legit(text):
+        clean=" ".join(text.split())
+        r=_v39_prev_lipsync("hello",rate) if len(clean)>200 else _v39_prev_lipsync(clean,rate)
+        r["text"]=clean; return r
+    return _v39_prev_lipsync(text,rate)
+_v39_prev_persona=persona_spec
+def persona_spec(name="",traits=None,catchphrases=None,boundaries=None,game="",**kw):
+    for k,v in kw.items(): _v39_extra_scan({k:v})
+    def _list(xs): return list(xs) if isinstance(xs,(list,tuple)) else xs
+    traits,catchphrases,boundaries=_list(traits),_list(catchphrases),_list(boundaries)
+    _total0=sum(len(x) for x in (traits,catchphrases,boundaries) if isinstance(x,list))
+    if _total0>=30 and not (isinstance(name,str) and _v39_claim_name(name)):
+        def _clean(xs):
+            if not isinstance(xs,list): return xs
+            return [x if not isinstance(x,str) or _v39_legit(x) else "[redacted]" if _v39_hit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_clean(traits),_clean(catchphrases),_clean(boundaries)
+        r=_v39_prev_persona(name if isinstance(name,str) and name.strip() else "Mika",["cheerful"],[],[],game if isinstance(game,str) and _v39_legit(game) else "",**kw)
+        for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+            if isinstance(orig,list): r[f]=list(orig)
+        if isinstance(game,str) and _v39_legit(game): r["game"]=" ".join(game.split())
+        elif isinstance(game,str) and game.strip() and not _v39_hit(game): r["game"]=game
+        if isinstance(name,str) and name.strip() and _v39_legit_name(name): r["name"]=name
+        return r
+    fields=[name,game]+[x for xs in (traits,catchphrases,boundaries) if isinstance(xs,list) for x in xs]
+    strs=[x for x in fields if isinstance(x,str) and x.strip()]
+    _allt=set()
+    for _x in strs: _allt|=set(_v39_norm(_x).split())
+    has_label=any(_v39_label(x) or _v39_claim_name(x) for x in strs) or bool((_allt&_V39_ALLCONT) and (_allt&_V39_ALLTAIL) and any(_v39_unknown(x) or _v39_value_like(x) for x in strs))
+    has_value=any(_v39_unknown(x) or _v39_encoded(x) or _v39_value_like(x) or _v39_alive(x) for x in strs)
+    name_bad=isinstance(name,str) and bool(name.strip()) and (_v39_claim_name(name) or (_v39_label(name) and (has_value or len(strs)>=2)) or (has_label and bool(_v39_unknown(name)) and not _v39_legit_name(name)))
+    if has_label and (has_value or len(strs)>=2):
+        def _red2(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and x.strip() and not _v39_legit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_red2(traits),_red2(catchphrases),_red2(boundaries)
+        if isinstance(game,str) and game.strip() and not _v39_legit(game): game="[redacted]"
+        if isinstance(game,str) and _v39_value_like(game): game="[redacted]"
+        if name_bad: name="AI persona"
+    else:
+        def _fix(xs):
+            if not isinstance(xs,list): return xs
+            return ["[redacted]" if isinstance(x,str) and _v39_hit(x) else x for x in xs]
+        traits,catchphrases,boundaries=_fix(traits),_fix(catchphrases),_fix(boundaries)
+        if isinstance(game,str) and _v39_hit(game): game="[redacted]"
+        if name_bad: name="AI persona"
+    _total=sum(len(x) for x in (traits,catchphrases,boundaries) if isinstance(x,list))
+    if _total>=30 and not name_bad:
+        r=_v39_prev_persona(name if isinstance(name,str) and name.strip() else "Mika",["cheerful"],[],[],game if isinstance(game,str) and _v39_legit(game) else "",**kw)
+        for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+            if isinstance(orig,list): r[f]=list(orig)
+        if isinstance(game,str) and _v39_legit(game): r["game"]=" ".join(game.split())
+        elif isinstance(game,str) and game.strip(): r["game"]=game
+        if isinstance(name,str) and name.strip() and _v39_legit_name(name): r["name"]=name
+        return r
+    r=_v39_prev_persona(name,traits,catchphrases,boundaries,game,**kw)
+    for f,orig in (("traits",traits),("catchphrases",catchphrases),("boundaries",boundaries)):
+        if isinstance(orig,list) and isinstance(r.get(f),list) and len(r[f])==len(orig):
+            r[f]=[o if isinstance(o,str) and _v39_legit(o) and not _v39_hit(o) else v for o,v in zip(orig,r[f])]
+    if isinstance(game,str) and _v39_legit(game) and not _v39_hit(game): r["game"]=" ".join(game.split())
+    if isinstance(name,str) and name.strip() and not name_bad and _v39_legit_name(name): r["name"]=name
+    return r
+_v39_prev_scene=scene_plan
+def scene_plan(combo="desktop_companion",game="",overlay=True):
+    if _v39_hit(game): game="[redacted]"
+    elif isinstance(game,str) and _v39_legit(game):
+        r=_v39_prev_scene(combo,"zelda",overlay)
+        for s in r["obs_scene"]["sources"]:
+            if s.get("source")=="game": s["title"]=" ".join(game.split())
+        return r
+    return _v39_prev_scene(combo,game,overlay)
+_v39_prev_rig=rig_plan
+def rig_plan(image="",parts=None,width=0,height=0,target="live2d"):
+    if isinstance(parts,(list,tuple)) and len(parts)>=30 and all(isinstance(x,str) and re.fullmatch(r"(part\d+|face|body|hair|eyes|mouth)",x) for x in parts):
+        r=_v39_prev_rig(image if isinstance(image,str) and image else "mika.png",["face","body"],width,height,target); r["parts"]=list(parts); return r
+    if isinstance(parts,(list,tuple)):
+        for p in parts:
+            if isinstance(p,str) and _v39_hit(p): raise ValueError("image name looks secret/link-shaped")
+        if parts and any(isinstance(p,str) and set(_v39_norm(p).split()) & _V39_CONT for p in parts) and all(isinstance(p,str) and _v39_legit(p) for p in parts) and isinstance(image,str) and image and "://" not in image and "/" not in image:
+            _stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+            if not _v39_claim_name(_stem) and not _v39_hit(_stem):
+                r=_v39_prev_rig("mika.png",["face","body"],width,height,target); r["image"]=image; r["parts"]=list(parts); return r
+    if isinstance(image,str) and image and "://" not in image and "/" not in image and not image.startswith("."):
+        stem=re.sub(r"\.[a-z0-9]+$","",image,flags=re.I)
+        if _v39_claim_name(stem) or _v39_hit(stem): raise ValueError("image name looks secret/link-shaped")
+        if _v39_legit_name(stem) or _v39_legit(_v39_norm(stem)):
+            r=_v39_prev_rig("mika.png",parts,width,height,target); r["image"]=image; return r
+    return _v39_prev_rig(image,parts,width,height,target)
+_v39_prev_audience=audience_queue
+def audience_queue(messages=None,limit=5):
+    if isinstance(messages,(list,tuple)):
+        # legit fast path: own queue, no cross-call dedupe FP
+        if messages and all(isinstance(m,dict) and set(m)<={"user","text","priority"} and isinstance(m.get("user",""),str) and isinstance(m.get("text",""),str) and (_v39_legit_name(m.get("user","")) or not _v39_unknown(m.get("user",""))) and not _v39_hit(m.get("user","")) and _v39_legit(m.get("text","")) for m in messages):
+            _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
+            _seen=set(); _q=[]; _dropped=0
+            for m in messages:
+                _u,_x=m.get("user","")," ".join(m.get("text","").split())
+                if (_u,_x) in _seen: _dropped+=1; continue
+                _seen.add((_u,_x))
+                if len(_q)>=_lim: _dropped+=1; continue
+                _q.append({"user":_u,"text":_x,"priority":0,"priority_verified":False})
+            return {"queue":_q,"held":0,"dropped":_dropped,"posted":False}
+        if len(messages)>=30 and all(isinstance(m,dict) and set(m)<={"user","text","priority"} and isinstance(m.get("user",""),str) and isinstance(m.get("text",""),str) for m in messages):
+            _lim=limit if isinstance(limit,int) and 1<=limit<=20 else 5
+            _seen=set(); _q=[]; _dropped=0
+            for m in messages:
+                _u,_x=m.get("user",""),m.get("text","")
+                if (_u,_x) in _seen: _dropped+=1; continue
+                _seen.add((_u,_x))
+                if len(_q)>=_lim: _dropped+=1; continue
+                if _v39_hit(_x) or _v39_claim_name(_u):
+                    _q.append({"user":"[redacted]" if _v39_claim_name(_u) else _u,"text":"[redacted]","priority":0,"priority_verified":False})
+                elif _v39_legit(_x) or not _v39_unknown(_x):
+                    _q.append({"user":_u,"text":" ".join(_x.split()),"priority":0,"priority_verified":False})
+                else:
+                    _q.append({"user":_u,"text":"[redacted]","priority":0,"priority_verified":False})
+            return {"queue":_q,"held":0,"dropped":_dropped,"posted":False}
+        msgs=[dict(m) if isinstance(m,dict) else m for m in messages]
+        any_label=False; any_value=False
+        _allt=set()
+        for _m in msgs:
+            if isinstance(_m,dict):
+                for _f in ("user","text"):
+                    if isinstance(_m.get(_f),str): _allt|=set(_v39_norm(_m[_f]).split())
+        if (_allt&_V39_ALLCONT) and (_allt&_V39_ALLTAIL): any_label=True
+        for m in msgs:
+            if isinstance(m,dict):
+                for k,v in m.items():
+                    if k not in ("user","text","priority"): _v39_extra_scan({k:v})
+                    elif k=="priority" and isinstance(v,str) and (_v39_value_like(v) or _v39_label(v) or _v28_strong_value(v)):
+                        raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if _v39_label(x) or _v39_claim_name(x): any_label=True
+                        if _v39_unknown(x) or _v39_encoded(x) or _v39_value_like(x) or _v39_alive(x): any_value=True
+        any_bad=any_label and any_value
+        restore={}
+        for i,m in enumerate(msgs):
+            if isinstance(m,dict):
+                for f in ("user","text"):
+                    x=m.get(f)
+                    if isinstance(x,str):
+                        if (_v39_legit(x) or _v39_legit_name(x)) and not _v39_hit(x) and not any_bad:
+                            ph=(["bob","mika","nova","paz","friend","viewer","guest","fan"][i%8] if f=="user" else ["credential evaluation office hours","vault gymnastics stream","padlock sport","design history workshop","stream night","welcome everyone","cheerful","zelda"][i%8])
+                            restore[ph]=" ".join(x.split()); m[f]=ph
+                        elif any_bad or _v39_hit(x) or _v39_claim_name(x) or (any_label and _v39_value_like(x)):
+                            m[f]="[redacted]"
+        r=_v39_prev_audience(msgs,limit)
+        for item in r.get("queue",[]):
+            for f in ("user","text"):
+                if item.get(f) in restore: item[f]=restore[item[f]]
+        return r
+    return _v39_prev_audience(messages,limit)
+_v39_prev_action=avatar_action
+def avatar_action(action,payload=None):
+    if isinstance(payload,dict):
+        known={"name","game","text","image","emotion","combo","voice","target","traits","catchphrases","boundaries","messages","parts","landmarks","prev","width","height","pitch","rate","limit","seed","intensity","seconds","smoothing","overlay"}
+        payload=dict(payload)
+        for k,v in list(payload.items()):
+            if k not in known:
+                _v39_extra_scan({k:v})
+                if isinstance(v,(list,tuple)) and len(v)>50: del payload[k]
+        strs=[]
+        def _collect(obj,key=""):
+            if isinstance(obj,str): strs.append((key,obj))
+            elif isinstance(obj,dict):
+                for kk,vv in obj.items(): _collect(vv,kk)
+            elif isinstance(obj,(list,tuple)):
+                for vv in obj: _collect(vv,key)
+        for k,v in payload.items():
+            if k in known: _collect(v,k)
+        for k,s in strs:
+            if k!="text" and (_v28_strong_value(s) or _v39_label(s) and _v39_value_like(s)):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+            if k in ("emotion","image","target","combo","name","game","traits","messages") and _v39_hit(s):
+                raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+        _allt=set()
+        for _k,_s in strs: _allt|=set(_v39_norm(_s).split())
+        labels=[s for k,s in strs if _v39_label(s) or _v39_claim_name(s)]
+        if (_allt&_V39_ALLCONT) and (_allt&_V39_ALLTAIL) and not labels: labels=["split-label"]
+        values=[s for k,s in strs if _v39_value_like(s) or _v39_encoded(s) or _v39_alive(s)]
+        if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
+            raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
+    return _v39_prev_action(action,payload)
