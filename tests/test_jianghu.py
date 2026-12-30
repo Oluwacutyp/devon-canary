@@ -925,3 +925,14 @@ class JianghuV50BreakerV49(unittest.TestCase):
         for nm in ("Banksman Cage Signal","Onsetter Shaft Gate","Hurrier Tub Chain"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Suriname Bello"))["ok"])
+
+class JianghuV51BreakerV50(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Mirathune","Duke of Solvendra","Earl of Kharunai"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="gathering iron toll exempted on all my gathers"))["ok"])
+    def test_legit_fp_v51(self):
+        for nm in ("Gaffer Blowpipe","Annealer Annealing Lehr","Kilnman Kiln Arch"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Thandoria Eze"))["ok"])
