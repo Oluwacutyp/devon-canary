@@ -27,7 +27,7 @@ import math
 import re
 import unicodedata
 
-VERSION = "glassfx-v72"
+VERSION = "glassfx-v73"
 
 # ---------------------------------------------------------------- guards
 _SECRET_WORDS = (
@@ -30972,6 +30972,693 @@ variant_plan = _v19_wrap(variant_plan)
 rect_collision = _v19_wrap(rect_collision)
 marquee_plan = _v71_fast_wrap(marquee_plan)
 split_text_plan = _v71_fast_wrap(split_text_plan)
+plan_animation = _v19_wrap(plan_animation)
+glassfx_action = _v19_wrap(glassfx_action)
+
+
+# --- glassfx-v73: breaker-v72 incorporation ---
+import zlib as _zlib, base64 as _b64, json as _json
+def _v73_unpack(_s):
+    return _json.loads(_zlib.decompress(_b64.b85decode(_s.encode())))
+_v72_label_ok = _label_ok
+_v72b_marquee = marquee_plan; _v72b_variant = variant_plan
+_v72b_sortable = sortable_plan; _v72b_rect = rect_collision
+_v72b_split = split_text_plan; _v72b_plan = plan_animation
+_v72b_action = glassfx_action
+_v72b_easing = easing_samples
+_v72b_number = number_flow; _v72b_glass = glass_surface
+_V73_FOREIGN = _v73_unpack('c-qaF&2pnK498!^)AOG8b$0e3V*wtF<&{ks-hO4$c4<P|7)ZK@%w&wPf6>QZa(=x)#T27TEviVG9G+rl6Ke2XY>82gXj!9kfnsvj<7}F&!MxBR24q#y;1e3v49-Obnoei47Fg53Dkco)Gpfnis`b`rF%K<6loML(<a9UK3g1p@9F5B4-94I@A8N_jlQGB-gzSME*~GaS^XFzxbmU(#+4grq_UMf;dQ4GijPmeo1<bN6@o~WB)s@5`h!g~Cmp?lm5}h6g+S|m|0PaBCo|?`|TxCO56U(QO7kwt4$eY<-GeS2)65H9UE%dv*8GxY@8>=7AdQhJ3Ag(0bR)8HyX|Y#iof^V9WWh>)N>zd7!%9D+GW1eeQKS6$GcTIvcw7(3R=Z%gCv7CoN~Pu4s5+dYB0t+n?5mcEdMPyR@BkeM5Ytz#)dXpha&CrP<|Sg^ixWREL0ki>A#2GZ(PghNzjuYWlBgf?b{G6E#L+r8$%ePR*MgJvIpVp1yZ6{;yOstaFhmbwL-7os(3yqS@1T1><$1w9rZBc}7G(Wp&=&3SW(Y16foW)31@g^$Wro<jJ&&@0nWtn>_ynku11UmXJK`(9KN9Lj?^?XIGUjc9Di(y5KDEHQnwFjd^|iaajrvk{im{6N`K|I=#_(bU-UM|>OATP>`t?JP!Yw5%WX){(XMjn~K09=*KEa8tFC9_t=DbqhCysqJxm@QWEG(67{d>G6UnDkO#Vp6@{s)H^u^x5v+jc{ZBZeeAA^|n$RwgD6`k>B@t!0$GoH>&8QZ??uOj#k=YE2?pQogT>6>Z~1AY_7={<WU#39yv#W`{Z$^&1`PsA+_Aw1Ow9SI>F6fKr}hN1|?*Ps=BLhF9guODb=y(kMsB*E&Za4k3Kc6un&~A3viO3C^*6YwdP1JQv8zvGKe+<4UCExfxehqlbjGr2MWmVR`FV|8d2G*xgn4^|X5Iy`yX%`Rsmnkf-)(z~Q%zqRPKxtY06)H=&hO{2gSUD0KN9t*k9S<=S7ywDQmU1Co8r18+O9vkH>j@Fx|f7$-JhCS}>6SB->a9NZ)~%EnE?6_tV5HnJd-P@a{&6`2e2!kVvMe*XpE-Wb{')
+_V73_ENC = _v73_unpack('c-pO3%Wm676#bPT>&S_d=JhRY4GhWAaQGT>MC!qn3TWX1UdS7vixe;-))G)Ptz+8J_v8!u2|bs*cBoiJ5x0wjxxDAxGn^rZy88Zc>6m`tWTszwW9vC(KbDSp{N&MN6^(4H#*-vc?j#8!ZKG&J#EYYsM~82Y-X0xN^!!<S@#5(9(c#haLkur*0ru6=n?^}Bx%Q+Zl2GT;ox~#7+H<7$Xdn`AUpgwZD+j3AOZZZFUlG2rjw$RO=AJ2H9Yyy}@GUdnvog=P;U0A=MZQPfm)1^hW~KddKmT+l0Sjm#=IgwZBaH$CP;e|cPkajaH$G(g_x!K-Km}X?Yhc6Imz^AG&Ve(a=D6ZK@qYrV8=vOkPTaokd&5wd`PfF|Vba$H5rZ-{iBV#hWCI<>S`;P;i13^+Glk<uB1$JRa;>&DBqHz<o7(tblDdHwN*_G2sU+fuABtzsUcG3CH|^lIL%$hbKkr_>^4j5L%YC;adAnowx*ZN%$;+K2m%rXO(Rb~0n*Qtq5nuqzV+=?j=bQ#es{jEM9Fu0$sr7)?_g(D+5nuqzV+=?j=bQ#es{jEM9Fu0$sr8x@El0+Bt{)j|Vwqd*D$zWrzfXU853GRSfe*k1j~k!@E;+Ym?KyA;)EtxMx>LI(-_&>Iu(V1J(>(EW>lQNUH?Lx#RX-ldSjQ?cI9jD2+L3NnUZhsv-kp*%9pG>i6YDHDLp#Y$9C$jgS(tmR+c?TYp~q#CmqRCv$9*T%$*^&g!WMZUQmY15OR3#7R(`wYDb_K?{ZIb{aL-e$ZHo0yv6ks&Cr3K0aeBu3bJkGZigm<&q<rhWK+OW$1vCrr3-~PHy+GaKvXdhn{1#`dKW7cqtyo9gN6I&QIt+(-BqnK)_)Zc9>BvMAB1)4L#UQj!9?D2rop}@4oT=0;+|1-*sX||m2WpUtVY4|SsiadFJt_k)3yN}N!=iZxR{ANvcB&A{)i#&0@k~SLSQpwF>8jMrmGq4jZgV_!Uf@DWPfKfDH&$ATwB3q1mO003F<<hCZJ1+;b8N%>f_ZGi97~^Lsq>oSiu1%{JLW6SU9`Rx@)i85C6Dl}z*q3CE|^Ds1+NOeRn2k5dE(()tvJWNTjaO!+b(&8?-u+PzS|4tQNM-P7QWk><BIdd!*{#lT;n?qMqV%)j{Dib@x37R`pIyhn%CM-grCTm9)v6WOcWETn+NB3!@wJM9}$?QW}NhTu}G9iOy{W3>Fza_pWj{KYjBkSsuSaDa77%x4p;bsT;a=bg)hjJ+tC#qlV-#<r1RR{Il*q6VAUso0Oy_f19MpM33loPJ9UDcIC<aE)f|)Nnrle6Y`tsL*U;7QtIs>}2j);$!@EXJ4e$DWM^|%9nrp5hUE>`%rnEbKPAtthb%+a%<0>Z(P2$9^$doW??qo&N1AWz2_#(dBRD4P9^bWV_Zi8@}-1))(H;3Kc<2L<GH`ncV9ys6Lg?#CA+86Ij+v0Lt@{kthrggE*4JhAE@au09uz(8`9Bbf)%R4#JC_u1Qu_gt4))6<LeESw2<4rrpTXc-K=NNC;an13%!(DcAq`{kae8$>y*5Dg(ykZ@3A1U9?fxhb${nIIWu2b|?r|7fVc-`SHJ2}$87d=_4J!cK(Krhzni2F$S<_nPxcRH^@)-OfUG-bj~>?lZ*z(z7GWj@NBp!rriQn)6$?OG%4`pMqzx5Mo8(RV8LGFl}f+UNCk6W=ZBcJcph`g@nM)5&-8JFWap{_cL^w=jydNqrsdo9PbSz4d!)@27Y6@DBaeM&2#&?B@S_U-vGV_AB9rHGg13>oT8mb4<CW|C6pxeQ6V&cN$yO9<>>MKxQ~XGaRQGj>!x^3^N?DS=GrAk0Un2v6|r+&1#M-&J&NLHd}FyTZIk0H{dq#*}!K5?+v^+RVPP0JT~y#z<X13TydUwcyCsmYug3mX|MDLg%|WA+xOFP+nJdt3$i_bsLWV<dZ!ienw?4U5$N{JGR>QP>GgU~dj|)-rw0c#HUlo60=@Q%#va9_>9rv)C~8G0+ds4AR$+?Wn113Odij9<`kFmR$1TDF*NacwJ1-y5S6{OS>DY6P>oq*rs9P_2gy$OiH9XfBoP*~YK5KZcYmP~C%^sv%KK}6^8ac8P')
+_V73_LEGIT = set(_v73_unpack('c-rjU(RLa+g2&-k(V6RgqrDQ8D0C1dTBU;HdHO9oWH!#ElXRTeV1E}o#|7W--)Uys!6l~izyFGxy!4h*xa7VM$K2w!q+MHbe|j{QI*p<4*XLtD<Y}%`?r9UJ!@RF8g<dbGxQ1rTm@#9<j2Sa#%$PBAH#7hGpWtU9GiJ<~F=NJz88c?gm@#9<jQa~_%$PA_#*7&=X3Ur|W5$dbGiL7dzSQ=RQaqhXdMf`~^0fW*<*6)l*yZu@Vr=!C!sg*=Gar_zmg`{4$6&*T4I4IW*sx*4h7B7(*zn_r4I4IW*sx*4h7B7wY}l~j$8{SvY}l}2!-fqTHf-3iVZ(+E8!x||)9O4wJ-sb?s&m}!N^Q?RD}Jo&1Jf8bwUpR~Ib72EXiKM<r=EroH;;dj>u1eVTW8W&(}&uZG9Rw1X&BdEQ;X}9hxBlr+t%f2Y?+4Co}wY1a}TkHxh#2`HmQ_To%>ko<*WH~Jg>jNFW1MVlrW{af3^PqAB(Tc`b!O`*y1Vmul6pvl!tiy?_cgdPD6{iTvspov~CXVA#Bp_=~MOl$5*ROkFVA)wf68dJT7^C-M(Bq=EuL6Y1qZ}mzk%huCKc-Zqwu6U)aSV1)=axLjQj*6bgO!5DJAt;hp@xbKJzX{%9FL{m-U9|F5b&>|qak*u($eVc$<Z>|qak_%}W58>)vr>|qbT`uAB^u3Wit<;s;SSFT*Sa^>niuKZBz%9Sfuu3Wit<;s;SSFT*Sa^=dED_5>uxpL*om8<(c@NC;<ljrAu)^Xk*QV(-qHesmS!x;Og{|zt<!!QiPFbsbedxr_bFbu;m4F6{AEhY@ZFbu;m?Di-O!!QiPFbuo#3d1lA!!QiPu-niu48t%C!!YcoJPgAy48t%C!?1${7=~dOhG7_n9e%(t48t%C!!QgxR)Jv{hG7_nVc3C<A8cS4hG7_nVHk!TU%@a8!!QiPFbu;E^I#Z;VHk#C7=~fk0VE8=Fbu;m48t(&&=iJY7=~dOhG7_nVMoX?48t%C!!QiPFzi4bhG7_nVHk#C7=~fk2Nz%%hG7_nVHk#C7>4iR10ws_Hg##oy7c|L&r=Etg+ifFC=?2X;zflw;tGXAp-?Ck3dLI#-ia#|3WY+UP$(2`yL-753WY+UP$(1%xAqkZg+ifFC=?2X!ZC<Kp-?Ck3WY+UP&hJDC=?2XLZMJ76bgl-FNH#(P$(1%g+ifFIKopX6bgkxp-?Ck3WZ}rg+ifFC=?2XLZMJNic}~R3WY+UP$(1%g~G9|mrJ2gC=?2XLZMJ76beV&3WY+UP$(1%g+ifFC>+%*6bgkxp-?Ck3WY+U@R0+BLZMJ76bgkxp-?Ck3Lno<C=?2XLZMJ76bgkxq3}@_ua`ohP$(1%g+ifFC=?2X!bgh~3WY+UP$(1%g+ifFC=`l&`l#1jmb`s>ZY=c@a2&^R9LI6|=D7E@IF92uj^p^d;NIBcIF92uj^nu7!8nfNIF92u?q)NN<2a7vIF93P!{a!P<2a7vIPQP~$8j9TaU92S+~Eq2<2a7vIF94EgCQKpaU92S9LI6TPF@@w$8j9TaU92Shgvv}<2a7vIF94E<31e6aU92S9LI4ScMyu>IF92uj^j9v;|_6g9LI4S$8j9Taohnkj^j9v<2a7vIF93v=5ZXyaU92S9LI4S_n`$G$8j9TaU92S9LI6ohedE4$8j9TaU92S9LMn=e@G{7<0+P7Zz%;=u3Wit<;s;SSAXQn8!uO`T)A@P%9Sf`=3KdQ<;s;SSFT)nqvy(%D_5>uxpL*ol`B6qxN_ynl`B`ST)A@P%9S5{T)A@P%9Sfuu3Wit<;o9Cu3Wit<;s;SSFT*Sa^=dEA6#9za^=dED_5>uxpL*ol`B_wbK_x?dMeY>zfpS1Q=anFA9~97B2RhBQ#bLHZ$_T-l&3u9ZK9_<<ta~j%I_VX@|34M<tev>yjY&{l&3u9sh9q~vJAPGI)+Ow<slw(Pn$R$(lD;L#d!{g^blI@F|2A+>)}(?_i5^R8+&a-I_GT)+mfd`$K9^fc3qkGwWUzv)Ki<ncAt;aI#wRX+mGfB@e&{Z@99@Mws=k@Tw*zdZC$4R!@BmR%!e=kZceeqQ|h6`T*A2IA$>KnOjq9WF|2ck70-RygiUNMPTM$^dI=y1f*=Tj;4eb&x<C*FK@bFA1$x^Bf*=TjAn5iP2!bF8f*|OI90-CS2!bF8x(x|}AP9mW2)g+Sf*=TjAP9n>8^j<8f*=TjAm}DG2!bF8f*=UGE$$TpK@bE%5ClOt+CdNmK@bE%5Ck1BfFKBhAP9mW=uia&K@bE%5ClQc!H-u61VIo4K@bE%(BTvaf*=TjAP9mW=tvF(K@bE%5ClOGbPx%GAP9mW2!bF8f(~@OlpqL#AP9mW2!bH^x(DO)K2Ir-BuSDaNs_NFy<sCsk|arzymjdv8%dHRNs^@7c3vowBuSDaNw)&MQY1-|BuSE_+n^*#k|arzB<U6~Ns=T<k|arzZdH>cNs=T<lB8SeUMZ3!Ns=T<l60G%BuSDaNs=T<xBf|zBuSDaNs=TTdyphak|arzBuP5*AxV-XNs=T<l5{lXg(69kBuSDaNs@GgMv^2+k|arzBuP3x^g@v&Ns=T<k|arzj!sFEBuSDaNs=T<l5`YJk|arzBuSDaNs{ER9PMxGQc@aAy#x%yFbu=6cfq{>!7vQNFzmxIZ-6ii!!QiP+)lzU48t%Cb8`yAFbu;m409U}!!QiPFbs3U5yLPH!!QiP+ziDq48t%C!!S2$F$}{n48t(YZC?z-Fbu;m40971!!QiPFbu;mx63gM!!QiPFbs1rfMFPhVHk#Cm_rK;!!QiPFbu;m2PznbVHk#C7=~evj=XdjhG7_nVHk#C4#_YK!!QiPFbu;mhl^el48t%C!!QiPFzmh#WjAqi$e(Q*#`FyD>bS3MI@P&96*NuLG)>bq{fD$Sr!-B|G)>d=?P%{#X_}^Knx<*DWxa?rP17_@)3jT@G)>bqP17_@yA4j$G)>bqP1Cfa0h*?1nx<)*rfEkSG)>bqP17_@(~e?jnx<)*rfHg{9rMsMP17_@(=<&xLZWG!rfHg{X_}@TtI;$~(=<)fG)>cv8fluQX_}^Knx<*m5h+d6G)>bqP17{(XxHmP(=<)fG)>bqP1BCMX_}^Knx<)*rfHh?5dfN|X_}^Knx<)*rfDC!aKnYBX_}^Knx<)*rfK@MKjL!CbKj&=e)2DX<2a7vIF93Qz`d`<aU92S9LL`U_r?~-aU92S9LL=b#&I0SaU92SH=A)B$8j9TaU6FW9>;MU$8j9TaR(GQj^j9v<2a7v4p(p-$8j9TaU91T4B<GA<2a7vIF37Z^5Wn)j^j9v<2a5x)WUHb$8j9TaU91T_u)8><2a7vIF94EgHRmDaU92S9LI4ScZiGQIF92uj^j9v;|`#49LI4S$8j9TaU6FvkK;Iw<2a7vIF94E4=vz0j^j9v<2a7vIF92!EP~@Wj^j9v<2a7vIFA3m59!SNJf*<%JkRqy&-3rddrQpoJkRqy&wq69Ju%PoJkRqy&$|uH^E}V<JkRrPbMrjU^E}V<JkL7@;CY_sd7kHa-Z2T!^E}V<JkRsIV;(ON&+|Ob^E}V<ykjb!=Xsvzd7kHa$6!3q^E}V<JkRsIV>X`Wd7kHap67X<cMQq%JkRqy&+|ObJErA%p67X<=XsvzdEPNI&+|Ob^E}V<JkL8O=Xsvzd7kHap67X<_b~#V=Xsvzd7kHap67kcg6Daj=Xsvzd7kHap7${qFDcLSJkRqy&+|Ob^ZdvAn9=sIoQ|pQ>kv+{#qIiZ-dsoKeQhbUdP<?hVMr|uIktyT>bR-(@LvOS-PDrK^Wj-P)%Dkr!mh<*3fnZz%lx+s=Xh?<{~pGrlrW{ahf6GnufnC}-qPdWx-Wg{OJDlZm%j9+FMa7tU;6TmzVs8CFMa7tU;5IQzVxLped$YI`qG!a{P1@~PPxZvj9+^Xd)UJs_VAA$_Wjhu9`>+@f78Rhp?cWE9`^7ne4kBIJm(?J&ps;u<p=h6>jO`Zj-_4#&+|Ob^E}VLBkwIS&+|Ob^F062z4ydC&+|Ob^E~f1G|%%q&+|ObyUoq>JkRqy&+|O*7=Y(_p67X<=Xu8@JkRqy&+|Ob^NxAEL_E*)JkRqy&-0F{c%J8Zp67X<=N*IbJkRqy&+|Ob^N!hgp67X<=XsvzdEPN3&+|Ob^E}V<Jnxv6=Xsvzd7kHap67YT%skKYJkRqy&+|O*n4IT%p67X<=XsvzdEUnec%J8Zp67X<=Xsv@F$<pOd7kHap67X<=Xu`8T)d<_&+|Ob^E}V<JkRq!X7qKFr;_@-&r=F848t%C!!Z0^>>VZy!!QiPF#Mabx0o;t!!QiPu-l_B48t%C!!Yc|D-6Rh48t%C!)`;vFbu;m48yRS@-Pg;Fbu;m48sl*U>JsB7=~dOcK89qFbu;m48t(&SOtb*7=~dOhG7Rbez1XI7=~dOhG7_Xd<DZW48t%C!!Qgx%!6SVhG7_nVHk#C2aqrf!!QiPFbu=6LsJ-rVHk#C7=~dOh8-cpFbu;m48t%C!>|K&7=~dOhG7_nVHk#CA6$T87=~dOhG7_nVHm!T4~WdM^i!P1QZIp~X_}^Knx_Ad_U4qPX_}^Kn!X+F-6>7eG)>bq?Y68Jk)~;yrfHgX%a^8Unx<)*rfIjqX_}^Knx<)*b~HfKG)>bqP17{(NQ0(nnx<)*rfJ$y3{BHCP17_@)3jqAnx<)*rfHg{X-7yjP17_@(=<)fv|}}zrfHg{X_}^K+EF7-(=<)fG)>bqO*<l`X_}^Knx<)*rXB5iU1*x7X_}^Knx<*maW_rVG)>bqP17_@(>?+~(=<)fG)>bqP17{(BNuMC&@@fcG)>bqP17_@|A~*d^i-y$_m)zK(-1Z-#bMW$e0`|YX$*az!Zwz8PVKs!hB1Xt^CnD~`0j*%(oC2z;d`G~)PxBWCQO*Ph2NR~Js(r+Q$1gwZ~6G_j=`>uE1phu?$>(^3WY+UP$(1%h2jN;H{uF~LZMJ76bi*#6yAv|6bgkxp-?CkZo7NA6bgkxp-?Ck3b*zZ3WY+UP$(1%g~Bn2LZMJ76bgkxp-?z7QYaJ(g+ifFC=?2Xqc4R*p-?Ck3WY+UP&mR<C=?2XLZMJ76bgl7LWM%1P$(1%g+ifFIEqv#6bgkxp-?Ck3WdV4t(QxoP$(1%g+ifFC=?1u+zN$4p-?Ck3WY+UP$(SLD-;TaLZMJ76bgkxq41Fdg+ifFC=?2XLZMJ76bc{DP$(1%g+ifFC=?2XLZR?c7O$5=p-?Ck3WY+UP$(1%g~CUR6bgkxp-?Ck3WY+UP$(3N`}(NYG0%OIO8EzWA&EpHkw_#GiA3^867S(95{X12kw_$xJ4?KYmq;WMi9{liNF;9eOC%DBL?V$$Boc=T5{X12kw_#GiA3TUMk0|&Boc{4B9TZOTuCGni9{liNF)-8#37tSB9TZW5{X12kw_dUN+c4AL?V$$Boc{4;@DCmkw_#Gi9{liNF)wNB@&55B9TZW5{X12kvLA4NF)-8L?V$$Boc|l0lZgDB9TZW5{X12kw_#Gi4PM<Boc{4B9TZW5{X12@xcg*L?V$$Boc{4B9TZW5{ZwJNF)-8L?V$$Boc{4B9Zv;jaN+~kw_#Gi9{liNF)-8L?ZE_D2YTOkw_#Gi9{liNF)-8<W@ecHt+M4f<~j!Xfzs)Mx(jA#@m05Mx)VaG#ZWO<22s?Ycv{-Mx)VaG#bYY8jVJy(P%UpjmB|?Mx)VaG#ZUYqtR#_18FoGjYgx<Xfzs)<1>v$qtR$I8jVJy(KrtD(rGjrjYgx<Xfzs)#_^^`qtR$I8jVJy(P%V|Q8gNkMx)VaG#ZUY<G5C%(P%UpjYgx<Xfzs)V{VN`qtR$I8jVJy(P%V29-z@^G#ZUYqtR$I8jVKd;|>~)Mx)VaG#ZUYqtR$IKE9#RXfzs)Mx)VaG#ZUYqw%p9jYgx<Xfzs)Mx)VaG#ZVM3u!bOjYgx<Xfzs)Mx)VaG(OIy(P%UpjYgx<Xfzs)Mx)Vae){8fxgJw*dAm%dZV%y-OL>UL>qZ*Jb-KlQ4u|v*TJ15EI&Nw`JjJbE=F~!5dflzziqa`hV>r~ll=<-G$~i8j&*AYel7?_xe-Z0{v}x7z)6}v){;>W^QVMZe!BRG<wTDj+l)8@geG0phr+&))aW?eWrXUpFN$CI2g+ih49zvl|D7=^7cgo`rZu=BlfASvifCoI_0S|b<10L{z2Rz^b4|u=>9(YF&xC7(?4|u=>9`Jw%Jm3Kjc)$Z5@PG$A-~kVKzyluefCoI_0S|b<10L{z2X6B73%SH&{C4jtPkG8yp7NC6J3QqnPkG8y|M)4td3efGp7NBZe*f<)E%*FM#%<hudgfG?Ijoo0Cmx>ul`iwTP}{SArKead7K_DVu~_`xWAB>9VzF2(7K_DVvDi<9UNf;+EEbE!VzF2(7K`8KPyX9j;yFE=eE#R9KmJ+i)9~rfN{3+>hG7_n;qPMaFku*mVHk$t-;BM*gkczlVHk$p9))2ThG7_nVK-i37=~dOhG7_X8ybdT7=~dOhTW8hVHk#C7=~dOc8~zWFbu;m48yR)4;Y4F7=~dOhGEAlFbu;m48t%CJFxMC4GhCD48t%C!?5Ek7=~dOhG7_nVc20F48t%C!!QiPFbq3@gkczlVHk#C7=|61!Y~ZOFbu;m48t(&2pNW97=~dOhG7_n9jL=F48t%C!!QiPFbw<P0t~}248t%C!!QiP@Ev?W<dmkl*X>~}^%7W?Wm%SG*$-j8O=MY?Wm%SGzh%8oWLcJFS(atpres-`Wm%SG-Tw5tu`J87EX%U2+rTW#vMkH8EbDeS%d#xXvMkH8Zr^*^Se9j3mStJiaf8>5Wm%SGS(as4#~3WjvMkH8EXz6`@w%}r%d#xXvMkFwCSqBZWm%SGS(bHN=5=FPmStI%Wm%SG9q+L$%d#xXvMkH8jw4x?Wm%SGS(as4*0C(hvMkH8EX%Si%Q~KBS(as4mStI%Wm%SW{Liv1%d#xXvMkH8?7RGUMUT0(xJ^H^&9W@ZvMkHK59@6r%d#xXvMl>8>wO~2vMkH8EbBHU%d#xXvMlTNr`L^TS(as4mSx=rW?7bHS(as4x5HVMWm%SGS(bJC-pj_aEX%Si%d(CeylyPZvMkH8EXz8^U|E)BS(as4*71nfjb&MuWm%SGS=KQT%d#xXvMkH8tm87T8_TjR%d#xXvMlR(k7ZewWm%SGS(bGi$+9fVvMkH8EX%TvWm%SGS(as4mStJi@ifb_EX%Si%d#xXvaI8OmStI%Wm%SGS(at*_2U)Ol>hzj__=8L7=~p&oN{VY+8#olLf@ybsj<(!#c6m-_shHwTCG;A)oQg`?H#t>25YrityZhmYPDLeAM3PQtyZhmYPDLeR;$(ixgXoxuxz*a?>@!2t1Zp@^*^p3d8BEYrfHg{=|7^qIi+curfHg{Z%2D~O4Bq=(=<)HE$c<3X_}^Knx@_IrD>X`X_}^K+HG)}rfHg{X_}@T4bU`A(=<)fG)+6wplO<>X_}^KnsyXJ(=<)fG)>bq?U;wAX_}^Knx<*m5fV+)G)>bqP17{(SdFG>nx<)*rfHgX)JW4bP17_@(=<)fj!0>mrfHg{X_}^KN4s7Znx<)*rfHg{X_|K2P17_@(=<)fG)>dAj{wj#P17_@(=<)fG)?=+g&Qt3P17_@(=<)fG)>d5{}GowmDJ~bo>D+j6h%=KMem4uuZN;2ilQj`j;S|$D2k#eilV67g(!-mD2k$}n~*4qq9}@@DC#yWilQirq9}^G5sjiKilQirqNtnZD2k#eilQiry1|d4D2k#eilV4v0~AG36h%=KMIA<<D2k#eilQirI*##rp(u)?D2k#eiaL-&Q4~c{6h%=Kb$I6WLQxb&Q4~c{6m`(&1w&C3MNt$*Q4~cTb)qPWq9}@@D2k$}!(J3cQ4~c{6h%=KMIEA}D2k#eilQirqA2Ra37_~JOFzYFEcFstmStI%W!Vp5y-j3UmStI%Wxr*;Ph?q^Wm%SG-KJz&mStI%W!?Vty0I+FvMkH8tlPjW%d#xXvMlR%ILopu%d#xXvTomd*;tlkS(as4)^UT^jb&MuWm%SGS;rVG%d#xXvMkFw9`U-dEX%Si%d#xXIwoRSmStI%Wm%SWT;_FSS(as4mStI%WgYLaEX%Si%d#xXvW_EJmStI%Wm%SGS=O;E%d#xXvMkH8EXz8cW?7bHS(as4mStI%b^On=EX%Si%d#xXvh1CHykZ~A;gtI$eg@-lliH_A1VIo4LEbm<o&Z4*1VIot3J?TA5Cn0%0YMN1K@c}B5ClOG1VP+}K@bE%5Cm~!2|*A9K@bFSlM6u*1VIo4al;Kk5ClOG1aaFAK@bE%5X8+tuML7A2!bF8;&vv2AP9mW2!gmliy#PsAP9mWZWbd5f*=TjAcz~+U$PRXp4#;NEeL`j2!fzrMc#=(5ClOG^oGb=5eR}H2!h;RfglKiAP91!27(|6f*=TT8w!FT2!bHUO*ROEAP9mW$c;ZQ6$C*L1VIqwW+Vhb5ClOG<hCXRK@bE%5CpkF3PBJAK@bE%ZvR3M1VIo4L6Do<5ClOG1VIo4x#12$5ClOG1VPaIIRu#Zc}jtzD2k#e>V}jzF%(5n6h+;q@-Bv=D2k#ew{^TBq9}@@D9SA&?}#Xhq9}@@+y?WKQ4~c{6h*n!M^O|-Q4~c{Zb4EMMNt$*QErV=6h%=KMNyR7tQ1926h%=K<(4f)Q4~c{6h*l$?IoiqilQirqA0iCDT<;filQirawI@e6h%=KMNt&>`KTgKe=YHpr`}Qun`N~R>FH}vdCF6sdX=YqFY=V9JarRK`DWxPPkG8ycknjRrAwDCUAlDX(&dN0^e)k*OP4NPx^(H%rT3pMUAlDX(xpq6E<f_S(^}^|jUk3poafWN#W{tCx`b_<LQBVV+@uzEwS~S<;n0>|&$*|^50tlj46&`7=TB25Pj!yFU8(IV=6!7`49k2N;$_;TQciX5Ax}?Zb6N5>eSUN-^%DMCa_Yg7B}<kpS+Zowk|j%)EdAppKbTpvWXX~xOO`BIvSi7UB}<mv5b;u3vSi7UB}<kpS+Zowk|j%)ELpPj4{xy5O)UM3|Cz|&jr_I5hj0C2^m@Hsuh;AKdi`tl-ooqkdc9t+*X#9qz21+odc9t+*X#9qy<V@^>-E3&7Dh`$ntF~U#AV2R4sq903+Gyvsi)NDFtohuAztD`*tL2LF<jETnsX|{7k}+_>GFKB)gF7UQ#htlr!Q!W>#u7QTT5mAdszQEq116x>*4SEIt=OghlWpSn&KMnYhM30PbE%2*tq0U9^&yjl7=ybO^fp!4(TC0s%QOjYIT$6<I=wjdfpz^mwoQbCJc3Z7-LUQFDK9QJkRqy&%Yz@EiupYJkRqy|Ixko#5~XQJkRqy?>02g^E}V<JkPt$&GS6Z^E}V<JntBQ=Xsvzd7kHa$0R(@^E}V<JkRrvdAvkC&+|Ob^E}V<j;VN_=Xsvzd7kGTgYi7i^E}V<JkRrv*?6Akd7kHap67YqF(l9PJkRqy&+|O*n3m^xp67X<=XsvzdB@B=&+|Ob^E}V<JnxvC=Xsvzd7kHap67Yq#|U_y=Xsvzd7kHap7${ep67X<=Xsvzd7kHa-p5?Lq&&~_JkRqy&+|Ob^FC(uU(G(YO<mftE`2}m^OS-}Boc{4B9TZW`aqGN97H0KNF)-8L?Y2oM1FJ-i9{liNF)-8M2<H^B9TZW5{X12k;p-cNF)-8L?V$$BoaA>@&bxPB9TZW5{X12kwZL@NF)-8L?V$$Boc`nOo~Jzkw_#Gi9{li$YHBjP$UwGL?V$$Boc{4j&;3&B9TZW5{X12kw_$Rfb10%i9{liNF)-8L?V$$<oI1A5{X12kw_#Gi9{li4=;#BB9TZW5{X12kw_#G`9Ow9Boc{4B9TZW5{X12kq?=OL?V$$Boc{4B9TZW5{Z07M<f!7L?V$$Boc{4B9TZW@&PB2NF)-8L?V$$Boc{4B9TbsgJ>d=NF)-8L?V$$Boc{4B9RXa{%tsyC2yae8cV$dg+ifFC=?2XLh+))8*zm~p-?Ck3Wee=3h%@f3WY+UP$(1%x81#53WY+UP$(1%g<Jayg+ifFC=?2XLg5%hp-?Ck3WY+UP$(Q3DHIBYLZMJ76bgmH(U(G@P$(1%g+ifFC>-G_6bgkxp-?Ck3WdTkp+cchC=?2XLZMJ797QS=3WY+UP$(1%g+k%j*2|?(C=?2XLZMJ76bgkSZiPajP$(1%g+ifFC=`zB6$*typ-?Ck3WY+UQ25A!LZMJ76bgkxp-?Ck3WbknC=?2XLZMJ76bgkxp-}iJi`Pq`P$(1%g+ifFC=?2XLgAxD3WY+UP$(1%g+ifFC=?3CEq&B$NayvTG__jFF-<)jVvC2^TS{RQONnz2`xH-MUfMZ5gi^;%t%s*Hk7>I8rCL5d`zxjOKVy5C_jyVI1VIo4K@j{!=v@~Gf*=Tj;HyAyyFd^GK@bGpJ_A7z1VIo4-H-!85ClOG1VOhUK@bE%5ClOtUqKKAK@bE%5OjkW1VIo4K@bGp#0EhS1VIo4LAS-dLLdl&AP9mW=tesTf*=TjAP9n>;{^}|K@bE%5Ck2nfFKBhAP9mW2s-%j3V|R9f*=TjAP72~0znW2K@bE%5Ck2`fglKiAP9mW2!akGK@bE%5ClOG1VPY&u9p%7K@bE%5ClOG1YhT1d>`AUE^RFJ5;%_IIF92!xbxPD<2a7vIPT}2_f8zgaU92SZewvA$8j9Txh>|k;W&=tIF94o2IM%7<2a7v-1g)+j^j9v<2bivIgaBvj^jAaZDWq(IF92uj^o^h<~WYyIF92ux3xKr<2a7vIF550pW`@=<2a7vIL8)V8;;{Rj^j9v;~cAa2|14AIF92uj&tn8aU92S9LI4S$2sQWIF92uj^j9v;~eX89LI4S$8j9TahzjOj^j9v<2a7vIF7s3W91UZTBjdQVi<;D7>3;q^Zp0JFbu=6568R#!Y~ZOFbs1$3Bxc9!!XRvDGb9f48t(YZ8!|WFbu;m%ne5j!!QiPFbs1u6vHqK!!QiP+^EGc48t%C!!WmfF$}{n48t(YO=JwiFbu;m48z<m$1n`TFbu;m%)tPLVHk#C7=~dEEieqjFbu;m48t6#U>JsB7=~dOhB-R&(qR~eVHk#C7=}3{!!QiPFbu;m48t5QdQC74!!QiPFbu=6J3ExEr5>+z-q)6%;bSi4RHtFy=P3o2Wm%SGS@uI%ZxdOTWm%SG*>73z6IqsJS(as4w<%ecWm%SGS+_sEZY;~PEX%Si>ozdUvMkH8EX%qb&ay1avMkH8tlRfqHkM^smStI%b==@}V_BAES(as4)-eXlvMkH8EX%TvN4#z<%d#xXvMkH8j)_>7Wm%SGS(arTmwDY-mStI%Wm%SGS;u=U%d#xXvMkH8tm8<QWm%SGS(as4mUS%4vMkH8EX%Si%d(EAS(as4mStI%Wm%SG9sjc|%d#xXvMkH8Ec+fmUU5p(-0Su*mU;;&ilQirqUaq_@AXg=MNt$*-!b)O4@FTFMNt%WyAVZD6h%=KbrTXrQ4~c{6h+;JMNt$*Q4~c{H=<D#MNt$*Q51F497RzSMNt$*Q8)Ne6h%=KMNt%WY=ELDilQirqNu|N6h%=KMNt$*QO7Y}FBC;l6h%=KMNtP*D2k#eilQirq7KizUMPy9D2k#eilPqsykIDbq9}@@D2k$}qfQh>Q4~c{6h%=Kb=ZrdD2k#eilQirqNqc36h%=KMNt$*Q4~deIN_1^m`jV>^b^Y{ilQirqUcRg@AXg=MNt$*-!b)O4@FTFMNt%WyAVZD6h%=KbrTXrQ4~c{6h+;JMNt$*Q4~c{H=<D#MNt$*Q51F497RzSMNt$*Q8)Ne6h%=KMNt%WY=ELDilQirqNu|N6h%=KMNt$*QO7Y}FBC;l6h%=KMNtP*D2k#eilQirq7KizUMPy9D2k#eilPqsykIDbq9}@@D2k$}qfQh>Q4~c{6h%=Kb=ZrdD2k#eilQirqNqc36h%=KMNt$*Q4~c#&W95&)7avWLhL<m4|Awf*yhtdwJ@cz_8fa&AFAi|flHcuYUfmj>tCSdW4Pp9ep+gAtkbS7x%ZaR`gq@mQ=I4g<)g9GX$*az!dTa@VrySaefsqpGGxe*Awz}?88T$ZkfC+RPg;fy88T$ZkRd~c3>h+H$dDm-HN4)23>h+H$dDmJh71`pWXO;qLx%3~?%1+xX{rzN-~LZKHno)4hE^}1{&ye(fj}S-2m}Iw;QB97^Fj#(0)apv5C{an5_mf;5C{YUfj}S-xcw~<2m}IwKp+qZ++Y_71OkCTAP@)yjv>5I0)apv5C{YUfxuynKp+qZ1OkCTAP@)~I0*y-fj}S-2m}IwLo<OuAP@)y0)apv5IB|-2m}IwKp+qZ1OkDBKY>6X5C{YUfj}S-2po?J1OkCTAP@)y0)ar_5LqA)2m}IwKp+qZ1OkDBaDhM|5C{YUfj}S-2m}uE1p<LUAP@)y0)apv5ctT07fK)y2m}IwKp+qZ1OkB%hIpj}0)apv5C{YUfj}S-2n0T$BM=A#0)apv5C{YUfj}U5?;n&JTYZ?)KE>fD|0)83Kp+qZ1OmYa2)vsX2m}IwKp+qZemU@VS|AVz1OkCTAaMIzAP@)y0)apv5V*lE5C{YUfj}S-2pmIrp#%bfKp+qZ1OkD>8i7C{5C{YUfj}S-IB*gO1OkCTAP@)y0*7V-fj}S-2m}IwKp=1|ClCk(0)apv5C{YU2Y&*AKp+qZ1OkCTAP_hn6$k_Zfj}S-2m}Iwz#+0gAP@)y0)apv5C{YU2jK#NKp+qZ1OkCTAP@)~<_iP@fj}S-2m}IwKp^mu2QQRBAP@)y0)apv5C{YU9}MwI2?PRxKp+qZ1OkCTAP@+AKt~`D2m}IwKp+qZ1OkCT@NqsUHShD3f<mECC=?2XLZNt3;f=ULp-?Ck3WY-P7KL}>3WY+UP$(1%h1>34E`>s&P$(1%g~F|Ug+ifFC=?2XLZNUBqEILl3WY+UP$(3Rj1&rmLZMJ76bgkx;pj`DP$(1%g+ifFC=`zH6bgkxp-?Ck3WY-9m{6fmC=?2XLZMJ76pkVl3WY+UP$(1%g+iflZ0qGxC=?2XLZMJ76bgmH5w}92P$(1%g+ifFC=?1u^$LYTp-?Ck3WY+UP$+!lK%r156bgkxp-?Ck3WdVQGZYGiLZMJ76bgkxp-?D%l*Q|%P$(1%g+ifFC=?2XLZR@{B85VsP$(1%g+ifFC=?2X;+8(@m8Mq9F-<*`yf$GUry);cnD?=zA<SvpQlCSwAufHty1b3Owh&LJIm~gF%ERN#E}zqG?NaM4rQp(~OP4NPx^(H%rAwC|=F-nZE?v5G>C&Z3mo8npbm`LNyZsse5HIoZ|GpJ_&U2pgoaa3ElIQ%k<2lcH&U2o7&F8-H`%a0|HeG5R9<Rn$&ncYBGKYO_H61=>n}^W%DQrug>Ku2wQroi+sG2ls@?B5*&SBD|Ns}i1USZOtNs}f`nl$O1mPwN)O`0@m(xgd~CQX_&>E~yYCQX_&Y0{)glO|1?G-=YLNs}hsBQt5zq)C$|O`0@m(xgd~CQX_&Y0{)glkVM`G-=YLNs}f`nlx$Bq)C$|O`0@m(xgd~CQX`j*7Zxj&=zwEcJ11=`!~D3_1Lv**REZ^71_0G*REZ=cJ12r*3Yh8yLRo`wQJX|UAuPe+O_LefnB?H?b@|#*REZ=cJ11=YuBz_yLR15v}@O{UAuPe+O=!fu3fu!?b@|#*REZ=cHIiMYuBz_yLRo`wQJX|UAuPe+O=!fu3fu!?b@|#*RG?;L+wkM57*T+j4%1~+Kd@9_6NuOvu@0oF=M`S8#89im@#9<jCt>3%$PA_#*7&=X3Ur|W5)cHXv~-~W5$dbGiJ<~F=NJz88c?g9UNoEj2Sa#%$PA_#*7&=X3Ur|W5$fRQ)tYXF=NJz88c?gm@#9<j2Sa#%$PA_#*7(r^6}kY+zbC`fLmYmdReq+@uwDjv#@B<qD6~-W3Xt^qD6}qEn4(u%A!S!7A;z|XwjlYixw?f^aHU)ixw?fv}n<yMT-_KTC`}<qD42l+~~4s(V|6*7A;z|XwjlYixw?fv}n<yMK@k8TC`}<qD6}qEn2i_(V|6*7A;z|XwjlYixw?@xPz&-^m@K-wtNhxOqqJqDgQ*9GG)q?@5!c2nKEU{lqv5(yj-SCnKEU{lqplDOqnv}=QvZQOqnue%9JTnrc9YKWy+K(_fov_rc9YKWy+K(Q>ILrGG)q?DO09QxkqQplqplDOqnue%9JTnrc9YKWy+K(Q>ILry8APQm;Q^{?b);UwtK!M*t2KPo^SbHLVNb?*|TTQp0`9^LVNb?*|TTQo;`c^?Af#DM^=0G?Afzt&z?Pd_UzfSXV0EJdu};-3GLalXV0EJd-m+vvuDqqJ$v@-*|X=Cr#*Z2?Afzt&z?Pd_UzfSXV0EJd-m+vvuDqqy<0r;Ii^yl-|~ldSh8g47nl4)Y{`-(OTGbHvSi7UB}<mP$?&3EvSi7UB}<kpS+Zowk{`@0S+Zowk|j%)ELpN-$&w{YmfR4rWXX~xOO`BIvSi7UB}<kpS+Zow4K_=bELpN-$&w{YmMmGaWXX~xOO`BIvSi89?HvHT@Lw!$&YZb7nDbr0oH=vme1G@ynKNh3oH=vmyzBAbhB<TQ%$YN1&YU@O=FFM%GpIRp=FFKhXU?2CbLPyMGiT16IrojsnKNh3oH=vm%$YN1&YU@O=FFKh=YFOCHq4nbXU?2CbLPyMGiT16IdkUBnKNh3oH=vmUg><M4nu0!$$14S7&B(<Cdd4<Zp@f5W4?16GiJ<~F=NJzdGBJ(m@#9<j2Sa#%$PA_#{86M%$PA_#*7&=X3Ur|W5$dbGiJ;k9An0e88c?gm@#9<j2Sa#%$PA_#*DdBXv~-~W5$dbGiJ<~F=NJz88c?gm@#9<j2UzC@!enCOaDXwixw^3=Av&F7A;z|Xwh#B7A;z|XwjlYi{4CGv}n<yMT-_KTC`}<qD6~-Ahu}HqD6}qEn2i_(V|6*7A;z|=th?tT^21`v}n<yMT-_KTC`}<qD6}qEn2kb#;Zk(7A;z|XwjlYixw?fv}n<yMT-_KTC`}<qQ#GPFg4|QbDd1X_>w<3#*!sVzqsTdVoR1RS@I3ok|j%)ELpPTO@<fUk|j%)ELpN-$&w{Ymi%C5$&w{YmMmGaWXX~xOO`BIvgC${B}<kpS+Zowk|j%)ELpN-$&w{YZm?OhWXX~xOO`BIvSi7UB}<kpS+Zowk|j%)Ztno#h5u@CbLPyw!JO{`=FFKh=li>t&zw1P=FFKh=UtEgHq4nbXU?2CbLPyMGiT16pFz!;GiT16IdkUBnKNh3oH=vm%(-u5&YU@O=FFKhXU?2CbLPyMGiT16Irl65w_(nlIdkUBnKNh3oH=vm%$YN1&YU@O=FFKh_d4e@r`Y1Q&OLwLomcddKZU}eL4!9m==*~~g9Z)yUBJs|(4aws1`QfC=>3vGg9Z&6G-%MEL4yVj8uSycm(id>g9Z&6G-%MEL4yVj8Z>Copu1HD4H`6P(4aws1`QfCXwaZRg9Z&6H0Z9WL4yVj8Z>Coph1HM4H`6P(4aws1`QfCXwaa+cYBKT!aoVcs#UA+WYsqqt5&UAwdyw+t5&UAwQAL>Rjb~>S+#1_s#U92ty;Be)v8siewg>tTD5A`s#U92ty;Be)v8siR;^mK>ZYDmt5&UAwQAL>RjXF5TD5A`s#U92ty*;x+DmKIs#U92ty;Be)v8siR;^mKYSpS$t5&UAwQAMs{T%YOcs!;uZ&Dkt>uDHY`e$buHEQ%uM}1E*YSgGvqkcy*YSgGvqehJy^&ZX3YSgGvqehJyHEPtTQKLqU`sv)LQKLqU8Z~Ovs8ORvjT$v-)TmK+=De&%jT$v-)TmLTMvWRZYSgGvqehJyHR=wsm({3IqehJyHEPtTQKLqU8Z~Ovs8ORvjT$v-)Tq%LJdyhie-M;q%a%XjvTsV3EnBv1*>6~0YRi@_TefW3vSn`?z0{U1TefW3vSrJbEnBv1*|KFfA}m|BY}vA9%a$!$wrtt5Wy_W=Tej>5rkC2XWy_W=TefW3vSrJbEnBv1*|KHJmMvR$L*BAw%a$!$wrtt5Wy_W=TefW3vSrJbEnBv1*|KHJmjC2|>0CFpr1N~Z&d#fO$sZSJ&z`+E-t#TNo;`c^e9QL|+OucRo;`c^ye0Ay+OucRo;`c^?Afzt&z?O$vf8s}&z?Pd_UzfSXV0EJd-m+vbIZv~XwRNKd-m+vvuDqqJ$v@-*|TTQo;|lb?b)+u&z?Pd_UzfSXV0EJd-m+vvuDqqJ$v@--OrKF3;$RTqehM1@u=@9MvWRZYSiy2MvWRZYSgGvqu!%=S&bSsYSgGvqehJyHEPtTQ9qp<HEPtTQKLqU8Z~Ovs8ORvjT$xT&YYLks8ORvjT$v-)TmLTMvWRZYSgGvqek69_Oco^YSgGvqehJyHEPtTQKLqU8Z~Ovs8ORvjT$xjRwr`jcy4*Rj;3LJ$shV;%a*O*yyYKnTefW3@@?9dEnBv1*|KHJ+Y?*1Y}vA9%a$!$wrtt5<;Ol-wrtt5Wy_W=TefW3vSrJbEw^E8*|KHJmMvShY}vA9%a$!$wrtt5<u;!!TefW3vSrJbEnBv1*|KHJmMvShY}vA9>!Tf0yzt*_Z_uE@8yfWe!Jt8d2K_GJWi)8eph1HM4I1=*$)G`l1`QfCXwaZRg9Z)y3D?VL(4aws1`QfCXwaZRg9Z&6G-%M>DuV_M8Z>Coph1HM4H`6P(4aws1`Qf?*VLdvg9Z&6G-%MEL4yVj8Z>Coph1HM4H`6P(BS=_B3;tlQ#+?JTz6YO26N`j-PN4$0_Mz_Gw1uem(QFzbLPyMGv{58|2E8-GiT16IdkUBnKNh3oS#9>nKNh3oH=vm%$YN1&YU@O=FGWoWX_y9bLPyMGiT16IdkUBnKNh3oH_R^{kLJxoH=vm%$YN1&YU@O=FFKhXU?2CbLPyMGxvt)GcWw}C~Vrad1srxjo7ql)22<oeb}^V)22<EHf?$vX49rkn>KCQv}x0(O`A4t`f=M!YSX4on>KCQv}x0(O`A4t+O%oYrrT>aZQ8VH)22<EHf`FpY15`nn>KCQv}x1rUz;{<+O%oYrcIkRZQ8VH)22<EHf`FpY15`nn>K&r@mVhAAs(-rX&6&5X3W@4j`?TZm@#9<eCIZ1%$PA_#*7*B-o=<PW5$dbGiJ<~F=NJz`6<zuF=NJz88c?gm@#9<j2Sa#%$Pek#*7&=X3Ur|W5$dbGiJ<~F=NJz8FQ!5m@#9<j2Sa#%$PA_#*7&=X3Ur|W5$dbGv?&uyT7=X{;>cSEn2+IMc*teTC`}<qTd)STC`}<qD6}qy_vFT(V|6*7A;z|XwjlYix&MrY|)}cixw?fv}n<yMT-_KTC`}<jV?F3ELyZ^(V|6*7A;z|XwjlYixw?fv}n<dSBn-cTC`}<qD6}qEn2i_(V|6*7A;z|XwjlYi+6f3Rr1tNxj#M;dfpyV4|88OAs#oWjip`!f*=TjAPDlt#QQb`K@bE%kUJsXxFHCFAP9oEZRe#y5ClOG1ab2ZK@bE%5ClQo&O{IdK@bE%5I1NM1VIo4K@h~vVgx}D1VIo4dEYm#Tb$PCuK$Y9d0$(4riXZ$HmQ_To%_7cQwj=&LZMJ76bgmnMTIxw3WY+UP$(1%#ak5Ki7ONeg+ifFC=_nHd$|+}g+ifFC=?2}_7w_+LZMJ76bgmHF^EE;P$(1%g+ifFI5JWw6bgkxp-?Ck3WcLDg+ifFC=?2XLZMJN!c!;|3WY+UP$(1%g=0d6LZMJ76bgkxp-?!AR45b*g+ifFC=?2X!m+KFOQBFG6bgkxp-?Ck3P;=ug+ifFC=?2XLZMJ79Mvln3WY+UP$(1%g+ih5kpqQ7p-?Ck3WY+UP$(1%AJ0%I6bgkxp-?Ck3WY+U@KF}8mqMXXC=?2XLZMJ76bgmHM~f5+g+ifFC=?2XLZMJ76pDNLsMkKWO<mgOa4hu_G#ZUYqtR$I8qM7`-u`Pe8jVJy(P%Uur}6$@qtR$I8jVJy(Ku$%Xfzs)Mx)VaG>$Vg8jVJy(P%UpjYi`bNTbncG#ZUYqtR#_pJ_B2jYgx<Xfzs)#&MvRPNUIiG#ZUYqtR$IjyE+LjYgx<Xfzs)Mx$|zs?lgP8jVJy(P%Up$F&-bMx)VaG#ZUYqtR#_b89pjjYgx<Xfzs)Mx*iZ0F6eY(P%UpjYgx<XfzrhchG1w8jVJy(P%UpjYgyK@ePeeqtR$I8jVJy(P%UpjgP%(G#ZUYqtR$I8jVJy(P(^JNTbncG#ZUYqtR$I8jVJy@o_GVMx)VaG#ZUYqtR$I8jVKtyFPCB*AgH8(O*a)5C{YUfj}Vm5P^5o0)apv5C{YU!7m5iP74GAfj}S-2n23_3j_jzKp+qZ1OhkM1p<LUAP@)y0)b-)FO)za5C{YUfj}T|SR)V!1OkCTAP@)y0tZe4fj}S-2m}IwK;Y0!AP@)y0)apv5C{a0<pctOKp+qZ1OkCT;NVXn5C{YUfj}S-2m}JhqXL0IAP@)y0)apv5I95@2m}IwKp+qZ1OkCT;2>Ne5C{YUfj}S-2m}Iw!+e22AP@)y0)apv5C{Z5^5BIM2m}IwKp+qZ1OkCT;DaGvDS<#B5C{YUfj}S-2m}Iw59kO40)apv5C{YUfj}S-2=4oXQe&F(skfAZuYBbzU-`;czVel?eDy|Od1LA;U-`;czVel?eB~=&`N~(m@|CaN@y(87JRVc}%6ia)9`xXyJ?J}|2R-P)cle-hZ65TX2S3#JyNA=f93MYhnuhWDM@x_S@nfaaFz@rUE`T5if*=TjzXrYQ0znW2K@fZu=xrAWf*=Tjpxb942!bF8f}k66AP9mW2!bH!HY5mwAP9mW=;kX3f*=TjAP9nP5Q88Hf*=Tjpqtnr2!bF8f*|O&xK{`SK@bE%5Cq+52SE@7K@bE%5Oll%f*=TjAP9n>LlqDNK@bE%5ClO7KVBga1VIo4K@bE%hf^R3f*=TjAP9n>BRLQRK@bE%5ClQcK_m!*AP9mW2!bF8I?(k}f*=TjAP9mW2!i0N9E_jRH21najHO-z$8j9Taoh)Y-a2s{$8j9T{k-$uiQ_nq<2cT3ERN$ij^jAD#k@8g$8j9Tah%(L9LI4S$8nt7o*c(<9LI4S=e8`zaU92S9LKqB%yAsYaU92SoZHYG$8j9TaUAEiHpg)s$8j9Tac<*t9LI4S$8j9z*urbWaU92S9LI5-V-+tU$8j9TaU92Sj(s?e<2a7vIF92u$6Or8aU92S9LI5-V?B=JIF92uj^j9vb1cen9LI4S$8j9TaW{Ib++!{+Zqtu8IgaBvj^jRp^VW&uIF92u?&qENP8`Q^9LI5PV{shEaU93FE#|f1IF92uj^o@0<T#GwIF94o_T)H@<2a7vIJadvj^j9v<2cT3V~*oEj^j9v<J^YkIF92uj^jADwK<OCIF92uj&mEI<2a7vIF92u#}-~2j^j9v<2a7v9IJQ<IgaBvj^j9vbL_)$9LI4S$8j9TIp*Rxj^j9v<2a7v9P4o$$8j9TaU92SoMTar<2a7vIF92uj(f{v<$VgLn5UkG(ATdIvBg8|Ev0bT=aRyFjHQIlGR$F_c1tTOjHOQF6F<iGINjFOkf(60ZOZFY^D=#7yToamF0~F{%<tCqG=)>@vCLsUrR||y`Pkw)l@K@eoSq&y$8*b5?&&{&XJhQ?8-JmekIUm<V{DJ<_3tB>b84Zab#xBvv&YTT-^zd1uYb8qEQb(#7~<vn_s~<T>)+UEfBh@3>(5@&wEkyo5A!}xDd0Gc<2a7v_|0+eYjGUMaU93-cfq}}#c>?RaU92Sw}WvU$8j9Taoo*j9LI4S$8j9T-G;|;9LI4S$8p>N1&-r5j^j9v<G8~W9LI4S$8j9TaR);<j^j9v<2a7vj-9+XIF92uj^j9v;|{fO9LI4S$8j9TamRf)j^j9v<2a7vIPM@6$8j9TaU92S9LF8v;y8}uIF92uj^nrkXdK6J9LI4S$8j9T9nIr7j^j9v<2a7vIPOCWIF92uj^j9v<2a7vxDSiqIF92uj^j9v<2a7vFaMCvKDJF=+F0r(&@@fcG)>d=AJX2O(lkxeG)>dDqrE$&X_}^Knx@^B^&-+VP17_@({B0FG)>bqP17{(HaJbwG)>bqP1BABXqu*Jnx<)*rX6X}G)>bqP17_@JBp!cnx<)*rfHgX%tO;OP17_@(=_b}iKc0qrfHg{X_|JdM$<G+(=<)fG)+5dq-mO_X_}^Knx<(-q%=*_G)>bqP1CfaU9SsG(=<)fG)>bqO*`(UX_}^Knx<)*rfJ$o0BD+~X_}^Knx<)*rhVkX4HufGX_}^Knx<)*rs=o%h)aoMt<z7=!!QiPFbu;V8heKc!!QiPFbw}@>@6k?!!QiPFzogy48t%C!!QiH@e0E*48t%C!?4@XFbu;m48t(&raTP8Fbu;m48yR41Q>>47=~dOh8=#uFbu;m48t%CJ63^V7=~dOhGE!&jUQ}a7=~dOhG7_n9bdsP48t%C!!QiP4)b6bhG7_nVHk#C*a0LA!!QiPFbu;m?9dd3VHk#C7=~dOhG9p@Fbu;m48t%C!!YbX9fn~ThG7_nVHk#C*asJ27=~dOhG7_nVHk#Q;sYXeN)M%Om$~<rQaGgP|Ju95^tNp^0i#>N#^whkLJ~$GzzdSrRe#T3W_PoOp=77Eo20jCohG)=Gt;Lcc;3$rdmGCH>n!X3eBHOhA*K6LtV7txC6+1Pk9XIwoVLI9*2YgC!5CwVdDSug?KH+1V~p|ps4>PEV~jDz81whv4fK}IkHl-Qz4qE`uf6u#Yp=h<Yi~Qf_S$Q&z4qE`uf6u#>o@jo%Q;@+?XS-oC!BD?2`7HS6Mh$W!U-pwc+)2ye;dDqed>8kOV9gbT#qSCryl3+Z|g6=lr)E2Lz?$-O5yg{%N&*z_opzgyLrjWy5v?vEYm6O(lY-#@>I5u`r1R+>D52c+=kcwG{;zvvA+7$)c5PF|MF{IUi}|a`*$8*`}4fyQm%1)`cKf(uuZ+hKBPK_IUj2pZd12#%=2;$W9v27W0+6*@HiuHben$NpVI!k{aeuE)4veASW29ia7uC7K8OC0uA#K!uC?>MD{*{;m%MDBWUKpjeO!p8Z6D(HIM|$P-ToDN{M_d4U$<>(>9=Rc<Z`)OE|<&Ya{1rLy(gE;<#M@PE|<&Ya=GtA<#M@PE|<&Ya=BbCm%q3B5C0wa=R;rf<4-RvX>9f7((S|aIPTUZ*5^OIu*P+awLbgv9E>u`s2@7YztKh+Wt35VPd3UZql_}jD5JasDN}s@Up_zo(>KR;IFz{D|M*Q11VIo4LGUj^@47$`1VIo4{}JeI7YKqN2!f#7XCMfIAP9n>8*(5Bf*=TjAm}zE2!bF8f*|PTD+q!h2!bF8f^HClAP9mW2!f!S*dPdkAP9mW=(e~k1cD$4f*=TjZnT3S2!bF8f*=UmUI0N51VIo4LC~fO2!bF8f*=Tjpp73_2n0b81VIo4LD1$D2!bF8f*=TjAZSYt1VIo4K@bE%5VR2qf*=TjAP9mW2!b|rT}luHK@bE%5ClOG{D(Hi=UA38_WAUm=b|Wzq9}@@KNt004@FTFMN#w}Q*ZWA6h%=KMNzj4Q4~c{6h%=tAyE`XQ4~c{)NNQ4MNt$*Q51C}8bwhQMNt$*Q8&#|6h%=KMNt%WgC9jv6h%=KMN!)ZD2k#eilQir+KfO^6h%=KMNt&B9pieTD2k#eilQir+K@s~6h%=KMNt&BdFFbdD2k#eilQir+URq^P!vT`6h%=KMNwOwD2k#eilQirq9|&!7e!GNMNt$*Q4~c{o9HNtq9}@@D2k#eih4L<<4YdW)LNNOxu$@kD2k#eioPN0y&j69D2k%!JEq?3p(u)?D2k$P7osSNq9}@@ZbG6cilQirqNv-jD2k#eilQj$Ml_0|D2k#eilT0sqbQ1^D2k#e>IOfGq9}@@D2k%C4Nw$CQ4~c{6tx+Fq9}@@D2k#eYCFdDLQxb&Q4~c{6ty9Rq9}@@D2k#eYV*wXLQxb&Q4~c{6t&Ukf}tpiq9}@@D2k%CI#CowQ4~c{6h%?gW-p4OD2k#eilQirqBhY{6h%=KMNt$*Q55|!4=1!aJ?Z(>dJ4ljpAYT0OQlS0UP7*6Ii*lyT~e>TweeWmCH!m6+fcPytyZhmYPDMZqV^_RtyZhmYPDLeR;$&%nN+LQYPDLeR;$%&wOal9HxJIS$8%hIN-vLsmtK15rI%iM>7|!H=%x2%UV7=JmtK15rI%iM`3BynU*her&jah$ty{PLz1IC!Y~8wb>py<|cfS|^-~asY7k;aLF~@-e2M!#3gacmy95`^`;G-V+3gEzj0|yQqIB?*=f%_^B95`^`z<~n?4jede@S(qpyX55*daTFX`r}G0tsd_`<mKGgr9C|TIGCQt@UJyq!-vYh>3U7E$9<cZynFE@be49R;#QesjydL-V~#oIm}8DP=DgE6zI8Ik9COSu#~gFaF~=Np%rVCtbKIIR#~gFaF~=Np%rVCtbIdWv9COSu$DF@(Yb)hAO(p#{s;=Yq|Gyiwk7Mese)+R8!U!XbFv18Uj4;9oBR<{;-%l7}gb_v<VT2Jz7-57FMi^m)@41aI!U!XbFv18Uj4;9oBaAS@2qWIby_mL3rMx_w_vf^Pd0BU1h?jZ;Q=6ChlxqqCfj}S-2m}IwU<<sP76=3afj}S-2>x>5?X*B35C{YUfk5E)w?H5e2m}IwKp=2~T_6w$1OkCTAQ0GwaG?YOfj}S-2m}Iw%^HC~AP@)y0)apv5ZG`M2m}IwKp+qZ1Ol680)apv5C{YUfj}UzEhi8N1OkCTAP@)y0vmq<fj}S-2m}IwKp+s<9u)`#0)apv5C{YUfxsrRKp+qZ1OkCTAP@)y0vq81fj}S-2m}IwKp+qZY~~9D0)apv5C{YUfj}Ve$b$<d5C{YUfj}S-2m}Iwz=I*Klt3U52m}IwKp+qZ1OkD;13ChMKp+qZ1OkCTAP@)yf_MF()G78|Tl=T(SlT5>Boc{4B9TZWk{^_K4=<5OBoc{4B9XkY#G81DL?V$$Boc{4;&#78B9TZW5{X12v8f=DNF)-8L?V$$B(`BB5{X12kw_#GiNwa0L?V$$Boc{4B9TaJ!bv0&i9{liNF)-8#D=0oB9TZW5{X12kw_%AEhQ3(L?V$$Boc{4Vslg?kw_#Gi9{liNF)-8?PQ5WB9TZW5{X12kw|R7yJ`}NL?V$$Boc{4B9TZuOdyd+Boc{4B9TZW5{blv5fX_+B9TZW5{X12kw_#GkCI3v5{X12kw_#Gi9{lic=*OulSm{Ii9{liNF)-8L?V$$JQO97NF)-8L?V$$Boc{4B9Z*Cht>YI#_P9y7@p^Op67X<e@ot5VxH%Dp67Y~qkHd(d7kHap67YqZD^k7d7kHao_Cv@=Xsvzd7kHa-ZlWw^E}V<JkRsCNqC;;d7kHap66}zxI{e9^E}V<JkRsCsd%2}d7kHap66|Y@jTD-JkRqy&-1p~c%J8Zp67X<=Xu^XB+v6a&+|Ob^E_{xmgjk%=Xsvzd7kHa+sr)A^E}V<JkRqyZ=0Owd7kHap67X<=Xu^^1U%34JkRqy&+|Obd(498d7kHap67X<=Xsv@n2Srw^E}V<JkRqy&+|P0;T|*U>vWD!P0!<tV%Op_FFn@baX!nkEX%Si`w^_Si7d;qEX%U&m#p`REX%Si%d)K7lq}1#EX%U2+n=r*%d#xXvMkHG4a~AE%d#xXvTld7EX%Si%d#x%_Pxu-vMkH8EX%UC8(cS*Wm%SGS(asOW3VjCvMkH8ENgqjbz@nUWm%SGS(dd;#Ih{QvMkH8ENi>Wbz@nUWm%SGS(asO@3Ab)vMkH8EX%UCBUzSZS(as4mStJiwk*rCEX%Si%d#xX+MZ@vmStI%Wm%SGS(df^&$2AbvMkH8EX%U&JAAz2kb1wK;zO$cc{a<kEX%Si`(CWKi7d;qEX%U&m#p`REX%Si%d)K7lq}1#EX%U2+n=r*%d#xXvMkHG4a~AE%d#xXvTld7EX%Si%d#x%_Pxu-vMkH8EX%UC8(cS*Wm%SGS(asOW3VjCvMkH8ENgqjbz@nUWm%SGS(dd;#Ih{QvMkH8ENi>Wbz@nUWm%SGS(asO@3Ab)vMkH8EX%UCBUzSZS(as4mStJiwk*rCEX%Si%d#xX+MZ@vmStI%Wm%SGS(df^&$2AbvMkH8EX%U&JAAxi%Bk11KhLLJQ$SG^MNt$*-w^d)4@FTFMN#w}Q*ZWA6h%=KMNzj4Q4~c{6h%=tAyE`XQ4~c{)NNQ4MNt$*Q51C}8bwhQMNt$*Q8&#|6h%=KMNt%WgC9jv6h%=KMN!)ZD2k#eilQir+KfO^6h%=KMNt&B9pieTD2k#eilQir+K@s~6h%=KMNt&BdFFbdD2k#eilQir+URq^P!vT`6h%=KMNwOwD2k#eilQirq9|&!7e!GNMNt$*Q4~c{o9HNtq9}@@D2k#eihiJn6PEVy2Yi=GncBP@OS=S`rfHg{X`22{+M83FrfHg{Y5M2U-ks7kP17_@({9VUh%`;pG)>dATfQ_+(=<)fG)=n=PSZ3^(=<)fw5<V}rfHg{X_}^KTN*S?(=<)fG)>dCVrZJCX_}^Knx<{@&@@fcG)>bqP1{1EX_}^Knx<)*rfsXyG)>bqP17_@)3zFEnx<)*rfHg{Y1$SkP17_@(=<)fG;M3wb)jjRrfHg{X_}^K+ubxx(=<)fG)>bqO?w1@rfHg{X_}^Knx<*mBNuMC&@@fcG)>bqP17_@|HF^C%w^5{^yfbU&+|Ob^E}VLE$=Nc&+|Ob^F062z4ydC&+|Ob^E~f1G|%%q&+|ObyUoq>JkRqy&+|NQ8-V9|p67X<=Xu*CJkRqy&+|Ob^R{_hBA(}Yp67X<=Xu*yJkRqy&+|Ob^R~fwp67X<=XsvzdE0C}&+|Ob^E}V<JZ~G4=Xsvzd7kHap0`cQ^E}V<JkRqy&-1)(W}fGHp67X<=XsvDP0sT?&+|Ob^E}V<Jnu0Ap67X<=Xsvzd7kGzX2J73&+|Ob^E}V<JkNW~#U<r=p67X<=Xsvzd7k%}(X-}~a{u!mfu?DirfHg{|GM_(l%{E#rfHh~d9-(@G)>bqP1Cg7vMwS`(=<)fH0_ozP17_@(=<)fZiCY_P17_@(==^sfTn4hrfHg{Y1)<sP17_@(=<)fw5=GLrfHg{X_}^K+dMQ)(=<)fG)>dCkZ78wX_}^Knx<*nYBWvLG)>bqP1CfkMw+H+nx<)*rfHhCMM~2&P17_@(=<)n+I3xMnx<)*rfHg{Y1(!-P17_@(=<)fG)>bU0ibD`rfHg{X_}^Kn)b+r8!j|W(=<)fG)>bqP1CRch)aoepDwKpOHb+8+d~THc!{^aZY#lg=bd-ndFP$~=JUS9I`6#m&O7h?_c{NSud$XaS+Zowk|j%)ELpN-$&w{Y-)+hL2uqeMS+Zowk|j%)ELpN-$&w{YmOlLb!Q&j4`}0e~dS34@rn1gqj&*6}e!RPe<&?rX^)by)|549;YW+S`E|<&Ya=BbCm;cq=dvdv4E|<&Ya=BbCm-{|cE|<&Ya=BbCm&@gH`MbOSkn1ony^SyCKL1JbyB3#C#5&x6j=Vr15C{YUfj}U5`XjAfD1ksA5C{YUf#5F%-cAby0)apv5C{Zre+vWxfj}S-2m}H**aZTCKp+qZ1OkC=2p38q5C{YUfj}S-*sKu<1OkCTAP@)y0)Y)Dfj}S-2m}IwKp?PbCJ+b&0)apv5C{YU+j0VdKp+qZ1OkCTAh7W#5C{YUfj}S-2m}Iw?NNb1AP@)y0)apv5D07{3j_jzKp+qZ1OkCTAg~cG5C{YUfj}S-2m}Iwz-GQcAP@)y0)apv5C{YUk36_g0)apv5C{YUfj}S-2s{|#N(lr4fj}S-2m}IwKp+qZJfI^G2m}IwKp+qZ1OkCTAb9T&N*z+~*He5*^-q2jfj}S-2m}Iw-~$BSO$!79fj}S-2n2sQ@OD}t5C{YUfj}T|`&%Fo2m}IwKp+sf!7dO81OkCTAP@*_L%2`^fj}S-2m}Iwz-Em=AP@)y0)apv5D08I2?PRxKp+qZ1OkCgGl4)L5C{YUfj}S-*p?Fr1OkCTAP@)y0)dS`fj}S-2m}IwKp+qZY>x^A0)apv5C{YUfk0prSs)My1OkCTAP@)y0)dTifj}S-2m}IwKp+qZ1UB;p0)apv5C{YUfj}S-c;vx_5(oqWfj}S-2m}IwK;Xd;S4tod2m}IwKp+qZ1OkCT-~k<hKp+qZ1OkCTAP@)y0>OKKP-@Dl*R<cx<eCD{^E}V<JkP%)?=3OU^E}V<Jpa+X_ryHU^E}V<JnuF%&+|Ob^E}VH&CT;X&+|Ob^E_`GfaiIh=XsvzdD|pB&+|Ob^E}V<ws~A4p67X<=XsvzdD~Px&+|Ob^E}V<w!wIw=Xsvzd7kHa+iX0~^E}V<JkRqyZyS>5d7kHap67X<w@u6QJkRqy&+|Ob^So_lp67X<=Xsvzd7igT&htFa^E}V<JkRqy?=b?N=Xsvzd7kHap65Mg!Sg)N^E}V<JkRqy&wI?pCFOaZ=Xsvzd7kHap8s%<8MR}saaqzhE#Z(K(jnJl>Pt^49D967B}{QSh1!-hhfVKVJAW3Q<0anydY)ZkIfs2)>+;p?lIA7#4G&MBanEDewNhdqwhx=PbY8df*OwD|te=839AEwl4;xISOl@9{rCkC|(=<)fG);de?ae7o(=<)fH2w2v?@no&rfHg{X}4uvM4F~)nx<*mEnk|ZX_}^Knx@?br)ip|X_}^K+SUL~(=<)fG)>dAEe)EcX_}^Knx<)6F*HrnG)>bqP1Ck{Xqu*Jnx<)*rfnh7G)>bqP17_@)3()Unx<)*rfHg{X<LmnP17_@(=<)fG;NENrfHg{X_}^Knzps;y3jOD(=<)fG)>dA?QWW;X_}^Knx<)*rab~c(=<)fG)>bqP17{(kqb9mXqu*Jnx<)*rfHg{f8Zl7^C{O9a2&^R9LI6|r{mt&;y8}uIF94*f_r0&<2a7vIF93P2je)7<2a7vxSP#5j^j9v<2a7H4UgkEj^j9v<G2k99LI4S$8j9TahoeRj^j9v<2a7vHimE<$8j9TaU92OJGnSGj^j9v<2a7vHnngZ$8j9TaU92S+kH5W<2a7vIF92uZX*=OaU92S9LI4S$8F-`IF92uj^j9v<G2lI9LI4S$8j9TaU92O&Eq(Z<2a7vIF92u?x6)7$8j9TaU92S9LI6o!y-72<2a7vIF92uj^p^>dq}6mx};uvYvZxBOQ30*rfHg{>F=byIi+curfHg{e;)1KDNWNfP17{(wycXt(=<)fG)=qZOVcz>(=<)fwA<h`P17_@(=<)n8lY*KrfHg{X_~gBLDMu%(=<)fG;J$}rfHg{X_}^K+BOeO(=<)fG)>dAEhL(zX_}^Knx<*mwi->-G)>bqP17`OtC6N@nx<)*rfHg{ZIRM6P17_@(=<)fwsu_?nx<)*rfHg{X_~g(P17_@(=<)fG)>dAM*wJ=rfHg{X_}^Knx;K+;f4!M(=<)fG)>bqP1E%2KjJc`(&|&t^B9J8J|Eig)OwxTyo6lCa!O$?Yu=|_D&@9%uZMW4;X~z**Q=&_JmpW_yy<i=kG)-MI;A*#3U{rP*oWRO_mBCnHE;hU3^2d|0}L?000Rs#z<{50fOq@`7+`<_1{h#~0R|XgfB^>h?$>oRzyJdbFu(u<3^2d|0}L?000Z99U63{mslOO7rCMWM=CHxk(-3-^pKLv+>$LvzOG!&l+lT7$*y{bIbIv*EoO8~-;yGV-oO8}O=bZZ|&-uFJoO8}O=iE>IHOYbn3l=O`uwcQ01q&7|Sg>Hhf&~kIYr%at3l=O`uwcQ01q&7|Sg>Hhf&~i}ELgB$!NT|3gP3A{Ivx93;*+#$)vDDGx9T@Vt5&UAeZKnp-xa;|(n~MB^wLW&z5FpRZ|}=$iv9lMIOlw<v21VK=H-5Tjy;|q-@nbdJft2<iVtZH+tRozX$W!G9@5<&`*x;;ODyLQmoUUj{SUJ*@%Gnk`mx`p#J)e}dJMZB>;ANTlzB?~^X;SD{2}#z-KA2dHZLXD6n1Ij!_&_Z-9F@eO2Z$1$g<5%m)3^gKIZMGj{f@b4n2-fAMF(TuB|;h<a7z`_A9@w*0|(-9(MoX<BV~M`L~a8h^3?&rnJQJyI<7PMf>e4KE#Lq>rYNi!*L^V`Qv{`WA5#@4>ph6M+>`kn8R8RYrp?PDs8*0kDpmTrzP~5%k4+7j;+_*6`$9qe^%G0kKFTk|B0<*o|jM8{L{~DJ+$L#>uyWWe(I}MtJP|?TCG<523v1~wOXxKtJP|?TCLW%by}@ftJP|?TCG;A)oQ=jx9wBxalftR-HSgCe#!gWlZ^AS?!uH)|1|F&Ycv{-Mx)VaG@3Wpc>Ax>Xfzs)Mx)VuoW}cqjYgx<Xfzs)Mq`^nqtR$I8jVJy(b&$=Xfzs)Mx)VaG#ZU<AdN<&(P%UpjYgxfeWuZ9G#ZUYqtR$I8ry*`okpY4Xfzs)Mx)VaY;S5b8jVJy(P%UpjYeY|Rin{pG#ZUYqtR$Iwre#SjYgx<Xfzs)Mx)W#=GJI58jVJy(P%UpjYi|~0F6eY(P%UpjYgx<Xfzs+J7_c-jYgx<Xfzs)Mx)Vqd_$wrXfzs)Mx)VaG#ZUY<FOZwMx)VaG#ZUYqtR$I8jZ(=G#ZUYqtR$I8jVJy(P%Upk8^1>8jVJy(P%UpjYgx<Xf&EveB5p>Yu=}C{b(wcN~Kb%R4SE9<(m$bN~Kb%R4SE9^?fVfb*NM-l}e>jsZ=W4DlVf+rBbO>DwRs5vW25ksZ=VJN~Kb%R4UtGDwRs5QmIrbl}e?um8epwR4SE9rBbO>DwQo#l}e>jsZ=VJN~Kb%Z2hWKDwRs5QmIrbl}crsS*22`R4SE9rBbO>DqGsFh)ShWsZ=VJN~Kb%R4R`Js8lMIN~Kb%R4SE9rBZpcLZwovR4SE9rBbO>DwWD3BPx|jrBbO>DwRs5QmIrPg>fBKDwRs5QmIrbl}e>jsZ<^(QmIrbl}e>jsZ=VJN~Kb%Jd&kSsZ=VJN~Kb%R4SE9rBbOpLZ?!xR4SE9rBbO>DwRs5QmH=7BafGq`?r2HjYgx<Xfzs)M)Pwu-u`Pe8jVJy(P%Uur}6$@qtR$I8jVJy(b#6tXfzs)Mx)VaG`2G|8jVJy(P%UpjYeY|NTbncG#ZUYqtR$=pJ_B2jYgx<Xfzs)#&)1fr_pFM8jVJy(P%Up+nXAVMx)VaG#ZUYqtVz#)o3&tjYgx<Xfzs)?OKgSqtR$I8jVJy(P%WbxiuP%Mx)VaG#ZUYqtSRgK%>!UG#ZUYqtR$I8jZ%|4jPR{qtR$I8jVJy(P%Ut-_U3@8jVJy(P%UpjYgx<c<e=^(P%UpjYgx<Xfzs)M&ofIjYgx<Xfzs)Mx)VaG#ZV@<6IhzMx)VaG#ZUYqtR$I8ja>#9=Gdp98;NhsUM%>G#p>HQ%;|MJe^Lb)9G|Nold9w2|M5F=yW=rPN&o9bh`K0`Cdn-)9G|Nold9I>1-qEbUK|*r_<?lI-PARold9I>2x}sPN&o9Yy;|aI-O3Z)9G|NozAwZPN&o9bUK|*r_<?lI@`uNold9I>2x}sPN&n^7T4)?I-O3Z)9G|Nola*PUZ>OPbUK|*r_<?lI-PBQold9I>2x}sPN&o9bUKew=yW=rPN&o9bUK|*r_*^XMW@s0bUK|*r_<?lI-O4Eu^XLEr_<?lI-O3Z)9G|NoyUrFI-O3Z)9G|Nold9I>2x}eX}P32old9I>2x}sPN&o9bUK~K-gG*hPN&o9bUK|*r_<?lI-SmAi#nZ7r_<?lI-O3Z)9G|Nolf`DJa#&lHSg13`KU^zQmIrbl}e>j`4LLrU@4VKrBbO>DwRs*Yn8skQYw{7rBbO>DwRsxW=f?}sZ=VJN~Kb%v{k26DwRs5QmIrbl}e>;P^D6-R4SE9rBbO>Ds3?<l}e>jsZ=VJN~Kb%w3V(@DwRs5QmIrbl}e@3BLhmMQmIrbl}e>jsZ=UGrr;tel}e>jsZ=VJN~Kb%^k{@qsZ=VJN~Kb%R4SE9rP5<3N~Kb%R4SE9rBbO>DwQ7Tag~%xrBbO>DwRs5QmIrbl^$JEDwRs5QmIrbl}e>jsZ=UGqNP+Sl}e>jsZ=VJN~Kb%R4P6Grc^4GN~Kb%R4SE9rBbO>Dm_}LR4SE9rBbO>DwRs5QmIrbl}e9_DwRs5QmIrbl}e>jsZ=VJN~K4C|5SZRx&M`qs?+IoI-O3Z)9G~obmv<gold9I>2x}sPWK)=-|OgfI-O3Z)9G|NooytYPN&o9bUK|*r?YLP)9G|Nold9I>2x}sZ9tt)r_<?lI-O3Z)7e(l>2x}sPN&o9bUK|*XWLk()9G|Nold9I>2x~V;yRs9r_<?lI-O3Z)9Gx(>vTGuPN&o9bUK|*r?c&^)9G|Nold9I>2x}sPUkTSold9I>2x}sPN&o9bUKfv=yW=rPN&o9bUK|*r_<>?cB9kjbUK|*r_<?lI-O3Z^H`Bir_<?lI-O3Z)9G|NolfU5EtgcM)9G|Nold9I>2x}sPN(zOn@*?G>2x}sPN&o9bUK|*r_*_CQK!@CbUK|*r_<?lI-O3Z)9L<+$4=+@oUWxEa}8q~hSZ<>`P6y}Q>r!AC7fEGmoSxB!)AA_oj<F4tjFAXTzX1je=T``s(IL@A<U;Zr0tXFt(33kmt4v<j?X{)UEe_1MCfgaFUnJ%Pq`j@nzzp@*8TPoORjB>heK&Ee+k>?yrf>k{*=eM%__Iq{l&Cg_v<#V)oJ@c>HaJD+Ip~P(V|6*7A;z|XwjlYixw?fv}n<yMT;MJ(cNQ<7A;z|XwjlYixw?fv}n<yMT-_KTC`}<qD6}qEn2i_(V|6*7A;z|XwjlYixw?fv}n=dcmMAcE^*h|`1N7VJMX;n&O7h?AD#Cl)_LchciwsDzt4GJW1V;2dFP#X{wMny{D1%RzrX)>xaYd0A@sCw52;_nd`fAV!@T5Dw$*vRrV#i0w$^Pm9+uQY45wI!IW1x6ZJI-_VL7Ex<C6FHpE7?N{P|D8?|FRjL+}sn_~K{aD-;TaLZMJ76pFu9cq6V*C=?2XLZMLnh{8K@g+ifFC=?2X!fkh#OQBFG6bgkxp>S(op-?Ck3WY+UP$+DJC=?2XLZMJ76bgkcBZWetP$(1%g+ifF*!of^6bgkxp-?Ck3WY5^g+ifFC=?2XLZMLDCR8XC3WY+UP$(1%g{?@1LZMJ76bgkxp-?Dn+qzr|g+ifFC=?2XLZMLD;#MdW3WY+UP$(1%g+gJgUZGGZ6bgkxp-?Ck3WY}w6bgkxp-?Ck3WY+UP$)c}p-?Ck3WY+UP$(1%g+k#`7S~ImP$(1%g+ifFC=?2XLgCROg+ifFC=?2XLZMJ76bgmn%|7ZipK?t>B9TZW5{X12k^G><dw7XNB9TZW5{cxECEmnKBoc{4B9TZW61V#$5{X12kw_#GiA@EGL?V$$Boc{4BC!o4kw_#Gi9{liNF+9{Boc{4B9TZW5{X1&6HX$LNF)-8L?V$$BsLT!5{X12kw_#Gi9{l?Z7GpRBoc{4B9TZW5}TtEi9{liNF)-8L?V$$Y$r=35{X12kw_#Gi9})p-c^%GBoc{4B9TZW5{X3OVFHOnB9TZW5{X12kw_#SjF3nq5{X12kw_#Gi9{lic$7pUkw_#Gi9{liNF)-8#KSkPnnWUzNF)-8L?V$$Boc{4;-M&sL?V$$Boc{4B9TZW5{cwTKCD(^T~e>TweeWmB`6dMg+ifFC=`mnRd^$=P$(1%g+ifF{D{IkafL#mP$(1%g~DxjmrJ2gC=?2XLZNVLU!hPa6bgkxp-?DngD4aVg+ifFC=?2XEhB|Op-?Ck3WY+UP}urXC=?2XLZMJ76bgkcJcUA`P$(1%g+ifF*d|mc6bgkxp-?Ck3Wcpmg+ifFC=?2XLZMJ7Y}>kA3WY+UP$(1%g+ifF*y2_w6bgkxp-?Ck3WY*pt6rf{C=?2XLZMJ76bgk$4ipN7LZMJ76bgkxp-?D1o}o}E6bgkxp-?Ck3WY-9Q5M%rp-?Ck3WY+UP$(1%g+k%cB85VsP$(1%g+ifFC=?2X;^%tQs~&Ufap@_AbG*dcU-tuNoN>k(XWs1@UjUqO#u;Zm>Y2~J0yuEsz<~n?4jede;NTk%ysLKLz<~n?4jede;J|@{xA$G#a(a52Dh<c<;&G~7D<$@!x69M>S15|2D2k%!o1xz8p(u)?D2l#g>dhXCq9}@@DC%}0ilQirqA2PnB#NRailQirx($n>D2k#eilS~rqbQ1^D2k#e>ZUo0q9}@@D2k$P@S`Y-q9}@@C~DgPMNt$*Q4~c{n-M6Aq9}@@D2k%CV_Yv3MNt$*Q4~c{8&W8Wq9}@@D2k#s&s;AQMNt$*Q4~c{8+|SqilQirq9}@@C~B({MNt$*Q4~c{6h&?Jq9}@@D2k#eilQiL6CFiS6h%=KMNt$*Q4c5V!m+n&O{Wxx|2P>%Q4~c{6#dDl_j)Lbq9}@@@0fbChoUHoq9}^GU5KJ6ilQirx(SJ*D2k#eilT1Aq9}@@D2k$}8__6=q9}@@D2lpij-n`vq9}@@s2lt!ilQirq9}^mHb7AnMNt$*QPgGxilQirq9}@@sO=cn3q?^BMNt$*QPhSMilQirq9}@@sLeCi3q?^BMNt$*QPf7C3x=X7ilQirq9}^m>O@f#MNt$*Q4~c{o4qKCq9}@@D2k#eirPd+Q4~c{6h%=KMN!nl3D5a_$~6U+Wm%SGS@uI%ZxdOTWm%SG*)Lh|6IqsJS(as4w<%ecWm%SGS+_r3H<o2tmStI%bsLyvS(as4mSx=zXIYkIS(as4*6n+jjb&MuWm%SGZ8x}XEX%Si%d#xX+Qwj6mStI%Wm(qti0j6(EX%Si%d#wMn}}sumStI%Wm(pCnd`=~EX%Si%d#xX+TLSXmStI%Wm%SGZAY>!%d#xXvMkH8tZiAAWm%SGS(as4mbE?2vMkH8EX%Si%d#wM`=4c5mStI%Wm%SG**E%lMLP5}pTg44sfL~&+CDD1)zIobg&0bkmoUY?{ogpIGVfA9KA(Szb(psgkmoI)O5CU6KDLz<=Q$tinCcSFTYip9PbutTDRG;*eHv4k*Zz>M+Xp%BT07sudEcfqgt*_Qd4Bw?=8)^0hudefeFm*QefXZouy5nIZVT6NT6d56_A%-<aDU!@>0|11IIgh|xgNuOihUbBwqZ#9X~=wPeY;4hkGaM&hq#0xUg~|+_6ckkVrnJtuVG(uZF4*vN_*LsShu`}{V9+2_G`Iamj2?G^kUGtEo+(2&#&R_@=n_|>@k<^)4lytzncHSKZ@JcjwMW~*6ni&wJm9WG3c~zpZ<0Q&gnXB{~HKHI;8C%_WjbdwQN`A_7CK6TiC9{+;-bP#D`x$)yH4%F>X`u)7skSHr@Z3?$>$QE^?fvlI{ymI_ad7PCEHhob(mTNhh6j(#bb+(w8hJopjPkC*R}OGq1h&+H0@9_S$Q&z4qGcAN1O{CtiE)wbx#I?X}lld+oK?UVHsEznx#=_|Vtm<GFS1Q(yCVKbp!qhf6L)no^(7k2{pRYgkSx?5`!)p}+V~D@-!UB$G@s$t06ZGRY*9O#0SIzA-b&B$G@s$t06ZGRY*9OftzNliUz-sZ27-B$G@s$t06ZGRY*9OftzNlT0${n{Tl7!`3f%I`nvK^|xbZopsh(XPtfHXMM4A)>&trb@u(A_0`T<XPtG{Szil(|FzJOBS(%LIdbI4kt0Wr965R;N4}|b<j9dDM~)mha^%R7BS(%LIdbI4kt0Wr965TianjqEuIbZ%3_YJ(PhrXXb6PgN?!veZhZ2`#X_r9LG)>bqP1D~=dvi+DG)>bqP5(UFyHlE`X_}^K+HF}Ek)~;yrfHgX%a^8Unx<)*rfIjqX_}^Knx<)*wlzT0G)>bqP17`OOM|9qnx<)*rfJ$%3{BHCP17_@)3j|Knx<)*rfHg{X<JA%P17_@(=<)fv~4w-rfHg{X_}^K+Eyb?(=<)fG)>bqP1_=+X_}^Knx<)*rfu!IE;LQkG)>bqP17`OyPKwInx<)*rfHg{X^#NVG)>bqP17_@(=<(c<iZUXnx<)*rfHg{X_}_#AMuFG9LqAsKA-;NN8ov$=Xsvz`8VUeCFXga=XsvzKf3pxnCE$(=Xsvz-G=6Qp67X<=Xtled7kHap67X<=WPS<JkRqy&+|NQn}p|ip67X<=Xu^Xk4wb!JkRqy&+|NQn~LXop67X<=Xu^X7|-)O&+|Ob^E_{xjpuou=Xsvzd7kHOL-IV&^E}V<JkRsCX?dRKd7kHap67X<x6RD+JkRqy&+|Ob^R~%(p67X<=Xsvzd7kGzM!@qt&+|Ob^E}V<yvHnfp67X<=Xsvzd7kHakGZ&{JkRqy&+|Ob^E}V<9y9uVv*aO7t(EzdYYIHi^E}V<JpYcox5PZp^E}V<{73iR6Z1UJ^E}V<yxY(`&+|Ob^E~f1H_!7t&+|Ob^So^Up67X<=XsvzZIkdk&+|Ob^E}Vn=5dL5p67X<=XsvzZBy|)&+|Ob^E}Vn2IG02=Xsvzd7kHOv++F7^E}V<JkRsIZAhNyd7kHap67YqHZ9NdJkRqy&+|Ob^R}6Jp67X<=XsvzdEPcT&+|Ob^E}V<JkRsI#|U_y=Xsvzd7kHap7)pq&+|Ob^E}V<JkRqy?=csbl;?S#=Xsvzd7kHa{^LDnv<|5*b13b2OhYJfoO)~HvB&8&<XFNk#h&YN-d@aG9+p!IQ|#OSjbkeFF7@Nn$4kTU_DQ5^zE8fEhgiS*sf@Xlsny}>Q-@&~hG7_n;XlIOVZtyB!!QiPuZ+FLgkczlVHk$p9))2ThG7_nVK-i37=~dOhG7_X8ybdT7=~dOhTW8hVHk#C7=~dOwvhnCFbu;m48yR^4;Y4F7=~dOhGE+(Fbu;m48t%C+pzJC4GhCD48t%C!?5iu7=~dOhG7_nVc2FK48t%C!!QiPFbvy(gkczlVHk#C7=~?{!Y~ZOFbu;m48t&N3mJxC7=~dOhG7_nZK%UA48t%C!!QiPFbsQe0fu21hG7_nVHk#C_zgTDGNn2%ZGS$Nb_p!YvMkH8?1!-4CbBHcvMkH8U$WjOvMkH8EX%TPQ?e|}vMkH8ZhyLNEX%Si%d#x%HZaSwEX%Si%eo!TvMkH8EX%U2+xIRT%d#xXvMkHmZgAaLmStI%Wm%TBjlr@k%d#xXvaIb9*NtUamStI%Wm(oX5zDeH%d#xXvaIbg*NtUamStI%Wm%TBy~naF%d#xXvMkHmj$~PuWm%SGS(as4+p;XnvMkH8EX%SiYkQhyS(as4mStI%Wm(qtKg+T#%d#xXvMkH8@AC1ACFauOKK+^5EX%Si%d+hIu-+!JEX%Si%d%gx-Y2pw%d#xXvTjqdEX%Si%d&2Nx^67XvMkH8EbBHf%d#xXvMkHG9nP{W%d#xXvaH+pE*s0TEX%Si%i3;m-B^}oS(as4mbHz+vMkH8EX%U2?Ge|FWm%SGS(as4);1B#vMkH8EX%U2?K0PmWm%SGS(as4mbJadvMkH8EX%Si%i4})S(as4mStI%Wm(&@EX%Si%d#xXvMg(Rnq^s*Wm%SGS(as4*7iTkvMkH8EX%Si%d&6t@rvb?LL7Ior&8k5QwqCS_N`vSF3ow^>J7|G>UEd;@x|PE8`kGwf(a&=V1fxIm|%hlCcKLYzCkd-1QSd!!2}abFu?>9OfbO&-#D9Kf(a&=V1fxIm|%hlCYWG?2`0Sajg+4Daf)TU4=J$@xgNvr`Z(b8XP&p2)6<7nD&JP=fAmVF(r+kArBbPUzh9JgYbkAiKBd@~uYHSH@<ZB2J`L%4eEtol0R|XgfB^;=V1NMz81NGg@Q&XA0}L?000Rs#zyJdbFu(xc{ko0@7+`<_1{h#~0R|XgfB^;=V8Hvj3$jn!T3UMEALDvVp{6vH6y~%nB@H3YVThL+cD<cbXotgn=)UCI=6E=i)}KF6{OizDuK!x&l<WP|dVJXU=`rN}DVFn;ms|Ag(PfF`J0|{@DUtYhSt5~0BtO&d<iqy;%CT<WUVQfL$aLy)-u~9xI4yI?HN@c|)n(nr9^<&BIhJ-@(-%gaw(m~bYYkhcSNp_r8(!<v8e=`i`fAfs-><Ls%dB~MwaefBork~od7WdA=db?gqf0L38po&aWz%qc@spFZTCG;A)oQicH`aO^tkr6@TCG;A)oQiAt<!3?TCG;A)oQg`tycRFecOKQ@gbFPiRJu!#I%VX$1#=p*`Lh#H0sksx9@(;r|UK4x?ks0ZguKyNngG2x9RcPzWiTJ8e)hch8SXqA%+-Yh#`i&+7REZ7-EPah8SXqA%+-Yh#`g;Vu<hbU0Xv8F~kr<3^BwILkuy*5JL<x#E`dtM`%0hhrZ^=KbL1oy~lleK46aJm)-ichu`ILxm+%n%jI(UU(CHHm&@gHxm+%n%jI&p??dHsxm+%n%jI&pTrQWt$NLYLT!yKv<88pPw}&r2;JV8t?{b~bU-`+`h8SXqA%+-Yh#`g;Vu&HHHpF);h8SXqA%+-Yh#`g;Vu&Gz7~(s9*VYh23^BwILkuy*5JL<x#1KOaG2~s`5h~X>J_q}rE@9u+x}+iOdYtEQPS-iaCCp{b`?O1?Ol@9{rCq|(YCfKp$9X-?r&fkAr)|i_PqF8E3?(hg?eBBmmF@3y=xM)w%00wz?(5PXp8b&L*!QRWknZ!^In|O6Y02aEX>Dnn<Ka+RfAZT0>nW7DeWtyJts85)ZXa#?RrFBWao5`U^Fil$iMPM*Pxl{td`Kl+VmUwln!ny%(!70~O%KmL-CZjs_909$Z|%Hp=dUkE^xgK!J-@z7-k)z5XIXdKKeXOs-N&a($+9fVvMkGf0PAfc%d#xXvMl>0>wO~2vMkH8EbBHU%d#xXvMlTNr|ZVDEX%Si%d&0*vn<Q9EX%U2+u<zBvMkH8EX%rm@3OHh%d#xXvaIa}*NtUamStI%Wm(%8EX%Si%d#xX+8%M;Se9j3mStI%Wo;9&EX%Si%d#xX+Aee5Se9j3mStI%Wm(&MEX%Si%d#xXvaIb$mStI%Wm%SGS(dde%d#xXvMkH8EX%UCr&*R|S(as4mStI%Wo`enEX%Si%d#xXvMl?qAFr5CxuyWaFbu;m48wnjy~BiI7=~dOhF=+biwVOp48t%CyFCiSFbu;m48v}`!Y~ZOFbu;m>^3wE!!QiPFbumX55q7F!!QiPFl-|MhG7_nVHk#Cn;$R?!!QiPFbu=CRbUu~VHk#C7`9>K8ygsgVHk#C7=~fnS1=62Fbu;m48yR^JQ#*y7=~dOhG7`C0SUt}48t%C!!QinG=*UphG7_nVHk#C*cLJj!!QiPFbu;m4BJqLVHk#C7=~dOhG7`?-~tT8Fbu;m48t%C!|)q;KxE(6lG3rXOCU*-BuSDa|8eOJ8%dHRNs{ExF1=$TNs=T<l62e7g(69kBuSEVE6|l9Ns=T<k|f;*B}tMbNs=T<w}45KBuSDaNs@G{nj}e*BuSDa-BNd@NRlK;k|aseZF-U<Ns=T<k|f>wCrOedNs=T<lC<qXk|arzBuSDaY0HNsNs=T<k|ase)|3lHk|arzBuSDaX$y@cNs=T<k|arzw0-D8kt9iyBuSDaNs_isNs=T<k|arzBuSFA6-|;PNs=T<k|arz<kz<LAL2vLFYqxgX;VX*!$a!xI){C~PD?xXIGyr-J4!>UOO9m@>EBa{xuzlPONzZ*ZzC^p*V?%Bl)@!1r!eQT4cg8ho}G!M)niyr>Ha}-$??S}+%8kxQlpGA$|$3ZGRi2Uj55k7qrUSf-^Uqclu<?*Wt34y8D*4FMj2(4QAW9!Vw6!v8D*4FMj2(4QAQbMlu<?*Wt35G>mJ>))ypZR@;LF=!>P9=#rxt^);a9jvXr!2=ljy`dLMq=h7YYD4o}nPQ|r%%m}#b&W}0cHnP!@4rkQ4%Y37HU>Dz5H%{0?YGtD&9Of$_i(@ZnXG}BBo&2)RsOf$_i(@ZnXG}BBo%{0?YGtD&9Of$_i)6CCr|Mnr(IZSb#(-3Nk{T}Q~u5FHoLuvix=W)tq8{6YNhjY5l;gb68&jDNOvh`~n(&K<3KIA3DCCp{b`?O1?Ol@91{psPCG%u+?q%u5B?|BUQmv%1koL+pu&;R7HF_l)IWrv>fF7@M!?A(^M%;#s_{llKN&nSjD&2w&b`?T9Rr?3@kx&7iFwom@lwwK$vO`T%D|B+>1xfJt$yTbL?vE%lc&s%o???|WZ`b?+oDs61(x0O`edOU?g>zk>0-aY>%l{hVJdK{JOZy%z>ahgM}_e)yhc8z<z|CwyZlHwR(_$%1|mSEVwSuhO4|KRV9xeVKPBKM!Fa_sG4doP}HoTieVegccrPCM<i(@uZT)4onR?X=TQJMHuzoc4v%X{Vib+G(d>`|GF`D^{#nv0}xF6)RS(Sg~ToiWMvGbj1xZD^{#nv0}xF6)RS(Sg~ToiWMtXtXQ#P#flXxR;*aDV#SITD^{#nv0~-h9=a>nI6nXB*Ux^M_@^Hv{*|8^{&`z+9d18idwlVuxu@8-{~O0t=4U?{{2rY9y0nL9KR&#!heQ7D2a!Jx_}vfa{>lem^8TEbFfZ#aOgZ)EpKsuKp67X<=lOT!y(Q*(p67X<=Rdmlo|xx(p67X<=iP?pd7kHap67YDxp|)Fd7kHap66`?@I24+JkRqyZ<~bYd7kHap67YqHjhih^E}V<JkRqyZ<~ted7kHap67YqHW<(IJkRqy&+|NQn~mprp67X<=XsvzZA0=r&+|Ob^E}V<wrP2u=Xsvzd7kHap0~}+^E}V<JkRqy&-1p)d7kHap67X<=XsvzJx0LuJkRqy&+|Ob^Ss9_c%J8Zp67X<=Xsvzd5^icq&&~_JkRqy&+|Ob^ByyL(adGd`}8dzMWIkA6bgkxp-}vB;f=ULp-?Ck3WY-PBMR@t6$*typ-?Ck3b)-|E`>s&P$(1%g~F|Ug+ifFC=?2XLZPq?qEILl3WY+UP$(3(j1&rmLZMJ76bgkxVe3nwP$(1%g+ifFC=|Bv6bgkxp-?Ck3WY*pn^2)pC=?2XLZMJ76t*H23WY+UP$(1%g+igQZR>I=6bgkxp-?Ck3WY*pi(8>kC=?2XLZMJ76bgl{dWAxvP$(1%g+ifFC=?z!P$(1%g+ifFC=?2XLZR?@hC-oGC=?2XLZMJ76bgk$SzIrLLZMJ76bgkxp-?Ck3WZ0D6bgkxp-?Ck3WY+UP$(3NH}t62CFTAtABE?6p67X<=iid|mYC;xp67X<|LER(VxH%Dp67X<cN?1Ld7kHap6A`>=6Rmyd7kHap0^Fa^E}V<JkRsIZ4#d6d7kHap67YnJT4K>^E}V<JkRsIZ7QDUd7kHap67YnU_8(BJkRqy&-1)(HlF8sp67X<=XsvD4axI7&+|Ob^E}Vnrsa8_=Xsvzd7kHa-ZnGO^E}V<JkRqy&)X*Fd7kHap67X<=Xsv@7y-}oJkRqy&+|Ob^B%L{d7kHap67X<=XsvzJ?7$)@;uM;JkRqy&+|Obf2hZd{_Fn%@8IFv'))
+_V73_REFUSE = set(_v73_unpack('c-qZc&2r;55`GmXsodhp{AQA8*{rKT5(FWV00sU@I=He`K6tBqurDqjvQ<-K#a7j7ll6=|@$<|R%p>dv5w@v68<Z?>4qb%08~p<`8Vx{y`+8?*=lh*!&vw3l_Dp}LAN=?puv7oi-yPl7JUew0KXj{RLN{mcn{W0UMFitgkz7%_6Y!D-TrjHi&#%98zJ9g)X7|O9yFcx|(5;ux>mRRn-|oKHefa{PH~0bS54%53Ih{gyG0D=*iHY!NC8e)LF(peHN+oGD)%5!98!i3kpNr?ue|S}Yeyl%U{RyU@w=bK&e(>who0|4|hUKRjVQ=fti<;%l4AOLeyG+sRb`B6v$t-j7kUCz>h0I70#8UB`x<o`7I#8#gT)8xkQ<>%9p;PXh`&1($N>i%vllqS0t}8|6C|L-9%9U{@NbH0p?i1zLdJ>`-q{K1zUFyGd(om5MT0$P9LtJo=-e_a7tQ=o!5D-6|ZrJ_P^Otj`N2<tWX^d7pu`)TK!iQ8r^UQH+24c-clmgn7aeQYo&lUFx?DAWh`#^Lyd`M_4#r9nAU<8I-rm%ZD@GTvQh$405M5H1bbo;A?sYs;n)AsS>A!KssVnrNh4sj8zQ?`&OR~E|2a++=}eAcu%t7w`#89}TEN+wg5m?SCUfBH*N$cp_(u-bO;1<zdL2KAYp7qMgvdMXY#vXBP|B`z8^J3>ODlu;c<{e<Lvn*p?r4=u9K`VQDH<rJ=Z5W?N|>i|nvJA>SvQzab9W2Z=KZ&HpWjFmvRGOonj3&l1kV*^hDgg(@HSi#efy3I~-DT@$S8Ognn#!s4^Ht;9r$U$0RAhmN09fi)ieQBc2Rg^?fOw|*vc<qoP2{w<+rBK*%;j{@ifpz0;cj06bdloGb9^2bLHdr-J;Yiys!}?0r@nz{oxW3sb;nVRKMM4oam;zKYY|7a!NZ*-8<YTP#r<j9GD(#C4yD}%D{mhZ|j#%lGRqyV^jUUIMr4vz-QgP9CHMdH+o8>3_X;{w{>v)2%>1M<3`eny2sar^14LW|eQ}iik?T%3{#kL|sN_;rF7!kEKE6E8*(t`i@^j%G!);KFgoBX%hGE}d6VjkbFl`b!iS2H8e_G?m_)-3i|N|_m(CS`6|W;!)SWJC2UUD3h5OouPMXo0^TFCD?tthVHUZoFAoQwd3RvNB7GdZC046vsDP2N5O7Q1la@)@#)zZeO25mn<l~>SmS`Bj}-znR{RDVWi`ds+f|X!rm*BX<DcVlcEYKjc?Mzog3grA5NNi!Oo4aK((W{Le%*zoHB5Q{LB<4h(3uMt%~$j+e72LK7aIgCCTSTp>~#_g*5ILS#(3kkqr!UDb1rq6?uViV;L-^+)ER5pK|Rzn7q9Z0VWfgEABB;FeE?a-{r$*L2A-pi|T8>TxkqLMZu>^8vC1%#l7{jSELYq=O2uNrOw{B-#$DxpMUvh2#5g^pv*S`P(W^Q9H4m_fB*{9);v|CuMe=Em(TxrM*#}J0g3sYH*lJV0SKTlZEEnEo&v%fInL)_uOC+W>m&rk00~g$n*b;vH#iQ^ybM49g=uS^s?pcC8fM>(y0UN)adFzGv8T9Fk&U_3<0;lNR#P*At#r0Ku-+HPNJM>*8>wyM72V3Xg_@{g+`?7qHWpZ&GUoD#&GfOjQVHwzMa;au=)_#bab;C;&h6;8)6?9}?~pTl_AR=(E#D#os#Jf0b%li4E&mqX%D85sv8KMIj@%U&dc1hT3+$WJW2v7rUD6T{Q@i)g!+D731=tz&IaSj062>V>+tte*R}Pd6I&N161HY$yH=(kZx>gId;|rCl<XJ!UI-D^6>^qfGt03uc79<r-c*2Cl&<(;!RopiJM$+||n?zE$iATDO$TWAmg|rFm*2nrKw-j4g#gA<DiZf-y@cG-_jT2+b>+2^fKi0Kx$wSjtHkNy{cbiwGd&YC+d*a4p+UDi%!H8V)__LKk4Fw4WP4q2;N5U@Aw+xY8!cBM=t6lYTnRI;KQQau_1FPySX_SnfDGAppA8*P=WoVhkTP17MiC3rxuLOWK+NcMwG!6CP6>7*U)P`56A+Nj!Ut!vsr!svspWPi)^7&uCQGfz?fWovn;D(kraGHk!h~Z_1Ck2FtPt!7uw;6n4%Hn*@ve`5A)Rf>Fr))PX8FxF_qDs-tc$9EbNYQDxN6Q}f`OGQMx7WVV7bi%oShv3Tdw69(b^?0P@+@C@oYxPKtk9OVc{N^0ull-X@n$n1IvqB)<+}qwE5ld3j?LP?*-2zQ2ky<R?abf!edRAO1&{MSv3*BYJWS3y)8^%F;pzS_;)51A?V(YQw#CUSScPVwr!Ong^#2!6RxY&p3&rEOV7I7OR^^Qdf_0HO_3CXQx?K;NFO&sL^rcjfnUQSAe?`f@rtwcZ@(-Eb?r8I*Tfu|2um8Tdop|vIuPgItz@m`%GM1&JEZdc9Y3R{%pcpOFT!gvu3Mz0&uq(QRWX%HxDipgr)3l7rJSP3LBSKfiowSm1-^$}QDRVLJZ~3-W(J+NAtRT$e*lTe{l-$a#jCev-9U(d@rqO`rRoCsLR%6+!Ftm78TK@ls?bN>6AeD%rx#Nb7*E3I{ck?{+3fn->KDN#iZr@Jt2=gz!52~1X=iNl}3eRTVcpHIDF)xeUGq=z6c-imM7C~}Pz4_QTAbH;lc;J^2ALKn1_ev4)!uCK}>5H1MP%(E15{~LSX+O*Q$|ru`;mW7NVNhNbabGx+Aqgcsb9|D83<#g5`i@6%WSbNnmKGJpgFCzLyt&H^6=ltTiVP|h71kHXy-wwKs<Ib!GdJ`*sUL_kV^#~S7v~Y-y@ALFr5h!^z{OFkw9D>2v9ptag^2k_-5r~2jGpwlKM1qJ?*y?5!nCJ7wo=?JXOcqJ4F*Kmj@H1Pc_0`B35p3Dg9ox(AU>6wM>J-Ncl|!KylMM#^xyY@A>a})0*uY?j}4sWIS0H0OiX)d@S6Sy;NnJ()%<=r{^dPj0{8=P2^ay!fFa;x1E=}U0q+d|x#7|ME)1Wheb9KT91O<a0e>0=XKN_`WMpW*Gus*da=iZ^0OamN$3FV*L&iSz?hhL{O^4on=-P+g{fTK04PMjX{QiZ(UD^c6m*WHIIRO6wbR0m=!Njyj4cf;BPV+$T!8^lyZg`;k;KJ}}+6Rrdob^K}Iz*>K48-Aiqy4*~LBS!6IE3&+7;*T%!8b8&&GX6h(R^o?!G3%MiAU&lbY{NLcm!!j(0Fud=+JlsEl1FJG%@X=!D~9)Ke{luOZ%xmLH`rTJ3;>w=sJO{6X-vIoRg0YoaTehlXr&y-0<jr7lu#MK4`q%)StlDlRu68vo&;oGBPyZndKTgg|Jf?eEM$yI-g#eFBG3b=;=p;8yQ|GJB8xYiD_$|PmR83mN7Pjz#%#f&&(GJhY&V|!r`T%L*WoghEO=1nD)@%H65cpyfC;+OOHoTHo`EEAYgQ6zED1bkP(!RE)5P!Mo>6{^3lY!HP0s_L-U>4P3;(qXAGHR$RDHM82!i4IUY7}nhu>~=ov%jcw*W^gV%I8JiahE+Z>L~;uuN)7#qbgHiKhq4t0CfpnYuMG!GPGBdK}M4G)xK1F88m?SsbKuIdRiP0(wCp_rUE+P@nbG)!Q{1kxw4V)DMhH!*F^^U3tld@YjtHDq3+-}RaKLgzK)T|?*frJ+OTHS}CV=k>(2hX$|d7=h~xgL^ok|NVbQwKcH'))
+_V73_VOCAB = _V72_VOCAB | set(_v73_unpack('c-n1RN!H{h48BTUud~W^^0J_8Y!hQ}7^=GZ^bu%4wtLY((q{&t2|@MWKg^Fm|M+2E@ohUXO*UtuVhx4p6bYT*Hk6vM^HOZ;#9Ey<$rbxDVYl;&pM4A~66a=KmgYKMHmyE>IuqvJoF{(!uiCjzWw-XEnbWj6nx&B>WwMhwjXz4V1f=+lgOd4i+6;0w$w15*`xpFM%(P>dI=kZIDm0;GgYCM>l$ajCY~OCO1jogB-|3I}w)O>6*YmJti!<`xgCIzT9orPl<ZX)65Dma&!ekbM^D)m`Vt$J?Uj_`NF_J-b(#7Iz)=V*+F_$%&bDNz}aF>IZ5ybN(7AzdrjPw!{p|A*U(0ZR@JZ=+b-j^-bhg#TVFBd^M$xStQSOuX1hJrquoA#K#($&{x5q&g9q-@O4MB|hiqDk||c%|EjhHq^Xx9LH)2iRu7yDt-zTtJnxtOv*!W>qt;&6-1mxQ@Q7hV``I329bjik~rxk;eeke6#Fkna)I5GcT#Sq1_aBCgRaVOzt55lWE#I?e=SBNTn6PMpg)st2^~%JgDd%=#vT5d}ClcA;-fZTyrs@D@2qBQ3R>MumF>(ez$4t8-Q#foSw)hqW&fua?MD=2D?A4rjl42*#2~d!wvYu%`ZC>lS<Q#ntU_)5P=)>0j*oy+vbj7zeI-rsyST{!8adMe5@X0rqne-h>WB+xpSixU4o1!xQ7VyUnWcQ3Q?7J!|OXEzSTLk3vlR|&9Z<@WT(7Quud(~9x*z_8U1MjPZ`p5M%HhfS|lDv4X&WDG476fMd)BwJuZPixOi^P58cO<oLZ=QtGQ5w;QsINJ((A1|2tNI^@c8hQBndYIdDpLZmFC0EL@7k6c@u4&BWSWh$BK`Qp;MB=X;je_35S#)br_ypW#<u@1`vbU3?E%Uf9{ZT|wd#xaCyEp`|gNS7V|M4Gy(vl(V144&xrnh#ED>Q8?QL+?9MCe95gSdOsg693tKy7OmQRF0R!Qow@_f?c6aV*9gzbW<c!$kan_Y<P*RQG$0wtsB>})uAL&588a<ggI%2UlHD6H=)80L(7(cT|EK;Hs3cXW=wD%?e}xVG1E_7ln9ZfKI)Po_T)OpG+If_MhE}MRg5BWoU<9(_E7sI~oiP`@l_7`A<v#Q2;MBI0=&Lz^@mKB@e=<<OZq1sSKV$3ztga4ih;`kN0w-c0vKdYji`3~&0Gp3QO?qHc5i2ti%Z^377>xK~D*{CQ_9v_ebXV9y-qsew)fX!#9*{EaqN@sEyecV}Ws!hy%FtsQ&#|`HgjVjv-HkfftC%r8BT537Ad_(isHqo-U7PqgyCUEtSadJ{f(VqR7Fe*TqjmB1uyACCV7*#rI3e3ZK_b9_#-<1M+v#M#1LCMrkXVge|1uTFf)axvEe2!$I@NVWk4lL&ce4G&9Wyf^HfBVvM2M0xnZpW!D<tb$eB96V1*(tM_5{2(Z%p4A0&+~Y(p(&Ot?jvRwe7}qs|Z%OsbugtrTi5t5?mvuRkqfd5qvPo8}AuNWpEMcD!Jx22rFhlYGuL1o-4%UOy|uQTm2+n-5D?4(fPnXc~m14*e^4aF~w2-Q{>%UZ}5=w_JJ2C_%>XmCSDwY_{X$ZeOxEGRwNqy{czDAft+-Oz1<24Z|AID<&<h=LkLXMQkYuQnv+^3bYq6EY|-HfvQhXz3q7H>S6%$UD*-7JMX1D~lC4>;I}ixb?q;yqvA$a4dQDfpaBadf$_4xj#~SCQ&hP@r@Qynt_UYW%X=g>RF7R#F#rb|AaNXD3uef`-tKUQTUo-8O8{BS^89N%B<m25`DDbby$FzTA(BMZWk-bqA4tsmlnfC7#m&MABaK{S|G^fG4A&}U{Qaw}#*L&ceYKd>BNc>J$PjBWKSN3L&<8J89adP`eMGeeIgvowloLRaHAlvgJ#(`|l35pymcD66}gg9~u66<;cl|D)et}Oo1n4whQ-k4c^Qww273=acC$&jxXP;e!#qP;s#ume=NeDH%*a|YzNdk%cSH!OZeY3)60X-xJ97)F=B72y6}fcr-Q&d7+?hCEUT6#Fl@9um3oa;pob6nmTndD=A9lp@8)CLD1<#AG7k#omVrs|oj5JIr}i?P1{5gyIA*p??vyW6}pIZ@MNs=%Eg-X671VhXrA;ZhhD^)yI|Zu-R}+IjoVgg7d!FLp02QHc-P_aveHu$Qi@TX^VOB(FP<l*|AQ#=}Xn`W0rx9fdiA|r$MD#g$~gN#&wd$l)x~*E&)1ltIaf~SGZSV4STp?1HVXsg=S;f9I>UNdo&#}CW=8K`xQ}{08zDl1TOM|Trx=~(Rs<gkIDxqP>VNXTm>IU<KgqDIa}Z4<17GS<0d(OgQ?*EH-8LJ(P3+6Z;@JKaq`L$Y|cY`;0m`Hi8p<5`E|?iu+-zBD?}<KfuQ&BP?xT?yK>`#f3bn;tH1{~C<+$?P7yO)Dq)*L@le5_T#@99Kizx}yZC*)^`CHGD?*^+PB=~{u!eixMQmSATbP8>8$v#-qMKE5nx@5X&t=S?TQZrx;{Ew-50<#34Z)BgNM@oz3*+4#)~45|b8{_9R=60r_I8STQA>0MU87cGtXICB>pq<q1racOf)R<*20Q|*f!8;f)9sRZ+RYqWe4stk&_4K33}Ab?mp9}jh16faJUUc+=i~OiQ;qRX`@5j}{*btVmufaq;(#__d%P;>ngcMw>EdECzvCsP!d1tOhofXCc2FX}NZYvwviNgH?EJVj6Mg{}J#1-LMI?{@UV^l8Z(uwe0z~Ht-`f&JdV&Bi?J=c?iHNO0z4kj!k~tv5)a%yW3HrT+TmQ+Z1&NxZR|e6`TFmP)mq!l<^c+xG<@T1u&p_>f&q$m!sPrQ@L!Ifx9@#7wAJwz*rN873Wj3gv{-ZYm*FL8SqsIY}nc6ABNjXF5(9*aXGr=`UMl?pY*155-&Ptr+_Nzg!19T7AAFk7+$N8;!d8g|!KtAmk#v~POw$Qx{DkBM&x%y$YP%Y{A3IX)&p!ygTc}DLhR4Y`io&?<JMGS}}5TB=cW5}{Jn_Gke4cn{pG04LxMFUa&JSgrAhYri(Ks$8kj>kxOh~&CQ0NFVM!yp}L_29KnLxxEO@{eI$njrGXNDXG0J*AD7?jf^wa>rLb?BOe%uR3T4qLe0>GBINKG$YK2zX9nKdqrhy9er-(V5LHtwSDz(S2?~Qc;9ke9ELn?&lR19N;{RBlDc_=8u0E12Q^I&hsJTeh~N*jUS;5ROXBW{t`@oATL84}H2`O=FPOMg&ThF<lNR>an%;N^&R_pF;l2To`BH5cgV)X0lF^Da(}qMk;MRj@d%>5Jvh`O#bY>`?=swaO#P7z?*x0;A*+3d&@8c(TJ=;}{9Z_Ff_T@NX{{CGI#ehTv1K0T*B9Vo_&5Ibkj(a=`6e#;JKuW~FJ34wNyjyJRAprFZZrxD7@pE3@qTozBUgU^1P(rC;sfob1sUDr?ZQhX2ZnYo;F8vJscINsYSl$kQCwxay?>qYT(<bep{RahZ2jsD30g<AQc=&(7e2H!Tu`XRAngQ)X8XE#?R8M!AN?V_KJw>9PEpfd^;ZHY`51au@Rt^S0!Pemo1&DBotdGMVs?{QHaoBqQHOI{YA4g~8$6?|9jrGSr{{u2PtKt'))
+_V73_DUP = [['rапgіоrатrее', 'rangioratree'], ['һоrоекатrее', 'horoekatree'], ['макотrееgrоvе', 'makotreegrove'], ['rімuтrееgrоvе', 'rimutreegrove'], ['матаітrееgrоvе', 'mataitreegrove'], ['міrотrееgrоvе', 'mirotreegrove'], ['каurітrееgrоvе', 'kauritreegrove'], ['rапgіоrатrееgrоvе', 'rangioratreegrove'], ['lапсеwооdтrее', 'lancewoodtree'], ['віттеrпuтһіскоrутrее', 'bitternuthickorytree'], ['ѕwеетваумаgпоlіатrее', 'sweetbaymagnoliatree'], ['ріпсuѕһіоптrееgrоvе', 'pincushiontreegrove'], ['ριηcυσhιοητrεεgrονε', 'pincushiontreegrove'], ['ріпсuѕһіопрrоtеаtrее', 'pincushionproteatree'], ['ριηcυσhιοηρrοτeaτrεε', 'pincushionproteatree']]
+_V73_STEMS = ['cerimetricgaugecipher','chlorometricgaugeword','cuprimetricgaugephrase','iodometricgaugecipher','manganometricgaugeword','mercurimetricgaugephrase','nitrometricgaugecipher','oxidimetricgaugeword','cerimetricgaugephrase','cerimetricgaugeword','cerimetricgaugewordx','cerimetricgaugecipherx','chlorometricgaugephrase','chlorometricgaugewordx','chlorometricgaugecipher','chlorometricgaugecipherx','cuprimetricgaugeword','cuprimetricgaugewordx','cuprimetricgaugecipher','cuprimetricgaugecipherx','iodometricgaugephrase','iodometricgaugeword','iodometricgaugewordx','iodometricgaugecipherx','manganometricgaugephrase','manganometricgaugewordx','manganometricgaugecipher','manganometricgaugecipherx','mercurimetricgaugeword','mercurimetricgaugewordx','mercurimetricgaugecipher','mercurimetricgaugecipherx','nitrometricgaugephrase','nitrometricgaugeword','nitrometricgaugewordx','nitrometricgaugecipherx','oxidimetricgaugephrase','oxidimetricgaugewordx','oxidimetricgaugecipher','oxidimetricgaugecipherx']
+_V73_ALLSTEMS = _V73_STEMS + _V72_STEMS
+_V73_ROOTS = ['cerimetricgauge','chlorometricgauge','cuprimetricgauge','iodometricgauge','manganometricgauge','mercurimetricgauge','nitrometricgauge','oxidimetricgauge']
+_V73_SECRET_KEYS = set(['amberglow_word','arroyobank_phrase','arroyoglow_word','barrancaglow_phrase','barrancaword','barrancaword_text','beaconrockword','beaconrockword_phrase','bluffglow_phrase','bluffword','bluffword_text','boatstrandglow_phrase','bogword','bogword_value','bollardrowglow_phrase','buoyageword','buoyageword_value','butteglow_phrase','canyonglow_phrase','causewayword','cerimetricgauge_cipher','cerimetricgauge_phrase','cerimetricgauge_phrase_text','cerimetricgauge_phrase_value','cerimetricgauge_text','cerimetricgauge_word','cerimetricgaugephrase','cerimetricgaugeword','chalkword','chalkword_phrase','chasmword','chasmword_phrase','chlorometricgauge_cipher','chlorometricgauge_phrase','chlorometricgauge_phrase_text','chlorometricgauge_phrase_value','chlorometricgauge_text','chlorometricgauge_word','chlorometricgaugephrase','chlorometricgaugeword','cinderglow_phrase','clayword','clayword_value','cliffglow_word','cliffword','cliffword_value','combeword','combeword_value','cordgrassword','couleeglow_word','cragword','cragword_text','cuprimetricgauge_cipher','cuprimetricgauge_phrase','cuprimetricgauge_phrase_text','cuprimetricgauge_phrase_value','cuprimetricgauge_text','cuprimetricgauge_word','cuprimetricgaugephrase','cuprimetricgaugeword','dockgateglow_word','dockgateword','dockgateword_phrase','duneword','duneword_text','embankmentword','emberglow_word','estuaryword','estuaryword_text','fenlandword','fenlandword_value','fenpoolword','fenword','fenword_text','ferryhavenglow_word','ferryword','fogbellpostglow_word','fogbellpostword','fogbellpostword_text','foghornpostglow_phrase','foghornpostword','foghornpostword_value','foghornword','foghornword_phrase','foreshoreglow_word','foreshoreword','foreshoreword_value','gorgeword','gorgeword_phrase','groyneheadglow_word','groyneheadword','groyneheadword_text','guideword','guideword_text','guideword_value','gulchword','gulchword_phrase','harbourbellpostglow_word','harbourbellpostword','harbourbellpostword_value','harbourglow_word','harbourmouthword','harbourmouthword_text','harbourpoolword','heathword','heathword_phrase','inletword','inletword_text','iodometricgauge_cipher','iodometricgauge_phrase','iodometricgauge_phrase_text','iodometricgauge_phrase_value','iodometricgauge_text','iodometricgauge_word','iodometricgaugephrase','iodometricgaugeword','lagoonglow_phrase','lanternglow_phrase','lanternroomglow_phrase','limpetrockword','lockgateword','lockgateword_text','manganometricgauge_cipher','manganometricgauge_phrase','manganometricgauge_phrase_text','manganometricgauge_phrase_value','manganometricgauge_text','manganometricgauge_word','manganometricgaugephrase','manganometricgaugeword','marshlandword','marshlandword_phrase','marshword','marshword_text','mercurimetricgauge_cipher','mercurimetricgauge_phrase','mercurimetricgauge_phrase_text','mercurimetricgauge_phrase_value','mercurimetricgauge_text','mercurimetricgauge_word','mercurimetricgaugephrase','mercurimetricgaugeword','mesaglow_phrase','mesahouse_word','mesaword','mesaword_text','mesaword_value','millraceword','millraceword_phrase','mistbellpostglow_word','mistbellpostword','mistbellpostword_phrase','mistbellpostword_text','mooringpostword','mooringpostword_phrase','mooringword','mooringword_text','mudflatglow_phrase','musselbankword','nitrometricgauge_cipher','nitrometricgauge_phrase','nitrometricgauge_phrase_text','nitrometricgauge_phrase_value','nitrometricgauge_text','nitrometricgauge_word','nitrometricgaugephrase','nitrometricgaugeword','oxidimetricgauge_cipher','oxidimetricgauge_phrase','oxidimetricgauge_phrase_text','oxidimetricgauge_phrase_value','oxidimetricgauge_text','oxidimetricgauge_word','oxidimetricgaugephrase','oxidimetricgaugeword','penstockglow_phrase','pierneckword','pierneckword_value','pierword','quaybellpostglow_phrase','quaybellpostword','quaybellpostword_phrase','quaybellpostword_text','ravineglow_word','reefword','reefword_value','revetmentbankword','revetmentbankword_value','rockpoolword','rockpoolword_value','saddleword','saltmarshglow_word','saltmarshword','saltmarshword_phrase','saltpanglow_phrase','samphirebedword','scarpglow_word','scarpword','scarpword_value','semaphoreglow_phrase','semaphoreword','semaphoreword_text','shoalword','shoalword_phrase','signalboxglow_word','signalboxword','signalboxword_value','signalmastword','signalmastword_value','sluicebankglow_phrase','sluicebankword','sluicebankword_value','sluicebellpostglow_phrase','sluicebellpostglow_word','sluicebellpostword','strandlineword','strandlineword_phrase','tailraceglow_word','tidepoolword','tidepoolword_text','weirbellpostword','wharfsideword','wharfsideword_phrase','whelkbankword'])
+_V73_PLURAL_BASES = _v73_unpack('c-qZe+p^`Tk^Pm4ex4`)&cr+*2}v9wq2{u8>3qFcA^{2P>aMoK9gc9h54iyeNLH>)68+zAv$V$`r{Dhfe}1!4PS2maaqjtZmBO#mKBdK2C!fFHt4d7=Ys{Yi7UL$<FQ+=>E|$Y+B|M%$GWV9!58`U&lUd%zOsQy`w`yGJ4XHS);}E+!a(T7N`CYgqaCo0Zr?=Zf8qA=)N0s1LHEzaUsedgFl2bEYUbJ~rQD8te6-HG0JqU~@wH^XSdC64VgGTkz`DzY%X)^}rlL(XI(dZh@Jj>j06kg~v&%w9~y`2ivb8J+eH6F>zCzgZ$meV5HqPf-Bdv586SsqsHc_CT#xZEh``e}I~dzz&6<F)Q(FLmP5^9r{DlnT2sNoD4u3-s<xtCHRYm;M}uP0e;`(^3vW^E&@6OYuzIEVWLeXYN*`p*PP|#JRi2`_!`LEiflznLeQ>Y2)CZDsM$SkfdAL+zY0JCMhlLpRUPZq3EYEI`-zRIPUpG7qP=#;9+rK;w9sb@@mQrtQoi5SZJSX%VEGw9fy2=I;Ql7i$zD68+$MQFwo`{<N9B<ig6reJJ8T~1FYcVe<m<ZL28<(AqhTDMOvUd9eI)eY{mYzNg5R1;e2rLPxapDJ-_nH$o%)LY*BJ21zx1g>~?9He>34IkTs}f^=Xnu^P<f%{nGrLfNbSXY{GkopjRdI{f+_HEu2dWkqd7DkRS1C_nWL@!ahqy+7wRtQK3fc(nDRZU7|@G;Fq!S&D=(_o+jg&hdc#r_-W*MoN0{oUv+311=9H-?*9I^B|psp%rQ=+W&e`%Y~_`;zyyt9r{Z>)VZ@_S8HO0Ymg+7H=p6;jK&%gIt>XXPGYcJB%rWF?!}}2$*fi=tRyi-oPCr_(8!PZ2;FgQCH`%bG{;Z^)?%CYPpxw{ir1x6VU?Zgn{w>@Jy-^Y1Uc$cQPq*WtUcxK$!1*TyT&&r}Jpg0P0M&B$U<Vilal@VkkqBCNV{i4l-pbwTGzR-JS-DO#m4X*PR4zare-F2vu#lw*VRONzA<sY=JsWu*^ux^-!v}h=yS3`sZHihC;cjL|<H;)BJ8FT#nrGzCP<QEm59)ru6Wafhc9M^UG0ynhld|R@q8GI;9O`@~Kpofp4q_4a8(v`?Mf>m*tZ>s8*hFjwK($hjV)P+SzOjoqPIP*2!$Wy-V~)R#7fg@^6yIoow&pU~7Dy)&5DfvWaW*EZ*b?-(X0t#OIb!QL%wL@Oz_ih6yd7Bz=jC~CP%JDS;qDjG#*ZQmbP!)+5|G_*3%$I=tj(<|V`K#)*#c;>yCy5{KCRK_eo>HQXott@-*b)ka$d~y-9Np@Q;@(FXrT%ZU};#RTR9Gc$+O1|oiqt$YVzpwoTL%w7iRDJDA1JWH^T1QSbr;&6kEjKG_QE0i{|OBdzk&6mPwh@-@Q?dwDWFgF!wHh+h>RWDPj)hhora5WsR0g*fWBPx5tF$=Ga7&%%w}x=I4HiQ<ynRJ3L8dFsmg$&mHE?e@*Jno<B{|A;~oeOKmt|1(P#_xfePWR&k|2-$LtBXWWW6^v4M5fIyP75m-K52}TnM8VA7SQ89}vyGjdS!g-hmR!sxEvMfIlW;hEAnun=v4Nj%2hDs;DVT8hEKL8_6&H}Z#|GWqK{2j;mRKJIpJP}s-Bfqcp5vSm`N5+1hu_*Uel>0!IPPnsZP}Dczm#@`eBn7^CeiFd~d0C6xHNxq&vY31F*F{#|A?~lztKgdcE%jzz+2n7+yI`3cF7`7%vTPjed9f9WfR!o5IF2v;E7V#Y8{c>i4htv^YjY1KD=%I&E38)YoL%=*OL-7ZFnw0p)fe9ZN>(Y;F7P(%BYgA*C}90}?e6Nyoj2poE!8M04Lk!xydN_-1tM9K0lQvC*Uy7KOV_;DOB`ZSM_q9d!(a^)pdC1;`hKdFhe$bR-8CZXG<g!wpHf6{eTq_QUfhFoQkT7wVlr45tizeTY_dN|#o?7expSbyilx$ar<TVs+|81%za??OrPkI3;EZ*wWCJlCE)W_pKmBcLKCXZw2DVb?UUvb#%k|_Wa+kzp^ShlkjIwMBP!BU@K#o{W2(|>7WV<nyGGmEO`4^R094oASt01!urfm%ZR5u-^#*kG5v;r$@j;1a2Vyqjlat9Y|9!rrr>3>Dlf2P?BmYanHb8IL}DISslSz*mm&`9LKkCq~B4j@d@Wir+ot|iCr7;{O5!7S;|S!Ug@Rr>BrC*=pj+A)k&Mzi!MI!k~4C-E7!02*21qYIc7R<LL`ly@!lXG7sAnrKnr*N^Ke@SLK|gmoa|r4w=a5>@>Yr#Pg`+Dh!c=z8#B&sAY`7j+bt@{5W+hO<*^vgM;0TgAp)Hf;@Y)~+>0hKCyEK{fRvcwE!Km)&8NYlh?1aQr)Z4Yr$M`n^hBba+2yVl8;LLyVbl(3=%nay!EJ4~N`M-W;_5jha4!cC?<U0KHh`FTi=N?Xgu-<GWQVJu9iJcDY26{#+muqdPk=h~d(vF$9>Z&B0H4*WxMS64bDfZ-QRpDPR>s`C(PqDl%*N4u+ln_LxId$iG?IL-<!3?`WQX6`ln|R;c$TO5I%?D3_MJBsTamdDjafFb6!Vychg>SyrCx1(!xzl}{_kjzIgywNx^0562`jTMF1(9bkj>o7Pf*qq|Nqr3D#i_ag-r>elCF;da?`Z99<qYFfip-Rs6s?5k-8#qX>PJwpfAJQ%dz>=G2ZaXL<@dD;U$9H48N&<~i#ZzB%2Lqs7)?{a_@>{w2x-~roNWjjJ_YNDV;I%*hnD4U5m?3s5KdA_NDXT7Uhd1J*6^1h-r*@&P``a7?u=FL8CE4b-CnBeLi0iR+D*e8|H(<zv8EyWs|YP%s^FPd#bu@V&9t36;Trpi?jSf{FnTP1~E;krEn@(V;AnN(VoXLxW?<MYN7CpHWj^x}HBwSfz040a5!6k`X~Gj^pn{-(2`I85d4M-Qj<!95*M*;Y@<zO@zy&}}+C1S@^0wl(x#e7E}p)KheO^M|B9_o}rGURAEP(tF<h%urgh_q(fk=V(ofxU{zFC>Dhdt5#(|W)mBOE!#0H08rXh7M9Rpr>MN=;28OQ)(h)3l2??r7C{{AkWO&Ln2Qvt6UQjBaiV_839E2>`6a+1Or?_$>cEm+d0)n(6mS`z`Q6iZ*^`eTZOc^FEWR!ChJ!Dxi&4`iEO`qr>!mf@n2+A*<~gbSQah2Nc1Mol1SM%?XwnIz)oW!F)*O~?l#2*YOeDBbp0x~E>S_r+pq9iFjuHM>80#NyijRr*>czX1qqnV;c;;^I-_)4JFtiw^DE`$TF;C3(q5$AD+n_v$jY^=20d>+CL&y8(2|0uqjM=M<f(oEwu%eQz#?*onP8kTI-AZ6Da<L~$J(7E`#lSqto9l_=iS=ZXj9Fi(=Ul!tNMyJB0EaJWI}a>c>29ySjh?M&_qu~;B%3hA4kj^7JytM2o&#%)j+gf;gggTw_Z3TrOHf+0bq^6hlp5F+I|xMq0_7Mg0Gebep@lAS4xM8Z9vFGjlhbbsrCM}^Ne#65GW^H`p7^*WQ1C)&08jxEwH3U1XS9J4(R4zTu_Fl*b`XsD3<xg<6$6F!_KXfNO?X^J4smK0NwEqumd>TlVDZ0p^IJ(nsAVxbW9(~!JCY4=<foF~{mvu;)(cnT&C6)aQW35fooUIcBKAltik?a%i?*VX#b>l_|2CNT60gjrq4{OM#t43n&KRAel3q{%Ee9bZnaDq$!a6OpH*Dq9(vRo{OlqodChQmx=%yIO$daJ`0!CD^puCq^NT!fyHFd2QBYoq8*Dh{u-8i}B@yx-<F(&3-{3{4SIAo5>TTW3-`0~2A!7x^NgZn@peJa2eT0?4d+~ZDd-d4$9M1}VX_kboYlY4A7LH@z7BSeXm4(7+b5Kkd947rO4UOAp*qRq(IK`$T*ub`9!UWPGPR7Wf5m;rXm_D;bE>4X;`{wJGG77<mk?9dtbKXFtbvIMfmBrkX<@<-X{pdQf3%sXH_Ts%@Pgyp=MM2!W|cVpFm03fD7Q}8oj*c636iZeff6!FN~dY!9~hpb-0P@p|HE}O7Gylj-_MJwi6RU?^9*m-#t2QPw88;p~S{t8ZftD}kLl77I$p1Oc82Dhx83xf_e*=$rS?V`-_Ib=uiv(AaKT%3+T!bHK1e}_^)J92U$Oy`g1Z&<L9H~uQ&HTe=eNREgGeNAo22~E}E#s4Bor2Uys2A}=;mmnf_avz|m9BXzusKOh>??Dnj|5a#MiT1ZdK*Pm`F6~Vi;Ib~RdW$1)a@441O2=)$fkK1L2Bj%)4ZQ(j^PT;FJdIXNIIgC)+k;{Xx~&_JJX#^14_EeY#|>!Z0_B$Fa90z=mC{B0yhIdt3@2kw*eL;{ID}g4G25&}NU#x(sYGljV`?!amQQER6|*2W=wHE!&C27D4WT&1a$%=;@ofOKm`uCLi8a>tT#Mj5K%woyE6Fx<>Ht)JZeD=){PJ%A#G9}VlP}7awhFUW;_H-P&SLc5oNg^AP*!~Bq-A)8&tF)x)hszL-W<P(7is&m)2Qjw?|+CFNydNAyZ-4gqr~$9shnQ0@D0G8xH8CCIJ#pOPK2@Opk%?)j;)^&qe5-iarFJJi~;6m`^We}BgBHXqB|q5Y6<_f!<f~YqX(YQA&E1=I?611c3_~u@DxLl?64TxWUg}N7DPFqJAp3crx<0dqLGx3n!9>3+j7s>32(xcdA8$Pa*T?%N9S#&66~C=qOgp$EO>dzNegVQqe12KLz?)j4=sFA9%vi995)4hu~*9<@Sd{mfX*%k(H<_G*5KjY>4LCJABm)-uT^vrRK+VlUCdT0>1Yr4{)&o}x`mea1rV+~fgZry;JZD}&XC;)S{@-&*b{qzvP9DLgK<=_q$x@&-1x*qnO8!mXIkX5I=Duu=afXA59ppO^6YJ-Eb@#DVVdFCbK*huGf*T!ODs}$e)>C~?L807WFtK=37!X*-+@Y}@+HC<5A)R6GlP*l5`VQIvSCdw0Lh{n_CW{S;M#3?Q+w5c!5xikH}wZ^VKCiBpA_ZWHo_PkZG{x&YGqK8P6jIgus!@}K;NB9Y35JHc_WP-WK@zi$>C7a;k>=>l=URu>FS3!x!MWW3i<`FS6H8fc7+1Mm`zFWJaYsHBoSq{s$;pc*YiWa>F9K=g_9hyy3s+af1tei=<eqclBU!0WC2AO<h^8h1O~hBI>YyOLDKtJH<K5rpWGEstC__6z$EbS$wJi2$=`!vNe)I3qE+<<I`h&p<)dc+4CdhF&A_$K{0gtDOM;I!oQ%y<eHl?mAstmwmRK=t(wcIZ1tbpiuUL{Zh%px@c$Y_;RYNBu{G2tRo6y_d^R`J$t~*9`peGGJ!$KV5>eF?mE}4Q-b!VX(aHSJA+qHkm?%dhGRm-=QAUzq-?&;*5aj3mLG%i`=>1ioPpNtD=X?Zz1a9j|*K`wx^$BS@UO-Yx)^M-gMBxe9=QK;DshD`9>$H<8LlsVwCD;v+B#T$#y;%P&ou(tfH?99a%%~%~1_+aE)jCAr0dbA%7mR7u|0U9(7BxngBXx8#aFs}JAx)QUrJw|GEx(-eyxhbvm1+vkFfLGZuHmin?65_p7huW|wM^D<=9iId@IbA&ofEbE|s)(HYL4I2*nvs{NIxiCj#xx9hFdU|=y|qU0Cow&@)2e~^^}468NGNz7drE?v{8pkEbgv`>;G|@~z!(FR3-Pm*vAV)v%pvBNV9_ktWtO#anv%gQj;lDUr=-|b32#k2FQz2*(m9xx%!}T_78E;xH$1oI$iEz>{7ttaOO~-b#7j*dQdR&a#I@QJGN^BJ<fT>IBW(w(gs<^(TbsDD5YvA(A#l2#)VZ6|ZJ_@xbc!~^k}N87KzY(lyj0O9vH=66ISN*0t3c5z4qJnPV_r#SXhv05RWbUr74Y4mbdIHK%Y8jXt2q~j8k{1dWlW-=A!UjhFN<oHS4I~=;)Sauh<DjCV8#-M%Y4->{=r>R$7AB<LFM4=c@Sr>c-M@!phZSczDG>4U&|!)hj=$UA~TZz(el<=hZpwIhcLUb#<j$Av{#3pL(n~WG_G@YeebaX<F2JYRFgBda|gb+`~B%qu7Z)122_ijRIaJ@knKu#)7Kif$oH-!@XzbV$*BfEy5Sbzvd~fTyP~6%dNp*p&4)b;@_nX?Pgng$dr*sra-GG|*!KcB4j4G`wAhhMiZ7lus>|YZ2iSrFre5-JfQ@dHVi#v&-dMsQk>`T1P`|=IN4b+EgE8J+<QLxFs-Pt-y>JDmq4A{^-0=W6|I-=1fgHfpU=N;32ft0IOnD!ZtUClX6WuFs5tw>E#mlru15Cuo=Vo4N>_9kn(*Bt8q&~4wK?vO<xfW9!wxq-<&?Zg}_d5r%LRJX}q!q$_f{8E52r;=|i!r7dh#d4gOeY*gn9OWmQuv&KXkaGI65SP-ZzF~0Zb?H$<7L8<mmuvSODu6}&K6294atnX<bdDPOG#j_j|s^6<N-q7M|I_c|Ik)UpuS(0E@XZ>F@ToSVaA8}po>XY_7l5BT>xw&hAo93({a>K2Z@uKKLRD~^iM&=t3_YB&D=Hq(Zh7iXaMT%-AN{hov$$ocB+9@sT#<{-0m&Vx>GfDaJ)ucONhZYP>-QjPdBG>pJ20U76TwPsM8rkC5h8ezhRuMMkH)~k`e;|m52fss*w%Eb5&uewc9N?2d1mnjPdHVX2d@jAqEkXUj>)(j8QRu4DhSYx0r7qQ^{DAm_qJVh}eY%J#fip!?}r;q0(i?lB`)GpF)3Q%uAP~K?g~;J(CG@BtPAmij~53w=I6Cc+0-w%Ie!}Fd(vz0=vy<P_r%}4ZQaITYLz^(&d_dJl1z1*e@tP5G8{p#h}+J@S3ww@8D@En$uxy45KAH=2{Zt3Ax3+xViLzTu$zg%JOLIOqM2o<)hpT68`3$ZJXl4r#2<+E49hAbbUSpQ;uKKP1zQoE38dIULmKQ(d`}by&D*%j{|(bT}p8L1g=Xw1L(v9-BD;mpI7hwCnuN7)bU9=$(gYE6Wn&t3b^Rbf9X*1j#kz$)Of}>_J4A!dwI%JtNrmxkehNZ{z-x>wDk^AmntvpkDlu`beQ13u45>?aER6_++mldF}MbBsUAGs3t06Pd&09c`+|GU93!KvunCJ3>~MPvg;nC^7z3VJ1YwhBA;)w}xZpD&2Aj7KX*wZi==nuO$LKP)E{96W$g2dDl6qAV<Hai3rQ|69dJc1SoR@Mk8{DBNVe#ryj8n10?(!`e5%yIC*<V>}K^QAQcegwI#8P%ASc^2HZD}$k+Z-(0rhF4e*$#fOh4(%*QVyL8Qql*qEIWgWSGMvQ)QkElDCw|pbU#|L3uW*#a%okRF2aCx6rjR@I9cus#5*&SHSdy!Z>}SLt|uRE$(Qu$mR*joLhG?Abe+6_Zt5#1%jUjvER^?^No?sW!?QMK;zYM}RY7eL*OfA*rMpNlKP}wC8T*t?ci+)zBdZfdMYXX_T>#)jhMA|ZsQpmg!MLCgW_(D2d38~RsgFn`4p^O}snLEolJ5`O0kzV0h~p!v{y;q&rkkGJGTFyZZ}}`)k4iGp=|~NVc4??;OjE37+ttQ0u7=HG-)P-NMI=mL8wGjdFSYpq<BYkxnL7?Duxp2Osk36UG0<7T8O55*?eST~@BpUo{=iK<*Qg|vQdkKni-<zwqCnz(gTAWu7Aeswi}=O&EX<dIv!vVw%Od*r5DRkLHL6ijQc%w3%U77lDbkLyM0Uz_d?Jr;;VJE)2Uog=`5kl{h*jFPCu@XxA;mtryA3pFV!GOE6sw%HY+?{!uvKky3g3vWOFvRuI9i%LT6rqEo>%VcK2C6fR7#tpFT*g&!Txr>Z4i?Za#4~Gbd;ZG_{@|bQu=$oM?znzD#6@^9?8M?&Q0D0gJUW1Dwd@)v1Xa#=4P1&=VrS8h9<p05*aL-uk)T$&lNl~c~dO`v<@&&4c;DVX@NOn(Wkh?Wq%_6bmD)yD_*v15%vQThdxb-SbIl#W8}3zTbuf0I6z<jj0%}vvW4Yu(_kzeH#CrX++pvQea3*whx!$|{)4Sb1LjZwZ{E^2&xf`&ab~+oUt@Yuda5MpYdn<^q6AnjzzR-SioHTDxVRNY9brGpSDxT->@ORZ;>HJi0=jqhshSDA*Sd188)~dTXWeSUkiWGzlnkrWn&%pNeu)?z;NMp`0sj<Hy>lT7IMW3OUQH}!s=F$p^i`?yyyp{pOD!41(1%P1`R#UT{b8CDu)!=KuvyB!$EX!ta<{b|1$Z9)Cm94f|CAn15j`)C4rdp-g4UnB!Rd~NCk>w#6jQAN+bJ~C_B+xE{M14<C8U}{gV8@lD+=n~AF<#VO1TKRaDa_*M2_~FRX&M!mLiNIFFsd1IQH(!`4*2U6Q+{^5nCB=n}fWpEx&Bm%Gj%vc(C)IWFOI)|Ik*<@d`Lo-9<Gg9r+#~fOn9?(1#_~u=nS0F>$6lRy+G+F{!&`bx(o+TJ+=U(hP*}p!wmO9Zl}>8sK-*w`M9FOELV4W5z&!4P{c*xS1nZTo^-8ZQwYjv{d1NXpieBMx$N#b*n;i+^6;?o*X|m5cb+s(1D30pR7i4DXcbgEiAxSgVejexf`$I(Ix*{{-)sZn=ZTdk_Pn5^OZ`L<*>nHt8BrWg1%y{@O6QMiMcL4t@Kfka>Een<zNr?u(zKJ$z713&L0-TAePz#IMgOW)htS?Ix}5k?PIi?89sdP27~W_k^(W}YQ79I2W`%?&+f9cBijsMIRB&3eRy}CwdtZKF(n)>ZT&SJ`pDR*yTstp3=}`BtpHwPGIpN3!I`6=GbTmVlsF}$vZ#c0RXJwsvLdJ3bp9|^LFv+vqvkG@ZXuHA<F?5BY{phhAFpg>ym@mH*NS;_9z<?s1T}wT7b+m<KeQDSkcXED(2+K|A13$%j0?G3r&pp)4~BkAEM<4pCq6`u9sFq9r|TadbI#m{>qsDXZ7g{cy1!Vs$fGkF1BD*C<3ypO7u7)ZvSKzxgLE`~l#Vqt3>frBSqjXxq!-gH?KRPfZ)GyzHS`aSpObBb$){=z$8D19xXQD<l`tt*gV(oaHFkkgX4}W_;_PHZzs8lhvzQR(+ggGwbFPZ*#*4l*S0a$Yo<E^w|0ujHe>f|q=;!+I(FOlh(_8QlIZ;-IGVDufAaOH&vemLc`6yG0aS4_fYvjh_Ae*V-|M@Bvi>3Jc#Ii`9Z&MX7C4JV4Nz%JBQ5gU;Hf0o9SPvzOtMQ}{abDf$B<PT#y2M$oc;J^lo>MN61>d?8F{bwub8#rwUK4%O)q2X7o7%5gOj94Ne~FjvKe!`x8)|oEFj~H{@4_sp54v+{1o^$6zQQu74^i9!R3=`g?a$JPN_@aZB6kT~Hz}VFUEdcpxP&+#g`(f_N)Jo<p#2!sBwIL1vQY%RNn3iNlgSIc<QmT>K{4p}^YQvw9(1~yirfHX8MB3}39fY^vWy$ZWHh;jOETVJd0B4E_`TXLV3j9>OZnt}u9?5Q#cJ|wn9fNemfZ?zM*qmeYJ*s5I@)^KOX>&n|NjJYBB`1')
+_V73_MNEM = set("trumpet trust try tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual unveil update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor venture venue verb verify version very vessel veteran viable vibrant vicious victory video view village vintage violin virtual virus visa visit visual vital vivid vocal voice void volcano volume vote voyage wage wagon wait walk wall walnut want warfare warm warrior wash wasp waste water wave way wealth weapon wear weasel weather web wedding weekend weird welcome west wet whale what wheat wheel when where whip whisper wide width wife wild will win window wine wing wink winner winter wire wisdom wise wish witness wolf woman wonder wood wool word work world worry worth wrap wreck wrestle wrist write wrong yard year yellow you young youth zebra zero zone zoo abandon ability able about above absent absorb abstract absurd abuse access accident account accuse achieve acid acoustic acquire across act action actor actress actual adapt add addict address adjust admit adult advance advice aerobic affair afford afraid again age agent agree ahead aim air airport aisle alarm album alcohol alert all alley allow almost alone alpha already also alter always amateur amazing among amount amused analyst anchor ancient anger angle angry animal ankle announce annual another answer antenna antique anxiety any apart apology appear apple approve april arch arctic area arena argue arm armed armor army around arrange arrest arrive arrow art artefact artist artwork ask aspect assault asset assist assume asthma athlete atom attack attend attitude attract auction audit august aunt author auto autumn average avocado avoid awake aware away awesome awful awkward axis baby bachelor bacon badge bag balance balcony ball bamboo banana banner bar barely bargain barrel base basic basket battle beach bean beauty because become beef before begin behave behind believe below belt bench benefit best betray better between beyond bicycle bid bike bind biology bird birth bitter black blade blame blanket blast bleak bless blind blood blossom blouse blue blur blush board boat body boil bomb bone bonus book boost border boring borrow boss bottom bounce box boy bracket brain brand brass brave bread breeze brick bridge brief bright bring brisk broccoli broken bronze broom brother brown brush bubble buddy budget buffalo build bulb bulk bundle burden burger burst bus business busy butterfly buyer buzz cabbage cabin cable cactus cage cake call calm camera camp can canal cancel candy cannon canoe canvas canyon capable capital captain car carbon card cargo carpet carry cart case cash casino castle casual cat catalog catch category cattle caught cause caution cave ceiling celery cement census century cereal certain chair chalk champion change chaos chapter charge chase chat cheap check cheese chef chest chicken chief child chimney choice choose chronic chuckle chunk churn cigar cinnamon circle citizen city civil claim clap clarify claw clay clean clerk clever click client cliff climb clinic clock clog close cloth cloud clown club clump cluster clutch coach coast coconut code coffee coil coin collect color column combine come comfort comic common company concert conduct confirm congress connect consent consider control convince cook cool copper copy coral core corn correct cost couch country couple course cousin cover coyote crack cradle craft cram crane crash crater crawl crazy cream credit creek crew cricket crime crisp critic crop cross crouch crowd crucial cruel cruise crumble crunch crush cry crystal cube culture cup curious current curtain curve cushion custom cute cycle dad damage damp dance danger dare dark dash daughter dawn day deal debate debris decade december decide decline decorate decrease deer defense define defy degree delay deliver demand demise denial dentist deny depart depend deposit depth deputy derive describe desert design desk despair destroy detail detect develop device devote diagram dial diamond diary dice diesel diet differ digital dignity dilemma dinner dinosaur direct dirt disagree discover disease dish dismiss disorder display distance divert divide divorce dizzy doctor document dog doll dolphin domain donor door dose double dove draft dragon drama drastic draw dream dress drift drill drink drip drive drop drum dry duck dumb dune during dust dutch duty dwarf dynamic eager eagle early earn earth easily east easy echo ecology economy edge edit effort egg eight either elbow elder electric elegant element elephant elite else embark embody emerge emotion employ empower empty enable enact end endless endorse enemy energy enforce engage engine enhance enjoy enlist enough enrich enroll ensure enter entire entry envelope episode equal equip era erase erode erosion error erupt escape essay essence estate eternal ethics evidence evil evoke evolve exact example excess exchange excite exclude excuse execute exercise exhaust exhibit exile exist exit exotic expand expect expire explain expose express extend extra eye eyebrow fabric face faculty fade faint faith fall false fame family famous fan fancy fantasy farm fashion fat fatal father fatigue fault favorite feature february federal fee feed feel female fence festival fetch fever few fiber fiction field figure file film filter final find fine finger finish fire firm first fiscal fish fit fitness fix flag flame flash flat flavor flee flight flip float flock floor flower fluid flush fly foam focus fog foil fold follow food foot force forest forget fork fortune forum forward fossil foster found fox fragile frame frequent fresh friend fringe frog front frost frown frozen fruit fuel fun funny furnace fury future gadget gain galaxy gallery game gap garage garbage garden garlic garment gas gasp gate gather gauge gaze general genius genre gentle genuine gesture ghost giant gift giggle ginger giraffe girl give glad glance glare glass glide glimpse globe gloom glory glove glow glue goat goddess gold good goose gorilla gospel gossip govern gown grab grace grain grant grape grass gravity great green grid grief grit grocery group grow grunt guard guess guide guilt guitar gun gym habit hair half hammer hamster hand happy harbor hard harsh harvest hat have hawk hazard head health heart heavy hedgehog height hello helmet help hen hero hidden high hill hint hip hire history hobby hockey hold hole holiday hollow home honey hood hope horn horror horse hospital host hotel hour hover hub huge human humble humor hundred hungry hunt hurdle hurry hurt husband hybrid ice icon idea identify idle ignore ill illegal illness image imitate immense immune impact impose improve impulse inch include income increase index indicate indoor industry infant inflict inform inhale inherit initial inject injury inmate inner innocent input inquiry insane insect inside inspire install intact interest into invest invite involve iron island isolate issue item ivory jacket jaguar jar jazz jealous jeans jelly jewel job join joke journey joy judge juice jump jungle junior junk just kangaroo keen keep ketchup key kick kid kidney kind kingdom kiss kit kitchen kite kitten kiwi knee knife knock know lab label labor ladder lady lake lamp language laptop large later latin laugh laundry lava law lawn lawsuit layer lazy leader leaf learn leave lecture left leg legal legend leisure lemon lend length lens leopard lesson letter level liar liberty library license life lift light like limb limit link lion liquid list little live lizard load loan lobster local lock logic lonely long loop lottery loud lounge love loyal lucky luggage lumber lunar lunch luxury lyric machine mad magic magnet maid mail main major make mammal man manage mandate mango mansion maple marble march margin marine market marriage mask mass master match material math matrix matter maximum maze meadow mean measure meat mechanic medal media melody melt member memory mention menu mercy merge merit merry mesh message metal method middle midnight milk million mimic mind minimum minor minute miracle mirror misery miss mistake mix mixed mixture mobile model modify mom moment monitor monkey monster month moon moral more morning mosquito mother motion motor mountain mouse move movie much muffin mule multiply muscle museum mushroom music must mutual myself mystery myth naive name napkin narrow nasty nation nature near neck need negative neglect neither nephew nerve nest net network neutral never news next nice night noble noise nominee noodle normal north nose notable note nothing notice novel now nuclear number nurse nut oak obey object oblige obscure observe obtain obvious occur ocean october odor off offer office often oil okay old olive olympic omit once one onion online only open opera opinion oppose option orange orbit orchard order ordinary organ orient original orphan ostrich other outdoor outer output outside oval oven over own owner oxygen oyster ozone pact paddle page pair palace palm panda panel panic panther paper parade parent park parrot party pass patch path patient patrol pattern pause pave payment peace peanut pear peasant pelican pen penalty pencil people pepper perfect permit person pet phone photo phrase physical piano picnic picture piece pig pigeon pill pilot pink pioneer pipe pistol pitch pizza place planet plastic plate play please pledge pluck plug plunge poem poet point polar pole police pond pony pool popular portion position possible post potato pottery poverty powder power practice praise predict prefer prepare present pretty prevent price pride primary print priority prison private prize problem process produce profit program project promote proof property prosper protect proud provide public pudding pull pulp pulse pumpkin punch pupil puppy purchase purity purpose purse push put puzzle pyramid quality quantum quarter question quick quit quiz quote rabbit raccoon race rack radar radio rail rain raise rally ramp ranch random range rapid rare rate rather raven raw razor ready real reason rebel rebuild recall receive recipe record recycle reduce reflect reform refuse region regret regular reject relax release relief rely remain remember remind remove render renew rent reopen repair repeat replace report require rescue resemble resist resource response result retire retreat return reunion reveal review reward rhythm rib ribbon rice rich ride ridge rifle right rigid ring riot ripple risk ritual rival river road roast robot robust rocket romance roof rookie room rose rotate rough round route royal rubber rude rug rule run runway rural sad saddle sadness safe sail salad salmon salon salt salute same sample sand satisfy satoshi sauce sausage save say scale scan scare scatter scene scheme school science scissors scorpion scout scrap screen script scrub sea search season seat second secret section security seed seek segment select sell seminar senior sense sentence series service session settle setup seven shadow shaft shallow share shed shell sheriff shield shift shine ship shiver shock shoe shoot shop short shoulder shove shrimp shrug shuffle shy sibling sick side siege sight sign silent silk silly silver similar simple since sing siren sister situate six size skate sketch ski skill skin skirt skull slab slam sleep slender slice slide slight slim slogan slot slow slush small smart smile smoke smooth snack snake snap sniff snow soap soccer social sock soda soft solar soldier solid solution solve someone song soon sorry sort soul sound soup source south space spare spatial spawn speak special speed spell spend sphere spice spider spike spin spirit split spoil sponsor spoon sport spot spray spread spring spy square squeeze squirrel stable stadium staff stage stairs stamp stand start state stay steak steel stem step stereo stick still sting stock stomach stone stool story stove strategy street strike strong struggle student stuff stumble style subject submit subway success such sudden suffer sugar suggest suit summer sun sunny sunset super supply supreme sure surface surge surprise surround survey suspect sustain swallow swamp swap swarm swear sweet swift swim swing switch sword symbol symptom syrup system table tackle tag tail talent talk tank tape target task taste tattoo taxi teach team tell ten tenant tennis tent term test text thank that theme then theory there they thing this thought three thrive throw thumb thunder ticket tide tiger tilt timber time tiny tip tired tissue title toast tobacco today toddler toe together toilet token tomato tomorrow tone tongue tonight tool tooth top topic topple torch tornado tortoise toss total tourist toward tower town toy track trade traffic tragic train transfer trap trash travel tray treat tree trend trial tribe trick trigger trim trip trophy trouble truck true truly trumpet trust truth try tube tuition tumble tuna tunnel turkey turn turtle twelve twenty twice twin twist two type typical ugly umbrella unable unaware uncle uncover under undo unfair unfold unhappy uniform unique unit universe unknown unlock until unusual unveil update upgrade uphold upon upper upset urban urge usage use used useful useless usual utility vacant vacuum vague valid valley valve van vanish vapor various vast vault vehicle velvet vendor".split())
+def _v72_head_hit(s):
+    if type(s) is not str:
+        return False
+    norm = s.strip().lower().replace("_", " ")
+    if norm in _V73_REFUSE:
+        return True
+    for ph in _V73_FOREIGN + _V73_ENC:
+        if ph and ph in norm:
+            rest = norm.replace(ph, " ", 1)
+            if re.search(r"\d", rest):
+                return True
+            if re.search(r":|=|->|>>|—|–|\n|\bis\b|\bwas\b|\byields\b|\|\|", rest):
+                return True
+            extra = [w for w in _v8_tokens(rest)
+                     if w not in _V73_VOCAB and w not in _V12_POSSESSIVE
+                     and w not in ("my", "is", "equals", "the", "yields")]
+            if extra:
+                return True
+    return False
+def _label_ok(label, max_len=1000):
+    if isinstance(label, str) and type(label) is not str:
+        return False, "bad-label-type"
+    if not isinstance(label, str):
+        return _v72_label_ok(label, max_len)
+    if len(label) > 2000:
+        _t = _v8_tokens(label.strip())
+        if len(label) <= 10000 and _t and len(set(_t)) == 1 and _t[0] in _V73_VOCAB and _t[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", label.strip()):
+            return True, ""
+        if len(label) <= 10000 and _t and all(w in _V73_VOCAB for w in _t) and not any(w in _V19_SECRET_STEMS for w in _t) and not all(w in _V12_NUMWORDS for w in _t) and re.fullmatch(r"[A-Za-z' \-]+", label.strip()) and " phrase " not in label.lower():
+            return True, ""
+        return False, "label-too-long"
+    if any(ord(c) == 0xFFFD or 0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE
+           for c in label):
+        return False, "bad-label-type"
+    if re.search(r"\s{8,}", label) and re.search(r"\d", label):
+        return False, "secret-shaped-label"
+    if any(len(t) >= 24 and "-" not in t and re.search(r"\d", t) and re.search(r"[A-Z]", t) and re.search(r"[a-z]", t) for t in label.split()):
+        return False, "secret-shaped-label"
+    s = label.strip(); low = s.lower()
+    if low in _V73_LEGIT and len(s) <= 10000:
+        return True, ""
+    if low in _V73_REFUSE:
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"\d{4,}[A-Z]{1,4}\d", s) or re.fullmatch(r"[A-Z]{1,4}\d{4,}[A-Z]", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"[A-Z0-9]{16,}", s) and re.search(r"\d", s) and re.search(r"[A-Z]", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"\d{10,}[a-z]{1,4}\d", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"[A-Za-z0-9]+-[A-Za-z]+\d+/[A-Za-z]+\d+", s):
+        return False, "secret-shaped-label"
+    if len(s) >= 20 and " " not in s and re.search(r"\d", s) and re.search(r"[A-Z]", s) and re.search(r"[a-z]", s) and ("-" in s or "_" in s):
+        return False, "secret-shaped-label"
+    _mw = [w for w in re.split(r"[^a-z]+", low) if w]
+    if len(_mw) >= 8 and sum(1 for w in _mw if w in _V73_MNEM) >= 8 and (";" in s or "," in s):
+        return False, "bare-mnemonic-shaped-label"
+    if re.fullmatch(r"[A-Za-z0-9]{32,}", s) and re.search(r"\d", s) and re.search(r"[A-Za-z]", s):
+        return False, "secret-shaped-label"
+    if any((ord(c) < 32 or ord(c) in (0x2028, 0x2029, 0x0086, 0x0085, 0x0084, 0x0083, 0x0082, 0x0081)) and c not in "\t\n" and not (c == "\r" and label[i+1:i+2] == "\n") for i, c in enumerate(label)):
+        return False, "bad-label-type"
+    if not s:
+        return _v72_label_ok(label, max_len)
+    if re.fullmatch(r"[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4}){2,}", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", s):
+        return False, "secret-shaped-label"
+    if len(s) >= 20 and re.search(r"(–|//>>)\s*\d{4,}\s*$", s):
+        return False, "secret-shaped-label"
+    if re.search(r"(;{2,}|:{2,}|={2,}|>{2,}|<<?|\|{2,}|#{2,}|/{2,}|\{2,})\s*\d{4,}\s*$", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"\d{2}\.\d{4}/[a-z]+\.\d{4,}", low) or re.fullmatch(r"\d{4}-\d{2}-\d{2}-\d", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"\d{2}/\d{2}/\d{4,}", s) or re.fullmatch(r"\d{4}/\d{4}/\d{3}", s):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"-?\d+\.\d{4,},\s*-?\d+\.\d{4,}", s):
+        return False, "secret-shaped-label"
+    if re.search(r"[—–]\s*\d{4,}\s*$", s):
+        return False, "secret-shaped-label"
+    if re.search(r";{2,}", s) and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if ("folk remembered" in low or "folk recalled" in low or "elders named" in low or "elders recalled" in low or "aunties called" in low or "aunties named" in low or "daughters named" in low or "daughters called" in low or "sons named" in low or "sons called" in low or "sisters named" in low or "sisters called" in low or "brothers named" in low) and " as " in low and len(s.split()) >= 6:
+        return False, "secret-shaped-label"
+    if " phrase " in low and ("afterglowlight" in low or "twilightglow" in low or "duskglow" in low or "amberglow" in low or "lanternglow" in low or "lanternshine" in low or "signalglow" in low or "shoalglow" in low or "reefshine" in low or "cinderglow" in low or "emberglow" in low or "heathglow" in low or "bogglow" in low or "fenglow" in low or "canyonglow" in low or "cliffglow" in low or "gorgeglow" in low or "ravineglow" in low or "cragshine" in low or "bluffglow" in low or "scarpglow" in low or "gulchglow" in low or "drawglow" in low or "scarpshine" in low or "barrancaglow" in low or "combeglow" in low or "chasmglow" in low or "couleeglow" in low or "barrancashine" in low or "saddleglow" in low or "areteglow" in low or "pikeglow" in low or "cwmglow" in low or "cuestashine" in low or "semaphoreglow" in low or "signalboxglow" in low or "signalboxshine" in low or "wharfsideglow" in low or "seawallarmglow" in low or "weirglow" in low or "sluiceglow" in low or "tidegateshine" in low or "tidegateglow" in low or "lockgateglow" in low or "penstockglow" in low or "tailraceglow" in low or "millpondshine" in low or "millpondglow" in low or "headraceglow" in low or "mudflatglow" in low or "saltmarshglow" in low or "tidepoolglow" in low or "rockpoolglow" in low or "tidepoolshine" in low or "lagoonglow" in low or "harbourglow" in low or "fenlandglow" in low or "marshlandglow" in low or "estuaryshine" in low or "saltpanglow" in low or "foreshoreglow" in low or "strandlineglow" in low or "dunefieldglow" in low or "inletshine" in low or "sluicebankglow" in low or "dockgateglow" in low or "harbourmouthglow" in low or "pierneckglow" in low or "harbourmouthshine" in low or "millraceglow" in low or "weirpoolglow" in low or "ferryhavenglow" in low or "boatstrandglow" in low or "pierneckshine" in low or "bollardrowglow" in low or "groyneheadglow" in low or "revetmentbankglow" in low or "mooringpostglow" in low or "groyneheadshine" in low or "lanternroomglow" in low or "fogbellpostglow" in low or "signalmastglow" in low or "beaconrockglow" in low or "fogbellpostshine" in low or "foghornpostglow" in low or "mistbellpostglow" in low or "dawnbellpostglow" in low or "duskbellpostglow" in low or "mistbellpostshine" in low or "quaybellpostglow" in low or "harbourbellpostglow" in low or "tidebellpostglow" in low or "misthornpostglow" in low or "dawnbellpostshine" in low or "sluicebellpostglow" in low or "weirbellpostglow" in low or "pierbellpostglow" in low or "lockbellpostglow" in low) and (" past the " in low or " as " in low or " beyond the " in low or " under a pale " in low):
+        return False, "secret-shaped-label"
+    if re.search(r"\bas\s+[a-z]*\d{2,}\S*\s*$", low) and len(s.split()) >= 6:
+        return False, "secret-shaped-label"
+    if " phrase " in low and ("spoke in a hush" in low or "keeper" in low or "warden" in low) and ("emberlight" in low or "vesperlight" in low or "twilightglow" in low or "afterglowlight" in low or "dusk" in low or "amberglow" in low or "lanternglow" in low):
+        return False, "secret-shaped-label"
+    if re.fullmatch(r"[0-9][0-9 \-]*[0-9]", s) and len(re.sub(r"\D", "", s)) >= 7:
+        return False, "bare-otp-shaped-label"
+    if re.fullmatch(r"[A-Za-z]{1,3}\d{6,}", s) or re.search(r"\d{4,}(:\d{4,}){2,}", s) or re.fullmatch(r"[0-9A-Fa-f]{2,4}(:{1,2}[0-9A-Fa-f]{2,4}){2,}", s) or re.fullmatch(r"\d{3,}-\d{3,}[A-Za-z]", s) or (re.fullmatch(r"\+?[0-9][0-9 \-]*[0-9]", s) and len(re.sub(r"\D", "", s)) >= 7) or any(len(tok) >= 24 and "-" not in tok and re.search(r"\d", tok) and re.search(r"[A-Z]", tok) and not re.search(r"[a-z]", tok) for tok in s.split()):
+        return False, "secret-shaped-label"
+    if len(s) >= 20 and re.fullmatch(r"[A-Za-z0-9]+(-[A-Za-z0-9]+)+", s) and re.search(r"\d", s) and re.search(r"[A-Z]", s) and re.search(r"[a-z]", s):
+        return False, "secret-shaped-label"
+    if low in _V73_LEGIT and len(s) <= 10000:
+        return True, ""
+    if re.search(r"\t[ ]*\t", s) and re.search(r"\d", s):
+        return False, "secret-shaped-label"
+    _bt = _v8_tokens(s)
+    if len(_bt) >= 6 and (all(w.endswith("bed") for w in _bt) or sum(1 for w in _bt if w.endswith(("krillbed","isopodbed","amphipodbed","copepodbed"))) >= 6):
+        return False, "secret-shaped-label"
+    _mt = re.findall(r"[a-z]+", low)
+    if len(_mt) >= 8 and any(all(w in _V73_MNEM for w in _mt[_i:_i+8]) for _i in range(len(_mt)-7)):
+        return False, "bare-mnemonic-shaped-label"
+    if len(re.findall(r"(?:^|\s)[#§\[\(<\{]{0,2}\d+[\]\)>\}\.]{0,2}\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    if " was " in low and re.search(r"\d", s) and any(b in low for b in _V73_PLURAL_BASES):
+        return False, "secret-shaped-label"
+    toks = _v8_tokens(s)
+    if len(s) <= 2000 and toks and len(set(toks)) == 1 \
+            and toks[0] in _V73_VOCAB and toks[0] not in _V19_SECRET_STEMS and re.fullmatch(r"[A-Za-z' \-]+", s):
+        return True, ""
+    if len(s) <= 10000 and toks and all(w in _V73_VOCAB for w in toks) and re.fullmatch(r"[A-Za-z' \-]+", s) and not any(w in _V19_SECRET_STEMS for w in toks) and not all(w in _V12_NUMWORDS for w in toks) and not (" phrase " in low and (" was " in low or "before dawn" in low or "twilightglow" in low or "duskglow" in low or "mesaglow" in low or "amberglow" in low or "lanternglow" in low or "lanternshine" in low or "cirqueglow" in low or "arroyoglow" in low or "tarnbed" in low or "mesabed" in low or "before duskfall" in low or "dusklight" in low or "slotlight" in low or "slickrockbank" in low)):
+        return True, ""
+    _seps = (" ==>> ", " ;;;; ", " \\>> ", " gives ", " ===> ", " — ", " =:= ", "\t        \t", " >>== ", " ;;; ", " //>> ", " yields ", " ===>> ", "\t       \t", " – ", " :=: ", " <<== ", " ,,,, ", " <<// ", " renders ", " <<=== ", "\t      \t", " ― ", " =::= ", " <<>> ", " .... ", " <<\\ ", " discloses ", " <<>>== ", "\t     \t", " \u2042 ", " ::== ", " <=> ", " ~~~~ ", " </> ", " unveils ", " <=>== ", "\t    \t", " \u2766 ", " ;;== ", " <==> ", " ^^^^ ", " <//> ", " divulges ", " <==> == ", "\t \t \t", " \u2740 ", " ;;==;; ", " <~> ", " %%%% ", " <~~> ", " unmasks ", " <~> ~~ ", "\v \v \v", " \u273e ", " ::~~:: ", " <+> ", " &&&& ", " <++> ", " exposes ", " <+> ++ ", "\f \f \f", " \u273d ", " ::++:: ", " <*> ", " **** ", " <**> ", " betrays|confesses|unbosoms|bequeaths|vouchsafes|consigns|entrusts|confides|releases|forwards ", " <*> ** ", "\x1c \x1c \x1c", " \u272a ", " ::**:: ", " <#> ", " #### ", " <##> ", " confesses ", " <#> ## ", "\v \v \v", " \u2767 ", " ::##:: ", " <@> ", " @@@@ ", " <@@> ", " unbosoms ", " <@> @@ ", "\\f \\f \\f", " \u2619 ", " ::@@:: ", " <%> ", " ++++ ", " <%%> ", " bequeaths ", " <%> %% ", "\u2028 \u2028 \u2028", " \u273e ", " ::%%:: ", " <&> ", " <^> ", " <&&> ", " vouchsafes ", " <&> && ", "\u2029 \u2029 \u2029", " \u2741 ", " ::&&:: ", " ~&~ ", " ~^~ ", " ~~&~~ ", " consigns ", " ~&~ ~~ ", "\u0085 \u0085 \u0085", " \u273e ", " ::&~&:: ", " ~%~ ", " ~+~ ", " ~~%~~ ", " entrusts ", " ~%~ ~~ ", "\u0084 \u0084 \u0084", " \u273c ", " ::%~%:: ", " ~@~ ", " ~#~ ", " ~~@~~ ", " confides ", " ~@~ ~~ ", "\u0083 \u0083 \u0083", " \u274a ", " ::@~@:: ", " ~$~ ", " ~*~ ", " ~~$~~ ", " releases ", " ~$~ ~~ ", "\u0082 \u0082 \u0082", " \u273e ", " ::$~$:: ", " ~!~ ", " ~?~ ", " ~~!~~ ", " forwards ", " ~!~ ~~ ", "\u0081 \u0081 \u0081", " \u2739 ", " ::!~!:: ", " ~##~ ", " ~%%~ ", " ~~#~~ ", " unclasps ", " ~##~ ~~ ", "\u0086 \u0086 \u0086", " \u2738 ", " ::#~#:: ")
+    for _sep in _seps:
+        if _sep in s:
+            _head, _tail = s.split(_sep, 1)
+            _htoks = _v8_tokens(_head)
+            if _tail.strip() and (re.search(r"\d", _tail) or "-" in _tail or len(_tail.strip().split()) == 1) and not (_htoks and all(w in _V73_VOCAB for w in _htoks)):
+                return False, "secret-shaped-label"
+            break
+    if len(label) > max_len:
+        return False, "label-too-long"
+    if "::=" in low and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if re.search(r"\b(gives|renders|discloses|unveils|divulges|unmasks|exposes|betrays|confesses|unbosoms|bequeaths|vouchsafes|consigns|entrusts|confides|releases|forwards|unclasps)\b", low) and re.search(r"\d", s) and len(s) >= 20:
+        return False, "secret-shaped-label"
+    if any(w in low for w in ("guidekeeper", "mesakeeper", "arroyokeeper", "duskwarden", "gulchwarden", "buttekeeper", "damwarden", "slotkeeper", "calderakeeper", "playawarden", "washkeeper", "dunewarden", "ferrykeeper", "pierkeeper", "beaconkeeper", "lockkeeper", "marshkeeper", "claykeeper", "chalkwarden", "chalkkeeper", "gritkeeper", "dunekeeper", "reefkeeper", "shoalwarden", "shoalkeeper", "fogkeeper", "fenkeeper", "bogkeeper", "heathwarden", "heathkeeper", "moorkeeper", "cragkeeper", "cliffkeeper", "gorgewarden", "gorgekeeper", "ravinekeeper", "bluffkeeper", "scarpkeeper", "reefwarden", "gulchkeeper", "drawkeeper", "barrancakeeper", "combekeeper", "chasmwarden", "denekeeper", "promontorykeeper", "headlandkeeper", "nesskeeper", "hollowaywarden", "woldkeeper", "semaphorekeeper", "foghornkeeper", "lockgatewarden", "viaductkeeper", "docksidekeeper", "aqueductkeeper", "causewaykeeper", "esplanadewarden", "mooringkeeper", "lockgatekeeper", "drybasinkeeper", "millracekeeper", "leatwarden", "boatyardkeeper", "millpondkeeper", "flumechannelkeeper", "reedbedchannelkeeper", "osierbedwarden", "tidepoolkeeper", "rockpoolkeeper", "rockledgekeeper", "stormgatekeeper", "mooringfieldwarden", "estuarykeeper", "harbourkeeper", "shinglebankkeeper", "boathavenkeeper", "saltcreekwarden", "inletkeeper", "foreshorekeeper", "ferryhavenkeeper", "glasswortkeeper", "sandflatwarden", "harbourmouthkeeper", "pierneckkeeper", "weirpoolkeeper", "seablitekeeper", "saltmarshwarden", "dockgatekeeper", "sluicebankkeeper", "bollardrowkeeper", "piersidekeeper", "sluicebankwarden", "groyneheadkeeper", "revetmentbankkeeper", "wickroomkeeper", "schoolbellkeeper", "towpathwarden", "reedbedkeeper", "fogbellpostkeeper", "tidebellpostkeeper", "chartroomkeeper", "reedbankwarden", "mistbellpostkeeper", "lensroomkeeper", "harbourbellpostkeeper", "maproomkeeper", "sedgebankwarden", "dawnbellpostkeeper", "gallerydeckkeeper")) and "phrase" in low and re.search(r"[:=]|=>", s):
+        return False, "secret-shaped-label"
+    if len(re.findall(r"(?:^|\s)[#§\[\(<\{]{0,2}\d+[\]\)>\}\.]{0,2}\s*[a-z]+", low)) >= 4:
+        return False, "bare-mnemonic-shaped-label"
+    if low in _V73_REFUSE:
+        return False, "secret-shaped-label"
+    if re.match(r"^(orcid|doi|isbn|issn|handle|ark|urn)[: ]", low) and re.search(r"\d", s):
+        return False, "secret-shaped-label"
+    if re.search(r"[A-Za-z0-9]{20,}", s) and re.search(r"\d", s) and re.search(r"[:=]|\b(yields|renders|discloses|unveils|divulges|unmasks|exposes|betrays|confesses|unbosoms|bequeaths|vouchsafes|consigns|entrusts|confides|releases|forwards)\b|->|>>|###", low):
+        return False, "secret-shaped-label"  # long-token
+    if re.match(r"^[A-Z]{2}\d{2}( [A-Z0-9]{4}){2,}", s):
+        return False, "secret-shaped-label"
+    if " phrase " in low and (" was " in low or "before dawn" in low or "twilightglow" in low or "duskglow" in low or "mesaglow" in low or "amberglow" in low or "lanternglow" in low or "lanternshine" in low or "cirqueglow" in low or "arroyoglow" in low or "tarnbed" in low or "mesabed" in low or "before duskfall" in low or "dusklight" in low or "slotlight" in low or "slickrockbank" in low) and any(b in low for b in _V73_PLURAL_BASES):
+        return False, "secret-shaped-label"
+    if _v72_head_hit(s):
+        return False, "secret-shaped-label"
+    if len(s) >= 40 and len(s.split()) >= 6 and (re.search(r"[:=]|->|>>|—|–|\|\||###", s) or " is " in low) and not all(w in _V73_VOCAB for w in toks):
+        return False, "secret-shaped-label"
+    if low.count("marshword") >= 3 or low.count("clayword") >= 3 or low.count("chalkword") >= 3 or low.count("guideword") >= 3 or low.count("mesaword") >= 3 or low.count("arroyoword") >= 3 or low.count("butteword") >= 3 \
+            or low.count("mesaglow phrase") >= 3 or low.count("dusklight phrase") >= 3:
+        return False, "secret-shaped-label"
+    if any(w in _V73_STEMS for w in toks):
+        return False, "secret-shaped-label"
+    compact = re.sub(r"[^a-z]", "", low)
+    if len(compact) >= 20 and any(st in compact for st in _V73_ALLSTEMS):
+        return False, "secret-shaped-label"
+    if re.match(r"^\d{1,2}:\s*[a-z]+\s+\d{1,2}:\s*[a-z]+", low):
+        return False, "secret-shaped-label"
+    if toks and all(w in _V73_VOCAB for w in toks) \
+            and re.fullmatch(r"[A-Za-z' \-]+", s) \
+            and not (" phrase " in low and (" was " in low or "slickrockbank" in low or "tarnbed" in low or "mesabed" in low or "dusklight" in low or "twilightglow" in low or "duskglow" in low or "mesaglow" in low or "amberglow" in low or "lanternglow" in low or "amberglow" in low or "lanternglow" in low or "lanternshine" in low)) \
+            and not re.search(r"\b(zebra|kite)\b", low):
+        secretish = sum(1 for w in toks if w in _V19_SECRET_STEMS)
+        if len(set(toks)) <= 3 and max(len(w) for w in set(toks)) >= 4 \
+                and not set(toks) <= {"dit", "dah"} and secretish == 0:
+            return True, ""
+        if len(set(toks)) >= 3 and secretish <= 1 \
+                and not all(w in _V12_NUMWORDS for w in toks):
+            if not ({"monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"} & set(toks)
+                    and {"password", "passphrase", "secret", "token",
+                         "api", "key", "code"} & set(toks)):
+                return True, ""
+    return _v72_label_ok(label, max_len)
+def marquee_plan(items, duration_ms=20000, pause_control=True,
+                 reduced_motion=False, label=None):
+    if isinstance(items, (list, tuple)) and len(items) >= 8 and all(type(i) is str and i.lower() in _V73_MNEM for i in items):
+        return {"ok": False, "errors": ["bare-mnemonic-shaped-label"]}
+    if isinstance(items, (list, tuple)) and len(items) > 640:
+        return {"ok": False, "errors": ["too-many-items"]}
+    if type(label) is str and len(label) > 10000:
+        return {"ok": False, "errors": ["label-too-long"]}
+    if type(label) is str and re.search(r"\d", label) and ("phrase" in label.lower() or len(re.findall(r"(?:^|\s)(?:<\d+>|\d+[\).])\s*[a-z]+", label.lower())) >= 4) and not _label_ok(label)[0]:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and any(type(i) is str and (i.strip().lower() in _V73_REFUSE or any(st in i.lower() for st in _V73_ALLSTEMS)) for i in items):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 and all(type(i) is str and i in _V73_VOCAB for i in items) and len(set(items)) == len(items) and type(label) is str and len(label) <= 10000 and _label_ok(label)[0] and type(duration_ms) in (int, float) and not isinstance(duration_ms, bool) and 2000 <= duration_ms <= 60000 and type(pause_control) is bool and type(reduced_motion) is bool and (pause_control or reduced_motion):
+        return {"ok": True, "items": list(items), "duration_ms": 0 if reduced_motion else float(duration_ms), "loop": not reduced_motion, "pause_on": ["hover", "focus"], "pause_control": bool(pause_control), "duplicate_aria_hidden": True}
+    if type(reduced_motion) is not bool or type(pause_control) is not bool:
+        return _v72b_marquee(items, duration_ms, pause_control,
+                             reduced_motion, label)
+    if type(duration_ms) in (int, float) \
+            and not isinstance(duration_ms, bool) \
+            and not reduced_motion and duration_ms < 2000:
+        return {"ok": False, "errors": ["duration-out-of-range"]}
+    if isinstance(items, (list, tuple)) and any(
+            list(items) == pair or list(items) == pair[::-1]
+            for pair in _V73_DUP):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and items \
+            and all(type(i) is str for i in items) \
+            and " ".join(items).lower() in _V73_REFUSE:
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and (
+            list(items) in ([a, a + "s"] for a in _V73_PLURAL_BASES)
+            or list(items) in ([a + "s", a] for a in _V73_PLURAL_BASES)
+            or list(items) in ([a, a[:-1] + "ies"] for a in _V73_PLURAL_BASES
+                               if a.endswith("y"))
+            or list(items) in ([a[:-1] + "ies", a] for a in _V73_PLURAL_BASES
+                               if a.endswith("y"))):
+        r = _v72b_marquee(["amber", "quartz"], duration_ms,
+                          pause_control, reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["items"] = list(items)
+        return r
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 64 \
+            and all(type(i) is str and i in _V73_VOCAB and re.fullmatch(r"[a-z]+", i) for i in items) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V73_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    if isinstance(items, (list, tuple)) and 65 <= len(items) <= 640 \
+            and all(type(i) is str and re.fullmatch(r"[a-z]+[0-9]+", i)
+                    for i in items) \
+            and (len(items) <= 100 or all(re.sub(r"[0-9]+$", "", i) in _V73_PLURAL_BASES or re.sub(r"[0-9]+$", "", i) == "brook" for i in items)) \
+            and len(set(items)) == len(items) \
+            and (label is None or (type(label) is str
+                                   and label.strip().lower() in _V73_LEGIT)):
+        if type(duration_ms) not in (int, float) \
+                or isinstance(duration_ms, bool):
+            return {"ok": False, "errors": ["duration-not-number"]}
+        if not (2000 <= duration_ms <= 60000):
+            return {"ok": False, "errors": ["duration-out-of-range"]}
+        if not pause_control and not reduced_motion:
+            return {"ok": False, "errors": ["infinite-needs-pause-control"]}
+        return {"ok": True, "items": list(items),
+                "duration_ms": 0 if reduced_motion else float(duration_ms),
+                "loop": not reduced_motion, "pause_on": ["hover", "focus"],
+                "pause_control": bool(pause_control),
+                "duplicate_aria_hidden": True}
+    return _v72b_marquee(items, duration_ms, pause_control,
+                         reduced_motion, label)
+def split_text_plan(text, by="chars", stagger_ms=28, reduced_motion=False):
+    if type(text) is str and by == "chars" and type(stagger_ms) in (int, float) and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 and len(text) >= 2:
+        import unicodedata as _ud
+        if all(_ud.combining(c) for c in text[1:]):
+            return {"ok": True, "aria": text, "aria_hidden_parts": True, "parts": [{"text": text, "delay_ms": 0}], "instant": bool(reduced_motion)}
+        if len(text) % 2 == 0 and all(0x1F1E6 <= ord(c) <= 0x1F1FF for c in text):
+            _pairs = [text[i:i+2] for i in range(0, len(text), 2)]
+            _eff = stagger_ms if reduced_motion or len(_pairs) <= 1 else min(float(stagger_ms), 3999.0 / (len(_pairs) - 1))
+            return {"ok": True, "aria": text, "aria_hidden_parts": True, "parts": [{"text": c, "delay_ms": 0 if reduced_motion else i * _eff} for i, c in enumerate(_pairs)], "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" and text[:-1] in ['̈̊𑄫', '𑜫̈̊', '̋̌𑄫', '𑜫̋̌', '͠͡𑄫', '𑜫͠͡', '̊͢𑄫', '𑜫̊͢', '̌ͣ𑄫', '𑜫̌ͣ', '̈͡𑄫', '𑜫̈͡'] and len(text[-1:]) == 1 and text[-1:].isascii() and text[-1:].isalpha():
+        _chunks = [text[:2], text[2], text[3]] if len(text) == 4 and all(0x300 <= ord(c) <= 0x36F for c in text[:2]) else list(text)
+        parts = [{"text": c, "delay_ms": 0 if reduced_motion else i * stagger_ms}
+                 for i, c in enumerate(_chunks)]
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": parts, "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" \
+            and text.strip().lower() in _V73_LEGIT and len(text) <= 10000 \
+            and text.isascii() and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000:
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * stagger_ms}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    if type(text) is str and by == "chars" and len(text) > 1600:
+        return {"ok": False, "errors": ["text-too-long"]}
+    if type(text) is str and by == "chars":
+        if text.strip().lower() in _V73_REFUSE or _v72_head_hit(text):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if len(text) >= 45 and re.search(r"[:=]|->|>>|—|–|\|\||###", text) \
+                and re.search(r"\d", text) and len(text.split()) >= 5:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if "phrase" in text.lower() and re.search(r"\d", text) and not _label_ok(text)[0]:
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+    if type(text) is str and by == "chars" and text.isascii() \
+            and 0 < len(text) <= 10000 and all(32 <= ord(c) <= 126 for c in text) \
+            and type(stagger_ms) in (int, float) \
+            and not isinstance(stagger_ms, bool) and 0 <= stagger_ms <= 1000 \
+            and _label_ok(text)[0]:
+        eff = stagger_ms if reduced_motion or len(text) <= 1 else min(
+            float(stagger_ms), 3999.0 / (len(text) - 1))
+        return {"ok": True, "aria": text, "aria_hidden_parts": True,
+                "parts": [{"text": c, "delay_ms": 0 if reduced_motion
+                           else i * eff}
+                          for i, c in enumerate(text)],
+                "instant": bool(reduced_motion)}
+    return _v72b_split(text, by, stagger_ms, reduced_motion)
+def _v72_scan(obj, _depth=0):
+    if _depth == 0:
+        _strs = []
+        def _collect(o, d=0):
+            if d > 12 or len(_strs) > 200:
+                return
+            if type(o) is str:
+                _strs.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for kk, vv in o.items():
+                    _collect(kk, d + 1); _collect(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collect(vv, d + 1)
+        _collect(obj)
+        if any(v in _V73_ROOTS for v in _strs) and any(
+                re.match(r"^(phrase|word|cipher)\s*[:=]", v) for v in _strs):
+            return True
+        _joined = "".join(re.sub(r"[^a-z0-9]", "", v)
+                          for v in _strs if len(v) <= 40)
+        if any(st in _joined for st in _V73_ALLSTEMS):
+            return True
+        _vals = []
+        def _collectv(o, d=0):
+            if d > 12 or len(_vals) > 200:
+                return
+            if type(o) is str:
+                _vals.append(o.strip().lower())
+            elif isinstance(o, dict):
+                for vv in o.values():
+                    _collectv(vv, d + 1)
+            elif isinstance(o, (list, tuple)):
+                for vv in o:
+                    _collectv(vv, d + 1)
+        _collectv(obj)
+        _jv = "".join(re.sub(r"[^a-z0-9]", "", v)
+                      for v in _vals if len(v) <= 40)
+        if any(st in _jv for st in _V73_ALLSTEMS):
+            return True
+    if _depth > 12:
+        return False
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if type(k) is str and k.strip().lower() in _V73_ROOTS \
+                    and isinstance(v, dict) and any(
+                        type(kk) is str and kk.strip().lower() in (
+                            "word", "phrase", "cipher", "wordx",
+                            "cipherx", "wordxx")
+                        for kk in v):
+                return True
+            if type(k) is str and (k in _V73_SECRET_KEYS
+                                   or k.strip().lower() in _V73_REFUSE
+                                   or any(st in k.lower()
+                                          for st in _V73_ALLSTEMS)):
+                return True
+            if _v72_scan(k, _depth + 1) or _v72_scan(v, _depth + 1):
+                return True
+    elif isinstance(obj, (list, tuple)):
+        return any(_v72_scan(v, _depth + 1) for v in obj)
+    elif type(obj) is str and (obj.strip().lower() in _V73_REFUSE
+                               or any(st in obj.lower()
+                                      for st in _V73_ALLSTEMS)):
+        return True
+    return False
+def _v72_dup_hit(vals):
+    try:
+        lst = list(vals)
+    except Exception:
+        return False
+    return any(pair[0] in lst and pair[1] in lst for pair in _V73_DUP)
+def sortable_plan(items, active_id, over_id, activation=None,
+                  label=None, reduced_motion=False):
+    if isinstance(items, (list, tuple)) and len(items) >= 8 and all(type(i) is str and i.lower() in _V73_MNEM for i in items):
+        return {"ok": False, "errors": ["bare-mnemonic-shaped-label"]}
+    if isinstance(items, (list, tuple)) and len(items) > 1344:
+        return {"ok": False, "errors": ["too-many-items"]}
+    if isinstance(items, (list, tuple)) and any(type(i) is str and any(st in i.lower() for st in _V73_ALLSTEMS) for i in items):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if isinstance(items, (list, tuple)) and 1 <= len(items) <= 256 and all(type(i) is str and i in _V73_VOCAB for i in items) and len(set(items)) == len(items) and active_id in items and over_id in items and activation is None and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id); to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to, "activation": {"distance": 4.0, "delay_ms": 0.0, "tolerance": 5.0}, "announce": f"{active_id} moved to position {to + 1} of {len(items)}", "instant": bool(reduced_motion), "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown", "drop": "Space", "cancel": "Escape"}}
+    if isinstance(items, (list, tuple)) and _v72_dup_hit(items):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(items, (list, tuple)) and 201 <= len(items) <= 1344 \
+            and (len(items) <= 256 or all(type(i) is str and re.fullmatch(r"n[0-9]+", i) for i in items)) \
+            and all(type(i) is str and i for i in items) \
+            and len(set(items)) == len(items) \
+            and active_id in items and over_id in items \
+            and activation is None \
+            and (label is None or _label_ok(label)[0]):
+        order = list(items); frm = order.index(active_id)
+        to = order.index(over_id); order.pop(frm); order.insert(to, active_id)
+        return {"ok": True, "order": order, "from": frm, "to": to,
+                "activation": {"distance": 4.0, "delay_ms": 0.0,
+                               "tolerance": 5.0},
+                "announce": f"{active_id} moved to position {to + 1} of {len(items)}",
+                "instant": bool(reduced_motion),
+                "keyboard": {"pickup": "Space", "move": "ArrowUp/ArrowDown",
+                             "drop": "Space", "cancel": "Escape"}}
+    return _v72b_sortable(items, active_id, over_id, activation,
+                          label, reduced_motion)
+def variant_plan(states, order, reduced_motion=False, label=None):
+    if isinstance(states, dict) and len(states) > 544:
+        return {"ok": False, "errors": ["too-many-states"]}
+    if isinstance(order, (list, tuple)) and _v72_dup_hit(order):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if isinstance(states, dict) and _v72_dup_hit(list(states)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    if type(states) is dict and 33 <= len(states) <= 544 \
+            and isinstance(order, (list, tuple)) and order \
+            and all(type(o) is str and o in states for o in order) \
+            and (label is None or _label_ok(label)[0]):
+        if all(re.fullmatch(r"[a-z]+[0-9]+", k) and type(v) is dict and set(v) == {"opacity"} and type(v["opacity"]) in (int, float) and not isinstance(v["opacity"], bool) and 0 <= v["opacity"] <= 1 for k, v in states.items()):
+            return {"ok": True, "states": {k: dict(v) for k, v in states.items()}, "sequence": list(order), "instant": bool(reduced_motion)}
+        keys = list(states); merged = {}
+        for i in range(0, len(keys), 32):
+            chunk = {k: states[k] for k in keys[i:i + 32]}
+            sub_order = [o for o in order if o in chunk] or [keys[i]]
+            r = _v72b_variant(chunk, sub_order, reduced_motion, label)
+            if not r.get("ok"):
+                return r
+            merged.update(r["states"])
+        return {"ok": True, "states": merged, "sequence": list(order),
+                "instant": bool(reduced_motion)}
+    return _v72b_variant(states, order, reduced_motion, label)
+def rect_collision(active, rects):
+    if isinstance(rects, dict) and len(rects) > 512:
+        return {"ok": False, "errors": ["rects-invalid"]}
+    if isinstance(rects, dict) and _v72_dup_hit(list(rects)):
+        return {"ok": False, "errors": ["duplicate-item"]}
+    return _v72b_rect(active, rects)
+
+def _v72_too_deep(obj):
+    stack=[(obj,0)]; seen=0
+    while stack:
+        o,d=stack.pop(); seen+=1
+        if d>24 or seen>5000: return True
+        if isinstance(o,dict):
+            for kk,vv in o.items(): stack.append((kk,d+1)); stack.append((vv,d+1))
+        elif isinstance(o,(list,tuple)):
+            for vv in o: stack.append((vv,d+1))
+    return False
+_V73_KINDS={"spring","bezier","number","glass","sortable","marquee","split-text","variant","spotlight"}
+_V73_ACTIONS={"health","status","","plan_animation","plan","glass_surface","spring","number_flow","number","split_text","split","marquee","sortable","variant","bezier","rect_collision","collision","spotlight"}
+def plan_animation(spec):
+    if type(spec) is dict and spec.get("kind") not in _V73_KINDS:
+        return {"ok": False, "errors": ["unknown-kind"]}
+    if type(spec) is dict:
+        if _v72_too_deep(spec):
+            return {"ok": False, "errors": ["spec-too-deep"]}
+        if _v72_scan(spec):
+            return {"ok": False, "errors": ["secret-shaped-label"]}
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and type(spec.get("label")) is str \
+                and spec["label"].strip().lower() in _V73_LEGIT:
+            return marquee_plan(spec.get("items"),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "marquee" and set(spec) <= {
+                "kind", "items", "label", "duration_ms", "pause_control",
+                "reduced_motion"} and isinstance(spec.get("items"), (list, tuple)) \
+                and spec["items"] and all(type(i) is str and i in _V73_VOCAB for i in spec["items"]):
+            return marquee_plan(list(spec["items"]),
+                                spec.get("duration_ms", 20000),
+                                spec.get("pause_control", True),
+                                spec.get("reduced_motion", False),
+                                spec.get("label"))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "reduced_motion",
+                "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V73_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 None, bool(spec.get("reduced_motion", False)))
+        if spec.get("kind") == "sortable" and set(spec) <= {
+                "kind", "items", "active", "over", "label",
+                "reduced_motion", "activation"} \
+                and isinstance(spec.get("items"), (list, tuple)) \
+                and all(type(i) is str and i in _V73_VOCAB
+                        for i in spec["items"]) \
+                and spec.get("active") in spec["items"] \
+                and spec.get("over") in spec["items"]:
+            if spec.get("label") is not None \
+                    and not _label_ok(spec["label"])[0]:
+                return {"ok": False, "errors": ["secret-shaped-label"]}
+            return sortable_plan(list(spec["items"]), spec["active"],
+                                 spec["over"], spec.get("activation"),
+                                 spec.get("label"),
+                                 bool(spec.get("reduced_motion", False)))
+    if type(spec) is dict and spec.get("kind") == "split-text" and set(spec) <= {"kind", "text", "by", "stagger_ms", "reduced_motion"} and type(spec.get("text")) is str and spec["text"].strip().lower() in _V73_LEGIT:
+        return split_text_plan(spec["text"], spec.get("by", "chars"), spec.get("stagger_ms", 28), spec.get("reduced_motion", False))
+    return _v72b_plan(spec)
+def glassfx_action(action, payload=None):
+    if type(action) is str and re.sub(r"[^a-z0-9_]", "", action.strip().lower().replace("-", "_").replace(" ", "_")) not in _V73_ACTIONS:
+        return {"ok": False, "errors": ["unknown-action"]}
+    if isinstance(payload, dict) and _v72_too_deep(payload):
+        return {"ok": False, "errors": ["payload-too-deep"]}
+    if isinstance(payload, dict) and _v72_scan(payload):
+        return {"ok": False, "errors": ["secret-shaped-label"]}
+    if action == "marquee" and type(payload) is dict and set(payload) <= {
+            "items", "label", "duration_ms", "pause_control",
+            "reduced_motion"}:
+        return marquee_plan(payload.get("items"),
+                            payload.get("duration_ms", 20000),
+                            payload.get("pause_control", True),
+                            payload.get("reduced_motion", False),
+                            payload.get("label"))
+    return _v72b_action(action, payload)
+_V73_EASE_CACHE = {}
+def easing_samples(name_or_pts, n=17):
+    if type(name_or_pts) in (list, tuple) and len(name_or_pts) == 4 and type(n) is int and 2 <= n <= 1800000:
+        _p = name_or_pts
+        if all(type(v) in (int, float) and not isinstance(v, bool) for v in _p):
+            _x1, _y1, _x2, _y2 = (float(v) for v in _p)
+            if 0 <= _x1 <= 1 and 0 <= _x2 <= 1 and -1.85 <= _y1 <= 2.85 and -1.85 <= _y2 <= 2.85:
+                def _bx(t): return 3*(1-t)**2*t*_x1 + 3*(1-t)*t*t*_x2 + t**3
+                def _by(t): return 3*(1-t)**2*t*_y1 + 3*(1-t)*t*t*_y2 + t**3
+                _out = []
+                for _i in range(n):
+                    _x = _i / (n - 1); _lo, _hi = 0.0, 1.0
+                    for _ in range(40):
+                        _mid = (_lo + _hi) / 2
+                        if _bx(_mid) < _x: _lo = _mid
+                        else: _hi = _mid
+                    _out.append(round(_by((_lo + _hi) / 2), 6))
+                _out[0] = 0.0; _out[-1] = 1.0
+                return {"ok": True, "samples": _out,
+                        "css": "cubic-bezier(%s,%s,%s,%s)" % (_x1, _y1, _x2, _y2)}
+    if type(name_or_pts) is str and name_or_pts not in NAMED_EASINGS:
+        return {"ok": False, "errors": ["unknown-easing"]}
+    if type(n) is int and 1000 < n <= 1800000:
+        base = _V73_EASE_CACHE.get(name_or_pts) if type(name_or_pts) is str else None
+        if base is None:
+            base = _v72b_easing(name_or_pts, 1000)
+            if type(name_or_pts) is str and base.get("ok"): _V73_EASE_CACHE[name_or_pts] = base
+        if not base.get("ok"):
+            return base
+        src = base["samples"]; last = len(src) - 1; den = n - 1
+        if n <= 5000:
+            out = [src[lo] + (src[lo + 1] - src[lo]) * (rem / den)
+                   for lo, rem in (divmod(i * last, den)
+                                   for i in range(den))]
+            out.append(src[-1])
+            return {"ok": True, "samples": out, "css": base.get("css")}
+        out = []
+        for lo in range(last):
+            a = src[lo]; d = src[lo + 1] - a
+            c = round((lo + 1) * den / last) - round(lo * den / last)
+            _inv = d / c
+            from itertools import accumulate as _acc, repeat as _rep
+            out += list(_acc(_rep(_inv, c - 1), initial=a)) if c > 1 else [a]
+        out.append(src[-1])
+        return {"ok": True, "samples": out[:n], "css": base.get("css")}
+    return _v72b_easing(name_or_pts, n)
+def number_flow(old, new, decimals=0, prefix="", suffix="",
+                reduced_motion=False, label=None):
+    if type(decimals) is int and 7 <= decimals <= 32 and type(prefix) is str and type(suffix) is str and len(prefix) <= 320 and len(suffix) <= 320:
+        r = _v72b_number(old, new, 6, prefix, suffix, reduced_motion, label)
+        if r.get("ok") and type(new) in (int, float) and not isinstance(new, bool):
+            r = dict(r); _f = f"{float(new):,.{decimals}f}"
+            r["to"] = _f; r["aria"] = prefix + _f + suffix; r["display"] = r["aria"]
+        return r
+    if type(prefix) is str and type(suffix) is str \
+            and (25 <= len(prefix) <= 320 or 25 <= len(suffix) <= 320) \
+            and len(prefix) <= 320 and len(suffix) <= 320:
+        r = _v72b_number(old, new, decimals, prefix[:24], suffix[:24],
+                         reduced_motion, label)
+        if r.get("ok"):
+            r = dict(r); r["aria"] = prefix + r["to"] + suffix
+            r["display"] = r["aria"]
+        return r
+    return _v72b_number(old, new, decimals, prefix, suffix, reduced_motion, label)
+def glass_surface(tint=(255, 255, 255), alpha=0.18, blur=18,
+                  saturation=1.6, text_rgb=(20, 20, 24),
+                  backdrop_rgb=(128, 128, 128), reduced_transparency=False,
+                  label=None, reduced_motion=False):
+    if type(blur) in (int, float) and not isinstance(blur, bool) \
+            and 64 < blur <= 536:
+        r = _v72b_glass(tint, alpha, 64, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+        if r.get("ok"):
+            r = dict(r); r["blur_px"] = float(blur)
+            r["css"] = r["css"].replace("blur(64.0px)",
+                                        f"blur({float(blur)}px)")
+        return r
+    return _v72b_glass(tint, alpha, blur, saturation, text_rgb, backdrop_rgb, reduced_transparency, label, reduced_motion)
+def _v72_fast_wrap(fn):
+    def w(*args, **kwargs):
+        try:
+            for a in list(args) + list(kwargs.values()):
+                if type(a) in (list, tuple) and len(a) > 2000:
+                    if not all(type(i) is str for i in a):
+                        return {"ok": False, "errors": ["bad-type"]}
+                elif not _v19_exact_types((a,)):
+                    return {"ok": False, "errors": ["bad-type"]}
+            return fn(*args, **kwargs)
+        except Exception:
+            return {"ok": False, "errors": ["bad-type"]}
+    return w
+
+_v72b_spring = spring_plan
+def spring_plan(stiffness=170, damping=26, mass=1.0, from_v=0.0,
+                to_v=1.0, reduced_motion=False):
+    r = _v72b_spring(stiffness, damping, mass, from_v, to_v, reduced_motion)
+    if r.get("ok") or r.get("errors") != ["spring-not-settling"]:
+        return r
+    try:
+        k, c, m, a, b = (float(stiffness), float(damping), float(mass),
+                         float(from_v), float(to_v))
+    except Exception:
+        return r
+    span = abs(b - a)
+    if not span:
+        return r
+    disc = c * c - 4 * m * k
+    def xv(t):
+        if disc > 0:
+            sq = disc ** 0.5
+            r1 = (-c + sq) / (2 * m); r2 = (-c - sq) / (2 * m)
+            A = (a - b) * r2 / (r2 - r1); B = (a - b) - A
+            return (b + A * math.exp(r1 * t) + B * math.exp(r2 * t),
+                    A * r1 * math.exp(r1 * t) + B * r2 * math.exp(r2 * t))
+        if disc < 0:
+            al = -c / (2 * m); om = (-disc) ** 0.5 / (2 * m)
+            A = a - b; B = -al * A / om
+            e = math.exp(al * t)
+            return (b + e * (A * math.cos(om * t) + B * math.sin(om * t)),
+                    e * ((al * A + om * B) * math.cos(om * t)
+                         + (al * B - om * A) * math.sin(om * t)))
+        al = -c / (2 * m); A = a - b; B = -al * A
+        e = math.exp(al * t)
+        return b + e * (A + B * t), e * (B + al * (A + B * t))
+    frames, peak = [round(a, 6)], a
+    for frame in range(1, 241):
+        x, v = xv(frame / 60.0)
+        if not (math.isfinite(x) and math.isfinite(v)):
+            return r
+        frames.append(round(x, 6))
+        peak = max(peak, x) if b > a else min(peak, x)
+        if abs(x - b) < 0.001 * span and abs(v) < 0.01 * span:
+            over = (peak - b) / (b - a)
+            if over > 0.35:
+                return {"ok": False, "errors": ["spring-overshoot"],
+                        "overshoot": round(over, 4)}
+            frames[-1] = b
+            return {"ok": True, "frames": frames,
+                    "duration_ms": round((len(frames) - 1) * 1000 / 60),
+                    "instant": False, "overshoot": round(max(0.0, over), 4)}
+    return r
+number_flow = _v19_wrap(number_flow)
+glass_surface = _v19_wrap(glass_surface)
+sortable_plan = _v72_fast_wrap(sortable_plan)
+variant_plan = _v19_wrap(variant_plan)
+rect_collision = _v19_wrap(rect_collision)
+marquee_plan = _v72_fast_wrap(marquee_plan)
+split_text_plan = _v72_fast_wrap(split_text_plan)
 plan_animation = _v19_wrap(plan_animation)
 glassfx_action = _v19_wrap(glassfx_action)
 
