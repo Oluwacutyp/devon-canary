@@ -1472,3 +1472,15 @@ class Breaker59(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in dickinson city southwest north dakota badlands border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in loksa town tallinn harju coastal plain reach tide wrack amphipod counts'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon bandicoot cindercombe'))
+
+class Greeting60(unittest.TestCase):
+ def test_greeting60(self):
+  out=app.chat('time in fremantle city perth swan river coastal plain',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in fremantle city perth swan river coastal plain'); self.assertIn('Australia/Perth',out["reply"],'time in fremantle city perth swan river coastal plain')
+  self.assertEqual(app._valid_tz('miles city city southeast montana powder river border'),"")
+
+class Breaker60(unittest.TestCase):
+    def test_breaker60(self):
+        self.assertIn('Australia/Perth',app.chat('time in fremantle city perth swan river coastal plain',tz="Africa/Lagos")["reply"],'time in fremantle city perth swan river coastal plain')
+        self.assertIn("ambiguous",app.chat('time in miles city city southeast montana powder river border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in ellenbrook city perth swan river coastal plain mudflat lugworm cast counts'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pangolin aldermere'))
