@@ -38411,3 +38411,67 @@ _v91_norm_cached = _f71_norm
 _v90_norm_cached = _f71_norm
 _v92_norm_cached = _f71_norm
 
+
+
+# --- fix76: _f61_memo guard-cache byte bound ---
+# 22 guard functions each carried its own _f61_memo cache:
+# keys up to 2000 chars, 4096 entries, no total-char bound.
+# Distinct attacker strings retained worst-case
+# 22 x 4096 x 2000 ~= 180M chars (reproduced: 8 guards x
+# 1000 distinct 2000-char strings retained 18.7MB).
+# fix68 bounded *_CACHE dicts and fix71 the norm lru chain;
+# these closure caches were the remaining residual.
+# One shared budget across every guard cache: keys >1024
+# chars refused (computed, not retained), retained key
+# chars <=2M clear-on-overflow, <=8192 entries total.
+# Guards are pure bool functions of the string, so outputs
+# are identical; legit/secret directions unchanged.
+# A future generation wrapping a new guard in _f61_memo
+# after this layer gets the bounded memo automatically;
+# one appended with its own cache needs restore re-applied.
+_F76_MEMO = {"cache": {}, "chars": 0, "hits": 0, "misses": 0}
+_F76_MAX_KEY = 1024
+_F76_MAX_CHARS = 2000000
+_F76_MAX_ENTRIES = 8192
+
+def _f76_memo_stats():
+    return {"entries": len(_F76_MEMO["cache"]),
+            "chars": _F76_MEMO["chars"],
+            "hits": _F76_MEMO["hits"],
+            "misses": _F76_MEMO["misses"],
+            "max_chars": _F76_MAX_CHARS,
+            "max_entries": _F76_MAX_ENTRIES,
+            "max_key": _F76_MAX_KEY}
+
+def _f76_memo_clear():
+    _F76_MEMO["cache"].clear()
+    _F76_MEMO["chars"] = 0
+    _F76_MEMO["hits"] = 0
+    _F76_MEMO["misses"] = 0
+
+def _f61_memo(_fn):
+    def _wrapped(s):
+        if not isinstance(s, str) or len(s) > _F76_MAX_KEY:
+            return _fn(s)
+        _key = (id(_fn), s)
+        _cache = _F76_MEMO["cache"]
+        if _key in _cache:
+            _F76_MEMO["hits"] += 1
+            return _cache[_key]
+        _F76_MEMO["misses"] += 1
+        _r = _fn(s)
+        if (len(_cache) >= _F76_MAX_ENTRIES
+                or _F76_MEMO["chars"] + len(s) > _F76_MAX_CHARS):
+            _cache.clear()
+            _F76_MEMO["chars"] = 0
+        _cache[_key] = _r
+        _F76_MEMO["chars"] += len(s)
+        return _r
+    _wrapped._f61_orig = _fn
+    return _wrapped
+
+for _f76_name in list(globals()):
+    _f76_val = globals()[_f76_name]
+    if callable(_f76_val) and hasattr(_f76_val, "_f61_orig"):
+        globals()[_f76_name] = _f61_memo(_f76_val._f61_orig)
+del _f76_name, _f76_val
