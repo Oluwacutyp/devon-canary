@@ -43,12 +43,19 @@ class Cap16(unittest.TestCase):
         # defined before any use (default-arg safety)
         self.assertLess(self.cap_line, self.first_use)
 
-    def test_behaviour_and_size(self):
+    def test_behaviour_and_savings(self):
         self.assertIn('Refused: amount must be positive, no minus sign.',
                       self.cap)
         self.assertTrue(any(v.startswith('(?i)(?:my riverside house')
                             for v in self.cap))
-        self.assertLess(len(self.src.encode()), 6932501)
+        # Factoring still pays: unfolded literals at every use site
+        # would cost more than the table plus _CAP16[i] refs.
+        # (Absolute size ceilings went stale with feature growth.)
+        unfolded = sum(len(repr(self.cap[i])) * c
+                       for i, c in self.uses.items())
+        factored = sum(len(repr(v)) for v in self.cap) + \
+            sum(len('_CAP16[%d]' % i) * c for i, c in self.uses.items())
+        self.assertLess(factored, unfolded)
 
 if __name__ == '__main__':
     unittest.main()

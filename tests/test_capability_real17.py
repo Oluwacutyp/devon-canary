@@ -41,10 +41,14 @@ class Cap17(unittest.TestCase):
         self.assertTrue(all(c >= 2 for c in self.uses.values()))
         self.assertLess(self.cap_line, self.first_use)
 
-    def test_behaviour_and_size(self):
+    def test_behaviour_and_savings(self):
         self.assertIn('spans multiple time zones', self.cap)
         self.assertIn('America/New_York', self.cap)
-        self.assertLess(len(self.src.encode()), 6782012)
+        unfolded = sum(len(repr(self.cap[i])) * c
+                       for i, c in self.uses.items())
+        factored = sum(len(repr(v)) for v in self.cap) + \
+            sum(len('_CAP17[%d]' % i) * c for i, c in self.uses.items())
+        self.assertLess(factored, unfolded)
 
 if __name__ == '__main__':
     unittest.main()

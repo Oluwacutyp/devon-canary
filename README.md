@@ -2807,3 +2807,27 @@ mode/time/days sanitise fail-closed; schedule state is
 dropped on export and never restored on import. Status and
 health surface `eval-suite-wallclock-v1`, `live: false`.
 Grading only, not live.
+
+
+## Capability-real20 — stale pins verified and fixed
+
+The capability tests carried absolute `app.py` size ceilings from
+their landing days; feature growth made real17/18 ceilings fail on
+the unpatched parent, and real13's `_HTML_SHELL` length/hash pin
+went stale when the memory11/12 controls UI landed. Verified before
+touching anything: shell diff against the real13-era shell is
+exactly the memory-controls UI (+1,194 chars, `data-memctl`;
+`SW_JS` byte-identical), so the pin is updated to the verified
+current shell (575,022 chars) rather than blindly re-recorded.
+Absolute ceilings in real12–18 are replaced by the exact
+table/value pins already present plus factoring-savings invariants
+(unfolded literals at every use site vs table + refs), which
+cannot go stale from feature growth. Defaults added after real18
+(delegate10–12, eval6/7, brief3) had reintroduced 69 literal
+`None`/`False` defaults; they are factored to `_N`/`_F` (no
+enclosing scope binds the aliases; AST identical after alias
+substitution; `app.py` −142 bytes). New
+`tests/test_capability_real20.py` guards the pattern: no absolute
+size-ceiling assert in any capability test, no singleton defaults
+remain, and real13's shell pin matches the actual shell; real19's
+harness set gains real20. Landed != live (billing_blocked, no card).

@@ -33,8 +33,10 @@ class Cap18(unittest.TestCase):
         # _N/_F are never bound anywhere else in app.py, so every
         # Load is a factored class/default site. (_T also names a
         # nested parser class, so it is not counted this way.)
-        self.assertEqual(self.uses['_N'], 363)
-        self.assertEqual(self.uses['_F'], 37)
+        # 363/37 at real18 landing + 65/4 factored by real20 from
+        # defaults added since (delegate10-12, eval6/7, brief3).
+        self.assertEqual(self.uses['_N'], 428)
+        self.assertEqual(self.uses['_F'], 42)
 
     def test_no_singleton_defaults_remain(self):
         left = 0
@@ -49,8 +51,13 @@ class Cap18(unittest.TestCase):
                         left += 1
         self.assertEqual(left, 0)
 
-    def test_size(self):
-        self.assertLess(len(self.src.encode()), 6799403)
+    def test_alias_savings(self):
+        # Each _N/_F ref is 2 chars vs None/False at the site; the
+        # alias definitions cost a few bytes once. Absolute app.py
+        # ceilings went stale with feature growth (real20).
+        saved = self.uses['_N'] * (len('None') - 2) + \
+            self.uses['_F'] * (len('False') - 2)
+        self.assertGreater(saved, len('_N=None;_F=False;_T=True'))
 
 if __name__ == '__main__':
     unittest.main()

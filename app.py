@@ -72556,7 +72556,7 @@ def _d10_clean_entry(v):
                 v.get("archive_prev")),
             "archive_hash": _d10_hex(
                 v.get("archive_hash"))}
-def _d10_clean_archive(raw, dropped_raw=None):
+def _d10_clean_archive(raw, dropped_raw=_N):
     dropped = _d10_int(dropped_raw)
     entries, seen = [], set()
     if isinstance(raw, list):
@@ -72590,7 +72590,7 @@ def _d10_store(me, entries, dropped):
         me["delegate_receipt_archive_dropped"] = dropped
     else:
         me.pop("delegate_receipt_archive_dropped", None)
-def _d10_sync(me, rows=None):
+def _d10_sync(me, rows=_N):
     """Append every retained receipt not yet archived.
     Write-path only; reads never call this."""
     if not isinstance(me, dict):
@@ -72716,8 +72716,8 @@ def _d10_entry_desc(entry, hashes, archive_hashes):
                    "archive_hash_mismatch"
                    if valid else "hash_mismatch"),
         "archived": True, "live": False}
-def delegate_receipt_archive(me, ref=None, query=None,
-                             filter=None, limit=50):
+def delegate_receipt_archive(me, ref=_N, query=_N,
+                             filter=_N, limit=50):
     """Durable archived receipts. Exact id for one row,
     no ref for counts + recent; mutates nothing."""
     if not isinstance(me, dict):
@@ -72785,8 +72785,8 @@ def delegate_receipt_archive(me, ref=None, query=None,
     if rid:
         out["id"] = rid
     return out
-def _d10_merged_history(me, row, entries=None,
-                        archive_dropped=None, rows=None):
+def _d10_merged_history(me, row, entries=_N,
+                        archive_dropped=_N, rows=_N):
     """Retained history merged with archived attempts."""
     if rows is None:
         rows = _delegate_rows(me)
@@ -72915,8 +72915,8 @@ def delegate_receipt_history(me, ref):
         "archived": meta["archived_count"]}
     return out
 _delegate_run_prev_d10 = delegate_run
-def delegate_run(me, runner=None, limit=3, now=None,
-                 only_id=None):
+def delegate_run(me, runner=_N, limit=3, now=_N,
+                 only_id=_N):
     if isinstance(me, dict):
         _d10_sync(me)
     out = _delegate_run_prev_d10(
@@ -72930,7 +72930,7 @@ def delegate_run(me, runner=None, limit=3, now=None,
             delegate_receipt_archive(me)["counts"]
     return out
 _delegate_enqueue_prev_d10 = delegate_enqueue
-def delegate_enqueue(me, text, source="chat", now=None,
+def delegate_enqueue(me, text, source="chat", now=_N,
                      executor=""):
     if isinstance(me, dict):
         _d10_sync(me)
@@ -72938,7 +72938,7 @@ def delegate_enqueue(me, text, source="chat", now=None,
         me, text, source=source, now=now,
         executor=executor)
 _delegate_receipts_ux_prev_d10 = delegate_receipts_ux
-def delegate_receipts_ux(me, query=None, filter=None,
+def delegate_receipts_ux(me, query=_N, filter=_N,
                          limit=20):
     filt = str(filter or "").strip().lower()
     q = re.sub(r"\s+", " ",
@@ -73066,7 +73066,7 @@ def delegate_receipt_action(me, ref, action="verify"):
                 "archive": arch, "live": False}
     return _delegate_receipt_action_prev_d10(
         me, ref, action)
-def _d10_archive_text(me, ref=None):
+def _d10_archive_text(me, ref=_N):
     arch = delegate_receipt_archive(me, ref, limit=20)
     if not arch.get("ok"):
         return ("Couldn't show receipt archive ("
@@ -73133,7 +73133,7 @@ def _state_of(me, *a, **k):
                 "version"] = "delegate-receipts-v3"
     return st
 _frontier_brief_prev_d10 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_d10(me, browser_tz, now=now)
     arch = delegate_receipt_archive(me)
     b["delegate_receipt_archive"] = {
@@ -73272,7 +73272,7 @@ _EVAL7_DEFAULTS = {"enabled": False, "model_budget": 5,
 _eval7_override = [None]
 _eval7_last_rep = [None]
 _eval7_ctx = [None]
-def _eval7_today(now=None):
+def _eval7_today(now=_N):
     return time.strftime("%Y-%m-%d",
                          time.gmtime(now or time.time()))
 def _eval7_int(value, lo, hi, default):
@@ -73313,10 +73313,10 @@ def frontier_eval_autofold(me):
                 "deployment_cap": _eval5_budget_cap_orig(),
                 "live": False})
     return cfg
-def frontier_eval_autofold_configure(me, enabled=None,
-                                     model_budget=None,
-                                     daily_budget=None,
-                                     trials=None):
+def frontier_eval_autofold_configure(me, enabled=_N,
+                                     model_budget=_N,
+                                     daily_budget=_N,
+                                     trials=_N):
     if not isinstance(me, dict):
         raise ValueError("home required")
     cfg = _eval7_clean_config(me)
@@ -73349,8 +73349,8 @@ def _eval5_budget_cap():
         return _eval7_override[0]
     return _eval5_budget_cap_orig()
 _frontier_eval_replay_prev_eval7 = frontier_eval_replay
-def frontier_eval_replay(me, prompts=None, runner=None, trials=1,
-                         model_budget=None):
+def frontier_eval_replay(me, prompts=_N, runner=_N, trials=1,
+                         model_budget=_N):
     effective = None
     if model_budget is not None:
         effective = max(0, min(
@@ -73388,8 +73388,8 @@ def _eval7_resolve(me, replay, model_budget, trials):
     return True, True, effective, \
         cfg["trials"] if trials == 1 else trials, "auto_fold"
 _frontier_eval_suite_prev_eval7 = frontier_eval_suite
-def frontier_eval_suite(me, now=None, replay=None, prompts=None,
-                        runner=None, trials=1, model_budget=None):
+def frontier_eval_suite(me, now=_N, replay=_N, prompts=_N,
+                        runner=_N, trials=1, model_budget=_N):
     ctx = _eval7_ctx[0]
     if ctx is not None and replay is True:
         _eval7_ctx[0] = None
@@ -73408,7 +73408,7 @@ def frontier_eval_suite(me, now=None, replay=None, prompts=None,
         return suite
     # Thread the effective budget through the replay door.
     orig_replay = frontier_eval_replay
-    def budgeted(m, prompts=None, runner=None, trials=1):
+    def budgeted(m, prompts=_N, runner=_N, trials=1):
         return orig_replay(m, prompts=prompts, runner=runner,
                            trials=trials,
                            model_budget=effective)
@@ -73432,8 +73432,8 @@ def frontier_eval_suite(me, now=None, replay=None, prompts=None,
     suite["live"] = False
     return suite
 _frontier_eval_run_prev_eval7 = frontier_eval_run
-def frontier_eval_run(me, now=None, replay=None, prompts=None,
-                      runner=None, trials=1, model_budget=None):
+def frontier_eval_run(me, now=_N, replay=_N, prompts=_N,
+                      runner=_N, trials=1, model_budget=_N):
     fold, auto, effective, use_trials, reason = \
         _eval7_resolve(me, replay, model_budget, trials)
     _eval7_ctx[0] = (fold, auto, effective, use_trials, reason) \
@@ -73678,9 +73678,9 @@ def _d11_bundle_hash(manifest, entries):
         sort_keys=True, separators=(",", ":"),
         default=str)
     return hashlib.sha256(canonical.encode()).hexdigest()
-def delegate_receipt_archive_export(me, since_seq=None,
-                                    limit=500, mark=False,
-                                    now=None):
+def delegate_receipt_archive_export(me, since_seq=_N,
+                                    limit=500, mark=_F,
+                                    now=_N):
     """Export bundle of archived receipts since the
     watermark (or explicit since_seq). mark=True advances
     the watermark; callers materialising artifacts mark
@@ -73894,7 +73894,7 @@ def _d11_export_artifacts(me, bundle):
                        ["bundle_hash"][:12]))
         arts.append(art["id"])
     return arts
-def delegate_receipt_archive_export_action(me, now=None):
+def delegate_receipt_archive_export_action(me, now=_N):
     """Owner export: bundle -> chunk artifacts -> only
     then mark watermark. Empty export saves nothing."""
     bundle = delegate_receipt_archive_export(me, now=now)
@@ -73920,7 +73920,7 @@ def delegate_receipt_archive_export_action(me, now=None):
             "export_status": _d11_export_status(me),
             "live": False}
 _delegate_receipts_ux_prev_d11 = delegate_receipts_ux
-def delegate_receipts_ux(me, query=None, filter=None,
+def delegate_receipts_ux(me, query=_N, filter=_N,
                          limit=20):
     ux = _delegate_receipts_ux_prev_d11(
         me, query=query, filter=filter, limit=limit)
@@ -74030,7 +74030,7 @@ def _state_of(me, *a, **k):
         ra["export"] = _d11_export_status(me)
     return st
 _frontier_brief_prev_d11 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_d11(me, browser_tz, now=now)
     st = _d11_export_status(me)
     if isinstance(b.get("delegate_receipt_archive"), dict):
@@ -74199,7 +74199,7 @@ def _eval8_now(me, now):
         return now, int(now.timestamp())
     epoch = int(now)
     return datetime.datetime.fromtimestamp(epoch), epoch
-def frontier_eval_schedule_decision(me, now=None):
+def frontier_eval_schedule_decision(me, now=_N):
     """Pure: may the scheduled auto-fold run right now?
     Mutates nothing; refusal burns nothing."""
     cfg = _eval8_clean_schedule(me)
@@ -74224,7 +74224,7 @@ def frontier_eval_schedule_decision(me, now=None):
     if cfg["last_run"] and epoch < base["next_due"]:
         return dict(base, run=False, reason="not_due")
     return dict(base, run=True, reason="due")
-def frontier_eval_schedule(me, now=None):
+def frontier_eval_schedule(me, now=_N):
     cfg = _eval8_clean_schedule(me)
     dec = frontier_eval_schedule_decision(me, now=now)
     cfg.update({"next_due": dec["next_due"],
@@ -74236,8 +74236,8 @@ def frontier_eval_schedule(me, now=None):
                     frontier_eval_autofold(me)["daily_remaining"],
                 "live": False})
     return cfg
-def frontier_eval_schedule_configure(me, enabled=None,
-                                     interval_hours=None):
+def frontier_eval_schedule_configure(me, enabled=_N,
+                                     interval_hours=_N):
     if not isinstance(me, dict):
         raise ValueError("home required")
     cfg = _eval8_clean_schedule(me)
@@ -74257,8 +74257,8 @@ def frontier_eval_schedule_configure(me, enabled=None,
         # auto-fold off later still vetoes the schedule.
         frontier_eval_autofold_configure(me, enabled=True)
     return frontier_eval_schedule(me)
-def frontier_eval_scheduled_run(me, now=None, runner=None,
-                                force=False):
+def frontier_eval_scheduled_run(me, now=_N, runner=_N,
+                                force=_F):
     """Consume the schedule decision. Refusal runs nothing and
     burns nothing; force bypasses timing only (not_due / quiet
     / snoozed), never schedule_off, the auto-fold veto, or the
@@ -74393,7 +74393,7 @@ def frontier_eval_status(me):
     st["live"] = False
     return st
 _frontier_brief_prev_eval8 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_eval8(me, browser_tz, now=now)
     b["eval_schedule"] = frontier_eval_schedule(me, now=now)
     return b
@@ -74522,7 +74522,7 @@ _D12_KEYS = ("delegate_receipt_archive_signing_key",
              "delegate_receipt_archive_anchors",
              "delegate_receipt_archive_anchors_dropped")
 _D12_ANCHOR_CAP = 500
-def _d12_key(me, create=False):
+def _d12_key(me, create=_F):
     if not isinstance(me, dict):
         return ""
     k = str(me.get(
@@ -74645,9 +74645,9 @@ def _d12_signature(key, manifest):
         default=str).encode(), hashlib.sha256).hexdigest()
 _delegate_archive_export_prev_d12 = \
     delegate_receipt_archive_export
-def delegate_receipt_archive_export(me, since_seq=None,
-                                    limit=500, mark=False,
-                                    now=None):
+def delegate_receipt_archive_export(me, since_seq=_N,
+                                    limit=500, mark=_F,
+                                    now=_N):
     bundle = _delegate_archive_export_prev_d12(
         me, since_seq=since_seq, limit=limit, mark=mark,
         now=now)
@@ -74690,8 +74690,8 @@ def _d12_export_status(me):
 _delegate_archive_verify_prev_d12 = \
     delegate_receipt_archive_verify_export
 def delegate_receipt_archive_verify_export(
-        bundle, expected_prev="", signing_key=None,
-        anchors=None, expected_anchor_hash="",
+        bundle, expected_prev="", signing_key=_N,
+        anchors=_N, expected_anchor_hash="",
         expected_bundle_hash=""):
     out = _delegate_archive_verify_prev_d12(
         bundle, expected_prev=expected_prev)
@@ -74813,7 +74813,7 @@ def delegate_receipt_archive_anchors(me):
             "live": False}
 _delegate_archive_export_action_prev_d12 = \
     delegate_receipt_archive_export_action
-def delegate_receipt_archive_export_action(me, now=None):
+def delegate_receipt_archive_export_action(me, now=_N):
     if isinstance(me, dict) and \
             _d11_export_status(me)["unexported"]:
         _d12_key(me, create=True)
@@ -74828,7 +74828,7 @@ def delegate_receipt_archive_export_action(me, now=None):
         out["anchor_recorded"] = bool(out["anchor"])
     return out
 _delegate_receipts_ux_prev_d12 = delegate_receipts_ux
-def delegate_receipts_ux(me, query=None, filter=None,
+def delegate_receipts_ux(me, query=_N, filter=_N,
                          limit=20):
     ux = _delegate_receipts_ux_prev_d12(
         me, query=query, filter=filter, limit=limit)
@@ -74949,7 +74949,7 @@ def _state_of(me, *a, **k):
         ra["export"] = _d12_export_status(me)
     return st
 _frontier_brief_prev_d12 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_d12(me, browser_tz, now=now)
     st = _d12_export_status(me)
     if isinstance(b.get("delegate_receipt_archive"), dict):
@@ -75128,7 +75128,7 @@ def _eval9_slot_epoch(slot, wall, epoch):
     # Anchor to the real epoch of `now` so the owner's local
     # wall time is honoured whatever the server timezone is.
     return int(epoch + (slot - wall).total_seconds())
-def frontier_eval_schedule_decision(me, now=None):
+def frontier_eval_schedule_decision(me, now=_N):
     """Pure: may the scheduled auto-fold run right now?
     Mutates nothing; refusal burns nothing."""
     cfg = _eval8_clean_schedule(me)
@@ -75187,7 +75187,7 @@ def _eval9_describe(cfg):
     else:
         which = "no days"
     return which + " at " + cfg["at"]
-def frontier_eval_schedule(me, now=None):
+def frontier_eval_schedule(me, now=_N):
     cfg = _eval8_clean_schedule(me)
     dec = frontier_eval_schedule_decision(me, now=now)
     wall, epoch = _eval8_now(me, now)
@@ -75206,10 +75206,10 @@ def frontier_eval_schedule(me, now=None):
                     frontier_eval_autofold(me)["daily_remaining"],
                 "live": False})
     return cfg
-def frontier_eval_schedule_configure(me, enabled=None,
-                                     interval_hours=None,
-                                     mode=None, at=None,
-                                     days=None, now=None):
+def frontier_eval_schedule_configure(me, enabled=_N,
+                                     interval_hours=_N,
+                                     mode=_N, at=_N,
+                                     days=_N, now=_N):
     if not isinstance(me, dict):
         raise ValueError("home required")
     cfg = _eval8_clean_schedule(me)
