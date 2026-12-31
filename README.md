@@ -1824,3 +1824,7 @@ and engine-unavailable all refuse by name. Devon's own
 typing still refuses password fields in the engine.
 Tests: `tests/test_frontier_browser5.py`.
 Landed ≠ live; billing_blocked, no card.
+
+## Capability-real10 — ENT_RAW lexicon subsumption
+
+closes_gap: real9's residual — the 22,514-byte ENT_RAW HTML5 entity table stored 451 entries that are exact functions of their names. Proof before deleting: every generated name/value asserted equal to the old table — mathematical alphanumeric fr/opf/scr (156 entries, sequential bases with 23 letterlike exceptions Cfr/Hfr/Ifr/Rfr/Zfr, Copf/Hopf/Nopf/Popf/Qopf/Ropf/Zopf, Bscr/Escr/escr/Fscr/gscr/Hscr/Iscr/Lscr/Mscr/oscr/Rscr), accented Latin (155, single letter + combining mark NFC-composes to the entity; xcirc/odot/sdot/tdot do not compose and stay stored), Greek letters (48, sequential past the unassigned 0x3a2 slot), Cyrillic cy (92, two sequential blocks, extras skip 0x40d). Remaining 1,674 entries stay front-coded with values in base36 instead of hex. Independent verify: ENT block evaluated in node old vs new, all 2,125 entries dumped byte-identical (39,425 bytes, no extra/missing names); remainder of motion.py identical, top-level AST identical; import battery byte-identical (13,351 bytes). motion.py 2,219,509 -> 2,215,405 bytes (-4,104). Unique entities (box drawing, arrows, symbols) untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
