@@ -2274,3 +2274,26 @@ local-time vocative tails via `local_time_tail`.
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty22.py`. Landed != live;
 billing_blocked, no card.
+
+## Capability-real15 — time-city dict shrink
+
+The remaining app bulk was `_TIME_CITIES`: 130 str->str dict literals,
+35,768 entries, 1,992,750 bytes of `app.py` (plus `_QUALIFIED_SPACE`
+and `_AMBIG_PLACES`). Only proven redundancy deleted: each literal is
+now `_cap15d(values, keys, idx)` — distinct values factored to a
+tuple, keys front-coded exact (base36 shared-prefix + suffix per line),
+value index as a base36 pair per entry, insertion order preserved so
+duplicate-key and iteration semantics are unchanged. 144 dicts /
+36,176 entries transformed; 29 small/non-shrinking literals left
+as-is; `_CORE`/`_MULTI` remain challenge-owned. Decode asserted
+equal per literal before deleting; isolated old-vs-new exec of every
+top-level statement touching the three dicts (436 statements,
+including interleaved pops/derived fills) gives order-identical
+dicts (`_TIME_CITIES` 34,902,
+`_QUALIFIED_SPACE` 23,705,
+`_AMBIG_PLACES` 126; sorted-items dump
+3,653,671 bytes sha256 `80754a20bbdf9b1be25f0a1ba2361d4e99102a8cac172035eaec22a4ca2ca51f`), and AST
+diff is confined to the 144 transformed statements. app.py
+7,586,789 -> 6,927,292 bytes
+(-659,497 bytes). Unique keys/values untouched, not claimed
+subsumed. Landed != live (billing_blocked, no card).
