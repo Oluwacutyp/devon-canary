@@ -1592,3 +1592,15 @@ class Breaker69(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in omaha nebraska city eastern nebraska missouri river border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in chekhov sakhalin town yuzhno sakhalinsk sakhalin island shore pistachio shell midden tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pistachio frangipani'))
+
+class Greeting70(unittest.TestCase):
+ def test_greeting70(self):
+  out=app.chat('time in duldurga zabaykalsky krai town chita ingoda river transbaikal steppe',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in duldurga zabaykalsky krai town chita ingoda river transbaikal steppe'); self.assertIn('Asia/Chita',out["reply"],'time in duldurga zabaykalsky krai town chita ingoda river transbaikal steppe')
+  self.assertEqual(app._valid_tz('joplin missouri city southwestern missouri ozark plateau border'),"")
+
+class Breaker70(unittest.TestCase):
+    def test_breaker70(self):
+        self.assertIn('Asia/Chita',app.chat('time in duldurga zabaykalsky krai town chita ingoda river transbaikal steppe',tz="Africa/Lagos")["reply"],'time in duldurga zabaykalsky krai town chita ingoda river transbaikal steppe')
+        self.assertIn("ambiguous",app.chat('time in joplin missouri city southwestern missouri ozark plateau border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in gazimursky zavod zabaykalsky krai town chita ingoda river transbaikal steppe cashew orchard pruning tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon cashew gardenia'))
