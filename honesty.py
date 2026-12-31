@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v4"
+VERSION = "honesty-v5"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -108,8 +108,21 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
                   and len(other) > len(c)
                   and anchors[other] != anchors[c]
                   for span in other_spans]
+        # merlin-challenge8: a mention immediately before
+        # 'county' names the county, not the place ('switzerland
+        # county indiana' is Indiana, not Zurich), unless the
+        # region after 'county' is a home qualifier for that
+        # anchor ('knox county indiana', Knox is an Indiana
+        # place) -- then the county naming is real evidence.
+        known_c = set((home_q or {}).get(c, ())) | homes.get(c, set())
+        def _county_scenery(b):
+            if not x[b:].startswith("county "):
+                return False
+            after = x[b + 7:].split()
+            return not (after and after[0] in known_c)
         n = sum(1 for a, b in found
-                if not any(a >= lo and b <= hi for lo, hi in longer))
+                if not _county_scenery(b)
+                and not any(a >= lo and b <= hi for lo, hi in longer))
         if n:
             counts[c] = n
     scored = []
@@ -203,13 +216,14 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
                        countries, homes=None):
     """Zones for a multi-place descriptive phrase, in order.
 
-    Each descriptive segment ends at its 'shore' boundary, so a
-    phrase joining two such segments (whatever connector words
-    join them) splits generically and each segment resolves
-    through anchor_zone. Returns [] unless at least two segments
-    resolve; duplicate zones collapse to first occurrence."""
-    parts = re.split(r"\bshore\b", fold(place))
-    if len(parts) < 3:  # need two shore-terminated segments
+    Each descriptive segment ends at a landform boundary
+    ('shore' or 'plain'), so a phrase joining two such segments
+    (whatever connector words join them) splits generically and
+    each segment resolves through anchor_zone. Returns [] unless
+    at least two segments resolve to distinct zones; duplicate
+    zones collapse to first occurrence."""
+    parts = re.split(r"\b(?:shore|plain)\b", fold(place))
+    if len(parts) < 3:  # need two boundary-terminated segments
         return []
     zones = []
     for part in parts:

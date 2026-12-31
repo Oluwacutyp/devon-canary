@@ -1704,3 +1704,20 @@ secret-shaped fields/values never land; `import_data`
 settings merge can no longer raise the authority ceiling.
 Tests: `tests/test_frontier_memory10.py`. Landed != live;
 billing_blocked, no card.
+
+## merlin-challenge8 — delete _CORE74/_MULTI75 phrase tables
+
+Next delete-bytes generation after merlin-challenge7: the `_CORE74`
+(218 entries incl. update) and `_MULTI75` (35 entries) greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Descriptive segments may end at a `plain` landform boundary as well
+as `shore`; a county name (`switzerland county indiana`) is scenery,
+not an anchor mention, unless the region after `county` is a home
+qualifier for that anchor.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty8.py`. Landed != live;
+billing_blocked, no card.
