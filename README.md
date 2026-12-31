@@ -1405,3 +1405,7 @@ greeting never fakes a part-of-day from the UTC fallback when the
 timezone is unknown, and health reports an honest `cold_start`
 state (landed/warm is never live). Tests: `tests/test_honesty.py`.
 Landed != live; billing_blocked, no card.
+
+## frontier-streaming1 — streaming progress, perceived latency
+
+Chat now streams real progress: `POST /api/chat` with `stream:true` returns SSE frames — request accepted first, then model/tool/fetch steps exactly as they start or finish (from the same real trace Thinking renders), measured-elapsed heartbeats, and one final result frame identical to the JSON reply. No invented stages, no fake percent. The wait row shows the last real steps while Devon works; fast replies still settle before the row paints, and a non-SSE response falls back to plain JSON. Landed is not live.

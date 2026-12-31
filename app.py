@@ -1855,14 +1855,77 @@ def _trace_begin():
     _trace_local.events = []
     _trace_local.started = time.time()
     return _trace_local.events
+def _progress_event(kind, name, detail="", status="running", ms=None):
+    """Stream one REAL operation to the waiting client, as it happens.
+
+    Perceived-latency rule (frontier-streaming1): first event is the
+    request being accepted, then model/tool/fetch steps exactly as
+    they start or finish. No invented stages, no fake percent: a
+    step appears only when the operation it names actually ran."""
+    sink = getattr(_trace_local, "progress", None)
+    if sink is None:
+        return
+    started = getattr(_trace_local, "started", None)
+    try:
+        sink({"kind": str(kind)[:40], "name": str(name)[:80],
+              "detail": _redact_trace(str(detail or ""))[:300],
+              "status": str(status)[:20],
+              "ms": int(ms) if ms is not None else None,
+              "elapsed_ms": int((time.time() - started) * 1000)
+              if started else 0})
+    except Exception:
+        pass  # a dead client sink never breaks the reply itself
 def _trace_event(kind, name, detail="", status="ok", ms=None):
     ev = getattr(_trace_local, "events", None)
     if ev is None:
+        _progress_event(kind, name, detail, status, ms)
         return
     ev.append({"kind": kind, "name": str(name)[:80],
                "detail": _redact_trace(str(detail or ""))[:300],
                "status": status,
                "ms": int(ms) if ms is not None else None})
+    _progress_event(kind, name, detail, status, ms)
+def progress_status():
+    return {"version": "streaming-progress-v1", "transport": "sse",
+            "real_steps_only": True, "fake_percent": False}
+def _sse_frame(event, obj):
+    return ("event: " + str(event) + "\ndata: "
+            + json.dumps(obj, ensure_ascii=False) + "\n\n").encode()
+def chat_stream(message, session="", owner_key="", idem="",
+                chat_id="", op_id="", tz="", browser_tz="",
+                heartbeat_s=15):
+    """Yield (event, obj) progress frames, then one result frame.
+
+    chat() runs on a worker thread; its real trace/model steps are
+    queued and yielded as they happen, so time-to-first-event is the
+    accept, not the whole reply. Heartbeats carry measured elapsed
+    only. The result obj is exactly the /api/chat JSON payload."""
+    import queue as _queue
+    q = _queue.Queue()
+    t0 = time.time()
+    def _run():
+        try:
+            q.put(("result", chat(
+                message, session, owner_key, idem, chat_id, op_id,
+                tz=tz, browser_tz=browser_tz,
+                progress=lambda ev: q.put(("progress", ev)))))
+        except Exception as e:
+            q.put(("error", {"error": "connector unavailable",
+                             "detail": type(e).__name__}))
+    threading.Thread(target=_run, daemon=True).start()
+    seq = 0
+    while True:
+        try:
+            event, obj = q.get(timeout=max(0.01, float(heartbeat_s)))
+        except _queue.Empty:
+            event, obj = "heartbeat", {}
+        seq += 1
+        if isinstance(obj, dict):
+            obj = dict(obj, seq=seq,
+                       elapsed_ms=int((time.time() - t0) * 1000))
+        yield event, obj
+        if event in ("result", "error"):
+            return
 def _redact_trace(s):
     s = re.sub(r"(?i)(token|key|secret|password|authorization)"
                r"['\"]?\s*[:=]\s*['\"]?[^\s,'\"}]+", r"\1=[redacted]", s)
@@ -2060,6 +2123,7 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
                 + [{"role": "user", "content": msg}])
     _effort = "medium" if max_tokens >= 1200 else "low"
     _t0 = time.time()
+    _progress_event("model", "user-key ladder", "checking")
     byok_reply = _byok_chat(me, messages, max_tokens)
     if byok_reply:
         _lm=getattr(_trace_local,"last_model",{}) or {}
@@ -2073,6 +2137,7 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     attempts = []
     if not gw:
         try:
+            _progress_event("model", "gemini env ladder", "started")
             _r=_gemini_env_chat(messages, max_tokens)
             record_brain_receipt(me,"gemini-env",
                 (getattr(_trace_local,"last_model",{}) or {}).get("model",""),
@@ -2109,6 +2174,8 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
                         _effort if model == BRAIN_MODEL else "low")
                     used_effort = payload["reasoning_effort"]
                 try:
+                    _progress_event("model", f"groq {model}",
+                                    "started")
                     d = _groq_post(gw, payload)
                     used_model, max_tokens = model, mt
                     break
@@ -30884,7 +30951,7 @@ def _parse_reminder(raw, me):
     return text or str(raw or "").strip(), due
 
 
-def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz="", browser_tz=""):
+def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz="", browser_tz="", progress=None):
     tz = tz or browser_tz
     idem = idem or op_id
     msg = clean_request(message); low = re.sub(r"\s+", " ", msg.lower()).strip()
@@ -30894,14 +30961,22 @@ def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz=""
         msg.lower().encode()).hexdigest()[:16])
     with _inflight_lock:
         if flight in _inflight:
+            _trace_begin(); _trace_local.progress = progress
+            _progress_event("chat", "already running",
+                            "same job in flight", status="busy")
+            _trace_local.progress = None
             return {"reply": "Still working on that exact job — one "
                     "moment, no need to send it twice.",
                     "tool": "devon.busy", "state": None, "busy": True}
         _inflight.add(flight)
     _trace_begin()
+    _prev_progress = getattr(_trace_local, "progress", None)
+    _trace_local.progress = progress
+    _progress_event("chat", "request accepted", "routing")
     try:
         return _chat_locked(msg, low, scope, is_owner, idem, owner_key, chat_id, tz)
     finally:
+        _trace_local.progress = _prev_progress
         with _inflight_lock: _inflight.discard(flight)
 def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", tz=""):
     """Snapshot-compute-save: _home_lock is held only to snapshot this
@@ -46271,7 +46346,7 @@ def _dev_docs(me):
          "desc": "call a tool/method with your API key (Bearer dvk_…)"},
         {"method": "POST", "path": "/api/dev",
          "desc": "keys, webhooks, docs, traces, insights, design (session)"},
-        {"method": "POST", "path": "/api/chat", "desc": "talk to Devon"},
+        {"method": "POST", "path": "/api/chat", "desc": "talk to Devon; stream:true returns SSE real-step progress then the same result"},
         {"method": "GET", "path": "/api/state", "desc": "your home state"},
         {"method": "GET", "path": "/api/health", "desc": "build/brain health"},
         {"method": "GET", "path": "/api/catalog", "desc": "organ registry"}]
@@ -50603,11 +50678,13 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
  /* Real steps only: sent -> waiting (elapsed is measured, stages are
     what actually happened). Fast replies settle before first paint,
     so a greeting never flashes a Working row. */
+ const steps=[];
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
+  const stepHtml=steps.length?'<ol class="bcard-timeline">'+steps.slice(-4).map(s=>'<li>'+esc(s)+'</li>').join("")+"</ol>":"";
   const _b=/^(open|browse|visit|search|browser|click|type|scroll|use your browser)\b/i.test(String(msg||""));
-  row.innerHTML=_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol><button class="mini" type="button" data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
-   :md("Working… ("+secs+"s)");
+  row.innerHTML=_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol>'+stepHtml+'<button class="mini" type="button" data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
+   :md("Working… ("+secs+"s)")+stepHtml;
   const _sb=row.querySelector("[data-bc-stop]");
   if(_sb)_sb.onclick=async()=>{row.dataset.stopping="1";_sb.textContent="Stopping…";_sb.disabled=true;
    try{const d=await apiPost("/api/browser",{action:"stop_loop"});
@@ -50616,6 +50693,13 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
  const tShow=setTimeout(()=>{if(!row.dataset.settled){const gapBefore=chatGap();row.style.display="";maybeScroll("devon",gapBefore)}},600);
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
+  progress(ev){if(row.dataset.settled||!ev)return false;
+   const icon=ev.status==="ok"?"✓":ev.status==="busy"?"◌":ev.status==="running"?"◌":"✗";
+   const label=(icon+" "+String(ev.name||ev.kind||"step")
+    +(ev.detail?" — "+String(ev.detail):"")
+    +(typeof ev.ms==="number"?" ("+ev.ms+"ms)":"")).slice(0,160);
+   if(steps[steps.length-1]!==label)steps.push(label);
+   if(row.style.display!=="none")paint();return true},
   settle(reply,suggestions,thinking,job,bcard){if(row.dataset.settled)return false;const gapBefore=chatGap();
    row.dataset.settled="1";row.dataset.thinkstate="settled";
    clearTimeout(tShow);clearInterval(t1);row.style.display="";
@@ -50961,6 +51045,33 @@ async function fetchJsonTimeout(url,opts,ms){const c=new AbortController();const
  const _ext=opts&&opts.signal;const _onAbort=()=>c.abort();
  if(_ext){if(_ext.aborted)c.abort();else _ext.addEventListener("abort",_onAbort,{once:true})}
  try{const r=await fetch(url,{...opts,signal:c.signal});return await r.json()}catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}finally{clearTimeout(t);if(_ext)_ext.removeEventListener("abort",_onAbort)}}
+async function fetchChatStream(body,headers,signal,onProgress,ms){
+ const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||90000);
+ const _onAbort=()=>c.abort();
+ if(signal){if(signal.aborted)c.abort();else signal.addEventListener("abort",_onAbort,{once:true})}
+ try{const r=await fetch("/api/chat",{method:"POST",headers,signal:c.signal,
+   body:JSON.stringify({...body,stream:true})});
+  const ct=(r.headers.get("content-type")||"").toLowerCase();
+  if(!r.ok||!r.body||!ct.includes("text/event-stream"))return await r.json();
+  const reader=r.body.getReader(),dec=new TextDecoder();
+  let buf="",result=null,error=null;
+  const handle=frame=>{let ev="message",data="";
+   for(const line of frame.split("\n")){
+    if(line.startsWith("event:"))ev=line.slice(6).trim();
+    else if(line.startsWith("data:"))data+=line.slice(5).trim()}
+   if(!data)return;const obj=JSON.parse(data);
+   if(ev==="progress"){if(onProgress)onProgress(obj)}
+   else if(ev==="result")result=obj;
+   else if(ev==="error")error=obj};
+  while(true){const{done,value}=await reader.read();if(done)break;
+   buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf("\n\n"))>=0){handle(buf.slice(0,i));buf=buf.slice(i+2)}}
+  buf+=dec.decode();if(buf.trim())handle(buf);
+  if(error)throw new Error(error.error||"Devon stream failed");
+  if(!result)throw new Error("Devon stream ended without a reply");
+  return result;
+ }catch(e){if(e.name==="AbortError")throw new Error("That took too long — check your connection and try again.");throw e}
+ finally{clearTimeout(t);if(signal)signal.removeEventListener("abort",_onAbort)}}
 async function refreshState(){const gen0=_acctGen;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;
  const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat),{headers},15000);
  if(gen0!==_acctGen)return false;
@@ -51840,8 +51951,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  let _settleExtra=null,_busyRequeue=false,_busyHandled=false;
  try{const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
   _inflightAbort=new AbortController();
-  const d=await fetchJsonTimeout("/api/chat",{method:"POST",headers,signal:_inflightAbort.signal,
-   body:JSON.stringify({message:msg,session:sid,chat_id:_qChat||activeChat,idempotency_key:idem,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||""),browser_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""})},90000);
+  const d=await fetchChatStream({message:msg,session:sid,chat_id:_qChat||activeChat,idempotency_key:idem,timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||""),browser_tz:Intl.DateTimeFormat().resolvedOptions().timeZone||""},headers,_inflightAbort.signal,ev=>wait.progress(ev),90000);
   if(!d||typeof d!=="object")throw new Error("Devon returned an empty reply");
   const _coerceReply25=_v=>{const _parts=[],_st=[["v",_v]];let _n=0;
     while(_st.length&&++_n<=200000){const _fr=_st.pop();
@@ -55311,7 +55421,7 @@ class H(BaseHTTPRequestHandler):
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v81-unoctogesimal+ux2-anchor-fastgreet", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v28-chatfold-truthshape", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
-                             "shape_guard": _shape_guard.shape_guard_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
+                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -55625,6 +55735,29 @@ class H(BaseHTTPRequestHandler):
                 key = auth[7:] if auth.lower().startswith("bearer ") else d.get("api_key", "")
                 out = dev_api_call(key, d.get("method", ""), d.get("args"))
                 self._json(200 if out.get("ok") else 401, out)
+            elif path == "/api/chat" and d.get("stream") is True:
+                self.close_connection = True
+                self.send_response(200)
+                self.send_header("content-type",
+                                 "text/event-stream; charset=utf-8")
+                self.send_header("cache-control", "no-store")
+                self.send_header("x-accel-buffering", "no")
+                self.send_header("x-content-type-options", "nosniff")
+                self.send_header("connection", "close")
+                self.end_headers()
+                try:
+                    for _ev, _obj in chat_stream(
+                            d.get("message", ""),
+                            self._sess(d.get("session", "")),
+                            self.headers.get("x-devon-owner-key", ""),
+                            d.get("idempotency_key", ""),
+                            d.get("chat_id", ""),
+                            tz=d.get("timezone", "")
+                            or str(d.get("browser_tz", ""))[:64]):
+                        self.wfile.write(_sse_frame(_ev, _obj))
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # client left; worker still saves the reply
             elif path == "/api/chat":
                 self._json(200, chat(d.get("message", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
