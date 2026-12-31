@@ -1,4 +1,4 @@
-"""merlin-challenge31: _CORE51/_MULTI52 deleted; honesty-v39.
+"""merlin-challenge31: _CORE51/_MULTI52 deleted; honesty-v40.
 
 Generic fix: connector-joined places split in
 honesty.multi_anchor_zones ('blainville montreal alongside sada
@@ -34,7 +34,7 @@ class Coverage31(unittest.TestCase):
             {"afghanistan", "norway"})
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v39")
+        self.assertEqual(honesty.VERSION, "honesty-v40")
 
     def test_connector_joined_both_zones(self):
         self.assertEqual(
