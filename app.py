@@ -16730,9 +16730,7 @@ def import_data(session="", owner_key="", payload=None, mode="merge"):
                     if isinstance(val, list) else []
                 if mode == "replace": me["facts"] = clean[-100:]
                 else:
-                    have = {_fact_text(f) for f in _fact_list(me)}
-                    me["facts"] = (_fact_list(me) +
-                        [f for f in clean if _fact_text(f) not in have])[-100:]
+                    _import_facts_revive(me, clean)
             elif key in ("identity", "settings"):
                 if isinstance(val, dict):
                     clean = {k: v for k, v in val.items()
@@ -31275,7 +31273,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 t = _fact_text(f)
                 norm = re.sub(r"^(?:my|the)\s+", "", t, flags=re.I)
                 norm = re.sub(r"\bis the\s+", "is ", norm, flags=re.I)
-                if norm.lower().startswith(subject.lower() + " is "):
+                if norm.lower().startswith(subject.lower() + " is ") and \
+                        _norm_fact_text(norm) != \
+                        _norm_fact_text(new_text):
                     olds.append(t)
                 else: keep.append(f)
             for o in olds:
@@ -31283,13 +31283,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     me.setdefault("fact_history", []).append(
                         {"field": subject, "was": o, "now": new_text,
                          "t": _stamp()})
-            me["facts"] = (keep + [{"text": new_text, "t": _stamp(),
-                            "source": "correction"}])[-100:]
+            me["facts"] = keep[-100:]
+            remember_fact(me, new_text, source="correction")
         else:
             new_text = fact
-            me["facts"] = (_fact_list(me) + [{"text": fact,
-                            "t": _stamp(),
-                            "source": "correction"}])[-100:]
+            remember_fact(me, fact, source="correction")
         _add_receipt(me, "memory.correct", new_text)
         ev = me.setdefault("judge_events", [])
         if "correct" not in ev: ev.append("correct")
@@ -60098,6 +60096,12 @@ def _local_import_handler(me, row):
         if k in _IMPORT_NEVER:
             stats["skipped"] += 1
             continue
+        if k == "facts" and isinstance(val, list):
+            _fs = _import_facts_revive(me, val)
+            stats["restored"] += _fs["restored"]
+            stats["kept_current"] += _fs["kept_current"]
+            stats["skipped"] += _fs["skipped"]
+            continue
         if k not in me or me[k] in (None, "", [], {}):
             if me.get(k) != val:
                 stats["restored"] += 1
@@ -60332,6 +60336,12 @@ def _local_import_handler_d7(me, row):
     for k, val in clean.items():
         if k in _IMPORT_NEVER:
             stats["skipped"] += 1
+            continue
+        if k == "facts" and isinstance(val, list):
+            _fs = _import_facts_revive(me, val)
+            stats["restored"] += _fs["restored"]
+            stats["kept_current"] += _fs["kept_current"]
+            stats["skipped"] += _fs["skipped"]
             continue
         if k not in me or me[k] in (None, "", [], {}):
             if me.get(k) != val:
@@ -60918,3 +60928,65 @@ def _state_of(me, *a, **k):
             "rows": bd["rows"][-10:],
             "runner_registered": bd["runner_registered"]}
     return st
+
+
+# frontier-memory9: correction + import through the revive door.
+# Broken before (memory8 residuals): the correction path appended
+# its new fact row directly, so correcting back to a previously
+# superseded text (or a non-"is" correction) duplicated the
+# tombstoned row; import merge deduped by exact text, so an
+# active imported copy could never revive a superseded local
+# row -- the tombstone silently won over the owner's own backup.
+# Fixed generically (any fact text, no lexicon): correction
+# routes through remember_fact (exact tombstone revives in
+# place, exact active corroborates, different-value same-
+# subject rows still supersede into fact_history), and import
+# facts go through _import_facts_revive -- an imported row that
+# is itself active (not superseded, not expired) revives a
+# matching inactive local row via remember_fact with the
+# imported scope; a matching active local row is kept as-is
+# (re-import is idempotent, no corroboration inflation); an
+# imported tombstone/expired row never kills an active local
+# row; no local match appends the imported row as-is.
+def _import_facts_revive(me, imported):
+    stats = {"restored": 0, "kept_current": 0, "skipped": 0,
+             "revived": 0}
+    if not isinstance(me, dict) or not isinstance(imported, list):
+        return stats
+    for f in imported:
+        text = _fact_text(f).strip()
+        if not text or _secret_shaped(text):
+            stats["skipped"] += 1
+            continue
+        want = _norm_fact_text(text)
+        local = [x for x in _fact_list(me)
+                 if _norm_fact_text(_fact_text(x)) == want]
+        imp_dead = _fact_superseded(f) or (
+            _mem_expiry(f) is not None and
+            _mem_expiry(f) < _mem_now(None))
+        if not local:
+            row = dict(f) if isinstance(f, dict) else \
+                {"text": text, "source": "import"}
+            me["facts"] = (_fact_list(me) + [row])[-100:]
+            stats["restored"] += 1
+            continue
+        tid = _fact_thread_id(f) if isinstance(f, dict) else ""
+        if any(_fact_active(x, None, tid or None) for x in local):
+            stats["kept_current"] += 1
+            continue
+        if imp_dead:
+            stats["kept_current"] += 1
+            continue
+        exp = _mem_expiry(f)
+        directive = {"text": text,
+                     "expires": exp.strftime("%Y-%m-%d")
+                     if exp else None,
+                     "temporary": bool(_fact_temporary(f))}
+        row = remember_fact(me, text, thread_id=tid or None,
+                            directive=directive, source="import")
+        if row and row.get("revived"):
+            stats["revived"] += 1
+            stats["restored"] += 1
+        else:
+            stats["kept_current"] += 1
+    return stats

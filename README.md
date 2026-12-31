@@ -1612,3 +1612,21 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty6.py`. Landed != live;
 billing_blocked, no card.
+
+## frontier-memory9 — correction + import revive door
+
+Memory8's residuals discharged: the correction path
+(`actually … is …` and non-"is" corrections) now routes through
+the generic `remember_fact` door — correcting back to a
+previously superseded text revives its tombstoned row in place
+instead of appending a duplicate, an exact active match
+corroborates, and different-value same-subject rows still
+supersede into `fact_history`. Import (both `import_data` merge
+and the delegate local-import handlers) routes facts through
+`_import_facts_revive`: an active imported copy revives a
+matching superseded/expired local row with the imported scope,
+a matching active local row is kept as-is (re-import
+idempotent, no corroboration inflation), an imported
+tombstone never kills an active local row, and unmatched rows
+append as-is. Tests: `tests/test_frontier_memory9.py`.
+Landed != live; billing_blocked, no card.
