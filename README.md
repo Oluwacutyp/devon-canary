@@ -2947,3 +2947,17 @@ merlin-challenge33: generic honesty mechanisms cover the deleted generation; no 
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty33.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge34 — delete _CORE48/_MULTI49 phrase tables
+
+Next delete-bytes generation after merlin-challenge33: the `_CORE48`
+and `_MULTI49` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge34: generic honesty mechanisms cover the deleted generation; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty34.py`.
+Landed != live; billing_blocked, no card.
