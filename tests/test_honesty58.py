@@ -1,4 +1,4 @@
-"""merlin-challenge58: _CORE24/_MULTI25 deleted; honesty-v61.
+"""merlin-challenge58: _CORE24/_MULTI25 deleted; honesty-v62.
 Route/list connectors, tz-prefix zone24, place-city unique
 qualifier, primary anchor (<=1 rival) are generic; many-rival
 and named-candidate ambiguity still asks. Parity 175/175 exact
@@ -8,7 +8,7 @@ import honesty
 
 class Coverage58(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v61")
+        self.assertEqual(honesty.VERSION, "honesty-v62")
     def test_route_list(self):
         a = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo",
              "paris": "Europe/Paris"}

@@ -1,4 +1,4 @@
-"""merlin-challenge51: _CORE31/_MULTI32 deleted; honesty-v61.
+"""merlin-challenge51: _CORE31/_MULTI32 deleted; honesty-v62.
 
 Accompaniment connectors are generic shapes: adverb + 'with'
 ('concurrently with', 'jointly with'), 'along with', and
@@ -15,7 +15,7 @@ import honesty
 
 class Coverage51(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v61")
+        self.assertEqual(honesty.VERSION, "honesty-v62")
 
     def test_accompaniment_connector_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

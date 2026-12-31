@@ -1,5 +1,5 @@
 """merlin-challenge63: _CORE19 deleted, _MULTI20 already empty;
-honesty-v61. Generic fixes: temporal-adverb place ask
+honesty-v62. Generic fixes: temporal-adverb place ask
 ('time rn in accra') resolves the place, and a bare token
 naming its own Etc/* zone ('zulu' -> UTC) is a designator
 time ask, not local time. Parity 31/31 exact; no entries
@@ -10,7 +10,7 @@ import honesty
 
 class Coverage63(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v61")
+        self.assertEqual(honesty.VERSION, "honesty-v62")
 
     def test_temporal_adverb_place(self):
         self.assertEqual(

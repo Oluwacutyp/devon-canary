@@ -1,5 +1,5 @@
 """merlin-challenge61: _CORE21 deleted, _MULTI22 already empty;
-honesty-v61. No new mechanism needed: first parity exact.
+honesty-v62. No new mechanism needed: first parity exact.
 Local-time asks and airport-code places are already generic
 (local_time_tail / exact_zone airport-tail). Parity 96/96 exact
 (_CORE21 96 unique + _MULTI22 0); no entries re-added."""
@@ -8,7 +8,7 @@ import honesty
 
 class Coverage61(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v61")
+        self.assertEqual(honesty.VERSION, "honesty-v62")
     def test_local_generic_unseen(self):
         for phrase in ("clock in my suburb",
                        "time in my neighbourhood",

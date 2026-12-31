@@ -1,4 +1,4 @@
-"""merlin-challenge37: _CORE45/_MULTI46 deleted; honesty-v61.
+"""merlin-challenge37: _CORE45/_MULTI46 deleted; honesty-v62.
 
 No new mechanism needed: generic honesty mechanisms from earlier
 generations (exact/qualified anchor resolution, airport tail,
@@ -13,7 +13,7 @@ import honesty
 
 class Coverage37(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v61")
+        self.assertEqual(honesty.VERSION, "honesty-v62")
 
     def test_airport_code_exact_anchor(self):
         anchors = {"ush": "America/Argentina/Ushuaia",

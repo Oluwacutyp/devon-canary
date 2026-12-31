@@ -1,4 +1,4 @@
-"""merlin-challenge64: _CORE18/_MULTI19 deleted; honesty-v61.
+"""merlin-challenge64: _CORE18/_MULTI19 deleted; honesty-v62.
 Generic fixes: temporal-noun conjunction ('day and date') is
 a local ask; scenery tails ('tokyo exact time', 'time in
 tokyo rn', 'tokyo time rn', 'accra and nairobi clocks') are
@@ -10,7 +10,7 @@ import honesty
 
 class Coverage64(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v61")
+        self.assertEqual(honesty.VERSION, "honesty-v62")
 
     def test_temporal_conjunction_local(self):
         self.assertTrue(honesty.local_time_tail("day and date"))
