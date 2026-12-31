@@ -60965,8 +60965,7 @@ def _import_facts_revive(me, imported):
             _mem_expiry(f) is not None and
             _mem_expiry(f) < _mem_now(None))
         if not local:
-            row = dict(f) if isinstance(f, dict) else \
-                {"text": text, "source": "import"}
+            row = dict(f) if isinstance(f, dict) else f
             me["facts"] = (_fact_list(me) + [row])[-100:]
             stats["restored"] += 1
             continue
