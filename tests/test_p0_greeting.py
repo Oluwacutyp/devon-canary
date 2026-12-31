@@ -1676,3 +1676,15 @@ class Breaker76(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in sandpoint idaho city northern idaho panhandle border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in nanikai tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore woolskin liming tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon fellmonger woolskin'))
+
+class Greeting77(unittest.TestCase):
+ def test_greeting77(self):
+  out=app.chat('time in atuona hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in atuona hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore'); self.assertIn('Pacific/Marquesas',out["reply"],'time in atuona hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore')
+  self.assertEqual(app._valid_tz('superior wisconsin wisconsin city northern wisconsin border'),"")
+
+class Breaker77(unittest.TestCase):
+    def test_breaker77(self):
+        self.assertIn('Pacific/Marquesas',app.chat('time in atuona hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore',tz="Africa/Lagos")["reply"],'time in atuona hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore')
+        self.assertIn("ambiguous",app.chat('time in superior wisconsin wisconsin city northern wisconsin border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in hanapaaoa hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore pattenmaker strap tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pattenmaker pattenstrap'))
