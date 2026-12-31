@@ -15,15 +15,25 @@ import ast, pathlib, re, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
+def _motion_js(tree):
+    # capability-real32: MOTION_JS template is xz-stored; decode blob
+    # so assertions below still run on the exact former literal value.
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'MOTION_JS' and isinstance(n.value, ast.Constant):
+            return n.value.value
+    import base64, lzma
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == '_CAP32_JS_BLOB':
+            blob = n.value.value if isinstance(n.value, ast.Constant) else ''.join(e.value for e in n.value.elts)
+            return lzma.decompress(base64.b64decode(blob)).decode()
+    raise AssertionError('MOTION_JS not found')
+
 class EntSubsumption(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = (ROOT / 'motion.py').read_bytes()
         tree = ast.parse(cls.data)
-        cls.js = [n.value.value for n in tree.body
-                  if isinstance(n, ast.Assign)
-                  and getattr(n.targets[0], 'id', '') == 'MOTION_JS'
-                  and isinstance(n.value, ast.Constant)][0]
+        cls.js = _motion_js(tree)
         cls.raw = re.search(r'const ENT_RAW="([^"]*)";', cls.js).group(1)
 
     def test_generated_families_present(self):

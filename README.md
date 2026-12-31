@@ -3601,3 +3601,23 @@ tests/test_capability_real31.py; neighbours capability-real25
 3/3, capability-real29 3/3, lazy-lexicon 4/4 selected,
 doors38 15/15).
 Landed != live; billing_blocked, no card.
+
+## capability-real32
+
+MOTION_JS template xz storage in motion.py: the 1,103,488-char
+JS template literal (cleaner tables repeated across generations)
+is now one xz/base64 blob (333,472 chars) decoded in place by
+`_cap32_js()`; the `__STYLES__` substitution below it is
+unchanged. motion.py 2,142,404 -> 1,372,486 bytes (-769,918).
+Decoded template sha256
+`77db27a22d4a0f025de4cd2fb2f8b42fb59e1df50a45c5bfb6a939d93917bf8a`
+and final MOTION_JS sha256
+`2bcf39b52667d8316ac37822cd1c7fb72dd627c747dc0926ba617e4ab29e240b`
+are byte-identical to capability-real31 main, pinned in
+tests/test_capability_real32.py (3/3); real9/10/11 tests now
+decode the blob and assert on the exact former literal value
+(4/4, 3/3, 3/3). Measured and left alone: docs/index.html
+1.9MB static mirror (serving change, not a proven delete),
+glassfx packed tail already lzma-encoded, avatar multi-line
+tables small, app _TIME_CITIES front-coded. Landed != live
+(billing_blocked, no card).
