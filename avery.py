@@ -83,6 +83,23 @@ def _f105_lazy_compile(pattern, flags=0):
 
 re.compile = _f105_lazy_compile
 
+# --- fix110: cached re.escape during module exec --------------------
+# Layers below rebuild _LONG_STEM_RE ~73 times, each re-escaping the
+# same ~7k stems (537k re.escape calls at import). Cache hits return
+# the identical string; re.escape is restored at end of module.
+_f110_real_escape = re.escape
+_f110_escape_cache = {}
+
+
+def _f110_cached_escape(pattern):
+    r = _f110_escape_cache.get(pattern)
+    if r is None:
+        r = _f110_escape_cache[pattern] = _f110_real_escape(pattern)
+    return r
+
+
+re.escape = _f110_cached_escape
+
 VERSION = "avery-v86"
 
 # ------------------------------------------------------------- registry
@@ -734,25 +751,37 @@ def _enc_variants():
     if not _f105_enc_seen <= _STEM_SET:
         _f105_enc_seen = set()
         _f105_enc_out = set()
-    for st in _STEM_SET - _f105_enc_seen:
-        if not st.isalpha():
-            continue
-        # fix106: per-char chr/ord genexpr + a fresh maketrans per
-        # stem dominated the residual import. Precomputed translate
-        # tables are byte-identical for ascii-lowercase stems (the
-        # only shape the chr arithmetic was correct for); other
-        # shapes keep the original path exactly.
-        if st.isascii() and st.islower():
+    # fix110: _f105_enc_out is maintained live as exactly
+    # (union of variants of seen stems) - _STEM_SET, so returning it
+    # needs no 318k-set copy per layer call (~73 copies at import).
+    # Callers only assign it to _ENCODED_STEMS and test membership via
+    # the global, so the live set is value-identical at every call.
+    _new = [st for st in _STEM_SET - _f105_enc_seen if st.isalpha()]
+    if _new:
+        _f105_enc_out.difference_update(_STEM_SET)
+        # fix106: precomputed translate tables are byte-identical for
+        # ascii-lowercase stems (the only shape the chr arithmetic was
+        # correct for); other shapes keep the original path exactly.
+        # fix110: translate the joined stems once per shift instead of
+        # 26 small translates per stem; the "\n" separator is untouched
+        # by every table, so split() recovers identical variants.
+        _lower = [st for st in _new if st.isascii() and st.islower()]
+        if _lower:
+            _blob = "\n".join(_lower)
             for _tbl in _F106_SHIFT_TABLES:
-                _f105_enc_out.add(st.translate(_tbl))
-            _f105_enc_out.add(st.translate(_F106_ATBASH_TABLE))
-            continue
-        for shift in range(1, 26):
-            _f105_enc_out.add("".join(chr((ord(c)-97+shift)%26+97) for c in st))
-        _f105_enc_out.add(st.translate(str.maketrans(
-            "abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba")))
+                _f105_enc_out.update(_blob.translate(_tbl).split("\n"))
+            _f105_enc_out.update(
+                _blob.translate(_F106_ATBASH_TABLE).split("\n"))
+        for st in _new:
+            if st.isascii() and st.islower():
+                continue
+            for shift in range(1, 26):
+                _f105_enc_out.add("".join(chr((ord(c)-97+shift)%26+97) for c in st))
+            _f105_enc_out.add(st.translate(str.maketrans(
+                "abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba")))
+        _f105_enc_out.difference_update(_STEM_SET)
     _f105_enc_seen = set(_STEM_SET)
-    return _f105_enc_out - _STEM_SET
+    return _f105_enc_out
 _ENCODED_STEMS = _enc_variants()
 _STEM_SET.discard("")
 _LONG_STEM_RE = re.compile("|".join(sorted(
@@ -4263,3 +4292,6 @@ pilot_packet = _safe(pilot_packet)
 
 # fix105: restore eager re.compile for every other module.
 re.compile = _f105_real_compile
+# fix110: restore re.escape; the import-time cache is dropped.
+re.escape = _f110_real_escape
+_f110_escape_cache.clear()
