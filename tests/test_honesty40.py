@@ -1,4 +1,4 @@
-"""merlin-challenge40: _CORE42/_MULTI43 deleted; honesty-v44.
+"""merlin-challenge40: _CORE42/_MULTI43 deleted; honesty-v45.
 
 Generic fixes: participle (+up/together) + beside/alongside/
 by/with/against is a connector in multi_anchor_zones (woven
@@ -15,7 +15,7 @@ import honesty
 
 class Coverage40(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v44")
+        self.assertEqual(honesty.VERSION, "honesty-v45")
 
     def test_participle_connectors_both_zones(self):
         anchors = {"atikokan": "America/Atikokan",

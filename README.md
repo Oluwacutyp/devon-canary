@@ -3197,3 +3197,27 @@ merlin-challenge47: generic mechanisms already cover this generation; no entries
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty47.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge48 — delete _CORE34/_MULTI35 phrase tables
+
+Next delete-bytes generation after merlin-challenge47: the `_CORE34`
+and `_MULTI35` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`, and
+idiom-shaped connectors (`in <noun> with/to`, `relative to`,
+`<noun> by/to/in/and <noun> with`) as generic shapes in
+priority passes, and irregular participles
+(`set against`, `bound with`, `sewn with`) via a
+last-priority -t/-d/-n participle shape, and exact place absent
+from ambiguity registry is not ambiguous, and
+participle + from/to, `<word> from` and plain `besides`
+connectors, and proximity connectors (`next door to`,
+`(by|at) the side of`, adjective + `to`, bare `-ing`)
+in `multi_anchor_zones`.
+merlin-challenge48: proximity connectors (next door to, side of, adjective+to, bare -ing) generic in multi_anchor_zones; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty48.py`.
+Landed != live; billing_blocked, no card.
