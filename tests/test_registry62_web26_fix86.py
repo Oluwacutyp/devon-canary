@@ -11,9 +11,9 @@ class Registry62Fix86(unittest.TestCase):
         # fix130 census delta: all 56 registered ids still
         # fail/error (superseded organs), zero XPASS, zero
         # unregistered failures across the 7 files.
-        self.assertEqual(len(conftest.RESIDUALS), 7)
+        self.assertEqual(len(conftest.RESIDUALS), 4)
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(ids), 26)
+        self.assertEqual(len(ids), 17)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(conftest.RESIDUALS), set(conftest.REASONS))
         self.assertNotIn(

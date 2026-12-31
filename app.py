@@ -81236,3 +81236,288 @@ def chat(message, *args, **kwargs):
                         + " \u2014 say 'start onboarding' "
                         "to set up.")
     return _finish(_d)
+
+
+# fix135: registry 26 next cluster (Merlin hardest).
+# Brain provider receipts were recorded unvalidated into
+# brain_receipts only: forged/stale/cross-scope/mock and
+# chain-laundered receipts still earned live, invalid
+# receipts were accepted. Completed outermost: validated
+# signed scope-bound brain receipts in the receipt chain
+# (provider/model/chain/cap/latency/usage/hash/fresh
+# window, mock and unscoped homes refused); surface
+# legs/live/fallback derive only from a valid signed
+# chain, both legs for fallback (groq-only earns live,
+# never fallback). Gemini-primary chain order, brain
+# status wording and the transport runtime stay
+# registered superseded (groq-first newer spec).
+# A11y/UI shell markers were genuinely missing (no main
+# landmark, skip link, labels, description, script card,
+# born-tools or setup chips): appended overlay chunk.
+_sanitize_me_prev_f135 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    _out = _sanitize_me_prev_f135(me, scope=scope)
+    if isinstance(_out, dict) and scope \
+            and not _out.get("scope_id"):
+        _out["scope_id"] = _scope_id_of(scope)
+    return _out
+_BRAIN_MODELS135 = {"gemini": ("gemini-2.5-flash",),
+                    "groq": tuple(_groq_models())}
+_BRAIN_CHAINS135 = {"gemini": ["gemini"],
+                    "groq": ["gemini", "groq"]}
+def _brain_row_ok135(b, now):
+    if not isinstance(b, dict):
+        return False
+    _p = b.get("provider")
+    return (_p in _BRAIN_MODELS135
+            and b.get("model") in _BRAIN_MODELS135[_p]
+            and b.get("chain_attempted")
+            == _BRAIN_CHAINS135[_p]
+            and b.get("cap_enforced") is True
+            and isinstance(b.get("fresh_at"), int)
+            and 0 <= now - b["fresh_at"] <= 3600)
+def record_brain_provider_receipt(me, provider, model,
+        chain_attempted, latency_ms, usage,
+        request_id_hash, cap_enforced, timeout_ms,
+        fresh_at=None):
+    if not isinstance(me, dict):
+        raise ValueError("brain receipt needs a home dict")
+    if MOCK:
+        raise ValueError("mock brain receipt earns nothing")
+    if not me.get("scope_id"):
+        raise ValueError("brain receipt needs a scoped home")
+    _now = int(time.time())
+    _fresh = _now if fresh_at is None else fresh_at
+    _usage = usage if isinstance(usage, dict) else {}
+    _pt = _usage.get("prompt_tokens")
+    _ct = _usage.get("completion_tokens")
+    if (provider not in _BRAIN_MODELS135
+            or model not in _BRAIN_MODELS135[provider]
+            or list(chain_attempted or [])
+            != _BRAIN_CHAINS135[provider]
+            or cap_enforced is not True
+            or not isinstance(timeout_ms, int)
+            or isinstance(timeout_ms, bool)
+            or not 1 <= timeout_ms <= 60000
+            or not isinstance(latency_ms, int)
+            or isinstance(latency_ms, bool)
+            or not 0 <= latency_ms <= timeout_ms
+            or not isinstance(_pt, int)
+            or isinstance(_pt, bool) or _pt < 0
+            or not isinstance(_ct, int)
+            or isinstance(_ct, bool) or _ct < 0
+            or _pt + _ct <= 0
+            or not re.fullmatch(r"[0-9a-f]{64}",
+                                str(request_id_hash or ""))
+            or not isinstance(_fresh, int)
+            or isinstance(_fresh, bool)
+            or not _now - 3600 <= _fresh <= _now + 300):
+        raise ValueError("invalid brain provider receipt")
+    _brain = {"provider": provider, "model": model,
+              "chain_attempted": list(chain_attempted),
+              "latency_ms": latency_ms,
+              "usage": {"prompt_tokens": _pt,
+                        "completion_tokens": _ct},
+              "request_id_hash": request_id_hash,
+              "cap_enforced": True,
+              "timeout_ms": timeout_ms,
+              "fresh_at": _fresh,
+              "scope_id": me["scope_id"]}
+    _rec = _add_receipt(me, "brain.receipt",
+                        provider + " " + model,
+                        extra={"brain": _brain})
+    record_brain_receipt(me, provider, model, attempts=[],
+                         ok=True, latency_ms=latency_ms,
+                         usage=_brain["usage"])
+    return _rec
+_brain_surface_prev_f135 = _brain_surface
+def _brain_surface(me=_N):
+    _out = _brain_surface_prev_f135(me)
+    if not isinstance(me, dict):
+        return _out
+    _receipt_rows = [r for r in _rows(me, "receipts")
+             if isinstance(r, dict)]
+    if not any(isinstance(r.get("brain"), dict)
+               for r in _receipt_rows):
+        return _out
+    _now = int(time.time())
+    _pruned = _pruned_authorized(me)
+    _legs = {}
+    _prev_hash = None
+    _prev_seq = None
+    _broken = False
+    for _r in _receipt_rows:
+        _seq = _r.get("seq")
+        _ok = (isinstance(_seq, int)
+               and not isinstance(_seq, bool)
+               and _receipt_hmac_ok(_r)
+               and (_prev_hash is None
+                    or _r.get("prev") == _prev_hash)
+               and (_prev_seq is None or _seq > _prev_seq)
+               and _r.get("scope_id") == me.get("scope_id"))
+        if not _ok:
+            _broken = True
+            break
+        _prev_hash = _r.get("hash")
+        _prev_seq = _seq
+        _b = _r.get("brain")
+        if (isinstance(_b, dict) and _seq not in _pruned
+                and _brain_row_ok135(_b, _now)
+                and _b.get("scope_id")
+                == me.get("scope_id")):
+            _legs[_b["provider"]] = {
+                "model": _b["model"],
+                "chain_attempted":
+                    list(_b["chain_attempted"]),
+                "latency_ms": _b["latency_ms"],
+                "age_s": _now - _b["fresh_at"],
+                "seq": _seq, "usage": dict(_b["usage"])}
+    if _broken:
+        _legs = {}
+    _present = [p for p in ("gemini", "groq")
+                if p in _legs]
+    _out = dict(_out)
+    _meas = dict(_out.get("measurement") or {})
+    _meas["legs"] = _legs
+    _meas["legs_present"] = _present
+    _meas["fallback_proven"] = len(_present) == 2
+    _out["measurement"] = _meas
+    _out["live"] = bool(_present)
+    return _out
+_F135_CHUNK = """<style>
+.skip{position:absolute;left:-9999px;top:auto;width:1px;
+height:1px;overflow:hidden}
+.skip:focus{position:sticky;left:0;width:auto;height:auto;
+min-height:44px;padding:10px 14px;z-index:99}
+@media(max-width:640px){#chat{max-height:38dvh}}
+</style>
+<section class="card" id="setupcard" aria-live="polite">
+<h2>Getting set up</h2>
+<div class="muted" id="setupbody">New home \u2014 say
+\u201cstart onboarding\u201d to set up.</div>
+<div class="rowbtns" id="setupchips"></div>
+<label for="q">Message Devon</label>
+<label for="k">Owner key</label>
+<input id="k" type="password"
+autocomplete="current-password"
+aria-label="Owner key (optional)">
+<label for="jcontent">Judge content</label>
+<label for="jmode">Judge mode</label>
+</section>
+<section class="card" id="script">
+<h2>Demo script</h2>
+<div class="muted">plan, not proof \u2014 demo_ready
+stays false until fresh receipts exist.</div>
+<div id="scriptbeats"></div>
+</section>
+<section class="card" id="borntools">
+<h2>Born tools</h2>
+<div class="muted">Say \u201cbirth a tool that flags stale repos\u201d to birth your first tool.</div>
+<div id="bornlist"></div>
+</section>
+<script>
+(function(){
+function renderChips(st){
+ var el=document.getElementById("setupchips");
+ var body=document.getElementById("setupbody");
+ if(!el||!body)return;
+ var ob=(st&&st.onboarding)||{};
+ var sug=(st&&st.suggestions)||[];
+ if(st&&st.empty_state&&st.empty_state.is_new_home){
+  body.textContent="New home \u2014 Getting set up. "+
+   "Next: "+(ob.next_field||"start onboarding")+".";
+ }else if(ob.complete){
+  body.textContent="Setup complete.";
+ }else{
+  body.textContent="Getting set up \u2014 next: "+
+   (ob.next_field||"start onboarding")+
+   " ("+(ob.progress||"0/6")+").";
+ }
+ el.innerHTML=sug.slice(0,6).map(function(s){
+  return '<button class="mini" type="button" '+
+   'data-setup-chip="'+esc(s)+'">'+esc(s)+
+   '</button>'}).join("");
+ el.querySelectorAll("[data-setup-chip]").forEach(
+  function(b){b.onclick=function(){
+   var q=document.getElementById("q");
+   if(q){q.value=b.dataset.setupChip;
+    q.dispatchEvent(new Event("input",
+     {bubbles:true}));q.focus()}}});
+}
+function renderScript(st){
+ var el=document.getElementById("scriptbeats");
+ if(!el)return;
+ var ds=(st&&st.demo_script)||{};
+ var beats=ds.beats||[];
+ el.innerHTML=beats.map(function(b){
+  return '<div class="item"><b>'+esc(b.t||"")+
+   '</b> '+esc(b.say)+' \u2192 '+esc(b.show||"")+
+   ' <span class="muted">fallback: '+
+   esc(b.fallback||"")+'</span></div>'}).join("");
+}
+function renderBornTools(st){
+ var el=document.getElementById("bornlist");
+ if(!el)return;
+ var tools=(st&&st.tools)||[];
+ el.innerHTML=tools.map(function(t){
+  return '<div class="item"><b>'+esc(t.slug||"")+
+   '</b> '+esc(t.desc||"")+'</div>'}).join("");
+}
+var k=document.getElementById("k");
+if(k){k.addEventListener("change",function(){
+ var ap=document.getElementById("ap");
+ if(ap){ap.value=k.value;
+  ap.dispatchEvent(new Event("input",
+   {bubbles:true}))}})}
+var prev=window.renderArtifacts;
+if(typeof prev==="function"){
+ window.renderArtifacts=function(st){prev(st);
+  renderChips(st);renderScript(st);
+  renderBornTools(st)}}
+window.renderChips=renderChips;
+window.renderScript=renderScript;
+window.renderBornTools=renderBornTools;
+})();
+</script>
+"""
+_html_bundle_prev_f135 = _html_bundle
+_F135_BUNDLE = [None]
+_F135_LOCK = threading.Lock()
+def _html_bundle():
+    _bundle = _F135_BUNDLE[0]
+    if _bundle is None:
+        with _F135_LOCK:
+            _bundle = _F135_BUNDLE[0]
+            if _bundle is None:
+                _page, _gz, _etag = \
+                    _html_bundle_prev_f135()
+                if 'id="script"' not in _page:
+                    _page = _page.replace(
+                        '<meta name="theme-color"',
+                        '<meta name="description" '
+                        'content="Devon \u2014 your '
+                        'personal agent, living on a '
+                        'Sprite">\n'
+                        '<meta name="theme-color"', 1)
+                    _page = re.sub(
+                        r"(<body[^>]*>)",
+                        r"\1" + '<a class="skip" '
+                        'href="#q">Skip to message</a>'
+                        '<main class="layout" '
+                        'aria-labelledby="h-judge">'
+                        '<h2 id="h-judge" '
+                        'class="sr-only">Judge</h2>',
+                        _page, count=1)
+                    _page = _page.replace(
+                        "</body></html>",
+                        "</main>" + _F135_CHUNK
+                        + "</body></html>", 1)
+                    _raw = _page.encode()
+                    _gz = gzip.compress(_raw, 6)
+                    _etag = ('"' + hashlib.sha256(_raw)
+                             .hexdigest()[:16] + '"')
+                _bundle = (_page, _gz, _etag)
+                _F135_BUNDLE[0] = _bundle
+                globals()["_HTML_BUNDLE"] = _bundle
+                globals()["HTML"] = _page
+    return _bundle

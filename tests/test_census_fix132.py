@@ -17,9 +17,9 @@ import conftest
 
 class Fix132(unittest.TestCase):
     def test_registry_47_after_closures(self):
-        self.assertEqual(len(conftest.RESIDUALS), 7)
+        self.assertEqual(len(conftest.RESIDUALS), 4)
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(ids), 26)
+        self.assertEqual(len(ids), 17)
         self.assertEqual(
             len(conftest.RESIDUALS[
                 "test_automation_readiness.py"]), 1)
@@ -27,9 +27,8 @@ class Fix132(unittest.TestCase):
             conftest.RESIDUALS["test_rehearsal.py"],
             ["tests/test_rehearsal.py::RehearsalSurface::"
              "test_packet_beats_canonical"])
-        self.assertEqual(
-            len(conftest.RESIDUALS[
-                "test_demo_evidence_a11y.py"]), 3)
+        self.assertTrue(
+            "test_demo_evidence_a11y.py" not in conftest.RESIDUALS)
 
     def test_demo_script_and_rehearsal_surfaces(self):
         import app

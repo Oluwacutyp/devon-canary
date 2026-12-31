@@ -22,7 +22,7 @@ class ConsolidatedFix100(unittest.TestCase):
             app.load_home, app.save_home, app.scope_of = old
     def test_registry62_exact(self):
         self.assertEqual(sum(len(v) for v in
-                             conftest.RESIDUALS.values()), 26)
+                             conftest.RESIDUALS.values()), 17)
     def test_census_tree_floor(self):
         self.assertGreaterEqual(
             len(glob.glob(os.path.join(ROOT, "tests",

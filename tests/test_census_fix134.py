@@ -17,15 +17,12 @@ import conftest  # noqa: E402
 # (shell high-radius). Registry 38 -> 26 ids, 7 files.
 
 class Fix134(unittest.TestCase):
-    def test_registry_26_after_onboarding(self):
-        self.assertEqual(len(conftest.RESIDUALS), 7)
+    def test_registry_17_after_brain_a11y(self):
+        self.assertEqual(len(conftest.RESIDUALS), 4)
         ids = [i for v in conftest.RESIDUALS.values()
                for i in v]
-        self.assertEqual(len(ids), 26)
-        self.assertEqual(
-            conftest.RESIDUALS["test_demo_polish.py"],
-            ["tests/test_demo_polish.py::DemoPolish::"
-             "test_ui_empty_and_retry_surface"])
+        self.assertEqual(len(ids), 17)
+        self.assertTrue("test_demo_polish.py" not in conftest.RESIDUALS)
 
     def test_onboarding_flow_and_surface(self):
         import app

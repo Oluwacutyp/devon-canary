@@ -10,9 +10,9 @@ class CensusIsolateFix78(unittest.TestCase):
         # census FAIL cluster failure is exactly a registered
         # strict-xfail id, except rehearsal local-pass which now
         # PASSES isolated (twice) -> strict XPASS, registry stale.
-        self.assertEqual(len(conftest.RESIDUALS), 7)
+        self.assertEqual(len(conftest.RESIDUALS), 4)
         self.assertEqual(
-            sum(len(v) for v in conftest.RESIDUALS.values()), 26)
+            sum(len(v) for v in conftest.RESIDUALS.values()), 17)
         all_ids = [i for v in conftest.RESIDUALS.values() for i in v]
         self.assertNotIn(
             "tests/test_rehearsal.py::Recorder::"

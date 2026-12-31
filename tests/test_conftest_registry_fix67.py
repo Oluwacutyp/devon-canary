@@ -19,9 +19,9 @@ class ConftestRegistryFix67(unittest.TestCase):
         sys.path.insert(0, os.path.join(
             os.path.dirname(os.path.abspath(__file__))))
         import conftest
-        self.assertEqual(len(conftest.RESIDUALS), 7)
+        self.assertEqual(len(conftest.RESIDUALS), 4)
         self.assertEqual(
-            sum(len(v) for v in conftest.RESIDUALS.values()), 26)
+            sum(len(v) for v in conftest.RESIDUALS.values()), 17)
         self.assertEqual(set(conftest.RESIDUALS),
                          set(conftest.REASONS))
         for fname, ids in conftest.RESIDUALS.items():

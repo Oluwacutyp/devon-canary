@@ -15,9 +15,7 @@ REMOVED = {"test_brain_operator.py", "test_entry_readiness.py",
            "test_evidence_bundle.py", "test_operator.py",
            "test_submission_rehearsal.py"}
 KEPT = {"test_automation_readiness.py", "test_brain_fallback.py",
-        "test_brain_runtime.py", "test_demo_evidence_a11y.py",
-        "test_demo_polish.py", "test_rehearsal.py",
-        "test_toolbirth.py"}
+        "test_brain_runtime.py", "test_rehearsal.py"}  # fix135: a11y/UI closed
 
 class Fix130(unittest.TestCase):
     def test_registry_no_xpass_stale_ids(self):
@@ -29,8 +27,8 @@ class Fix130(unittest.TestCase):
 
     def test_registry_exact_56(self):
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(conftest.RESIDUALS), 7)
-        self.assertEqual(len(ids), 26)
+        self.assertEqual(len(conftest.RESIDUALS), 4)
+        self.assertEqual(len(ids), 17)
         self.assertEqual(len(ids), len(set(ids)))
         for fname, fids in conftest.RESIDUALS.items():
             self.assertTrue(all(

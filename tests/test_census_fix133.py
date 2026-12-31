@@ -21,14 +21,11 @@ import conftest  # noqa: E402
 
 class Fix133(unittest.TestCase):
     def test_registry_38_after_toolbirth(self):
-        self.assertEqual(len(conftest.RESIDUALS), 7)
+        self.assertEqual(len(conftest.RESIDUALS), 4)
         ids = [i for v in conftest.RESIDUALS.values()
                for i in v]
-        self.assertEqual(len(ids), 26)
-        self.assertEqual(
-            conftest.RESIDUALS["test_toolbirth.py"],
-            ["tests/test_toolbirth.py::ToolBirth::"
-             "test_ui_and_health_markers"])
+        self.assertEqual(len(ids), 17)
+        self.assertTrue("test_toolbirth.py" not in conftest.RESIDUALS)
 
     def test_birth_plan_traps(self):
         import app
