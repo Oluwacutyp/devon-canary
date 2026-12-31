@@ -18,9 +18,11 @@ explicitly — attestation is operator-attested, never proof.
   (`DEVON_BUILD_SHA` full-40, `build_exact: true`,
   `day: today-board-v47-doors32`, `entry: entry-readiness-v1`,
   `mock: false`). Landed ≠ live.
-- Honest brain: no model key wired yet (Groq primary / Gemini
-  fallback grants owed, death hand); connector gateway-cached
-  until fresh call proven. Named, never dressed.
+- Honest brain: Gemini primary / Groq fallback (grants + caps
+  owed, death hand; Groq proven on last verified live build
+  only, current live unproven while hosting gate returns 402);
+  connector gateway-cached until fresh call proven. Named,
+  never dressed.
 
 ## Dry-run command
 
