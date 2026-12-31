@@ -794,8 +794,8 @@ class _LazyReserved:
     any shared _alt_set — same words, no deck import, no union
     copy. __len__/__iter__ still fall back to the deck (unused
     on hot paths)."""
-    __slots__ = ("_val", "_cache")
-    def __init__(self): self._val = None; self._cache = {}
+    __slots__ = ("_val", "_cache", "_union")
+    def __init__(self): self._val = None; self._cache = {}; self._union = None
     def _literal(self):
         if self._val is None:
             tail = _deck_index().get("_reserved_tail")
@@ -808,6 +808,10 @@ class _LazyReserved:
     def _member(self, item):
         if item in self._literal():
             return True
+        if self._union is not None:
+            # fix107: union already built for len/iter; gala stays
+            # excluded from alt membership exactly as before.
+            return item != "gala" and item in self._union
         if self._val is not None and len(self._val) > 1000000:
             return False  # deck fallback set already is the union
         # fix106: first unknown label word used to build all 14
@@ -841,8 +845,303 @@ class _LazyReserved:
                 return True
         return False
     def _real(self):
-        import lexicon_deck as _deck
-        return _deck._FACET_RESERVED
+        mod = object.__getattribute__(self, "_mod")
+        if mod is None:
+            with object.__getattribute__(self, "_lock"):
+                mod = object.__getattribute__(self, "_mod")
+                if mod is None:
+                    mod = __import__(object.__getattribute__(self, "_name"))
+                    object.__setattr__(self, "_mod", mod)
+        return mod
+    def __getattr__(self, item):
+        return getattr(self._real(), item)
+    def __setattr__(self, item, value):
+        setattr(self._real(), item, value)
+    def __repr__(self):
+        state = "loaded" if self._loaded else "lazy"
+        return f"<_LazyModule {self._name} {state}>"
+_avatar = _LazyModule("avatar")  # avatar-v1 jackmudr
+_fyp = _LazyModule("fyp")  # fyp-v1 x-fyp-top30
+# --- lazy organs v2: every sibling organ materializes on first use ---
+# motion(978KB)/glassfx(121 import-time regex compiles)/callauth/
+# silenttech/jianghu/mined/judge_sabotage/browser_deck/gamefx cost
+# ~0.5s of import app yet are only touched by their action endpoints,
+# chat commands, the shell splice, and health status. Health serves
+# the status snapshots below (drift-guarded by
+# tests/test_lazy_organs_shell.py against the real status) so a
+# health poll never forces the load.
+_mined = _LazyModule("mined")
+_judge = _LazyModule("judge_sabotage")
+def judge_sabotage(action, **kw):
+    return _judge.judge_sabotage(action, **kw)
+def judge_sabotage_is_write(action):
+    return _judge.judge_sabotage_is_write(action)
+class _LazyRe:
+    """Regex proxy: pattern accumulates through wrapper layers with
+    zero compiles; the final pattern compiles once on first match.
+    _GREET_RE/_BRIEF_RE were recompiled 8x each at import, growing
+    to 13KB/9KB patterns."""
+    __slots__ = ("pattern", "flags", "_compiled", "_lock")
+    def __init__(self, pattern, flags=0):
+        self.pattern = pattern; self.flags = flags
+        self._compiled = None; self._lock = threading.Lock()
+    def _real(self):
+        c = self._compiled
+        if c is None:
+            with self._lock:
+                c = self._compiled
+                if c is None:
+                    c = re.compile(self.pattern, self.flags)
+                    self._compiled = c
+        return c
+    def __getattr__(self, item):
+        return getattr(self._real(), item)
+    def __repr__(self):
+        state = "compiled" if self._compiled is not None else "lazy"
+        return f"<_LazyRe {state} {len(self.pattern)}ch>"
+def _lazy_re(pattern, flags=0):
+    return _LazyRe(pattern, flags)
+# fix49: refresh via tools/check_organ_snapshots.py --fix;
+# --check guards drift (health must not lie about organ versions)
+_AVATAR_STATUS_SNAPSHOT = {
+    "version": "avatar-v96", "projects_mapped": 20,
+    "native_facets": 17, "external_required": 20,
+    "runtime_external": 20, "native_and_runtime_external": 17,
+    "combos": ["3d", "auto_streamer", "desktop_companion",
+               "human_streamer"],
+    "live": False,
+    "note": "native plan/control layer; no Live2D/VRM/Blender/"
+            "MediaPipe/OBS binary, no go-live"}
+_FYP_STATUS_SNAPSHOT = {
+    "version": "fyp-v6",
+    "themes": ["davo_cinematic", "visual_skills", "frontend_design",
+               "ai_film", "browser_racing_2d", "browser_racing_3d",
+               "muse_starter_game", "youtube_motion", "voice_clone",
+               "sculta_sculpt"],
+    "rendered": False, "voice_cloned": False, "uploaded": False}
+def _avatar_status():
+    if _avatar._loaded: return _avatar.avatar_status()
+    snap = dict(_AVATAR_STATUS_SNAPSHOT)
+    snap["combos"] = list(snap["combos"]); return snap
+def _fyp_status():
+    if _fyp._loaded: return _fyp.fyp_status()
+    snap = dict(_FYP_STATUS_SNAPSHOT)
+    snap["themes"] = list(snap["themes"]); return snap
+_callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
+_silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
+_glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
+_jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v80+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v80+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v184: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+def _organ_status(proxy, name, func):
+    if proxy._loaded: return getattr(proxy, func)()
+    snap = _ORGAN_STATUS_SNAPSHOTS[name]
+    if isinstance(snap, dict):
+        snap = {k: (list(v) if isinstance(v, list) else v)
+                for k, v in snap.items()}
+    return snap
+# --- lazy lexicon (monolith split): D67-D73 blobs + facet patterns ---
+# Values live in lexicon_deck.py / facet_patterns.py and materialize on
+# first use only; import app no longer decompresses blobs or parses
+# ~32MB of inline regex alternations. Behavior is identical.
+_DECK_INDEX = None
+def _deck_path(fname):
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                        fname)
+def _deck_index():
+    # fix35 doors timeout root: importing lexicon_deck decompresses
+    # all 40 blobs and builds the 1.4M-entry reserved set (~19s cold
+    # first facet chat; doors60/61 TIMEOUT90). Index blob offsets
+    # once, streaming line by line (whole-deck text in memory OOMed
+    # doors60), extract only the blob asked for.
+    global _DECK_INDEX
+    if _DECK_INDEX is not None:
+        return _DECK_INDEX
+    idx = {}
+    for fname in ("lexicon_deck.py", "lexicon_deck80.py"):
+        try:
+            f = open(_deck_path(fname), encoding="utf-8")
+        except OSError:
+            continue
+        with f:
+            pos = 0
+            tail = None
+            for line in f:
+                if tail is not None:
+                    tail.append(line)
+                elif line.startswith("_FACET_RESERVED ="):
+                    tail = [line]
+                else:
+                    m = re.match(r"(_D\d+_ALT_[ABC]) = ", line)
+                    if m:
+                        j = line.find('b64decode("')
+                        if j >= 0:
+                            j += len('b64decode("')
+                            k = line.find('"', j)
+                            idx[m.group(1)] = (fname, pos + j, pos + k)
+                        else:
+                            # fix38 doors TIMEOUT90 root: D70-D80 B/C
+                            # are bare aliases of A and D68/D69 B/C
+                            # are A[:n] + literal. Neither carries
+                            # b64decode, so the index missed them and
+                            # _deck_blob fell back to importing the
+                            # whole deck (all blobs + reserved union)
+                            # on first B/C use. Index the shape.
+                            a = re.match(
+                                r"(_D\d+_ALT_[ABC]) = "
+                                r"(_D\d+_ALT_[ABC])"
+                                r"(?:\[:(\d+)\] \+ ('(?:[^'\\]|\\.)*')"
+                                r"(?: \+ _D\d+_ALT_[ABC]\[(\d+):\])?)?"
+                                r"(?:\s*#.*)?\s*$", line)
+                            if a:
+                                idx[a.group(1)] = (
+                                    "alias", a.group(2),
+                                    int(a.group(3) or -1),
+                                    a.group(4),
+                                    int(a.group(5) or -1))
+                pos += len(line)
+            if tail is not None:
+                idx["_reserved_tail"] = "".join(tail)
+    try:
+        with open(_deck_path("facet_patterns.py"),
+                  encoding="utf-8") as f:
+            pos = 0
+            for line in f:
+                m = re.search(r'"(p\d+)":\s*"', line)
+                if m:
+                    j = m.end()
+                    k = line.find('"', j)
+                    if k > j:
+                        idx["pat:" + m.group(1)] = (
+                            "facet_patterns.py", pos + j, pos + k)
+                pos += len(line)
+    except OSError:
+        pass
+    _DECK_INDEX = idx
+    return idx
+def _deck_slice(entry):
+    fname, j, k = entry
+    with open(_deck_path(fname), encoding="utf-8") as f:
+        f.seek(j)
+        return f.read(k - j)
+def _deck_blob(name):
+    entry = _deck_index().get(name)
+    if entry is not None:
+        if entry[0] == "alias":
+            base = _deck_blob(entry[1])
+            if entry[2] < 0:
+                return base
+            import ast as _ast
+            out = base[:entry[2]] + _ast.literal_eval(entry[3])
+            if len(entry) > 4 and entry[4] >= 0:
+                out += base[entry[4]:]
+            return out
+        return gzip.decompress(
+            base64.b64decode(_deck_slice(entry))).decode()
+    import lexicon_deck as _deck  # fallback: old path, never wrong
+    return getattr(_deck, name)
+class _LazyAlt:
+    """Str proxy: materializes the real alternation on first use."""
+    __slots__ = ("_name", "_val", "_set")
+    def __init__(self, name): self._name, self._val, self._set = name, None, None
+    def _real(self):
+        if self._val is None:
+            _deck = sys.modules.get("lexicon_deck")
+            if _deck is not None and hasattr(_deck, self._name):
+                self._val = getattr(_deck, self._name)
+            else:
+                self._val = _deck_blob(self._name)
+        return self._val
+    def __add__(self, other): return self._real() + other
+    def __radd__(self, other): return other + self._real()
+    def split(self, *a, **k): return self._real().split(*a, **k)
+    def __len__(self): return len(self._real())
+    def __eq__(self, other): return self._real() == other
+    def __hash__(self): return hash(self._real())
+    def __repr__(self): return repr(self._real())
+class _LazyReserved:
+    """Set proxy: membership without importing lexicon_deck.
+
+    fix36 doors timeout root: importing the deck parses 35MB,
+    decompresses all blobs and builds a second ~9.9M-word union
+    set, on top of the ALT sets the facet guards already build.
+    Reserved = literal tail words (parsed from the indexed tail,
+    ~132k) union D67-D80 ALT_A, so membership is literal-set or
+    any shared _alt_set — same words, no deck import, no union
+    copy. __len__/__iter__ still fall back to the deck (unused
+    on hot paths)."""
+    __slots__ = ("_val", "_cache", "_union")
+    def __init__(self): self._val = None; self._cache = {}; self._union = None
+    def _literal(self):
+        if self._val is None:
+            tail = _deck_index().get("_reserved_tail")
+            if tail is None:
+                import lexicon_deck as _deck
+                self._val = _deck._FACET_RESERVED
+            else:
+                self._val = set(re.findall(r'"([a-z]+)"', tail))
+        return self._val
+    def _member(self, item):
+        if item in self._literal():
+            return True
+        if self._union is not None:
+            # fix107: union already built for len/iter; gala stays
+            # excluded from alt membership exactly as before.
+            return item != "gala" and item in self._union
+        if self._val is not None and len(self._val) > 1000000:
+            return False  # deck fallback set already is the union
+        # fix106: first unknown label word used to build all 14
+        # alt frozensets here (11.9M words, ~6.1s, retained) just
+        # to answer one membership question. Exact equivalent:
+        # item in frozenset(alt.split("|")) - {"gala"} iff the
+        # boundary-delimited item occurs in the alternation string
+        # (item without "|" or empty; other shapes keep the set
+        # path). Strings stay in the _LazyAlt cache (207MB worst
+        # case, vs >1GB of sets); a set already built by a facet
+        # guard is used directly. First miss ~1.6s (blob decode),
+        # later misses ~0.3s C scan, hits early-exit.
+        if not isinstance(item, str) or not item or "|" in item:
+            for _d in range(67, 81):
+                _alt = globals().get(f"_D{_d}_ALT_A")
+                if _alt is not None and item in _alt_set(_alt):
+                    return True
+            return False
+        if item == "gala":
+            return False
+        _needle = "|" + item + "|"
+        for _d in range(67, 81):
+            _alt = globals().get(f"_D{_d}_ALT_A")
+            if _alt is None:
+                continue
+            if getattr(_alt, "_set", None) is not None:
+                if item in _alt._set:
+                    return True
+                continue
+            if _needle in ("|" + _alt._real() + "|"):
+                return True
+        return False
+    def _real(self):
+        # fix107: len/iter used to import lexicon_deck (~6.5s,
+        # 207MB alt strings + 9.99M union retained in sys.modules)
+        # for a set this proxy can build exactly from the indexed
+        # blobs: literal tail union D67-D80 ALT_A words, identical
+        # cardinality/contents, alt strings dropped after use.
+        if self._union is None:
+            out = set(self._literal())
+            for _d in range(67, 81):
+                _alt = globals().get(f"_D{_d}_ALT_A")
+                if _alt is None:
+                    continue
+                if getattr(_alt, "_set", None) is not None:
+                    out.update(_alt._set)
+                    # _alt_set subtracts gala; deck union keeps it
+                    if "|gala|" in ("|" + _alt._real() + "|"):
+                        out.add("gala")
+                    _alt._val = None
+                else:
+                    out.update(_alt._real().split("|"))
+                    _alt._val = None
+            self._union = out
+        return self._union
     # Ordinary purpose labels a bursary/grant is FOR: the generated
     # 1.7M-word reserved lexicon swallowed them (travel/tuition/rent),
     # breaking doors34 lifecycle + sanitize. Other-kind money words

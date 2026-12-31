@@ -15,6 +15,86 @@ import math
 import unicodedata
 import re as _re_mod
 import shape_guard as _shape_guard  # capability-real1
+def _mandatory_literal(pat):
+    """fix107: longest literal substring every match must contain.
+    Conservative textual scan: runs inside alternation branches,
+    lookarounds, or optional atoms are discarded; a quantifier
+    breaks literal adjacency. None = no safe prefilter."""
+    if _re_mod.search(r"\(\?[aiLmsux-]*x", pat): return None  # verbose
+    # frame: [has_alt, runs, cur, kind]
+    frames=[[False,[],[],'normal']]
+    i=0; n=len(pat); last=None  # ('char',frame) | ('group',parent,runs_added)
+    def flush(fr):
+        if fr[2]: fr[1].append(''.join(fr[2])); fr[2]=[]
+    while i<n:
+        c=pat[i]; fr=frames[-1]
+        if c=='\\':
+            nxt=pat[i+1] if i+1<n else ''
+            if nxt and not nxt.isalnum():
+                fr[2].append(nxt); last=('char',fr); i+=2
+            else:
+                flush(fr); last=None; i+=2
+                if nxt=='x': i+=2
+                elif nxt=='u': i+=4
+                elif nxt=='U': i+=8
+                elif nxt=='N':
+                    j=pat.find('}',i); i=(j+1 if j>=0 else n)
+            continue
+        if c=='[':
+            flush(fr); last=None; i+=1
+            if i<n and pat[i]=='^': i+=1
+            if i<n and pat[i]==']': i+=1
+            while i<n and pat[i]!=']':
+                if pat[i]=='\\': i+=1
+                i+=1
+            i+=1; continue
+        if c=='(':
+            flush(fr); kind='normal'; j=i+1
+            if pat.startswith(('(?=','(?!','(?<=','(?<!'),i): kind='look'
+            m=_re_mod.match(r'\(\?(?:[aiLmsux-]*:|P<[^>]+>|P=[^)]*\)|#[^)]*\)|\([^)]*\))',pat[i:])
+            if m:
+                if pat[i+2] in 'P#' and m.group(0).endswith(')'):
+                    flush(fr); last=None; i+=m.end(); continue
+                j=i+m.end()
+            elif pat.startswith('(?',i):
+                # flag-only (?i) or unknown: treat as look (discard contents)
+                kind='look'; j=i+2
+            frames.append([False,[],[],kind]); last=None; i=j; continue
+        if c==')':
+            flush(fr)
+            if len(frames)==1: i+=1; continue
+            done=frames.pop(); parent=frames[-1]
+            runs=[] if (done[0] or done[3]=='look') else list(done[1])
+            parent[1].extend(runs)
+            last=('group',parent,runs); i+=1; continue
+        if c=='|':
+            flush(fr); fr[0]=True; fr[1]=[]; last=None; i+=1; continue
+        if c in '?*+':
+            if c in '?*' and last:
+                if last[0]=='char' and last[1][2]: last[1][2].pop()
+                elif last[0]=='group':
+                    for r in last[2]:
+                        if r in last[1][1]: last[1][1].remove(r)
+            flush(fr); last=None; i+=1; continue
+        if c=='{':
+            m=_re_mod.match(r'\{(\d+)(?:,(\d*))?\}',pat[i:])
+            if m:
+                if int(m.group(1))==0 and last:
+                    if last[0]=='char' and last[1][2]: last[1][2].pop()
+                    elif last[0]=='group':
+                        for r in last[2]:
+                            if r in last[1][1]: last[1][1].remove(r)
+                flush(fr); last=None; i+=m.end(); continue
+            fr[2].append(c); last=('char',fr); i+=1; continue
+        if c in '^$.':
+            flush(fr); last=None; i+=1; continue
+        fr[2].append(c); last=('char',fr); i+=1
+    flush(frames[0])
+    if frames[0][0]: return None
+    runs=[r for r in frames[0][1] if len(r)>=3 and r.isascii()
+          and any(ch.isalpha() for ch in r)]
+    return max(runs,key=len) if runs else None
+
 class _ReCache:
     """Compiled-pattern cache: _clean runs thousands of re.sub
     patterns per call, past the stdlib re cache (512), so every call
@@ -24,14 +104,14 @@ class _ReCache:
     callable expansion per (pattern, template, flags) instead.
     Semantics identical: unknown template escapes fall back to the
     stdlib template path unchanged."""
-    def __init__(self): self._c = {}; self._t = {}
+    def __init__(self): self._c = {}; self._t = {}; self._lit = {}; self._low = (None, "")
     def __getattr__(self, name): return getattr(_re_mod, name)
     def compile(self, pat, flags=0):
         if isinstance(pat, _re_mod.Pattern): return pat
         key = (pat, flags)
         c = self._c.get(key)
         if c is None:
-            if len(self._c) >= 16384: self._c.clear(); self._t.clear()
+            if len(self._c) >= 16384: self._c.clear(); self._t.clear(); self._lit.clear()
             c = self._c[key] = _re_mod.compile(pat, flags)
         return c
     def _template(self, pat, repl, flags):
@@ -83,20 +163,49 @@ class _ReCache:
             return "".join(v if not kind else (m.group(v) or "")
                            for kind, v in _parts)
         return expand
+    def _absent(self, pat, s, flags):
+        # fix107 first-use: _clean compiles ~3857 patterns (~1.9s)
+        # on first call, most requiring a literal the text cannot
+        # contain. Skip compile+match when a mandatory literal is
+        # absent (exact: no match is possible). Already-compiled
+        # patterns and non-str/verbose shapes take the old path.
+        if not isinstance(pat, str) or not isinstance(s, str):
+            return False
+        if (pat, flags) in self._c or flags & _re_mod.X:
+            return False
+        key = (pat, flags)
+        lit = self._lit.get(key, False)
+        if lit is False:
+            if len(self._lit) >= 16384: self._lit.clear()
+            lit = self._lit[key] = _mandatory_literal(pat)
+        if not lit:
+            return False
+        if flags & _re_mod.I or "(?i" in pat:
+            if not s.isascii():
+                return False  # re.I unicode folds (Kelvin, long s)
+            if self._low[0] is not s:
+                self._low = (s, s.lower())
+            return lit.lower() not in self._low[1]
+        return lit not in s
     def sub(self, pat, repl, s, count=0, flags=0):
+        if self._absent(pat, s, flags): return s
         if isinstance(repl, str) and "\\" in repl:
             fn = self._template(pat, repl, flags)
             if fn is not None:
                 return self.compile(pat, flags).sub(fn, s, count=count)
         return self.compile(pat, flags).sub(repl, s, count=count)
-    def search(self, pat, s, flags=0): return self.compile(pat, flags).search(s)
-    def match(self, pat, s, flags=0): return self.compile(pat, flags).match(s)
+    def search(self, pat, s, flags=0):
+        return None if self._absent(pat, s, flags) else self.compile(pat, flags).search(s)
+    def match(self, pat, s, flags=0):
+        return None if self._absent(pat, s, flags) else self.compile(pat, flags).match(s)
     def fullmatch(self, pat, s, flags=0):
-        return self.compile(pat, flags).fullmatch(s)
-    def findall(self, pat, s, flags=0): return self.compile(pat, flags).findall(s)
-    def finditer(self, pat, s, flags=0): return self.compile(pat, flags).finditer(s)
+        return None if self._absent(pat, s, flags) else self.compile(pat, flags).fullmatch(s)
+    def findall(self, pat, s, flags=0):
+        return [] if self._absent(pat, s, flags) else self.compile(pat, flags).findall(s)
+    def finditer(self, pat, s, flags=0):
+        return iter(()) if self._absent(pat, s, flags) else self.compile(pat, flags).finditer(s)
     def split(self, pat, s, maxsplit=0, flags=0):
-        return self.compile(pat, flags).split(s, maxsplit=maxsplit)
+        return [s] if self._absent(pat, s, flags) else self.compile(pat, flags).split(s, maxsplit=maxsplit)
 re = _ReCache()
 
 # ---------------------------------------------------------------- easing
