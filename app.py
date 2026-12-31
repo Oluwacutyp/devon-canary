@@ -61190,3 +61190,391 @@ def browser_delegate_status(me):
         "custom" if st["runner_registered"] else "none")
     st["engine"] = _browser_engine()
     return st
+
+
+# frontier-browser3: owner takeover handoff completion. Broken
+# before (browser2 residual): a handoff step failed the row
+# run_failed with no persisted takeover state and no resume
+# door -- the owner completing login/captcha in the delegate
+# session had nowhere to signal it, and a rerun restarted the
+# plan and re-hit the wall, losing completed steps. Fixed
+# generically (any site/job): first run executes pre-handoff
+# steps, pauses the delegate session for takeover, and the row
+# persists browser_handoff=waiting_owner (step, host, scope
+# hash, stamps; sanitised on clean, forged shapes dropped).
+# Owner attestation ("browser handoff done <id>") only queues
+# a resume -- it never marks done. Resume reopens the SAME
+# isolated delegate session, verifies live that the wall is
+# gone (extract + mandatory screenshot + engine receipt; a
+# page still showing password/captcha/login wall fails
+# browser_handoff_still_required and returns to waiting_owner,
+# so a forged attestation alone earns nothing), then runs the
+# remaining steps and folds screenshot/session proof into the
+# hash receipt. Credentials are never typed by Devon.
+_BROWSER_HANDOFF_STATES = ("waiting_owner", "owner_completed")
+def _browser_handoff_clean(v):
+    if not isinstance(v, dict):
+        return None
+    state = str(v.get("state") or "").strip().lower()
+    if state not in _BROWSER_HANDOFF_STATES:
+        return None
+    step = v.get("step")
+    if not isinstance(step, int) or isinstance(step, bool) \
+            or not 0 <= step < 12:
+        return None
+    host = _frontier_clean(v.get("host"), 80)
+    if _secret_shaped(host):
+        host = ""
+    scope_hash = re.sub(r"[^a-f0-9]", "",
+                        str(v.get("scope_hash") or ""))[:16]
+    return {"state": state, "step": step, "host": host,
+            "scope_hash": scope_hash,
+            "requested": _frontier_clean(v.get("requested"), 20),
+            "attested": _frontier_clean(v.get("attested"), 20),
+            "attempts": max(0, min(99, int(v.get("attempts") or 0)
+                                   if isinstance(v.get("attempts"),
+                                                 (int, float))
+                                   and not isinstance(
+                                       v.get("attempts"), bool)
+                                   else 0))}
+_delegate_clean_rows_prev_fb3 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_prev_fb3(rows)
+    orig = {}
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                orig[str(r["id"])] = r
+    for r in out:
+        src = orig.get(r["id"]) or {}
+        ho = _browser_handoff_clean(src.get("browser_handoff"))
+        plan = r.get("browser_plan") or []
+        # A handoff record only survives on a real handoff plan
+        # at the named step; forged records on other rows drop.
+        if ho and ho["step"] < len(plan) and \
+                plan[ho["step"]]["action"] == "handoff":
+            r["browser_handoff"] = ho
+    return out
+def _browser_wall_present(page, extract_text=""):
+    page = page if isinstance(page, dict) else {}
+    if page.get("captcha_handoff") or page.get("captcha"):
+        return True
+    for f in page.get("forms") or []:
+        if isinstance(f, dict) and f.get("has_password"):
+            return True
+    url = str(page.get("url") or "").lower()
+    if re.search(r"/(log-?in|sign-?in|captcha|challenge)"
+                 r"([/?#]|$)", url):
+        return True
+    blob = (str(page.get("title") or "") + " " +
+            str(page.get("text") or "") + " " +
+            str(extract_text or "")).lower()
+    if "captcha" in blob or "verify you are human" in blob:
+        return True
+    return "password" in blob and bool(re.search(
+        r"\b(log\s*in|login|sign\s*in)\b", blob))
+def _browser_takeover_runner(me, row, plan):
+    idx = [i for i, s in enumerate(plan)
+           if s["action"] == "handoff"]
+    if not idx:
+        return _browser_delegate_real_runner(me, row, plan)
+    hi = idx[0]
+    ho = _browser_handoff_clean(row.get("browser_handoff"))
+    scope = _browser_delegate_scope(me)
+    if not ho or ho["state"] != "owner_completed" \
+            or ho["step"] != hi:
+        # First arrival (or unattested rerun): run pre-handoff
+        # steps in the delegate session, pause it for the
+        # owner, then fail named -- never type credentials.
+        done = []
+        if hi:
+            pre = _browser_delegate_real_runner(
+                me, row, [dict(s) for s in plan[:hi]])
+            if not pre.get("ok"):
+                return pre
+            done = list(range(hi))
+        try:
+            _browser_real("takeover", _scope=scope)
+        except Exception:
+            pass
+        return {"ok": False, "completed_steps": done,
+                "summary":
+                "browser_handoff_required: login/password/"
+                "captcha needs owner takeover of the delegate "
+                "browser session; complete it there, then say "
+                "'browser handoff done " + row["id"] +
+                "'. Credentials are never typed and the "
+                "checkpoint is not completed yet"}
+    # Owner attested: verify live in the same session before
+    # earning the checkpoint. Attestation alone is not proof.
+    if _browser_engine() != "cdp-chrome":
+        return {"ok": False, "completed_steps": list(range(hi)),
+                "summary":
+                "browser_engine_unavailable: cannot verify "
+                "handoff completion without the real Chrome "
+                "engine; not marked done"}
+    page, receipt_hash, shot_file, shot_sha = {}, "", "", ""
+    extract_text = ""
+    try:
+        try:
+            _browser_real("resume", _scope=scope)
+        except Exception:
+            pass
+        for action in ("extract", "screenshot"):
+            out = _browser_real(action, _scope=scope)
+            if not isinstance(out, dict) \
+                    or out.get("ok") is False:
+                raise ValueError(_frontier_clean(
+                    (out or {}).get("error"), 120)
+                    or "browser_handoff_verify_failed")
+            if out.get("needs_confirm"):
+                raise ValueError(
+                    "browser_confirm_gate: engine asks owner "
+                    "confirmation; not bypassed")
+            if isinstance(out.get("page"), dict):
+                page = out["page"]
+            rec = out.get("receipt") or {}
+            if rec.get("hash"):
+                receipt_hash = str(rec["hash"])
+            b64 = out.get("screenshot_png_b64") or ""
+            if b64:
+                try:
+                    raw = base64.b64decode(b64)
+                except Exception:
+                    raw = b""
+                if raw:
+                    shot_sha = hashlib.sha256(raw).hexdigest()
+                    shot_file = _frontier_clean(
+                        out.get("screenshot_file"), 60) or (
+                        "shot-" + shot_sha[:12] + ".png")
+            _ex = out.get("extract")
+            if _ex:
+                extract_text = _frontier_clean(
+                    (_ex.get("text") if isinstance(_ex, dict)
+                     else _ex) or page.get("text"), 400)
+    except ValueError as e:
+        return {"ok": False, "completed_steps": list(range(hi)),
+                "summary": _frontier_clean(str(e), 160)}
+    if _browser_wall_present(page, extract_text):
+        return {"ok": False, "completed_steps": list(range(hi)),
+                "summary":
+                "browser_handoff_still_required: the delegate "
+                "session still shows a login/password/captcha "
+                "wall, so owner completion is not verified; "
+                "finish takeover there, then say 'browser "
+                "handoff done " + row["id"] + "' again"}
+    if not shot_sha or not receipt_hash:
+        return {"ok": False, "completed_steps": list(range(hi)),
+                "summary":
+                "browser_proof_invalid: handoff screenshot or "
+                "engine receipt hash missing; not marked done"}
+    completed = list(range(hi + 1))
+    rest = plan[hi + 1:]
+    proof_ref = ""
+    if rest:
+        sub = [dict(s) for s in rest]
+        if not any(s["action"] in ("navigate", "search")
+                   for s in sub):
+            url = next((s["url"] for s in plan if s["url"]), "")
+            if url:
+                sub = [{"action": "navigate",
+                        "label": "open site", "url": url,
+                        "authority": "observe",
+                        "checkpoint": False}] + sub
+                offset = 1
+            else:
+                offset = 0
+        else:
+            offset = 0
+        out = _browser_delegate_real_runner(me, row, sub)
+        if not out.get("ok"):
+            return out
+        completed += [hi + 1 + (i - offset)
+                      for i in out.get("completed_steps") or []
+                      if i >= offset]
+        proof_ref = out.get("proof_ref") or ""
+    final_url = _frontier_clean(page.get("url"), 160)
+    if _secret_shaped(final_url):
+        final_url = "[redacted]"
+    if _secret_shaped(extract_text):
+        extract_text = "[redacted]"
+    scope_hash = hashlib.sha256(scope.encode()).hexdigest()[:16]
+    proof = {"handoff_step": hi, "owner_completed": True,
+             "wall_verified_gone": True,
+             "completed_steps": completed, "url": final_url,
+             "extract": extract_text,
+             "screenshot_file": shot_file,
+             "screenshot_sha256": shot_sha,
+             "session_scope_hash": scope_hash,
+             "engine": "cdp-chrome",
+             "engine_receipt_hash": receipt_hash,
+             "external_executed": True}
+    arts = me.get("artifacts")
+    if not isinstance(arts, list):
+        arts = me["artifacts"] = []
+    aid = "art-" + hashlib.sha256(
+        (row["id"] + "|browser-handoff-proof|" + shot_sha
+         ).encode()).hexdigest()[:10]
+    if not any(isinstance(a, dict) and a.get("id") == aid
+               for a in arts):
+        arts.append({
+            "id": aid, "kind": "browser-handoff-proof",
+            "title": "Browser handoff proof: " +
+                     (final_url or row["text"])[:60],
+            "content": json.dumps(proof)[:19000]})
+        me["artifacts"] = arts[-100:]
+    return {"ok": True, "external_executed": True,
+            "proof_ref": proof_ref or (
+                "browser-handoff:" + scope_hash[:8] + ":" +
+                shot_file + ":" + receipt_hash[:12]),
+            "completed_steps": sorted(set(completed)),
+            "artifact_id": aid,
+            "summary": "Owner takeover verified in delegate "
+                       "session (wall gone, screenshot " +
+                       shot_file + "); remaining steps ran, "
+                       "final page " + (final_url or "unknown") +
+                       "."}
+register_browser_delegate_runner(_browser_takeover_runner)
+def browser_handoff_complete(me, ref, now=None):
+    """Owner attestation door: queues resume, never marks done.
+    Live session verification in the runner earns completion."""
+    rows = _delegate_rows(me, write=True)
+    row = _delegate_find(rows, ref) or next(
+        (r for r in rows if r["id"] == str(ref or "").strip()),
+        None)
+    if row is None:
+        return {"ok": False, "reason": "not_found_or_ambiguous"}
+    ho = _browser_handoff_clean(row.get("browser_handoff"))
+    if not ho or ho["state"] != "waiting_owner":
+        return {"ok": False, "reason": "no_waiting_handoff",
+                "row": row}
+    if row.get("approved") is not True:
+        return {"ok": False, "reason": "checkpoint_not_approved",
+                "row": row}
+    ho["state"] = "owner_completed"
+    ho["attested"] = _delegate_stamp(now)
+    ho["attempts"] = ho.get("attempts", 0) + 1
+    row["browser_handoff"] = ho
+    row["state"], row["reason"] = "queued", ""
+    row["updated"] = _delegate_stamp(now)
+    me["delegate_ledger"] = rows[-100:]
+    return {"ok": True, "row": row, "state": "queued"}
+_delegate_run_prev_fb3 = delegate_run
+def delegate_run(me, runner=None, limit=3, now=None):
+    out = _delegate_run_prev_fb3(me, runner=runner, limit=limit,
+                                 now=now)
+    rows = _delegate_rows(me, write=True)
+    by_id = {r["id"]: r for r in rows}
+    changed = False
+    for ran in out.get("ran") or []:
+        row = by_id.get(ran["id"])
+        if row is None:
+            continue
+        plan = row.get("browser_plan") or []
+        idx = [i for i, s in enumerate(plan)
+               if s["action"] == "handoff"]
+        if not idx:
+            continue
+        summary = str((row.get("receipt") or {}).get(
+            "summary") or "")
+        if row["state"] == "blocked" and (
+                "browser_handoff_required" in summary
+                or "browser_handoff_still_required" in summary):
+            hi = idx[0]
+            host = ""
+            try:
+                host = urllib.parse.urlsplit(
+                    plan[hi].get("url") or "").hostname or ""
+            except Exception:
+                host = ""
+            prev = _browser_handoff_clean(
+                row.get("browser_handoff")) or {}
+            row["browser_handoff"] = {
+                "state": "waiting_owner", "step": hi,
+                "host": host,
+                "scope_hash": hashlib.sha256(
+                    _browser_delegate_scope(me).encode()
+                ).hexdigest()[:16],
+                "requested": prev.get("requested")
+                             or _delegate_stamp(now),
+                "attested": "",
+                "attempts": prev.get("attempts", 0)}
+            row["reason"] = "browser_handoff_required"
+            changed = True
+        elif row["state"] == "done" and \
+                row.get("browser_handoff"):
+            # Completed handoff stays as provenance on the row.
+            row["browser_handoff"]["state"] = "owner_completed"
+            changed = True
+    if changed:
+        me["delegate_ledger"] = rows[-100:]
+        out["ran"] = [by_id.get(r["id"], r)
+                      for r in out.get("ran") or []]
+        out["ledger"] = delegate_ledger(me)
+    return out
+_browser_delegate_status_prev_fb3 = browser_delegate_status
+def browser_delegate_status(me):
+    st = _browser_delegate_status_prev_fb3(me)
+    if _BROWSER_DELEGATE_RUNNER[0] is _browser_takeover_runner:
+        st["runner_kind"] = "cdp-chrome"
+    st["waiting_handoff"] = [
+        r for r in st["rows"]
+        if (r.get("browser_handoff") or {}).get("state")
+        == "waiting_owner"]
+    return st
+_delegate_chat_prev_fb3 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.match(r"browser handoff (?:done|complete|completed)"
+                 r"\s+(\S+)", norm)
+    if m:
+        out = browser_handoff_complete(me, m.group(1))
+        if not out["ok"]:
+            return (f"No waiting browser handoff for that id "
+                    f"({out['reason']}). Say 'browser delegate "
+                    f"status' to see waiting handoffs.",
+                    "delegate.browser_handoff")
+        row = out["row"]
+        ran = delegate_run(me)
+        done = [r for r in ran.get("ran") or []
+                if r["id"] == row["id"]]
+        if done and done[0]["state"] == "done":
+            return (f"[{row['id']}] handoff verified in the "
+                    f"delegate session and the job completed — "
+                    f"{done[0]['receipt']['summary']}",
+                    "delegate.browser_handoff")
+        if done:
+            return (f"[{row['id']}] not completed yet — "
+                    f"{done[0]['receipt']['summary']}",
+                    "delegate.browser_handoff")
+        return (f"[{row['id']}] handoff attested and queued; "
+                f"say 'run delegate queue' to verify and resume.",
+                "delegate.browser_handoff")
+    if norm in ("browser delegate status",
+                "browser delegation",
+                "delegate browser status"):
+        st = browser_delegate_status(me)
+        if st["waiting_handoff"]:
+            lines = ["Browser handoff waiting on you:"]
+            for r in st["waiting_handoff"]:
+                ho = r["browser_handoff"]
+                lines.append(
+                    f"  - [{r['id']}] {r['text']} — complete "
+                    f"login/captcha in the delegate browser "
+                    f"session"
+                    + (f" for {ho['host']}" if ho.get("host")
+                       else "")
+                    + f", then say 'browser handoff done "
+                      f"{r['id']}'. I verify the wall is gone "
+                      f"before resuming; I never type "
+                      f"credentials.")
+            return "\n".join(lines), "delegate.browser"
+    return _delegate_chat_prev_fb3(me, msg, low)
+_frontier_brief_prev_fb3 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_fb3(me, browser_tz, now=now)
+    st = browser_delegate_status(me)
+    if isinstance(b.get("browser_delegate"), dict):
+        b["browser_delegate"]["waiting_handoff"] = [
+            r["text"] for r in st["waiting_handoff"][:5]]
+    return b

@@ -1664,3 +1664,22 @@ billing_blocked, no card.
 ## Capability-real7 — glassfx function-generation template subsumption
 
 closes_gap: glassfx.py carried 921 top-level function defs (1.50MB), most of them generation copies of one template per family (plan_animation/marquee_plan/glassfx_action/easing_samples/_label_ok/sortable_plan/variant_plan/rect_collision/split_text_plan/number_flow/glass_surface/spring_plan wrappers and _vNN scan/head_hit/dup_hit/too_deep/fast_wrap helpers). Proof: 43 groups whose ASTs are identical modulo generation identifiers (_vNN/_fNN/_VNN/_FNN), constants exact, no decorators/dynamic lookup/gen stores/gen defaults/gen annotations/plain self-reference; every generation reference bound at top level and never deleted. Each group collapsed to one factory (template body verbatim, generation names renamed to locals bound at call entry via globals()[actual_name], deferring lookup exactly like the original global reference so rebinding loops and prev-capture order are preserved) plus a one-line assignment per generation. 497 defs replaced; glassfx.py 10,813,784 -> 10,332,159 bytes (-481,625, -4.5%). Remainder AST identical old vs new; import battery (public plans + generation helpers, secret/legit/edge inputs) byte-identical old vs new; test_capability_real4 consumer check taught to read factory assignment reference tuples. motion.py was measured under the same proof and yielded no group of >=3 proven templates (35 defs, one 1.14MB _clean), so it is unchanged — no deletion without proof. Skipped honestly: 7 net-negative groups. Landed != live; billing_blocked, no card.
+
+## Frontier browser3 — owner takeover handoff completion
+
+A login/password/captcha handoff no longer dead-ends the row.
+First run executes pre-handoff steps, pauses the isolated
+delegate session for takeover, and persists
+`browser_handoff=waiting_owner` on the row (sanitised on clean;
+forged records on non-handoff plans drop). The owner completes
+login/captcha in that session — Devon never types credentials —
+then says `browser handoff done <id>`: attestation only queues a
+resume. Resume reopens the same delegate session and verifies
+live that the wall is gone (extract + mandatory screenshot +
+engine receipt); a page still showing a password/captcha/login
+wall fails `browser_handoff_still_required` and returns to
+waiting, so attestation alone earns nothing. Verified completion
+runs remaining steps, saves a `browser-handoff-proof` artifact,
+and folds proof into the hash receipt. Status/brief surface
+waiting handoffs. Tests: `tests/test_frontier_browser3.py`.
+Landed ≠ live; billing_blocked, no card.
