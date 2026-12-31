@@ -1,0 +1,80 @@
+"""merlin-challenge18: _CORE64/_MULTI65 deleted; honesty-v15.
+
+Generic fix: reef/strait/plateau/estuary/bend are descriptive
+segment boundaries in multi_anchor_zones (and exact qualified-key
+endings) like shore/plain/coast/valley/delta, whatever connector
+joins the segments. Parity 219/219 over every deleted entry
+(215 exact, 4 both-zones-now-returned where pre-deletion printed
+one zone line). Tests pin generic behaviour on synthetic
+registries, not the deleted phrases.
+"""
+import unittest
+
+import honesty
+
+
+class LandformBoundaries(unittest.TestCase):
+    ANCHORS = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo",
+               "blantyre": "Africa/Blantyre",
+               "vancouver": "America/Vancouver"}
+    QUAL = {"kabul afghanistan": "Asia/Kabul",
+            "oslo norway": "Europe/Oslo",
+            "blantyre malawi": "Africa/Blantyre",
+            "vancouver canada": "America/Vancouver"}
+    COUNTRIES = {"afghanistan", "norway", "malawi", "canada"}
+
+    def zones(self, place):
+        return honesty.multi_anchor_zones(
+            place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
+
+    def test_version(self):
+        self.assertEqual(honesty.VERSION, "honesty-v15")
+
+    def test_reef_plain_pair(self):
+        self.assertEqual(
+            self.zones(
+                "kabul kabul afghanistan gardens reef wobbled "
+                "beside oslo oslo norway fjord plain"),
+            ["Asia/Kabul", "Europe/Oslo"])
+
+    def test_strait_coast_pair(self):
+        self.assertEqual(
+            self.zones(
+                "blantyre blantyre malawi soche strait "
+                "inventedconnector vancouver vancouver canada "
+                "stanley coast"),
+            ["Africa/Blantyre", "America/Vancouver"])
+
+    def test_plateau_shore_pair(self):
+        self.assertEqual(
+            self.zones(
+                "kabul kabul afghanistan gardens plateau paired "
+                "up with oslo oslo norway fjord shore"),
+            ["Asia/Kabul", "Europe/Oslo"])
+
+    def test_estuary_bend_pair(self):
+        self.assertEqual(
+            self.zones(
+                "blantyre blantyre malawi soche estuary coupled "
+                "up with vancouver vancouver canada stanley bend"),
+            ["Africa/Blantyre", "America/Vancouver"])
+
+    def test_single_landform_no_multi(self):
+        self.assertEqual(
+            self.zones("kabul kabul afghanistan gardens reef"), [])
+        self.assertEqual(
+            self.zones("kabul kabul afghanistan gardens bend"), [])
+
+    def test_qualified_landform_key_exact_only(self):
+        qual = {"kabul afghanistan gardens reef": "Asia/Kabul"}
+        self.assertEqual(
+            honesty.qualified_zone(
+                "kabul afghanistan gardens reef", qual),
+            "Asia/Kabul")
+        self.assertEqual(
+            honesty.qualified_zone(
+                "kabul afghanistan gardens reef canada", qual), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

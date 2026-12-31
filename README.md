@@ -2136,3 +2136,16 @@ provider live walk; billing_blocked, no card).
 ## Capability-real13 — HTML shell / SW JS shrink
 
 closes_gap: SW_JS (175,004 chars) stored 285 generation enumerations (base,base2..baseN key/variable runs, 59,856 bytes) verbatim, and _HTML_SHELL repeated long substrings (335-char zero-width replace regex x67, plus 22 further snippets). Only proven redundancy deleted: SW enum runs generated exact by _cap13e (asserted equal per run before deleting; a=0 means explicit base1), HTML repeated substrings extracted to 23 _CAP13_* constants, both rejoined with "".join tuples. Proof: SW_JS/_HTML_SHELL values byte-identical old vs new (sha256 pinned in tests/test_capability_real13.py), AST remainder identical, py_compile OK, node --check OK on SW and shell script. app.py -75,308 bytes. Unique shell/SW text untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
+
+## merlin-challenge18 — delete _CORE64/_MULTI65 phrase tables
+
+Next delete-bytes generation after merlin-challenge16: the `_CORE64`
+and `_MULTI65` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive shore/plain/coast/reef/strait/plateau/estuary/bend places
+resolve through `anchor_zone`/`qualified_zone`, two-segment
+descriptive phrases through `multi_anchor_zones` (whatever connector
+joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty18.py`. Landed != live;
+billing_blocked, no card.
