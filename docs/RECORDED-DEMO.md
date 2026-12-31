@@ -14,3 +14,12 @@ No payment, signup, deploy, public post, or submission.
 - Submission draft is marked NOT LIVE / NOT SUBMITTED. Post + submission
   require Anu approval later; billing/redeploy/grants/live-walk remain owed
   before any live claim. Landed is not live.
+
+Refresh (fix96, 2026-12-31): this file landed at `4a07fd2d`;
+main is now 34 commits ahead of snapshot
+`afceb329dc9edc4e42d7b10698f3e1265eaf96a1` (compare
+recomputed at audit head
+`9f271969a438ac346e3c91b66f23d972d29445f5`). Live Sprite
+still HTTP 402 billing_blocked per packet; live gap
+unmeasurable, no live number claimed. Video remains local
+only — NOT LIVE / NOT SUBMITTED.

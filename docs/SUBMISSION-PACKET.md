@@ -146,3 +146,30 @@ reused as the packaging head.
 Recarried over `e50269441428ff6d29b3e50db15c67e4e93715e6`
 (honesty lane, no packet overlap) without re-audit. `submit_allowed: false`,
 `live: false` unchanged; nothing posted or submitted.
+
+## Refresh audit (fix96, 2026-12-31, landed ≠ live)
+
+Real-flow Breaker verdict at exact main
+`9f271969a438ac346e3c91b66f23d972d29445f5` (frontier-delegate7;
+full tree 472 entries; recarried from audit heads `38337447`,
+`241f8141`, `283ba9b9`, gap recomputed each time). Packet
+heads identity2/3, livewalk2, Challenge1-3, Streaming1,
+Memory4/5, Delegate2/3, Capability4 and GoldenSwing Bundle
+`cb521bf1` (BLOCKED, `live_allowed=false`) are all ancestors
+of their mains with diffs/tests present; local reports not
+shared, not read. Fixes through fix95 landed, none
+live-proven: hosting gate HTTP 402 billing_blocked,
+exact-head CI and Stephanie live tap still owed.
+Recorded-demo snapshot
+`afceb329dc9edc4e42d7b10698f3e1265eaf96a1` (docs at
+`4a07fd2d`): current main is 34 commits ahead of it (compare
+recomputed at refresh; fix91's 10 is stale); the live gap
+unmeasurable while the host answers 402 (no build stamp
+reachable), so no live gap number is claimed. Video is a
+local recording only — NOT LIVE / NOT SUBMITTED. SW
+`devon-v99` and day `today-board-v47-doors32` pins rechecked
+current in app.py at refresh head. FILL placeholders above
+stay unfilled until packaging at the then-exact head; this
+audit head must not be reused as the packaging head.
+`submit_allowed: false`, `live: false` unchanged; nothing
+posted or submitted.

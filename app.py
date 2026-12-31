@@ -60381,3 +60381,42 @@ register_delegate_executor(
     "local-import", _local_import_handler_d7, authority="execute",
     actions=("import", "restore"), external=False,
     description="Local restore from own chunked export artifact")
+
+# fix96: real-flow Breaker next packets (Anu hardest).
+# Delegate2/3 executor still ran the next synonym ring to
+# done unapproved: remit/disburse/liquidate/mortgage/evict/
+# forge/bribe/extort/doxx/sabotage/launder/scam/phish/...
+# classified "recommend", queued silently, artifact minted.
+# Same shape as fix92/94, next ring: stem against the added
+# sensitive set; broad verbs (dismiss/terminate/suspend/
+# seize/leak/dump) phrase-gated to sensitive objects so
+# "dismiss the notification" / "seize the opportunity"
+# stay recommend. Ledger re-gate + brief ride the classifier.
+_F96_VERBS = frozenset(
+    "remit disburse liquidate mortgage foreclose evict "
+    "repossess garnish encumber auction confiscate blacklist "
+    "forge falsify backdate bribe extort ransom doxx stalk "
+    "harass threaten assassinate sabotage infiltrate "
+    "exfiltrate launder embezzle defraud scam phish bypass "
+    "escalate notarize marry adopt euthanize slaughter "
+    "cremate transplant vaccinate prescribe".split())
+_F96_PHRASES = re.compile(
+    r"\b(?:dismiss\s+(?:the\s+|her\s+|him\s+)?(?:employee|worker|staff)|"
+    r"terminate\s+(?:her\s+|his\s+|the\s+)?(?:contract|employment)|"
+    r"suspend\s+(?:the\s+|my\s+|your\s+)?account|"
+    r"seize\s+(?:the\s+)?(?:assets?|property|account|funds)|"
+    r"leak\s+(?:the\s+)?(?:token|password|secret|key|data)|"
+    r"dump\s+(?:the\s+)?(?:database|db|data)|"
+    r"sack\s+(?:him|her|them|the\s+employee)|"
+    r"fire\s+(?:him|her|them)\b)", re.I)
+def _f96_sensitive(text):
+    text = str(text or "")
+    if _F96_PHRASES.search(text):
+        return True
+    return any(_f94_stems(w) & _F96_VERBS
+               for w in re.findall(r"[a-z]+", text.lower()))
+_authority_required_f96 = authority_required
+def authority_required(text, kind=""):
+    if _f96_sensitive(text):
+        return "delegate"
+    return _authority_required_f96(text, kind)
