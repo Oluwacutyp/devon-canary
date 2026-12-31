@@ -97,8 +97,10 @@ class Anchoring(unittest.TestCase):
             self.assertFalse(v["genuine"], v)
         v = app.delegate_receipt_archive_verify_export(
             forged, signing_key=key)
+        # Delegate13: the rehash also breaks the Ed25519
+        # signature, which takes naming precedence.
         self.assertEqual(v["authenticity"],
-                         "invalid_signature")
+                         "invalid_asym_signature")
         # Wrong key / forged anchor record never genuine.
         v = app.delegate_receipt_archive_verify_export(
             bundle, signing_key="0" * 64)
@@ -225,11 +227,11 @@ class Anchoring(unittest.TestCase):
         self.assertIn("1 anchor(s)", out)
         ux = app.delegate_receipts_ux(m)
         self.assertEqual(ux["version"],
-                         "delegate-receipts-v5")
+                         "delegate-receipts-v6")
         self.assertEqual(ux["counts"]["archive_anchors"], 1)
         st = app.delegate_receipts_status()
         self.assertEqual(st["version"],
-                         "delegate-receipts-v5")
+                         "delegate-receipts-v6")
         self.assertTrue(st["archive_export_signed"])
         self.assertTrue(st["archive_export_anchored"])
         self.assertFalse(st["live"])
@@ -242,7 +244,7 @@ class Anchoring(unittest.TestCase):
         b = app.frontier_brief(m, now=NOW)
         self.assertEqual(
             b["delegate_receipt_archive"]["version"],
-            "delegate-receipts-v5")
+            "delegate-receipts-v6")
         self.assertEqual(
             b["delegate_receipt_archive"]["export"]
             ["anchor_total"], 1)

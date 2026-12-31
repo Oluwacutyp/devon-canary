@@ -75719,3 +75719,851 @@ def delegate_chat(me, msg, low):
             times=sorted(set(times)), days=days)
         return _eval9_status_reply(me)
     return _delegate_chat_prev_eval10(me, msg, low)
+
+
+# frontier-delegate13: asymmetric signing + key rotation.
+# Broken before (delegate12 residual, reproduced): bundle
+# genuineness via signature required handing the verifier
+# the per-home HMAC secret itself -- and anyone holding
+# that verification secret can re-sign a forged bundle as
+# genuine. There was no public key to pin/share and no
+# rotation if the secret leaked. Fixed generically with
+# Ed25519 (RFC 8032, pure stdlib, no new dependency): a
+# per-home keyring of generations, only the active
+# generation holds a private seed (never in bundle,
+# snapshot or import); retired generations keep public
+# keys only so old bundles still verify; rotation is
+# certified by the outgoing key signing the incoming
+# public key, then the outgoing private seed is dropped.
+# Revocation drops the private seed and marks the public
+# key revoked -- explicit trusted-key verification then
+# refuses it, and a successor created after revocation is
+# honestly named unsigned (pin its public key out of
+# band). A bundle embeds its signer's public key, but
+# that alone is never genuine: genuineness needs a
+# trusted/pinned public key or key id, the delegate12
+# HMAC/anchor paths, or an externally anchored hash.
+# An attacker re-signing with their own keypair embeds a
+# different public key and fails trusted verification.
+# Pure export mutates nothing (signs only if an active
+# key already exists); the owner export action creates a
+# genesis/successor key when there is something to
+# export. Keyring sanitised (private seed must derive
+# the stored public key, retired/revoked seeds dropped,
+# forged records dropped, capped with truncation
+# counted), excluded from snapshot, never import-
+# restored. Health delegate-receipts-v6, live false.
+# Landed != live.
+_D13_KEYS = ("delegate_receipt_archive_asym_keys",
+             "delegate_receipt_archive_asym_keys_dropped")
+_D13_KEY_CAP = 50
+_D13_Q = 2 ** 255 - 19
+_D13_L = 2 ** 252 + 27742317777372353535851937790883648493
+_D13_D = (-121665 * pow(121666, _D13_Q - 2, _D13_Q)) % _D13_Q
+_D13_I = pow(2, (_D13_Q - 1) // 4, _D13_Q)
+def _d13_xrecover(y):
+    xx = (y * y - 1) * pow(_D13_D * y * y + 1,
+                           _D13_Q - 2, _D13_Q)
+    x = pow(xx, (_D13_Q + 3) // 8, _D13_Q)
+    if (x * x - xx) % _D13_Q != 0:
+        x = (x * _D13_I) % _D13_Q
+    if x % 2 != 0:
+        x = _D13_Q - x
+    return x
+_D13_BY = (4 * pow(5, _D13_Q - 2, _D13_Q)) % _D13_Q
+_D13_BX = _d13_xrecover(_D13_BY)
+_D13_B = (_D13_BX, _D13_BY, 1, (_D13_BX * _D13_BY) % _D13_Q)
+_D13_IDENT = (0, 1, 1, 0)
+def _d13_add(P, R):
+    x1, y1, z1, t1 = P
+    x2, y2, z2, t2 = R
+    a = ((y1 - x1) * (y2 - x2)) % _D13_Q
+    b = ((y1 + x1) * (y2 + x2)) % _D13_Q
+    c = (2 * _D13_D * t1 * t2) % _D13_Q
+    d = (2 * z1 * z2) % _D13_Q
+    e = (b - a) % _D13_Q
+    f = (d - c) % _D13_Q
+    g = (d + c) % _D13_Q
+    h = (b + a) % _D13_Q
+    return ((e * f) % _D13_Q, (g * h) % _D13_Q,
+            (f * g) % _D13_Q, (e * h) % _D13_Q)
+def _d13_mul(P, e):
+    R = _D13_IDENT
+    while e > 0:
+        if e & 1:
+            R = _d13_add(R, P)
+        P = _d13_add(P, P)
+        e >>= 1
+    return R
+def _d13_encode(P):
+    x, y, z, _t = P
+    zi = pow(z, _D13_Q - 2, _D13_Q)
+    ax, ay = (x * zi) % _D13_Q, (y * zi) % _D13_Q
+    bits = [(ay >> i) & 1 for i in range(255)] + [ax & 1]
+    return bytes(sum(bits[i * 8 + j] << j
+                     for j in range(8)) for i in range(32))
+def _d13_decode(s):
+    if len(s) != 32:
+        raise ValueError("bad point")
+    y = int.from_bytes(s, "little") & ((1 << 255) - 1)
+    sign = s[31] >> 7
+    if y >= _D13_Q:
+        raise ValueError("bad point")
+    x = _d13_xrecover(y)
+    if x & 1 != sign:
+        x = _D13_Q - x
+    if (-x * x + y * y - 1
+            - _D13_D * x * x * y * y) % _D13_Q != 0:
+        raise ValueError("bad point")
+    return (x, y, 1, (x * y) % _D13_Q)
+def _d13_hint(m):
+    return int.from_bytes(
+        hashlib.sha512(m).digest(), "little")
+def _d13_scalar(seed):
+    h = hashlib.sha512(seed).digest()
+    a = 2 ** 254 + sum(
+        2 ** i * ((h[i // 8] >> (i % 8)) & 1)
+        for i in range(3, 254))
+    return a, h
+def _d13_ed_public(seed):
+    a, _h = _d13_scalar(seed)
+    return _d13_encode(_d13_mul(_D13_B, a))
+def _d13_ed_sign(seed, msg):
+    a, h = _d13_scalar(seed)
+    pk = _d13_encode(_d13_mul(_D13_B, a))
+    r = _d13_hint(h[32:64] + msg) % _D13_L
+    R = _d13_encode(_d13_mul(_D13_B, r))
+    S = (r + _d13_hint(R + pk + msg) * a) % _D13_L
+    return R + S.to_bytes(32, "little")
+def _d13_ed_verify(pk, msg, sig):
+    if len(pk) != 32 or len(sig) != 64:
+        return False
+    try:
+        A = _d13_decode(pk)
+        R = _d13_decode(sig[:32])
+    except Exception:
+        return False
+    S = int.from_bytes(sig[32:], "little")
+    if S >= _D13_L:
+        return False
+    h = _d13_hint(sig[:32] + pk + msg) % _D13_L
+    return _d13_encode(_d13_mul(_D13_B, S)) == \
+        _d13_encode(_d13_add(R, _d13_mul(A, h)))
+def _d13_hex(v, n):
+    h = str(v or "").strip().lower()
+    return h if re.fullmatch(r"[0-9a-f]{%d}" % n, h) else ""
+def _d13_key_id(public_hex):
+    if not public_hex:
+        return ""
+    return hashlib.sha256(
+        ("delegate-archive-ed25519:" + public_hex)
+        .encode()).hexdigest()[:16]
+def _d13_stamp(now=None):
+    return (now.strftime("%Y-%m-%d %H:%M UTC")
+            if now is not None else _stamp())
+def _d13_clean_key(v):
+    if not isinstance(v, dict):
+        return None
+    pub = _d13_hex(v.get("public_key"), 64)
+    gen = _d10_int(v.get("generation"), lo=0, hi=9999)
+    status = str(v.get("status") or "").strip().lower()
+    if not pub or not gen or status not in (
+            "active", "retired", "revoked"):
+        return None
+    try:
+        point = _d13_decode(bytes.fromhex(pub))
+    except Exception:
+        return None
+    # Reject identity / small-order public keys.
+    if _d13_encode(_d13_mul(point, _D13_L)) != \
+            _d13_encode(_D13_IDENT) or \
+            _d13_encode(point) == _d13_encode(_D13_IDENT):
+        return None
+    kid = _d13_key_id(pub)
+    if _d13_hex(v.get("key_id"), 16) not in ("", kid):
+        return None
+    priv = _d13_hex(v.get("private_key"), 64) \
+        if status == "active" else ""
+    if priv and _d13_ed_public(
+            bytes.fromhex(priv)).hex() != pub:
+        return None
+    kind = str(v.get("rotation_kind") or "").strip()
+    if kind not in ("genesis", "signed_by_prev",
+                    "unsigned_successor_after_revocation",
+                    "unsigned_successor"):
+        kind = "genesis" if gen == 1 else \
+            "unsigned_successor"
+    return {"generation": gen, "key_id": kid,
+            "public_key": pub, "private_key": priv,
+            "status": status,
+            "created_at": _frontier_clean(
+                v.get("created_at"), 40),
+            "retired_at": _frontier_clean(
+                v.get("retired_at"), 40),
+            "revoked_at": _frontier_clean(
+                v.get("revoked_at"), 40),
+            "prev_key_id": _d13_hex(
+                v.get("prev_key_id"), 16),
+            "rotation_kind": kind,
+            "rotation_signature": _d13_hex(
+                v.get("rotation_signature"), 128)}
+def _d13_keys(me):
+    raw = me.get("delegate_receipt_archive_asym_keys") \
+        if isinstance(me, dict) else None
+    out, seen_gen, seen_kid = [], set(), set()
+    if isinstance(raw, list):
+        for v in raw:
+            rec = _d13_clean_key(v)
+            if not rec or rec["generation"] in seen_gen \
+                    or rec["key_id"] in seen_kid:
+                continue
+            seen_gen.add(rec["generation"])
+            seen_kid.add(rec["key_id"])
+            out.append(rec)
+    out.sort(key=lambda r: r["generation"])
+    # At most one active: keep the newest, retire others
+    # (and drop their private seeds).
+    actives = [r for r in out if r["status"] == "active"]
+    if len(actives) > 1:
+        for r in actives[:-1]:
+            r["status"] = "retired"
+            r["private_key"] = ""
+    return out[-_D13_KEY_CAP:]
+def _d13_active(me):
+    for r in _d13_keys(me):
+        if r["status"] == "active" and r["private_key"]:
+            return r
+    return None
+def _d13_rotation_msg(rec):
+    core = {"kind": "delegate-receipt-archive-key-rotation",
+            "generation": rec["generation"],
+            "prev_key_id": rec["prev_key_id"],
+            "key_id": rec["key_id"],
+            "public_key": rec["public_key"],
+            "created_at": rec["created_at"]}
+    return json.dumps(core, sort_keys=True,
+                      separators=(",", ":")).encode()
+def _d13_chain(keys, dropped=0):
+    invalid = unsigned = 0
+    for i, rec in enumerate(keys):
+        if rec["rotation_kind"] in (
+                "unsigned_successor",
+                "unsigned_successor_after_revocation"):
+            unsigned += 1
+        if i == 0:
+            if rec["generation"] != 1 and not dropped:
+                invalid += 1
+            continue
+        prev = keys[i - 1]
+        if rec["generation"] != prev["generation"] + 1 \
+                or rec["prev_key_id"] != prev["key_id"]:
+            invalid += 1
+        elif rec["rotation_kind"] == "signed_by_prev":
+            sig = rec["rotation_signature"]
+            if not sig or not _d13_ed_verify(
+                    bytes.fromhex(prev["public_key"]),
+                    _d13_rotation_msg(rec),
+                    bytes.fromhex(sig)):
+                invalid += 1
+    return invalid, unsigned
+def _d13_status(me):
+    keys = _d13_keys(me) if isinstance(me, dict) else []
+    dropped = _d10_int(me.get(
+        "delegate_receipt_archive_asym_keys_dropped")) \
+        if isinstance(me, dict) else 0
+    active = next((r for r in keys
+                   if r["status"] == "active"), None)
+    invalid, unsigned = _d13_chain(keys, dropped)
+    return {"asym_key_total": len(keys),
+            "asym_keys_dropped": dropped,
+            "asym_active_generation":
+                active["generation"] if active else 0,
+            "asym_active_key_id":
+                active["key_id"] if active else "",
+            "asym_active_public_key":
+                active["public_key"] if active else "",
+            "asym_signing_ready": bool(
+                active and active["private_key"]),
+            "asym_retired_keys": sum(
+                1 for r in keys
+                if r["status"] == "retired"),
+            "asym_revoked_keys": sum(
+                1 for r in keys
+                if r["status"] == "revoked"),
+            "asym_rotation_chain_invalid": invalid,
+            "asym_unsigned_successors": unsigned,
+            "live": False}
+def _d13_public(rec):
+    return {k: rec[k] for k in (
+        "generation", "key_id", "public_key", "status",
+        "created_at", "retired_at", "revoked_at",
+        "prev_key_id", "rotation_kind",
+        "rotation_signature")}
+def _d13_store(me, keys):
+    dropped = _d10_int(me.get(
+        "delegate_receipt_archive_asym_keys_dropped"))
+    if len(keys) > _D13_KEY_CAP:
+        dropped += len(keys) - _D13_KEY_CAP
+        keys = keys[-_D13_KEY_CAP:]
+    me["delegate_receipt_archive_asym_keys"] = keys
+    if dropped:
+        me["delegate_receipt_archive_asym_keys_dropped"] \
+            = dropped
+    return keys
+def delegate_receipt_archive_rotate_key(
+        me, now=None, revoke_old=False):
+    """Create the next signing generation. Genesis if no
+    keyring; otherwise the outgoing active key certifies
+    the incoming public key, then its private seed is
+    dropped (retired, or revoked with revoke_old). After
+    a revocation with no active key, the successor is
+    unsigned and named so. Returns public records only."""
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home",
+                "live": False}
+    keys = _d13_keys(me)
+    active = next((r for r in keys
+                   if r["status"] == "active"
+                   and r["private_key"]), None)
+    prev = keys[-1] if keys else None
+    gen = (prev["generation"] + 1) if prev else 1
+    seed = secrets.token_bytes(32)
+    pub = _d13_ed_public(seed).hex()
+    rec = {"generation": gen,
+           "key_id": _d13_key_id(pub),
+           "public_key": pub,
+           "private_key": seed.hex(),
+           "status": "active",
+           "created_at": _d13_stamp(now),
+           "retired_at": "", "revoked_at": "",
+           "prev_key_id": prev["key_id"] if prev else "",
+           "rotation_kind": "genesis" if not prev else (
+               "signed_by_prev" if active else
+               "unsigned_successor_after_revocation"
+               if prev["status"] == "revoked" else
+               "unsigned_successor"),
+           "rotation_signature": ""}
+    if active:
+        rec["rotation_signature"] = _d13_ed_sign(
+            bytes.fromhex(active["private_key"]),
+            _d13_rotation_msg(rec)).hex()
+        active["status"] = "revoked" if revoke_old \
+            else "retired"
+        if revoke_old:
+            active["revoked_at"] = _d13_stamp(now)
+        else:
+            active["retired_at"] = _d13_stamp(now)
+        active["private_key"] = ""
+    keys.append(rec)
+    _d13_store(me, keys)
+    return {"ok": True, "version": "delegate-receipts-v6",
+            "rotated": bool(prev),
+            "key": _d13_public(rec),
+            "previous": (_d13_public(prev)
+                         if prev else None),
+            "counts": _d13_status(me), "live": False}
+def delegate_receipt_archive_revoke_key(
+        me, generation=None, now=None):
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home",
+                "live": False}
+    keys = _d13_keys(me)
+    if generation is None:
+        target = next((r for r in keys
+                       if r["status"] == "active"), None)
+    else:
+        gen = _d10_int(generation, lo=0, hi=9999)
+        target = next((r for r in keys
+                       if r["generation"] == gen), None)
+    if not target:
+        return {"ok": False,
+                "reason": "key_not_found_exact_generation",
+                "live": False}
+    if target["status"] == "revoked":
+        return {"ok": False, "reason": "already_revoked",
+                "key": _d13_public(target), "live": False}
+    target["status"] = "revoked"
+    target["revoked_at"] = _d13_stamp(now)
+    target["private_key"] = ""
+    _d13_store(me, keys)
+    return {"ok": True, "version": "delegate-receipts-v6",
+            "key": _d13_public(target),
+            "counts": _d13_status(me), "live": False}
+def delegate_receipt_archive_keyring(me):
+    keys = _d13_keys(me) if isinstance(me, dict) else []
+    st = _d13_status(me)
+    return {"ok": True, "version": "delegate-receipts-v6",
+            "keys": [_d13_public(r) for r in keys],
+            "counts": st,
+            "asym_active_generation":
+                st["asym_active_generation"],
+            "asym_active_key_id":
+                st["asym_active_key_id"],
+            "asym_active_public_key":
+                st["asym_active_public_key"],
+            "live": False}
+def _d13_manifest_msg(manifest):
+    core = {k: manifest.get(k) for k in (
+        "format", "from_seq", "to_seq", "count",
+        "prev_hash", "head_hash", "bundle_hash",
+        "anchor_hash", "exported_at",
+        "asym_key_id", "asym_public_key",
+        "asym_generation")}
+    core["kind"] = "delegate-receipt-archive-bundle"
+    return json.dumps(core, sort_keys=True,
+                      separators=(",", ":"),
+                      default=str).encode()
+_delegate_archive_export_prev_d13 = \
+    delegate_receipt_archive_export
+def delegate_receipt_archive_export(me, since_seq=None,
+                                    limit=500, mark=False,
+                                    now=None):
+    bundle = _delegate_archive_export_prev_d13(
+        me, since_seq=since_seq, limit=limit, mark=mark,
+        now=now)
+    if not bundle.get("ok"):
+        return bundle
+    bundle["version"] = "delegate-receipts-v6"
+    manifest = bundle["manifest"]
+    active = _d13_active(me)
+    if bundle["entries"] and active:
+        manifest["asym_key_id"] = active["key_id"]
+        manifest["asym_public_key"] = \
+            active["public_key"]
+        manifest["asym_generation"] = \
+            active["generation"]
+        manifest["asym_signature"] = _d13_ed_sign(
+            bytes.fromhex(active["private_key"]),
+            _d13_manifest_msg(manifest)).hex()
+        manifest["asym_signature_kind"] = \
+            "ed25519_private_seed_never_in_bundle"
+    elif bundle["entries"]:
+        manifest["asym_key_id"] = ""
+        manifest["asym_public_key"] = ""
+        manifest["asym_generation"] = 0
+        manifest["asym_signature"] = ""
+        manifest["asym_signature_kind"] = \
+            "unsigned_no_active_asym_key"
+    else:
+        manifest["asym_key_id"] = ""
+        manifest["asym_public_key"] = ""
+        manifest["asym_generation"] = 0
+        manifest["asym_signature"] = ""
+        manifest["asym_signature_kind"] = "empty_export"
+    bundle["export_status"] = _d13_export_status(me)
+    return bundle
+def _d13_export_status(me):
+    st = _d12_export_status(me)
+    st.update(_d13_status(me))
+    return st
+def _d13_trusted(trusted_public_keys):
+    trusted, revoked = set(), set()
+    raw = trusted_public_keys
+    if isinstance(raw, dict):
+        raw = raw.get("keys") or raw.get(
+            "delegate_receipt_archive_asym_keys") or []
+    if isinstance(raw, (str, bytes)):
+        raw = [raw]
+    if isinstance(raw, list):
+        for v in raw:
+            if isinstance(v, dict):
+                pub = _d13_hex(v.get("public_key"), 64)
+                if not pub:
+                    continue
+                if str(v.get("status") or "").lower() \
+                        == "revoked":
+                    revoked.add(pub)
+                else:
+                    trusted.add(pub)
+            else:
+                pub = _d13_hex(
+                    v.decode("utf-8", "ignore")
+                    if isinstance(v, bytes) else v, 64)
+                if pub:
+                    trusted.add(pub)
+    return trusted, revoked
+_delegate_archive_verify_prev_d13 = \
+    delegate_receipt_archive_verify_export
+def delegate_receipt_archive_verify_export(
+        bundle, expected_prev="", signing_key=None,
+        anchors=None, expected_anchor_hash="",
+        expected_bundle_hash="",
+        trusted_public_keys=None, expected_public_key="",
+        expected_key_id=""):
+    out = _delegate_archive_verify_prev_d13(
+        bundle, expected_prev=expected_prev,
+        signing_key=signing_key, anchors=anchors,
+        expected_anchor_hash=expected_anchor_hash,
+        expected_bundle_hash=expected_bundle_hash)
+    parsed = bundle
+    if isinstance(parsed, str):
+        try:
+            parsed = json.loads(parsed)
+        except Exception:
+            parsed = {}
+    manifest = parsed.get("manifest") \
+        if isinstance(parsed, dict) else None
+    if not isinstance(manifest, dict):
+        manifest = {}
+    pub = _d13_hex(manifest.get("asym_public_key"), 64)
+    kid = _d13_hex(manifest.get("asym_key_id"), 16)
+    sig = _d13_hex(manifest.get("asym_signature"), 128)
+    gen = _d10_int(manifest.get("asym_generation"),
+                   lo=0, hi=9999)
+    present = bool(pub or kid or sig)
+    sig_valid = bool(
+        pub and sig and kid == _d13_key_id(pub)
+        and _d13_ed_verify(bytes.fromhex(pub),
+                           _d13_manifest_msg(manifest),
+                           bytes.fromhex(sig)))
+    trusted, revoked = _d13_trusted(trusted_public_keys)
+    exp_pub = _d13_hex(expected_public_key, 64)
+    exp_kid = _d13_hex(expected_key_id, 16)
+    if exp_pub:
+        trusted.add(exp_pub)
+    expectation = bool(trusted or revoked or exp_kid)
+    is_revoked = bool(pub and pub in revoked)
+    is_trusted = bool(sig_valid and not is_revoked
+                      and (pub in trusted
+                           or (exp_kid and kid == exp_kid)))
+    if not present:
+        asym_status = "unsigned_legacy"
+    elif not sig_valid:
+        asym_status = "invalid_asym_signature"
+    elif is_revoked:
+        asym_status = "revoked_asym_key"
+    elif is_trusted:
+        asym_status = "asym_signed_trusted"
+    elif expectation:
+        asym_status = "untrusted_asym_key"
+    else:
+        asym_status = \
+            "asym_signed_unverified_trusted_key_needed"
+    genuine = bool(out.get("genuine"))
+    if is_trusted and out.get("valid"):
+        genuine = True
+        out["authenticity"] = \
+            "asym_signed_and_anchored" if out.get(
+                "anchor_verified") else "asym_signed"
+    elif present and not sig_valid:
+        genuine = False
+        if out.get("valid"):
+            out["authenticity"] = "invalid_asym_signature"
+    elif expectation and not is_trusted:
+        genuine = False
+        if out.get("valid"):
+            out["authenticity"] = asym_status \
+                if present else \
+                "unsigned_legacy_trusted_key_expected"
+            asym_status = out["authenticity"]
+    out.update({
+        "genuine": genuine,
+        "asym_signature_present": present,
+        "asym_signature_valid": sig_valid,
+        "asym_signature_trusted": is_trusted,
+        "asym_status": asym_status,
+        "asym_key_id": kid,
+        "asym_public_key": pub,
+        "asym_generation": gen,
+        "hash_kind": "unkeyed_sha256_tamper_evidence_"
+                     "plus_ed25519_signature_hmac_and_"
+                     "anchor_ledger_for_genuine",
+        "live": False})
+    if genuine:
+        out["proof_status"] = "verified_genuine"
+    elif out.get("valid"):
+        out["proof_status"] = \
+            "self_consistent_not_genuine"
+    return out
+_delegate_archive_export_action_prev_d13 = \
+    delegate_receipt_archive_export_action
+def delegate_receipt_archive_export_action(me, now=None):
+    created = None
+    if isinstance(me, dict) and \
+            _d11_export_status(me)["unexported"] \
+            and not _d13_active(me):
+        created = delegate_receipt_archive_rotate_key(
+            me, now=now)
+    out = _delegate_archive_export_action_prev_d13(
+        me, now=now)
+    if out.get("ok"):
+        out["version"] = "delegate-receipts-v6"
+        out["export_status"] = _d13_export_status(me)
+        out["asym_key_created"] = bool(
+            created and created.get("ok")
+            and out.get("exported"))
+        if created and created.get("ok"):
+            out["asym_key"] = created["key"]
+    return out
+_delegate_receipts_ux_prev_d13 = delegate_receipts_ux
+def delegate_receipts_ux(me, query=None, filter=None,
+                         limit=20):
+    ux = _delegate_receipts_ux_prev_d13(
+        me, query=query, filter=filter, limit=limit)
+    st = _d13_export_status(me) \
+        if isinstance(me, dict) else _d13_export_status({})
+    ux["archive_export"] = st
+    ux["counts"].update({
+        "archive_asym_keys": st["asym_key_total"],
+        "archive_asym_active_generation":
+            st["asym_active_generation"],
+        "archive_asym_revoked_keys":
+            st["asym_revoked_keys"],
+        "archive_asym_rotation_chain_invalid":
+            st["asym_rotation_chain_invalid"]})
+    ux["version"] = "delegate-receipts-v6"
+    return ux
+_delegate_receipts_status_prev_d13 = \
+    delegate_receipts_status
+def delegate_receipts_status():
+    st = _delegate_receipts_status_prev_d13()
+    st.update({"version": "delegate-receipts-v6",
+               "archive_export_asym_signed": True,
+               "archive_export_key_rotation": True,
+               "archive_export_genuine_requires":
+                   "trusted_public_key_or_signature_"
+                   "or_anchor",
+               "live": False})
+    return st
+_delegate_receipt_action_prev_d13 = \
+    delegate_receipt_action
+def delegate_receipt_action(me, ref, action="verify"):
+    act = str(action or "verify").strip().lower()
+    if act in ("receipt_archive_keys",
+               "archive_keys", "keys", "keyring",
+               "receipt_archive_keyring"):
+        return delegate_receipt_archive_keyring(me)
+    if act in ("receipt_archive_rotate_key",
+               "archive_rotate_key", "rotate_key"):
+        return delegate_receipt_archive_rotate_key(me)
+    if act in ("receipt_archive_revoke_key",
+               "archive_revoke_key", "revoke_key"):
+        gen = None
+        m = re.search(r"\d+", str(ref or ""))
+        if m:
+            gen = int(m.group(0))
+        return delegate_receipt_archive_revoke_key(
+            me, generation=gen)
+    if act in ("export_status", "archive_export_status"):
+        return {"ok": True, "action": "export_status",
+                "export_status": _d13_export_status(me),
+                "live": False}
+    return _delegate_receipt_action_prev_d13(
+        me, ref, action)
+_delegate_chat_prev_d13 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ",
+                  str(low or "")).strip().strip(".!?")
+    if norm in ("export delegate receipt archive",
+                "delegate receipt archive export",
+                "export receipt archive", "archive export"):
+        out = delegate_receipt_archive_export_action(me)
+        if not out.get("ok"):
+            return ("Couldn't export receipt archive ("
+                    + str(out.get("reason") or "?") + ")."), \
+                "delegate.receipt_archive_export"
+        st = out["export_status"]
+        if not out["exported"]:
+            return ("Delegate receipt archive export — "
+                    "nothing new since seq "
+                    + str(st["exported_seq"])
+                    + "; anchors " + str(st["anchor_total"])
+                    + ", signing key generation "
+                    + str(st["asym_active_generation"])
+                    + ", recorded gap "
+                    + str(st["export_gap"]) + "."), \
+                "delegate.receipt_archive_export"
+        m = out["manifest"]
+        return ("Delegate receipt archive exported — "
+                + str(out["exported"]) + " entr(ies), seq "
+                + str(m["from_seq"]) + "-"
+                + str(m["to_seq"]) + ", "
+                + str(m["verified"]) + " verified, "
+                + str(m["invalid"]) + " invalid"
+                + (", gap before: " + str(m["gap_before"])
+                   if m["gap_before"] else "")
+                + ". Signed Ed25519 generation "
+                + str(m.get("asym_generation"))
+                + " (key " + str(m.get("asym_key_id"))
+                + ") and anchored "
+                + str(m.get("anchor_hash") or "")[:12]
+                + "…; bundle sha256 "
+                + m["bundle_hash"][:12]
+                + "… Genuine verification needs a "
+                  "trusted public key or the anchor "
+                  "record; the embedded public key alone "
+                  "is not genuine. Watermark seq "
+                + str(st["exported_seq"]) + "."), \
+            "delegate.receipt_archive_export"
+    if norm in ("delegate receipt archive keys",
+                "receipt archive keys", "archive keys",
+                "delegate receipt archive keyring"):
+        st = _d13_status(me)
+        return ("Receipt archive signing keys — "
+                + str(st["asym_key_total"]) + " key(s), "
+                "active generation "
+                + str(st["asym_active_generation"])
+                + " (key "
+                + (st["asym_active_key_id"] or "none")
+                + "), retired "
+                + str(st["asym_retired_keys"])
+                + ", revoked "
+                + str(st["asym_revoked_keys"])
+                + ", rotation chain invalid "
+                + str(st["asym_rotation_chain_invalid"])
+                + ". Public keys are safe to pin/share; "
+                  "private seeds never leave the home. "
+                  "Say 'rotate delegate receipt archive "
+                  "key' to rotate."), \
+            "delegate.receipt_archive_export"
+    if norm in ("rotate delegate receipt archive key",
+                "rotate receipt archive key",
+                "rotate archive signing key"):
+        out = delegate_receipt_archive_rotate_key(me)
+        if not out.get("ok"):
+            return ("Couldn't rotate receipt archive "
+                    "key (" + str(out.get("reason")
+                                  or "?") + ")."), \
+                "delegate.receipt_archive_export"
+        k = out["key"]
+        return ("Receipt archive signing key rotated — "
+                "generation " + str(k["generation"])
+                + " active (key " + k["key_id"]
+                + ", " + k["rotation_kind"]
+                + "); the previous private seed was "
+                  "dropped and its public key kept so "
+                  "old bundles still verify. Pin the new "
+                  "public key out of band."), \
+            "delegate.receipt_archive_export"
+    if norm in ("revoke delegate receipt archive key",
+                "revoke receipt archive key",
+                "revoke archive signing key"):
+        out = delegate_receipt_archive_revoke_key(me)
+        if not out.get("ok"):
+            return ("Couldn't revoke receipt archive "
+                    "key (" + str(out.get("reason")
+                                  or "?") + ")."), \
+                "delegate.receipt_archive_export"
+        k = out["key"]
+        return ("Receipt archive signing key revoked — "
+                "generation " + str(k["generation"])
+                + " (key " + k["key_id"]
+                + "); private seed dropped, trusted-key "
+                  "verification now refuses it. Rotate "
+                  "to create a successor and pin its "
+                  "public key out of band."), \
+            "delegate.receipt_archive_export"
+    return _delegate_chat_prev_d13(me, msg, low)
+_state_of_prev_d13 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_d13(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict) and \
+            isinstance(st["delegate_ledger"].get(
+                "receipt_archive"), dict):
+        ra = st["delegate_ledger"]["receipt_archive"]
+        ra["version"] = "delegate-receipts-v6"
+        ra["export"] = _d13_export_status(me)
+        ra["keyring"] = delegate_receipt_archive_keyring(
+            me)["keys"]
+    return st
+_frontier_brief_prev_d13 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_d13(me, browser_tz, now=now)
+    st = _d13_export_status(me)
+    if isinstance(b.get("delegate_receipt_archive"), dict):
+        b["delegate_receipt_archive"]["version"] = \
+            "delegate-receipts-v6"
+        b["delegate_receipt_archive"]["export"] = st
+    if st["asym_rotation_chain_invalid"]:
+        b["interrupt"] = True
+    return b
+_authority_action_prev_d13 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref="", *a, **k):
+    act = str(action or "").strip().lower()
+    if act not in ("receipt_archive_keys",
+                   "archive_keys",
+                   "receipt_archive_rotate_key",
+                   "archive_rotate_key",
+                   "receipt_archive_revoke_key",
+                   "archive_revoke_key"):
+        return _authority_action_prev_d13(
+            action, session, owner_key, ref, *a, **k)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        result = delegate_receipt_action(me, ref, act)
+        if result.get("ok") and act not in (
+                "receipt_archive_keys", "archive_keys"):
+            save_home(home)
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope),
+                       home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["delegate_receipt_result"] = result
+        return st
+_blank_prev_d13 = _blank
+def _blank():
+    out = _blank_prev_d13()
+    out.setdefault("delegate_receipt_archive_asym_keys", [])
+    return out
+_sanitize_me_prev_d13 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    raw = {k: me.get(k) for k in _D13_KEYS} \
+        if isinstance(me, dict) else {}
+    out = _sanitize_me_prev_d13(me, scope=scope)
+    keys = _d13_keys(raw)
+    if keys:
+        out["delegate_receipt_archive_asym_keys"] = keys
+    dropped = _d10_int(raw.get(
+        "delegate_receipt_archive_asym_keys_dropped"))
+    if dropped:
+        out["delegate_receipt_archive_asym_keys_dropped"] \
+            = dropped
+    return out
+try:
+    _IMPORT_NEVER = tuple(_IMPORT_NEVER) + tuple(
+        k for k in _D13_KEYS if k not in _IMPORT_NEVER)
+except Exception:
+    pass
+_import_clean_prev_d13 = _import_clean
+def _import_clean(v, depth=0):
+    out = _import_clean_prev_d13(v, depth=depth)
+    if depth == 0 and isinstance(out, dict):
+        for k in _D13_KEYS:
+            out.pop(k, None)
+    return out
+try:
+    _export_snapshot_prev_d13 = _export_snapshot
+    def _export_snapshot(me):
+        snap = _export_snapshot_prev_d13(me)
+        if isinstance(snap, dict):
+            for k in _D13_KEYS:
+                snap.pop(k, None)
+        return snap
+except Exception:
+    pass
+_html_bundle_prev_d13 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_d13()
+    if "Ed25519 generation" not in page:
+        page = page.replace(
+            "genuine verification needs the signing key "
+            "or anchor",
+            "genuine verification needs a trusted "
+            "public key or anchor; Ed25519 generation "
+            "keys rotate with retired public keys kept",
+            1)
+        page = page.replace(
+            "gap '+x.export_gap+' · anchors '",
+            "gap '+x.export_gap+' · asym gen '"
+            "+(x.asym_active_generation||0)"
+            "+' · anchors '", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(
+            raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

@@ -2869,3 +2869,34 @@ merlin-challenge31: connector-joined places split generically in honesty.multi_a
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty31.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier delegate13 — asymmetric signing + key rotation
+
+Delegate12's HMAC genuineness required handing the verifier the
+per-home secret itself — and anyone holding that verification
+secret could re-sign a forged bundle as genuine, with no public
+key to pin and no rotation if it leaked. Now exports are also
+Ed25519-signed (RFC 8032, pure stdlib) from a per-home keyring
+of generations: only the active generation holds a private seed
+(never in bundle, snapshot or import); retired generations keep
+public keys only so old bundles still verify; rotation is
+certified by the outgoing key signing the incoming public key,
+then the outgoing private seed is dropped. Revocation drops the
+seed and marks the public key revoked — trusted-key verification
+refuses it, and a successor created after revocation is named
+unsigned (pin its public key out of band). The bundle embeds the
+signer's public key, but that alone is never genuine: genuineness
+needs a trusted/pinned public key or key id, the delegate12
+HMAC/anchor paths, or an externally anchored hash; an attacker
+re-signing with their own keypair fails trusted verification.
+Pure export mutates nothing; the owner export action creates a
+genesis/successor key when there is something to export. Chat
+`delegate receipt archive keys`, `rotate delegate receipt
+archive key`, `revoke delegate receipt archive key`, receipts
+UX/state/brief and the Delegate card surface generation/key id
+(public keys safe to share, seeds never). Keyring sanitised
+(seed must derive the stored public key, retired/revoked seeds
+dropped, capped with truncation counted), excluded from
+snapshot and never import-restored. Health
+`delegate-receipts-v6`, live false. Landed ≠ live;
+billing_blocked, no card.
