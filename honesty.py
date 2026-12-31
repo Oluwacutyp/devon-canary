@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v15"  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v16"  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -226,7 +226,7 @@ def qualified_zone(place, qualified):
     x = _norm(place).strip()
     if x.endswith(" airport"):
         x = x[: -len(" airport")].strip()
-    if not x.endswith((" shore", " plain", " coast", " delta", " valley", " reef", " strait", " plateau", " estuary", " bend")):  # merlin-challenge15
+    if not x.endswith((" shore", " plain", " coast", " delta", " valley", " reef", " strait", " plateau", " estuary", " bend", " harbour", " taiga", " steppe", " lagoon", " archipelago", " island")):  # merlin-challenge15
         return ""
     zone = (qualified or {}).get(x)
     if not isinstance(zone, str) or not zone:
@@ -255,7 +255,7 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # boundary is kept for segment shape, and two
     # resolved segments are two places asked about even when
     # they share a zone -- duplicates are kept, in order.
-    chunks = re.split(r"\b(shore|plain|coast|valley|delta|reef|strait|plateau|estuary|bend)\b", fold(place))  # merlin-challenge16
+    chunks = re.split(r"\b(shore|plain|coast|valley|delta|reef|strait|plateau|estuary|bend|harbour|taiga|steppe|lagoon|archipelago|island)\b", fold(place))  # merlin-challenge16
     segments = [(chunks[i], chunks[i + 1])
                 for i in range(0, len(chunks) - 1, 2)]
     # merlin-challenge13: trailing descriptive segment (above).

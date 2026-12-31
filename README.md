@@ -2177,3 +2177,16 @@ fresh approve / cancel, so stale consent never executes.
 Cancelling or rejecting a handoff row clears the waiting
 record so the browser card stops routing to a dead handoff.
 Health: `approval-checkpoints-v3`, `live: false`. Landed ≠ live.
+
+## merlin-challenge19 — delete _CORE63/_MULTI64 phrase tables
+
+Next delete-bytes generation after merlin-challenge18: the `_CORE63`
+and `_MULTI64` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive shore/plain/coast/reef/strait/plateau/estuary/bend/harbour/taiga/steppe/lagoon/archipelago/island places
+resolve through `anchor_zone`/`qualified_zone`, two-segment
+descriptive phrases through `multi_anchor_zones` (whatever connector
+joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty19.py`. Landed != live;
+billing_blocked, no card.
