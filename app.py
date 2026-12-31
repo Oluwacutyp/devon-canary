@@ -859,6 +859,14 @@ class _LazyReserved:
                         base64.b64decode(_deck_slice(_blob)))))
         return self._val
     def _member(self, item):
+        # fix120: reserved words are pure [a-z]+ (literal tail,
+        # cap29 blob, D67-D80 ALT_A; charset pinned in
+        # test_census_fix120), so a non-[a-z] label is never
+        # reserved. Without this, first hyphen/digit/uppercase
+        # miss built the literal set and decompressed all 14
+        # alt blobs (~3.7s) to answer False.
+        if isinstance(item, str) and not re.fullmatch(r"[a-z]+", item):
+            return False
         if item in self._literal():
             return True
         if self._union is not None:
@@ -1192,6 +1200,14 @@ class _LazyReserved:
                         base64.b64decode(_deck_slice(_blob)))))
         return self._val
     def _member(self, item):
+        # fix120: reserved words are pure [a-z]+ (literal tail,
+        # cap29 blob, D67-D80 ALT_A; charset pinned in
+        # test_census_fix120), so a non-[a-z] label is never
+        # reserved. Without this, first hyphen/digit/uppercase
+        # miss built the literal set and decompressed all 14
+        # alt blobs (~3.7s) to answer False.
+        if isinstance(item, str) and not re.fullmatch(r"[a-z]+", item):
+            return False
         if item in self._literal():
             return True
         if self._union is not None:
