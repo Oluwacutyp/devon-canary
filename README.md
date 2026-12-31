@@ -1384,3 +1384,7 @@ Confidence now has consumers, not just display: `memory_context(me, thread_id)` 
 ## frontier-delegate1 — delegate ledger
 
 Delegated work now has a ledger consuming the authority ladder: say `delegate: <job>` and it lands queued (within your ceiling) or waiting_approval (sensitive pay/send/delete, or above your ceiling — never queued silently). `delegate status` / 'what are you working on' shows queued, running, waiting-on-you, blocked and done with ids; `approve delegate <id>` queues only (never executes a sensitive action inline), start re-checks the ladder, and reject/cancel/complete/block/retry are explicit transitions. The brief and proactive check consume waiting rows, and `delegate approvals` syncs brief approvals into the ledger deduped. Landed is not live.
+
+## Capability-real3 — duplicate generation entries deleted (avatar/glassfx)
+
+Parity-proven shrink: 18,536 duplicate string entries deleted from avatar.py (-252,015 bytes) and 1,640 from glassfx.py (-26,449 bytes), only in literals where duplicates collapse at runtime (set literals, set()/frozenset() args, membership-only _V*_PLURAL_BASES lists). Canonical ASTs identical modulo eligible literals reduced to their unique-value sets; no behaviour change claimed beyond exact parity. Whole finite generations not deleted. Landed != live; billing_blocked, no card.
