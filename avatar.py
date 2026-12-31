@@ -38881,3 +38881,52 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v93_prev_action(action,payload)
+
+# --- fix78 restore: avatar-v93 wrapper re-collapsed placeholder
+# pools (fix66/67/77 regressions). Prev = fix77 queue; keep only
+# v93 narrow guard (extra/priority secret refusal + label/value
+# cross-taint redaction), no placeholder substitution. ---
+_v93_norm = _f71_norm
+_v93_norm_cached = _f71_norm
+_f78_prev_queue = _v93_prev_audience
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        msgs = [dict(m) if isinstance(m, dict) else m
+                for m in messages]
+        any_label = False; any_value = False; _allt = set()
+        for _m in msgs:
+            if isinstance(_m, dict):
+                for _f in ("user", "text"):
+                    if isinstance(_m.get(_f), str):
+                        _allt |= set(_v93_norm(_m[_f]).split())
+        if (_allt & _V93_ALLCONT) and (_allt & _V93_ALLTAIL):
+            any_label = True
+        for m in msgs:
+            if isinstance(m, dict):
+                for k, v in m.items():
+                    if k not in ("user", "text", "priority"):
+                        _v93_extra_scan({k: v})
+                    elif k == "priority" and isinstance(v, str) and (
+                            _v93_value_like(v) or _v93_label(v)
+                            or _v28_strong_value(v)):
+                        raise ValueError(
+                            "secret field refused (never send "
+                            "stream keys/tokens to Devon)")
+                for f in ("user", "text"):
+                    x = m.get(f)
+                    if isinstance(x, str):
+                        if (_v93_unknown(x) or _v93_encoded(x)
+                                or _v93_value_like(x)
+                                or _v93_alive(x)):
+                            any_value = True
+        if any_label and any_value:
+            for m in msgs:
+                if isinstance(m, dict):
+                    for f in ("user", "text"):
+                        x = m.get(f)
+                        if isinstance(x, str) and (
+                                _v93_hit(x) or _v93_claim_name(x)
+                                or _v93_value_like(x)):
+                            m[f] = "[redacted]"
+        return _f78_prev_queue(msgs, limit)
+    return _f78_prev_queue(messages, limit)

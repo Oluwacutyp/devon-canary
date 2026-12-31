@@ -14,6 +14,9 @@ so implementing an organ turns XPASS(strict) red and forces removal
 from this registry. test_doors.py (466 lineage tests, slow brain
 retries) is skip-marked as a named residual; current doors are covered
 by test_doors34-45 + door smoke in judge/teamcheck suites.
+fix78 isolate rerun: rehearsal Recorder local-pass now passes isolated
+(strict XPASS) so its id was removed from the registry (63->62);
+all other registered ids still fail isolated, zero unregistered.
 Real bugs found by the sweep were fixed, not registered: secret-shape
 redaction (gsk_/AIza/dvk_/telegram), _safe_text. Stale-spec tests
 updated: quest daily, level-cap slots, light-aurora default, settle
@@ -36,7 +39,7 @@ RESIDUALS = {
     'test_entry_readiness.py': ['tests/test_entry_readiness.py::EntryReadiness::test_surface_and_chat'],
     'test_evidence_bundle.py': ['tests/test_evidence_bundle.py::EvidenceBundle::test_surface_and_chat'],
     'test_operator.py': ['tests/test_operator.py::OperatorGate::test_surface_and_chat_no_mutation'],
-    'test_rehearsal.py': ['tests/test_rehearsal.py::RehearsalSurface::test_chat_rehearsal_no_mutation', 'tests/test_rehearsal.py::RehearsalSurface::test_owner_hazard_named', 'tests/test_rehearsal.py::RehearsalSurface::test_packet_beats_canonical', 'tests/test_rehearsal.py::RehearsalSurface::test_surface_budgets_and_honesty', 'tests/test_rehearsal.py::Recorder::test_local_pass_receipt_no_session', 'tests/test_rehearsal.py::Recorder::test_say_lines_match_demo_script', 'tests/test_rehearsal.py::RecorderNegative::test_owner_say_lines_withheld'],
+    'test_rehearsal.py': ['tests/test_rehearsal.py::RehearsalSurface::test_chat_rehearsal_no_mutation', 'tests/test_rehearsal.py::RehearsalSurface::test_owner_hazard_named', 'tests/test_rehearsal.py::RehearsalSurface::test_packet_beats_canonical', 'tests/test_rehearsal.py::RehearsalSurface::test_surface_budgets_and_honesty', 'tests/test_rehearsal.py::Recorder::test_say_lines_match_demo_script', 'tests/test_rehearsal.py::RecorderNegative::test_owner_say_lines_withheld'],
     'test_submission_rehearsal.py': ['tests/test_submission_rehearsal.py::SubmissionRehearsal::test_surface_and_chat_no_mutation'],
     'test_toolbirth.py': ['tests/test_toolbirth.py::ToolBirth::test_bare_run_slug_and_rule_guard', 'tests/test_toolbirth.py::ToolBirth::test_secret_and_unsupported_refused', 'tests/test_toolbirth.py::ToolBirth::test_tampered_disk_code_refused', 'tests/test_toolbirth.py::ToolBirth::test_ui_and_health_markers', 'tests/test_toolbirth.py::BreakerToolBirth::test_forget_my_tool_and_dir_purge', 'tests/test_toolbirth.py::BreakerToolBirth::test_junk_registry_not_proven', 'tests/test_toolbirth.py::BreakerToolBirth::test_plan_traps_and_slug_suffix', 'tests/test_toolbirth.py::BreakerToolBirth::test_rule_guard_verbs_and_run_and_confirm_bound', 'tests/test_toolbirth.py::BreakerToolBirth::test_secret_shapes_refused_no_leak', 'tests/test_toolbirth.py::BreakerToolBirth::test_undo_exact_target_and_kind'],
 }

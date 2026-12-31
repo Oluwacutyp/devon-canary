@@ -14,14 +14,14 @@ MNEM = ["abandon","ability","able","about","above","absent",
 
 class ConftestRegistryFix67(unittest.TestCase):
     def test_registry_exact_no_xpass_no_unregistered(self):
-        # Registry disposition pin: 12 files, 63 strict-xfail ids,
+        # Registry disposition pin: 12 files, 62 strict-xfail ids (fix78 isolate: rehearsal local-pass XPASS removed),
         # each reason names superseding surface; doors skip named.
         sys.path.insert(0, os.path.join(
             os.path.dirname(os.path.abspath(__file__))))
         import conftest
         self.assertEqual(len(conftest.RESIDUALS), 12)
         self.assertEqual(
-            sum(len(v) for v in conftest.RESIDUALS.values()), 63)
+            sum(len(v) for v in conftest.RESIDUALS.values()), 62)
         self.assertEqual(set(conftest.RESIDUALS),
                          set(conftest.REASONS))
         for fname, ids in conftest.RESIDUALS.items():

@@ -47,7 +47,7 @@ class Web18(unittest.TestCase):
   self.assertIn('if(d._genStale){note.childNodes[0]',SRC)
   self.assertIn('if(d._genStale){callState("Account changed"',SRC)
   self.assertIn("if(gen0!==_acctGen)return null;",SRC)  # chatsGo
-  self.assertIn('wait.fail("Account changed',SRC)  # send
+  self.assertIn('_fail("Account changed',SRC)  # send (fix78 respelling: wait.fail->_fail, behaviour preserved)
  def test_cache_identity_strip_and_empty_capture(self):
   self.assertIn("_cw=st.wallet,_ct=(st.tasks||[]).slice(-50)",SRC)  # fix24 mac-format respelling
   self.assertEqual(SRC.count("if(!home0&&!scopeId0)await refreshState();"),2)
