@@ -66,6 +66,19 @@ class LegitSubsumption(unittest.TestCase):
                     f = enc_func(n)
                     self.assertIsNotNone(f)
                     seen[g].add(f.name)
+        # capability-real7: template-collapsed consumers carry their actual
+        # generation reference names in the factory assignment tuple instead
+        # of a Name load in the body; count those as the same consumer.
+        for n in self.tree.body:
+            if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) \
+               and isinstance(n.value.func, ast.Name) and n.value.func.id.startswith('_cap7_make_') \
+               and len(n.value.args) == 2 and isinstance(n.value.args[1], ast.Tuple):
+                for e in n.value.args[1].elts:
+                    if isinstance(e, ast.Constant) and isinstance(e.value, str) \
+                       and re.fullmatch(r'_V\d+_LEGIT', e.value):
+                        g = int(re.search(r'\d+', e.value).group())
+                        if LO <= g <= HI:
+                            seen[g].add(n.targets[0].id)
         for g in range(LO, HI + 1):
             self.assertEqual(seen[g], CONSUMERS, g)
 
