@@ -1481,3 +1481,7 @@ contradiction and revival cross over for matching statements, and
 derived identity surfaces in provenance as `source: derived`.
 Tests: `tests/test_frontier_memory6.py`. Landed != live;
 billing_blocked, no card.
+
+## frontier-delegate5 — first real local connector executor
+
+The delegate4 registry no longer ships empty: a real in-code local connector, `local-export` (authority execute, actions export/backup, external=False), registers at import. Exporting/backing up the owner's own data is now classified execute-level, so it waits below the authority ceiling instead of running as a silent recommend; when run, the handler builds a redacted snapshot of the home (credential-shaped keys dropped recursively), hashes the canonical JSON, and saves a real export artifact carrying manifest + snapshot, with `proof_ref` naming artifact + hash prefix folded into the receipt hash (tampering fails verify). It is local only — no network, no external execution claimed; owner disable still gates it, scheduled runs still never touch execute rows, and unmatched execute work (pay/send/book) still blocks honestly. Tests: `tests/test_frontier_delegate5.py`. Landed != live; billing_blocked, no card.

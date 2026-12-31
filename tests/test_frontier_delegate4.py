@@ -16,6 +16,12 @@ class Registry(unittest.TestCase):
         app._DELEGATE_EXECUTORS.clear()
     def tearDown(self):
         app._DELEGATE_EXECUTORS.clear()
+        # delegate5: restore the builtin local connector
+        app.register_delegate_executor(
+            "local-export", app._local_export_handler,
+            authority="execute", actions=("export", "backup"),
+            external=False,
+            description="Local redacted data export artifact")
     def approved(self, m, text, executor=""):
         out = app.delegate_enqueue(m, text, now=DAY, executor=executor)
         row = out["row"]

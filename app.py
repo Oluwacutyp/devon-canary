@@ -59232,8 +59232,8 @@ def delegate_run(me, runner=None, limit=3, now=None):
                     "blocked",
                     "No registered connector executor can run this "
                     "(" + why + "); not executed, not fake-done. "
-                    "Registry ships empty until a connector "
-                    "registers in code.", "")
+                    "No matching executor is registered "
+                    "for this work.", "")
                 row["state"] = "blocked"
                 row["reason"] = why if why in (
                     "executor_disabled",
@@ -59817,3 +59817,86 @@ def _why_used_text(me, query, thread_id=None):
                     "because it is derived from a stored fact")
                     for h in hits]
     return hits
+
+
+# frontier-delegate5: first real local connector executor.
+# Broken before (delegate4 residual): registry shipped empty, so
+# every execute/delegate row blocked no_executor -- the registry
+# mechanism existed but no connector had ever registered, and
+# data export (export_data) was only reachable as a direct call,
+# never as approved delegated work with a receipt. Fixed: a real
+# in-code local connector, "local-export", registers at import
+# (authority execute, actions export/backup, external=False).
+# Its handler builds a redacted snapshot of the owner's home
+# (credential-shaped keys dropped recursively at any depth),
+# hashes the canonical JSON, and saves a real artifact carrying
+# the manifest + snapshot; proof_ref names artifact + hash
+# prefix and folds into the receipt hash, so tampering fails
+# verify. It is LOCAL: external stays False, no network, no
+# external execution claimed. Owner disable still gates it;
+# scheduled runs still never touch execute rows. Other execute
+# work (pay/send/book) still blocks honestly no_executor_match.
+_EXPORT_DROP = ("idem", "connectors", "byok", "byok_order")
+def _export_redact(v, depth=0):
+    if depth > 8:
+        return "[depth]"
+    if isinstance(v, dict):
+        out = {}
+        for k, val in v.items():
+            ks = str(k)
+            if ks in _EXPORT_DROP or re.search(
+                    r"(?i)token|secret|password|passwd|cookie|"
+                    r"api[_-]?key|auth|credential|private", ks):
+                continue
+            out[ks] = _export_redact(val, depth + 1)
+        return out
+    if isinstance(v, list):
+        return [_export_redact(x, depth + 1) for x in v[:500]]
+    if isinstance(v, str):
+        return "[redacted]" if _secret_shaped(v) else v[:2000]
+    if isinstance(v, (int, float, bool)) or v is None:
+        return v
+    return str(v)[:200]
+def _local_export_handler(me, row):
+    if not isinstance(me, dict):
+        return {"ok": False, "summary": "no_home"}
+    snapshot = _export_redact(
+        {k: v for k, v in me.items() if k != "delegate_ledger"})
+    canonical = json.dumps(snapshot, sort_keys=True,
+                           default=str)
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    counts = {k: len(v) for k, v in snapshot.items()
+              if isinstance(v, (list, dict)) and v}
+    manifest = {"kind": "local-export", "sha256": digest,
+                "bytes": len(canonical.encode()),
+                "counts": counts, "external": False,
+                "snapshot_truncated": len(canonical) > 18000}
+    content = json.dumps(manifest, indent=1) + "\n" + \
+        canonical[:18000]
+    art = _save_artifact(
+        me, "Data export " + digest[:12], content,
+        kind="export",
+        summary="Local redacted export, sha256 " + digest[:12]
+                + ", " + str(manifest["bytes"]) + " bytes.")
+    return {"ok": True,
+            "summary": "Local export artifact saved ("
+                       + str(manifest["bytes"])
+                       + " bytes, sha256 " + digest[:12] + ").",
+            "artifact_id": art["id"],
+            "proof_ref": "artifact:" + art["id"]
+                         + ":sha256:" + digest[:12]}
+register_delegate_executor(
+    "local-export", _local_export_handler, authority="execute",
+    actions=("export", "backup"), external=False,
+    description="Local redacted data export artifact")
+_authority_required_d5 = authority_required
+def authority_required(text, kind=""):
+    """Exporting/backing up the owner's own data is execute-level
+    work (it materialises a copy), never a silent recommend."""
+    req = _authority_required_d5(text, kind)
+    if req in ("recommend", "prepare") and re.search(
+            r"(?i)\b(export|backup|back up)\b[^.]{0,40}"
+            r"\b(data|home|account|everything|mine|my)\b",
+            str(text or "")):
+        return "execute"
+    return req
