@@ -40485,7 +40485,28 @@ def _browser_home():
     return os.environ.get("DEVON_BROWSER_HOME") or os.path.expanduser(
         "~/.devon_browser")
 
+_CHROME_BIN_CACHE = {}
 def _chrome_bin():
+    # fix123: browser_status/_browser_engine run inside every
+    # frontier_brief layer, so the glob+which scan ran ~11x per
+    # chat. Cache keyed by the env that determines the search;
+    # positive hits revalidated (isfile+X_OK), negatives expire
+    # after 5s, provision clears the cache after extracting.
+    _key = (os.environ.get("DEVON_CHROME_BIN", ""),
+            os.environ.get("DEVON_BROWSER_HOME", ""),
+            os.path.expanduser("~"), os.environ.get("PATH", ""))
+    _hit = _CHROME_BIN_CACHE.get(_key)
+    if _hit is not None:
+        _val, _at = _hit
+        if _val and os.path.isfile(_val) and os.access(_val, os.X_OK):
+            return _val
+        if not _val and time.time() - _at < 5:
+            return ""
+    _val = _chrome_bin_scan()
+    if len(_CHROME_BIN_CACHE) >= 64: _CHROME_BIN_CACHE.clear()
+    _CHROME_BIN_CACHE[_key] = (_val, time.time())
+    return _val
+def _chrome_bin_scan():
     env = os.environ.get("DEVON_CHROME_BIN", "")
     if env and os.path.isfile(env) and os.access(env, os.X_OK):
         return env
@@ -40587,6 +40608,7 @@ def provision_browser():
                 raise ValueError("archive path escape refused")
         z.extractall(dest)
     os.unlink(zpath)
+    _CHROME_BIN_CACHE.clear()
     binary = _chrome_bin()
     if not binary:
         _BROWSER_PROVISION.update(state="failed", detail="binary missing")
@@ -80358,3 +80380,21 @@ def _html_bundle():
                 globals()["_HTML_BUNDLE"] = bundle
                 globals()["HTML"] = bundle[0]
     return bundle
+
+# fix123: _valid_tz is a pure function of its string argument
+# (static tables) but ~30 copied layers deep, and _local_now /
+# frontier_brief call it ~33x per brief. Bounded exact cache;
+# non-strings bypass. Doors layer-stack remainder cut.
+_valid_tz_prev_f123 = _valid_tz
+_VALID_TZ_CACHE = {}
+def _valid_tz(tz):
+    if not isinstance(tz, str):
+        return _valid_tz_prev_f123(tz)
+    hit = _VALID_TZ_CACHE.get(tz)
+    if hit is not None:
+        return hit
+    out = _valid_tz_prev_f123(tz)
+    if len(_VALID_TZ_CACHE) >= 8192:
+        _VALID_TZ_CACHE.clear()
+    _VALID_TZ_CACHE[tz] = out
+    return out
