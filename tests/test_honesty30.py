@@ -1,4 +1,4 @@
-"""merlin-challenge30: _CORE52/_MULTI53 deleted; honesty-v32.
+"""merlin-challenge30: _CORE52/_MULTI53 deleted; honesty-v33.
 
 Generic fix: exact anchor + trailing 'airport' resolves through
 honesty.exact_zone ('yul airport' -> the yul anchor zone), instead
@@ -21,7 +21,7 @@ class Coverage30(unittest.TestCase):
             "oslo oslo norway": "Europe/Oslo"}
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v32")
+        self.assertEqual(honesty.VERSION, "honesty-v33")
 
     def test_exact_anchor_airport_tail(self):
         self.assertEqual(
