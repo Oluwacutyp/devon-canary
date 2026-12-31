@@ -2563,3 +2563,20 @@ merlin-challenge27: southcentral/province/range and capital-district/federal-dis
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty27.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier eval6: suite folds replay (opt-in)
+
+Replay is now a first-class suite case, but only on explicit
+opt-in — `frontier_eval_suite/run(..., replay=True)` or chat
+`run evals with replay` — because replay can spend model calls.
+A plain suite run never replays, never trusts a cached replay
+summary, and says replay was not folded. When folded, the suite
+adds an aggregate `replay-evals` case plus `replay-<pin>` failure
+cases: a replay fail fails the suite even if recorded replies
+pass, replay insufficient (prompt not stored, chain unavailable,
+budget exhausted, no pins) makes the suite insufficient, never
+pass, and a replay pass never launders a recorded/pinned fail.
+Replay failures become regressions that a plain run preserves —
+only a folded replay pass clears them. Eval-door prompts are
+never replayed. Status/health surface `eval-suite-replay-v1`,
+`live: false`. Grading only, not live.

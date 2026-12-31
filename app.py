@@ -57088,7 +57088,7 @@ class H(BaseHTTPRequestHandler):
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v81-unoctogesimal+ux2-anchor-fastgreet", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v28-chatfold-truthshape", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
-                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "memory_controls": memory_controls_status(), "delegate_receipts": delegate_receipts_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
+                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "memory_controls": memory_controls_status(), "delegate_receipts": delegate_receipts_status(), "eval_suite": eval_suite_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -72202,3 +72202,280 @@ def _html_bundle():
             + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# --- frontier-eval6: fold replay into the suite verdict ---
+# Eval5 residual: replay was on-demand only, so the suite verdict
+# could pass while the current brain regressed on a pinned prompt,
+# and a replay failure never became a suite regression. Folding is
+# explicit opt-in only (frontier_eval_suite/run replay=True, chat
+# "run evals with replay") because replay can spend model calls --
+# a plain suite run never replays, never trusts a cached/forged
+# replay summary, and says so. When folded, replay is a first-class
+# suite case (aggregate replay-evals + replay-<pin> failures):
+# replay fail fails the suite even if recorded replies pass,
+# replay insufficient (prompt not stored, chain unavailable,
+# budget, no pins) makes it insufficient, never pass, and a replay
+# pass never launders a recorded/pinned fail. A plain run preserves
+# open replay regressions (only a folded replay clears them), so
+# they cannot vanish by running the cheaper suite. Eval-door
+# prompts are never replayed (no recursion). No prompt/reply/
+# expected text in any verdict; landed != live.
+_EVAL6_DOORS = ("run evals", "layered evals", "run layered evals",
+                "eval status", "run evals with replay",
+                "run layered evals with replay",
+                "eval suite with replay", "run recorded evals",
+                "recorded evals", "recorded eval status",
+                "run pinned evals", "pinned evals",
+                "pinned eval status", "replay pinned evals",
+                "replay pins")
+def _eval6_is_door(prompt):
+    norm = re.sub(r"\s+", " ", str(prompt or "").lower()) \
+        .strip().strip(".!?")
+    return norm in _EVAL6_DOORS or norm.startswith((
+        "replay pinned eval:", "pin eval", "unpin eval"))
+def _eval6_runner(runner):
+    base = runner if callable(runner) else (
+        _eval4_runner[0] or _eval4_default_runner)
+    def run(prompt, me_copy):
+        if _eval6_is_door(prompt):
+            return {"insufficient": "eval_door_not_replayed",
+                    "route": "local", "provider": "local",
+                    "model": "", "attempts": 0}
+        return base(prompt, me_copy)
+    return run
+def _eval6_pin_case(case):
+    verdict = case.get("verdict")
+    verdict = verdict if verdict in ("pass", "fail",
+                                     "insufficient") \
+        else "insufficient"
+    failures = [str(f)[:120] for f in (case.get("failures") or [])
+                if isinstance(f, str) and not _secret_shaped(f)][:20]
+    out = {"id": "replay-" + str(case.get("id") or "pin")[:50],
+           "verdict": verdict, "failures": failures,
+           "layers": {"outcome": {
+               "status": verdict, "failures": failures}},
+           "score": 1.0 if verdict == "pass" else 0.0,
+           "trials": case.get("trials") or 0, "live": False}
+    for key in ("route", "provider", "model", "attempts"):
+        if key in case:
+            out[key] = case[key]
+    return out
+def _eval6_aggregate(rep):
+    failures = []
+    for case in rep.get("cases") or []:
+        if case.get("verdict") != "pass":
+            for f in case.get("failures") or []:
+                if f not in failures and not _secret_shaped(str(f)):
+                    failures.append(str(f)[:120])
+    if not rep.get("pins") and not rep.get("malformed"):
+        failures = ["replay:no_pins"]
+    elif rep.get("malformed") and not failures:
+        failures = ["replay:malformed_pins"]
+    agg = frontier_eval({
+        "id": "replay-evals",
+        "output": {"pins": rep.get("pins") or 0,
+                   "failing": rep.get("failing") or 0,
+                   "unreplayed": rep.get("unreplayed") or 0,
+                   "malformed": rep.get("malformed") or 0},
+        "assertions": [
+            {"path": "pins", "op": "gte", "value": 1},
+            {"path": "failing", "op": "eq", "value": 0},
+            {"path": "unreplayed", "op": "eq", "value": 0},
+            {"path": "malformed", "op": "eq", "value": 0}]})
+    agg["verdict"] = rep.get("verdict") \
+        if rep.get("verdict") in ("pass", "fail",
+                                  "insufficient") else "insufficient"
+    agg["failures"] = failures[:20] \
+        if agg["verdict"] != "pass" else []
+    agg["layers"]["outcome"] = {
+        "status": agg["verdict"], "failures": agg["failures"],
+        "assertions": 4}
+    agg["score"] = 1.0 if agg["verdict"] == "pass" else 0.0
+    agg["live"] = False
+    return agg
+def _eval6_recount(suite):
+    counts = {v: sum(1 for g in suite["cases"]
+                     if g["verdict"] == v)
+              for v in ("pass", "fail", "insufficient")}
+    suite["counts"] = counts
+    suite["verdict"] = "fail" if counts["fail"] else \
+        "insufficient" if counts["insufficient"] else "pass"
+    return suite
+_frontier_eval_suite_prev_eval6 = frontier_eval_suite
+def frontier_eval_suite(me, now=None, replay=False, prompts=None,
+                        runner=None, trials=1):
+    suite = _frontier_eval_suite_prev_eval6(me, now=now)
+    pins, malformed = _eval3_clean_pins(me) \
+        if isinstance(me, dict) else ({}, 0)
+    if not replay:
+        suite["replay"] = {"folded": False, "verdict": None,
+                           "reason": "opt_in_required",
+                           "pins": len(pins),
+                           "malformed": malformed,
+                           "opt_in": "run evals with replay",
+                           "live": False}
+        suite["live"] = False
+        return suite
+    rep = frontier_eval_replay(me, prompts=prompts,
+                               runner=_eval6_runner(runner),
+                               trials=trials)
+    extra = [_eval6_aggregate(rep)]
+    extra += [_eval6_pin_case(c) for c in rep.get("cases") or []
+              if c.get("verdict") != "pass"]
+    suite["cases"] = suite["cases"] + extra
+    _eval6_recount(suite)
+    summary = _eval4_summary(rep)
+    summary.update({"folded": True, "trials": rep.get("trials") or 1,
+                    "model_budget": rep.get("model_budget")})
+    suite["replay"] = summary
+    suite["live"] = False
+    return suite
+def _eval6_preserved(me, prior_regs):
+    pins, malformed = _eval3_clean_pins(me) \
+        if isinstance(me, dict) else ({}, 0)
+    pin_ids = {p["id"] for p in pins.values()}
+    kept = []
+    for reg in prior_regs:
+        rid = reg.get("id") or ""
+        if rid.startswith("replay-pin-") \
+                and rid[len("replay-"):] in pin_ids:
+            kept.append(reg)
+    if kept or (malformed and any(
+            r.get("id") == "replay-evals" for r in prior_regs)):
+        agg = [r for r in prior_regs
+               if r.get("id") == "replay-evals"]
+        kept = agg[:1] + kept
+    return kept
+def frontier_eval_run(me, now=None, replay=False, prompts=None,
+                      runner=None, trials=1):
+    prior_regs = _eval_clean_regressions(me)
+    suite = frontier_eval_suite(me, now=now, replay=replay,
+                                prompts=prompts, runner=runner,
+                                trials=trials)
+    regs, seen = [], set()
+    for g in suite["cases"]:
+        if g["verdict"] == "fail" and g["id"] not in seen:
+            seen.add(g["id"])
+            regs.append({"id": g["id"],
+                         "failures": g["failures"][:20]})
+    preserved = []
+    if not replay:
+        preserved = [r for r in _eval6_preserved(me, prior_regs)
+                     if r["id"] not in seen]
+        regs += preserved
+    suite["replay_preserved_regressions"] = len(preserved)
+    if isinstance(me, dict):
+        me["eval_regressions"] = regs[:50]
+        me["eval_last"] = {
+            "verdict": suite["verdict"],
+            "counts": suite["counts"],
+            "replay_folded": bool(replay),
+            "replay_verdict": suite["replay"]["verdict"]
+            if replay else None,
+            "live": False}
+        me["eval_recorded"] = suite["recorded"]
+        me["eval_pinned"] = suite["pinned"]
+        if replay:
+            me["eval_replay"] = _eval4_clean_summary(me)
+    suite["regressions"] = len(_eval_clean_regressions(me))
+    suite["live"] = False
+    return suite
+def _eval6_clean_last(me):
+    last = me.get("eval_last") if isinstance(me, dict) else None
+    last = last if isinstance(last, dict) else {}
+    folded = last.get("replay_folded") is True
+    verdict = last.get("replay_verdict")
+    return folded, verdict if folded and verdict in (
+        "pass", "fail", "insufficient") else None
+_sanitize_me_prev_eval6 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_prev_eval6(me, scope=scope)
+    folded, verdict = _eval6_clean_last(me)
+    last = out.get("eval_last")
+    last = last if isinstance(last, dict) else {}
+    last["replay_folded"] = folded
+    last["replay_verdict"] = verdict
+    last["live"] = False
+    out["eval_last"] = last
+    return out
+def eval_suite_status():
+    return {"version": "eval-suite-replay-v1",
+            "folded_opt_in": True, "default_folded": False,
+            "opt_in": "run evals with replay", "live": False}
+_frontier_eval_status_prev_eval6 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval6(me)
+    folded, verdict = _eval6_clean_last(me)
+    regs = _eval_clean_regressions(me)
+    preserved = sum(1 for r in regs
+                    if r["id"] == "replay-evals"
+                    or r["id"].startswith("replay-pin-"))
+    st["suite_replay"] = {
+        "version": "eval-suite-replay-v1", "folded": folded,
+        "verdict": verdict,
+        "preserved_regressions": preserved,
+        "opt_in": "run evals with replay", "live": False}
+    if (folded and verdict == "fail"
+            and st.get("last_verdict") == "pass") or (
+            folded and verdict == "pass" and preserved):
+        st["inconsistent"] = True
+    st["live"] = False
+    return st
+_delegate_chat_prev_eval6 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("run evals with replay",
+                "run layered evals with replay",
+                "eval suite with replay",
+                "run evals + replay"):
+        suite = frontier_eval_run(me, replay=True)
+        rep = suite["replay"]
+        failing = [g["id"] for g in suite["cases"]
+                   if g["verdict"] == "fail"]
+        return ("Layered evals with replay folded: "
+                + suite["verdict"] + " ("
+                + str(suite["counts"]["pass"]) + " pass, "
+                + str(suite["counts"]["fail"]) + " fail, "
+                + str(suite["counts"]["insufficient"])
+                + " insufficient). Replay folded: "
+                + str(rep["verdict"]) + " ("
+                + str(rep["passing"]) + " passing, "
+                + str(rep["failing"]) + " failing, "
+                + str(rep["unreplayed"]) + " not replayed of "
+                + str(rep["pins"]) + " pin(s); "
+                + str(rep.get("model_replayed") or 0)
+                + " via model chain, "
+                + str(rep.get("local_replayed") or 0)
+                + " via local doors). Recorded: "
+                + str(suite["recorded"]["verdict"]) + "; pinned: "
+                + str(suite["pinned"]["verdict"])
+                + ("; failing: " + ", ".join(failing[:8])
+                   if failing else "")
+                + ". A replay pass never clears a recorded fail; "
+                "failures are kept as regressions until fixed. "
+                "Grading only — not live."), "frontier.eval"
+    out = _delegate_chat_prev_eval6(me, msg, low)
+    if isinstance(out, tuple) and len(out) == 2:
+        if norm in ("run evals", "layered evals",
+                    "run layered evals"):
+            pins, _mal = _eval3_clean_pins(me) \
+                if isinstance(me, dict) else ({}, 0)
+            preserved = frontier_eval_status(me)[
+                "suite_replay"]["preserved_regressions"]
+            if pins or preserved:
+                out = (out[0] + " Replay not folded (it can spend "
+                       "model calls); say 'run evals with replay' "
+                       "to fold current-brain replay into the "
+                       "verdict."
+                       + (" Open replay regression(s) stay open "
+                          "until a folded replay passes."
+                          if preserved else ""), out[1])
+        elif norm == "eval status":
+            sr = frontier_eval_status(me)["suite_replay"]
+            out = (out[0] + " Suite replay: "
+                   + ("folded, " + str(sr["verdict"])
+                      if sr["folded"] else
+                      "not folded (opt-in: 'run evals with "
+                      "replay')") + ".", out[1])
+    return out
