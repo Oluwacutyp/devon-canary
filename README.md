@@ -1414,3 +1414,16 @@ Chat now streams real progress: `POST /api/chat` with `stream:true` returns SSE 
 ## frontier-memory4 — orphan thread sweep + identity expiry/corroboration
 
 Temporary facts scoped to chats deleted before purge landed are swept on `chats_action` (`sweep_orphan_thread_facts`, surfaced as `orphan_purged_thread_facts`); surviving-chat, long-term and legacy no-thread facts survive, unknown chat list sweeps nothing. Identity fields now carry `identity_meta` (expires/temporary/thread_id/corroborations/contradictions): teach with `temporarily, my name is X`, `my city is Y until 2027-06-01` or `... for this chat only`; duplicate teach corroborates, `confirm that name` works by field, and surface/text/count/greeting/timezone/brain/why-used/brief consume only active identity at effective (corroboration/contradiction/decay) confidence.
+
+## merlin-challenge2 — delete _CORE80/_MULTI81 phrase tables
+
+Next delete-bytes generation after merlin-challenge1: the `_CORE80`
+(210 entries) and `_MULTI81` (35 entries) greeting phrase tables are
+deleted. Generic replacements in `honesty.py` v2: diacritic folding
+plus exact registry lookup (accented places resolve to their registry
+spelling), shore-segment multi-place resolution (a phrase joining two
+descriptive places returns both times, whatever connector joins them),
+and wider local-time tail prefixes; single descriptive places resolve
+through `honesty.anchor_zone`. Parity over every deleted entry plus
+unseen phrases is in the lane report; tests:
+`tests/test_honesty2.py`. Landed != live; billing_blocked, no card.

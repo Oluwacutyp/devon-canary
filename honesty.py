@@ -15,17 +15,45 @@ Generic mechanisms, no phrase lexicon:
 """
 import re
 import time
+import unicodedata
 
-VERSION = "honesty-v1"
+VERSION = "honesty-v2"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
            "America/Godthab": "America/Nuuk"}
 
 
+_FOLD = {"ø": "o", "æ": "ae", "ß": "ss", "đ": "d", "ł": "l",
+         "þ": "th", "ð": "d", "œ": "oe"}
+
+
+def fold(text):
+    """Diacritic-fold a place name to its registry spelling:
+    'ráth maoinis' -> 'rath maoinis', 'nærøy' -> 'naeroy'.
+    Generic Unicode decomposition, no per-place table."""
+    x = str(text or "").lower()
+    x = "".join(_FOLD.get(c, c) for c in x)
+    x = unicodedata.normalize("NFKD", x)
+    x = "".join(c for c in x if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", x).strip()
+
+
 def _norm(text):
     return " " + re.sub(r"[^a-z0-9]+", " ",
-                        str(text or "").lower()).strip() + " "
+                        fold(text)).strip() + " "
+
+
+def exact_zone(place, anchors, qualified):
+    """Exact registry lookup after diacritic folding. A qualified
+    key wins over a bare anchor; '' when neither registry knows
+    the folded spelling (never guesses)."""
+    x = fold(place).strip(" .!?")
+    for reg in (qualified or {}, anchors or {}):
+        zone = reg.get(x)
+        if isinstance(zone, str) and zone:
+            return ALIASES.get(zone, zone)
+    return ""
 
 
 def derived_homes(qualified, anchors):
@@ -78,6 +106,29 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
     return ALIASES.get(scored[0][1], scored[0][1])
 
 
+def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
+                       countries, homes=None):
+    """Zones for a multi-place descriptive phrase, in order.
+
+    Each descriptive segment ends at its 'shore' boundary, so a
+    phrase joining two such segments (whatever connector words
+    join them) splits generically and each segment resolves
+    through anchor_zone. Returns [] unless at least two segments
+    resolve; duplicate zones collapse to first occurrence."""
+    parts = re.split(r"\bshore\b", fold(place))
+    if len(parts) < 3:  # need two shore-terminated segments
+        return []
+    zones = []
+    for part in parts:
+        if not part.strip():
+            continue
+        zone = anchor_zone(part, anchors, ambig, qualified, home_q,
+                           countries, homes=homes)
+        if zone and zone not in zones:
+            zones.append(zone)
+    return zones if len(zones) >= 2 else []
+
+
 def ambiguity_question(place, ambig):
     """Question naming the candidates when a descriptive phrase's
     anchor is ambiguous; '' when no ambiguous anchor is present.
@@ -103,15 +154,16 @@ def ambiguity_question(place, ambig):
 
 
 _LOCAL_TAIL = re.compile(
-    r"^(?:what time is it|what's the time|current time|local time|"
-    r"time here|time now|time check)"
+    r"^(?:what time is it|what'?s the time|current time|local time|"
+    r"time here|time now|time check|clock check|got the time|"
+    r"tell me the time)"
     r"(?:\s+(?:devon|please|now|here))?(?:\s+\S+){0,3}$")
 
 
 def local_time_tail(text):
     """True for a local-time ask carrying only a vocative/garble tail
     (no 'in <place>'), which must not become a place refusal."""
-    x = re.sub(r"\s+", " ", str(text or "").strip().lower()).strip(" .!?")
+    x = re.sub(r"\s+", " ", fold(text)).strip(" .!?")
     if " in " in x or " at " in x:
         return False
     return bool(_LOCAL_TAIL.match(x))
