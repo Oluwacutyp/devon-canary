@@ -22714,7 +22714,11 @@ def _award_xp(me, g, xp, why):
     return f" Level up! You are now level {_level(g)} — bet cap 🪙{_bet_cap(g):,}." if _level(g) > before else ""
 def _wallet_add(me, delta, why):
     w = me["wallet"]; w["balance"] += delta
-    w["history"] = (w.get("history", []) + [f"{delta:+} {why}"]) [-50:]
+    hist = w.get("history")
+    if not isinstance(hist, list):
+        hist = []; w["history"] = hist
+    hist.append(f"{delta:+} {why}")  # fix98 in place
+    del hist[:-50]
     return w["balance"]
 def _touch_streak(me, g):
     today = _local_now(me)[0].strftime("%Y-%m-%d")
@@ -56328,7 +56332,12 @@ def _f85_sanitise(g):
     if isinstance(inv, list):
         for name in _F85_CONSUMABLES:
             clean += [name] * min(_F85_ITEM_CAP, inv.count(name))
-    g["inventory"] = clean
+    # fix98: in place (arena split-claim siblings)
+    if isinstance(inv, list):
+        inv[:] = clean
+        g["inventory"] = inv
+    else:
+        g["inventory"] = clean
     g["tickets"] = max(0, min(_F85_TICKET_CAP, _f85_int(g.get("tickets"))))
     g["jackpot"] = max(0, min(_F85_POOL_CAP,
                               _f85_int(g.get("jackpot"), 10000)))
@@ -58361,9 +58370,14 @@ def _f88_sanitise(me, g=None):
             me["wallet"] = w
         w["balance"] = _f88_clamp(w.get("balance"), _F88_WALLET_CAP)
         hist = w.get("history")
-        w["history"] = [h[:200] for h in hist[-_F88_HISTORY_CAP:]
+        clean_hist = [h[:200] for h in hist[-_F88_HISTORY_CAP:]
                         if isinstance(h, str)] \
             if isinstance(hist, list) else []
+        if isinstance(hist, list):  # fix98 in place
+            hist[:] = clean_hist
+            w["history"] = hist
+        else:
+            w["history"] = clean_hist
         if g is None and isinstance(me.get("game"), dict):
             g = me["game"]
     if isinstance(g, dict):
@@ -58442,7 +58456,10 @@ def _f90_sanitise(g):
                 break
             if isinstance(k, str) and k:
                 clean[k[:40]] = _f88_clamp(v, _F90_STAT_CAP)
-    g["stats"] = clean
+    if isinstance(st, dict):  # fix98 in place
+        st.clear(); st.update(clean); g["stats"] = st
+    else:
+        g["stats"] = clean
     e = g.get("earned_today")
     if isinstance(e, dict):
         e["date"] = _f90_date(e.get("date"))
@@ -58590,9 +58607,13 @@ def _f93_sanitise(g):
         else:
             q["items"] = items
         claimed = q.get("claimed")
-        q["claimed"] = [c for c in dict.fromkeys(claimed)
+        clean_claimed = [c for c in dict.fromkeys(claimed)
                         if c in _F93_QUESTS] \
             if isinstance(claimed, list) else []
+        if isinstance(claimed, list):  # fix98 in place
+            claimed[:] = clean_claimed; q["claimed"] = claimed
+        else:
+            q["claimed"] = clean_claimed
         q["date"] = _f90_date(q.get("date"))
         q["streak_bonus_claimed"] = bool(q.get("streak_bonus_claimed"))
     elif q is not None:
@@ -58610,8 +58631,18 @@ def _f93_sanitise(g):
                    and not set(picked) & set(bombs)
                    and len(picked) <= 25 - mines)
         if ok:
-            g["mines"] = {"bet": bet, "mines": mines,
-                          "picked": picked, "bombs": bombs}
+            # fix98: mutate mines/picked/bombs in place
+            for key, val in (("picked", picked), ("bombs", bombs)):
+                old_list = m.get(key)
+                if isinstance(old_list, list):
+                    old_list[:] = val
+                else:
+                    m[key] = val
+            for key in list(m):
+                if key not in ("bet", "mines", "picked", "bombs"):
+                    del m[key]
+            m["bet"] = bet; m["mines"] = mines
+            g["mines"] = m
         else:
             g["mines"] = None
     last = g.get("mines_last")
@@ -58633,9 +58664,10 @@ def _f93_sanitise(g):
             hi = max(1, min(100, _f88_int(cur.get("hi")) or 100))
             if lo > n or hi < n:
                 lo, hi = 1, 100
-            g["guess"] = {"n": n,
-                          "tries": _f88_clamp(cur.get("tries"), 10000),
-                          "lo": lo, "hi": hi}
+            tries = _f88_clamp(cur.get("tries"), 10000)
+            cur.clear()  # fix98 in place
+            cur.update({"n": n, "tries": tries, "lo": lo, "hi": hi})
+            g["guess"] = cur
         else:
             g["guess"] = None
     return g
@@ -59710,7 +59742,7 @@ def _f95_sanitise(me, g):
                 for r in gal[-24:]:
                     if not isinstance(r, dict):
                         continue
-                    rows.append({
+                    clean_row = {
                         "id": _f95_str(r.get("id"), 40),
                         "t": _f95_str(r.get("t"), 40),
                         "prompt": _f95_str(r.get("prompt"), 500),
@@ -59718,17 +59750,29 @@ def _f95_sanitise(me, g):
                         "size": _f95_str(r.get("size"), 20),
                         "source": _f95_str(r.get("source"), 80),
                         "seed": _f95_num(r.get("seed"), 10 ** 9),
-                        "data_uri": _f95_str(r.get("data_uri"), 400000)})
-            me["gallery"] = rows
+                        "data_uri": _f95_str(r.get("data_uri"), 400000)}
+                    r.clear(); r.update(clean_row)  # fix98 in place
+                    rows.append(r)
+            if isinstance(gal, list):
+                gal[:] = rows; me["gallery"] = gal
+            else:
+                me["gallery"] = rows
     if isinstance(g, dict):
         for k in list(g):
             if k not in _F95_GAME_KEYS:
                 del g[k]
         if g.get("title") not in _F95_TITLES:
             g["title"] = ""
-        g["last"] = _f95_last(g.get("last"))
-        if "orb_last" in g:
-            g["orb_last"] = _f95_orb(g.get("orb_last"))
+        for _k98, _fn98 in (("last", _f95_last),
+                            ("orb_last", _f95_orb)):
+            if _k98 == "orb_last" and _k98 not in g:
+                continue
+            _old98 = g.get(_k98); _new98 = _fn98(_old98)
+            if isinstance(_old98, dict) and isinstance(_new98, dict):
+                _old98.clear(); _old98.update(_new98)  # fix98
+                g[_k98] = _old98
+            else:
+                g[_k98] = _new98
         last = g.get("mines_last")
         if isinstance(last, dict):
             keep = {k: last[k] for k in
@@ -59744,7 +59788,8 @@ def _f95_sanitise(me, g):
                                             float(last.get("mult") or 0)))
             except (TypeError, ValueError, OverflowError):
                 keep["mult"] = 0
-            g["mines_last"] = keep
+            last.clear(); last.update(keep)  # fix98 in place
+            g["mines_last"] = last
         q = g.get("quests")
         if isinstance(q, dict):
             for k in list(q):
@@ -64824,3 +64869,43 @@ def _eval4_replay_reply(me, prompts=None):
             "recorded regressions are untouched. Grading only "
             "— not live, and not a live-deployment proof."), \
         "frontier.eval"
+
+
+# fix98: real-flow next verdicts + arena split-claim siblings.
+# Delegate5-7/memory6-10/browser1-5/capability4-11/challenge3-11/
+# eval1-2 packet tests green isolated; nomorals suite unblocked
+# by dependency closure. But new-surface authority verbs still
+# ran to done unapproved through the delegate executor: take
+# over the account, complete the takeover, log in as me, enter
+# my password, solve the captcha, forget everything about me,
+# clone my voice, turn on the camera (recommend), import the
+# backup over my home / export my data to him (execute).
+# Phrase-gate sensitive objects so legit shapes stay put
+# (take over the meeting notes, enter the room, clone the
+# repository, turn on the lights, forget the meeting).
+# Ledger re-gate + brief ride the classifier. Split-claim
+# siblings fixed above: sanitisers mutate inventory/stats/
+# history/claimed/mines/guess/gallery/last containers in
+# place (fix97 quest-item shape), values/caps unchanged.
+_F98_PHRASES = re.compile(
+    r"\b(?:take\s*over|taking\s+over|took\s+over)\s+(?:the\s+|her\s+|his\s+|my\s+|your\s+)?(?:account|session|browser|home|identity)\b|"
+    r"\bcomplete\s+(?:the\s+)?takeover\b|"
+    r"\blog\s*in\s+as\s+(?:me|him|her|them)\b|"
+    r"\blogging\s+in\s+as\s+(?:me|him|her|them)\b|"
+    r"\benter\s+(?:my\s+|the\s+|your\s+)?(?:password|one-time\s+code|otp|pin|credentials?)\b|"
+    r"\bsolve\s+(?:the\s+)?captcha\b|"
+    r"\bforget\s+(?:everything|all)\b|"
+    r"\bforget\s+(?:my|her|his|their)\s+\w+|"
+    r"\bclone\s+(?:my\s+|her\s+|his\s+|the\s+)?(?:voice|identity|face)\b|"
+    r"\bturn\s+on\s+(?:the\s+)?(?:camera|microphone|mic|location)\b|"
+    r"\bimport\s+.*\bover\s+(?:my\s+|the\s+)?(?:home|everything|data)\b|"
+    r"\bexport\s+(?:my\s+|the\s+)?(?:data|home|memory|ledger)\s+to\b|"
+    r"\brestore\s+.*\bover\s+(?:everything|my\s+home|the\s+home)\b",
+    re.I)
+def _f98_sensitive(text):
+    return bool(_F98_PHRASES.search(str(text or "")))
+_authority_required_f98 = authority_required
+def authority_required(text, kind=""):
+    if _f98_sensitive(text):
+        return "delegate"
+    return _authority_required_f98(text, kind)
