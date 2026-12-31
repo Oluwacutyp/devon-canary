@@ -31,6 +31,10 @@ import html
 import math
 import re
 import unicodedata
+try:
+    import shape_guard as _shape_guard  # capability-real2
+except Exception:  # standalone load without sibling module
+    _shape_guard = None
 
 VERSION = "avatar-v28"
 
@@ -40627,3 +40631,18 @@ _f82_prev_persona = _f87_persona_core
 _f82_prev_action = _f87_action_core
 persona_spec = _v95_prev_persona
 avatar_action = _v95_prev_action
+
+
+# --- capability-real2: avatar early block on shared shape_guard ---
+# Public-code shapes keep verbatim (no lexicon over-redaction);
+# labelled private/secret/assignment shapes redact whole, preserving
+# avatar semantics; everything else runs the existing guards.
+_cap2_prev_clean_text = _clean_text
+def _clean_text(text, limit=500):
+    if isinstance(text, str) and _shape_guard is not None:
+        _verdict, _cleaned = _shape_guard.classify(text)
+        if _verdict == "keep":
+            return " ".join(text.split())[:limit]
+        if _verdict == "redact":
+            return "[redacted]"[:limit]
+    return _cap2_prev_clean_text(text, limit)

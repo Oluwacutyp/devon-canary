@@ -34,13 +34,12 @@ _PUBLIC_KEEP = re.compile(
     r"|(?:public|demo|example|sample|practice)\s+(?:\w+\s+){0,2}code\s+is\s+[A-Z]{2}\d{1,3})$",
     re.I)
 
-_KINDS = (r"registry|passport|patient|student|member|account|licen[cs]e|"
-          r"tax|insurance|national|bank|identity|resident|citizen|"
-          r"employee|voter|library|clinic|hospital|school|visa|permit")
+# capability-real2: any kind, not a kind lexicon. Value must be
+# digit-bearing and >=4 chars so prose stays prose.
 _LABELLED_PRIVATE = re.compile(
-    r"(?P<label>(?<![A-Za-z0-9_])(?:my|our)\s+(?:\S+\s+){0,3}?(?:"
-    + _KINDS + r")\s+(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)"
-    r"(?P<value>\S+)", re.I)
+    r"(?P<label>(?<![A-Za-z0-9_])(?:my|our)\s+(?:\S+\s+){0,4}?"
+    r"(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)"
+    r"(?P<value>(?=\S*\d)\S{4,})", re.I)
 
 _LABELLED_SECRET = re.compile(
     r"(?P<label>(?<![A-Za-z0-9_])(?:api[\s_-]?key|access[\s_-]?token|"
@@ -63,12 +62,9 @@ _COOKIE_ASSIGN = re.compile(
     r"(?P<value>[^;\s]+)", re.I)
 
 _ADMIN_REGISTRY = re.compile(
-    r"(?P<label>(?<![A-Za-z0-9_])\S+\s+(?:municipal|district|borough|parish|"
-    r"constituency|commune|province|ward|region|departamento|intendencia|"
-    r"dzongkhag|pradesh|mkhare|oblast|barangay|state|territorial|communal|"
-    r"regional|provincial|county|city|town|village)\s+registry\s+"
+    r"(?P<label>(?<![A-Za-z0-9_])\S+\s+\S+\s+registry\s+"
     r"(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)"
-    r"(?P<value>\S+)", re.I)
+    r"(?P<value>(?=\S*\d)\S{4,})", re.I)
 
 _RULES = (
     ("labelled-private", _LABELLED_PRIVATE),
@@ -105,6 +101,21 @@ def guard_text(text):
     return t, findings
 
 
+def classify(text):
+    """Early-block verdict for surfaces with their own semantics
+    (avatar whole-redaction, glassfx label refusal):
+    ("keep", text) public-code shape, ("redact", cleaned) labelled
+    private/secret/assignment shape, ("pass", text) no shape hit --
+    caller runs its existing guards unchanged."""
+    t = str(text or "")
+    if is_public_code(t):
+        return "keep", t
+    clean, findings = guard_text(t)
+    if findings:
+        return "redact", clean
+    return "pass", t
+
+
 def guard(text):
     """Convenience: cleaned text only."""
     return guard_text(text)[0]
@@ -119,10 +130,9 @@ def shape_guard_status():
 SHAPE_GUARD_JS = r"""
 const ShapeGuard=(()=>{
  const keep=/^(?:\w+work\s+(?:hush|whisper|glow)\s+code\s+is\s+[A-Z]{2}\d{1,3}|(?:public|demo|example|sample|practice)\s+(?:\w+\s+){0,2}code\s+is\s+[A-Z]{2}\d{1,3})$/i;
- const kinds="registry|passport|patient|student|member|account|licen[cs]e|tax|insurance|national|bank|identity|resident|citizen|employee|voter|library|clinic|hospital|school|visa|permit";
  const rules=[
-  new RegExp("((?:my|our)\\s+(?:\\S+\\s+){0,3}?(?:"+kinds+")\\s+(?:number|no\\.?|id|code)\\s*(?:is|:|=)\\s*)\\S+","gi"),
-  /(\S+\s+(?:municipal|district|borough|parish|constituency|commune|province|ward|region|departamento|intendencia|dzongkhag|pradesh|mkhare|oblast|barangay|state|territorial|communal|regional|provincial|county|city|town|village)\s+registry\s+(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)\S+/gi,
+  /((?:my|our)\s+(?:\S+\s+){0,4}?(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)(?=\S*\d)\S{4,}/gi,
+  /(\S+\s+\S+\s+registry\s+(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)(?=\S*\d)\S{4,}/gi,
   /((?:api[\s_-]?key|access[\s_-]?token|client[\s_-]?secret|secret[\s_-]?key|password|passcode|passphrase|pin|token|secret)\s*(?:is|:|=)\s*)\S+/gi,
   /([A-Z][A-Z0-9_]*_(?:CODE|PIN|TOKEN|SECRET|PASSWORD|KEY)\s*=\s*)\S+/gi,
   /(X-[A-Za-z-]+-(?:Code|Pin|Token|Secret|Key)\s*:\s*)\S+/gi,

@@ -1370,3 +1370,7 @@ Devon's autonomous authority is now an explicit ladder (observe < recommend < pr
 ## frontier2 — memory provenance, confidence, expiry, why-used
 
 Every remembered fact now carries source, confidence (taught 0.95, inferred 0.6, legacy pre-provenance 0.5), since, optional expiry, temporary scope, and why Devon uses it. `remember that … until YYYY-MM-DD`, `… for N days`, and `remember temporarily that …` are parsed generically for any fact; expired/temporary facts are excluded from recall, brief count, and brain injection but stay visible as inactive with the reason. Ask `why did you use …?` for the provenance answer, including non-use. `memory_provenance(me)` is the structured surface for evals/UI.
+
+## Capability-real2 — avatar/glassfx early blocks on shape_guard
+
+Avatar `_clean_text` and glassfx `_label_ok` now run the shared `shape_guard.classify` early block: public-code shapes keep verbatim, labelled private/secret/assignment shapes redact/refuse, everything else runs existing guards unchanged. Labelled-private generalized to any kind (kind/admin lexicons deleted; digit-bearing value >=4 so prose stays prose). Landed != live; billing_blocked, no card.
