@@ -81705,3 +81705,43 @@ def chat(message, *args, **kwargs):
                            " live=false.").strip()
         return _d
     return _chat_prev_f140(message, *args, **kwargs)
+
+
+# fix141: zero-file 30 aggregator audit (Merlin hardest)
+# sibling -- exact "<surface> state/info/details/overview"
+# for the honest demo surfaces fell to fallback, and
+# "brain <suffix>" was hijacked by the identity route
+# (fix136/138/139/140 shape), while their exact-phrase
+# doors existed. Exact-only aliases outermost; suffixed
+# phrases delegate unchanged; replies stay dry-run
+# honest, live=false; brain live only from a validated
+# groq receipt, never fallback. Aggregator audit: census
+# zero set is 30 plain-function files; fix26 MODULES
+# wired only 28 (capability_real23 + ux_real1 never
+# ran); now exact 30, +4 cases (302).
+_chat_prev_f141 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    _base = {"brain": "brain status",
+             "operator": "operator runbook",
+             "submission": "submission rehearsal",
+             "entry": "entry readiness",
+             "evidence": "evidence bundle",
+             "rehearsal": "rehearsal",
+             "demo": "demo script",
+             "automation": "automation readiness"}
+    _alias = {s + " " + suf: t for s, t in _base.items()
+              for suf in ("state", "info", "details",
+                          "overview")}
+    if _low in _alias:
+        _d = _chat_prev_f141(_alias[_low], *args, **kwargs)
+        if isinstance(_d, dict) \
+                and not _low.startswith("brain ") \
+                and "live=false" not in str(
+                    _d.get("reply") or "") \
+                and "recorded_signed_receipt=False" not in str(
+                    _d.get("reply") or ""):
+            _d["reply"] = (str(_d.get("reply") or "") +
+                           " live=false.").strip()
+        return _d
+    return _chat_prev_f141(message, *args, **kwargs)

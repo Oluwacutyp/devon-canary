@@ -68,7 +68,7 @@ class Fix55(unittest.TestCase):
         import test_pytest_style_fix26 as agg
         self.assertIn("test_mainnav_back", agg.MODULES)
         self.assertIn("test_mainnav_owners", agg.MODULES)
-        self.assertEqual(len(agg.MODULES), 28)
+        self.assertEqual(len(agg.MODULES), 30)  # fix141 zero30 audit
         # fix56 retired the remaining 18; registry empty
         self.assertEqual(len(agg.EXPECTED_FAIL), 0)
         for gone in ("test_breaker8_regressions",

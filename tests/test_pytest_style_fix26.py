@@ -1,6 +1,6 @@
 """fix26: pytest-style (ZERO under unittest) files, proven via unittest.
 
-28 test modules define module-level test_* functions and no TestCase,
+30 test modules define module-level test_* functions and no TestCase,
 so a unittest sweep ran 0 of their tests and pytest is not installed
 in the sandbox env. This aggregator installs a minimal pytest stub
 (fixture/raises/mark) only when real pytest is absent, imports each
@@ -23,7 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 MODULES = [
     "test_accounts_chats", "test_avatar_streamer",
-    "test_avatar_v27_regressions", "test_chatux_p0", "test_compact_chat",
+    "test_avatar_v27_regressions", "test_capability_real23",
+    "test_chatux_p0", "test_compact_chat",
     "test_css_leak_p0", "test_design_system", "test_design_system_v2",
     "test_design_tokens_v3", "test_dx_di", "test_grid_proportions",
     "test_light_aurora", "test_mainnav_back", "test_mainnav_owners",
@@ -31,7 +32,8 @@ MODULES = [
     "test_nav_telegram", "test_p0stress_v1", "test_perf_reliability",
     "test_reactive_live", "test_reply_ping_nav", "test_route_pane",
     "test_secret_scan", "test_shotwalk_p0", "test_suggestions",
-    "test_ui_forms_gradients", "test_visible_queue", "test_voice",
+    "test_ui_forms_gradients", "test_ux_real1",
+    "test_visible_queue", "test_voice",
 ]
 
 # (module, test) -> named reason. Strict: unexpected success fails.
@@ -41,6 +43,9 @@ MODULES = [
 # fix56: retired remaining 18 entries (breaker2/7/11/12/13/13b/14/
 # 18-23/25-28 + tracking) after fix56 normalized-label layer;
 # strict XPASS forced removal. Registry now empty.
+# fix141: zero-file 30 audit (Merlin hardest) wired the 2
+# modules the aggregator missed (capability_real23, ux_real1);
+# MODULES now exact census zero set, 28->30, +4 cases (302).
 # fix55: retired 10 entries that now pass (breaker8/9/10/12b/16,
 # legit_restore_v29/v30, lipsync, mizuya NATO, benign compounds)
 # after fix55 split-label/legit/queue layer; wired ZERO mainnav
