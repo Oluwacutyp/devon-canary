@@ -2297,3 +2297,31 @@ diff is confined to the 144 transformed statements. app.py
 7,586,789 -> 6,927,292 bytes
 (-659,497 bytes). Unique keys/values untouched, not claimed
 subsumed. Landed != live (billing_blocked, no card).
+
+## frontier-memory11: memory controls UX
+
+Provenance existed but the owner could not act on it: the Memory
+page showed identity + active facts read-only except a forget
+button embedding the full fact text in an attribute (quoted text
+broke it), inactive/superseded/expired/temporary rows were
+invisible there, identity had no forget, and there was no pause,
+restore, confirm, expiry edit, search, or global pause. Now one
+`memory_controls(me)` descriptor list (stable exact `mem-…` ids,
+state-appropriate options, secret-shaped values scrubbed from
+labels, derived identity named with no fake options) and one
+`memory_control(me, ref, action)` door are driven identically by
+the Memory page (`data-memctl` id buttons, paused banner,
+pause/resume-all), `POST /api/memory` `control_*` actions, and
+chat (`memory controls [query]`, `pause/resume/forget/restore/
+confirm memory <id>`, `expire memory <id> in N days`,
+`make memory <id> long term`, `pause/resume all memory`).
+Per-row pause and the global pause (`memory_paused`, boolean-only
+through sanitize) exclude rows from recall, provenance-active,
+count, brief, and derived identity without deleting; restore
+revives superseded/expired facts and identity tombstones;
+forget removes exactly one row — no bulk forget; unknown refs
+and options a row's state does not allow change nothing.
+Health reports `memory_controls: memory-controls-v1`, live
+false. Tests `tests/test_frontier_memory11.py` 8/8, neighbours
+memory9/10 + authority4 + eval1 + browser5 + multimodal3 55/55
+separate-process. Landed ≠ live; billing_blocked, no card.

@@ -51172,10 +51172,14 @@ function render(st){if(!st)return;
   toast("Session expired — log in again, your account home is safe.")}const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts&&(!st.counts||typeof st.tasks_before!=="number"||st.tasks_before>=st.counts.tasks)){const _cs=st.session||sid;try{const _ce=Date.now()+259200000,_cw=st.wallet,_ct=(st.tasks||[]).slice(-50).map(t=>({text:String((t&&t.text)||"").slice(0,500),done:!!(t&&t.done),due:String((t&&t.due)||"").slice(0,32)})),_cn=(st.notes||[]).slice(-20).map(n=>typeof n==="string"?n.slice(0,500):{text:String((n&&n.text)||"").slice(0,500)}),_cf=(st.facts||[]).slice(-50).map(f=>String(f).slice(0,500));cacheWrite(_cs,_ce,_cw,_ct,_cn,_cf)}catch(e){cacheClearOwn(_cs)}}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
- document.getElementById("facts").innerHTML=((mem.identity.length||mem.facts.length)?
-  mem.identity.map(r=>'<div class="item">• '+esc(r.field)+': '+esc(r.value)+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':"")+'</div>').join("")+
-  mem.facts.map(r=>'<div class="item">• '+esc(r.text)+' <button class="mini" data-delfact="'+esc(r.text)+'" aria-label="Forget this fact">forget</button>'+(r.since?'<div class="muted">since '+esc(r.since)+' · you taught me</div>':'<div class="muted">taught before provenance stamps</div>')+'</div>').join("")+
-  (mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':"")
+ const _mc=mem.controls||null;
+ const _mcBtns=r=>(r.options||[]).map(o=>'<button class="mini" data-memctl="'+esc(o)+':'+esc(r.id)+'" aria-label="'+esc(o.replace(/_/g," "))+' this memory">'+esc(o.replace(/_/g," "))+'</button>').join(" ");
+ const _mcRow=r=>'<div class="item">'+(r.active?"• ":"• [not used: "+esc(r.excluded_reason||"inactive")+"] ")+esc(r.label)+' '+_mcBtns(r)+'<div class="muted">'+esc(r.kind)+' · '+esc(r.source||"taught")+' · confidence '+Number(r.confidence||0).toFixed(2)+' · '+esc(r.scope||"long-term")+(r.expires?' · expires '+esc(r.expires):"")+(r.since?' · since '+esc(r.since):"")+' · why: '+esc(r.why||"")+' · id '+esc(r.id)+'</div></div>';
+ document.getElementById("facts").innerHTML=(_mc?
+  ((_mc.paused?'<div class="item muted">Memory is paused — nothing here is used in recall, brief or count. <button class="mini" data-memctl="resume_all:">resume all memory</button></div>'
+               :'<div class="item muted">memory-controls-v1 · '+_mc.counts.active+' active · '+_mc.counts.inactive+' not used <button class="mini" data-memctl="pause_all:">pause all memory</button></div>')
+   +(_mc.rows.length?_mc.rows.map(_mcRow).join(""):'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
+   +(mem.history&&mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':""))
   :'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
   +'<div class="item muted">scope: '+esc(st.scope)+(st.since?' · home since '+esc(st.since):"")+'</div>';
  const open=(st.tasks||[]).map((t,i)=>'<div class="taskrow"><input type="checkbox" data-task="'+(i+(st.tasks_offset||0))+'" '+(t.done?"checked":"")+' aria-label="Complete task"><span class="tasktext" style="'+(t.done?"text-decoration:line-through;opacity:.6":"")+'">'+esc(t.text)+(t.due?'<div class="muted">due '+esc(t.due)+'</div>':"")+'</span><button class="mini" data-deltask="'+(i+(st.tasks_offset||0))+'" aria-label="Delete task">✕</button></div>').join("");
@@ -53397,10 +53401,12 @@ function wireTasks(){paintMut();
  const cd=document.getElementById("cleardone");if(cd)cd.onclick=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"clear_done"}),
   st=>{st.tasks=(st.tasks||[]).filter(t=>!t.done)});
- document.querySelectorAll("[data-delfact]").forEach(b=>b.onclick=()=>mutGo(
-  ()=>apiPost("/api/memory",{action:"delete_fact",text:b.dataset.delfact}),
-  st=>{st.facts=(st.facts||[]).filter(f=>f!==b.dataset.delfact);
-   if(st.memory)st.memory.facts=(st.memory.facts||[]).filter(f=>f.text!==b.dataset.delfact)}))}
+ document.querySelectorAll("[data-memctl]").forEach(b=>b.onclick=()=>{
+  const _p=b.dataset.memctl.split(":"),_act=_p[0],_id=_p.slice(1).join(":");
+  let _text=_id;
+  if(_act==="expire"){const _d=prompt("Expire this memory in how many days?","30");if(!_d)return;_text=_id+"|"+_d}
+  if(_act==="forget"&&!confirm("Forget this memory permanently?"))return;
+  mutGo(()=>apiPost("/api/memory",{action:"control_"+_act,text:_text}),st=>{})})}
 let localeCat=null;
 async function loadLocale(){if(localeCat)return localeCat;
  const d=await apiPost("/api/locale",{action:"catalog"});localeCat=d.catalog;return localeCat}
@@ -56579,7 +56585,7 @@ class H(BaseHTTPRequestHandler):
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v81-unoctogesimal+ux2-anchor-fastgreet", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v28-chatfold-truthshape", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
-                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
+                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "memory_controls": memory_controls_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -68750,3 +68756,506 @@ def delegate_chat(me, msg, low):
                 + ". Nothing pushes then, even urgent signals "
                   "— they wait in your brief."), "frontier.brief"
     return _delegate_chat_prev_brief2(me, msg, low)
+
+
+# frontier-memory11: memory controls UX. Broken before: the
+# Memory page showed identity + active facts read-only except a
+# forget button embedding the full fact text in an attribute
+# (quoted text broke it, inactive/superseded/expired/temporary
+# rows were invisible there despite the surface carrying them,
+# identity had no forget at all, and there was no pause,
+# restore, confirm, expiry edit, search, or global pause --
+# provenance existed but the owner could not act on it).
+# Fixed generically (any field/fact, no lexicon): one
+# memory_controls descriptor list (stable exact ids, state-
+# appropriate options, secret-shaped values never rendered)
+# and one memory_control door driven identically by the
+# Memory page (data-memctl id buttons), POST /api/memory
+# control_* actions, and chat ("memory controls [query]",
+# "pause/resume/forget/restore/confirm memory <id>",
+# "expire memory <id> in N days", "make memory <id> long
+# term", "pause/resume all memory"). Per-row pause and the
+# global pause exclude from recall/provenance-active/count/
+# brief/derived identity without deleting; restore revives
+# superseded/expired rows and identity tombstones; forget
+# removes exactly one row (no bulk forget); unknown or
+# wrong-option refs change nothing. Landed != live.
+def _mem11_global_paused(me):
+    return bool(isinstance(me, dict)
+                and me.get("memory_paused") is True)
+def _fact_paused(f):
+    return bool(isinstance(f, dict)
+                and f.get("paused") in (True, 1, "true", "yes"))
+_fact_active_mem11_prev = _fact_active
+def _fact_active(f, now=None, thread_id=None):
+    if _fact_paused(f):
+        return False
+    return _fact_active_mem11_prev(f, now, thread_id)
+_fact_row_mem11_prev = _fact_row
+def _fact_row(f, now=None, thread_id=None):
+    row = _fact_row_mem11_prev(f, now, thread_id)
+    row["paused"] = _fact_paused(f)
+    if row["paused"] and not row.get("superseded"):
+        row["active"] = False
+        row["excluded_reason"] = "paused"
+        row["why"] = "paused by you; stored, not used"
+    return row
+_memory_provenance_mem11_prev = memory_provenance
+def memory_provenance(me, query=None, now=None, thread_id=None):
+    try:
+        prov = _memory_provenance_mem11_prev(
+            me, query, now, thread_id)
+    except TypeError:
+        prov = _memory_provenance_mem11_prev(me, query, now)
+    if _mem11_global_paused(me):
+        for r in prov["active"]:
+            r["active"] = False
+            r["excluded_reason"] = "paused"
+        prov["inactive"] = prov["active"] + prov["inactive"]
+        prov["active"] = []
+        prov["counts"] = {"active": 0,
+                          "inactive": len(prov["inactive"])}
+    return prov
+_identity_provenance_mem11_prev = identity_provenance
+def identity_provenance(me, now=None, thread_id=None):
+    prov = _identity_provenance_mem11_prev(me, now, thread_id)
+    meta_all = _identity_meta(me)
+    for r in prov["active"] + prov["inactive"]:
+        m = meta_all.get(r["field"])
+        r["paused"] = bool(isinstance(m, dict)
+                           and m.get("paused") is True)
+        if r["paused"] and r["active"]:
+            r["active"] = False
+            r["excluded_reason"] = "paused"
+            r["why"] = "paused by you; stored, not used"
+    if _mem11_global_paused(me):
+        for r in prov["active"]:
+            if r["active"]:
+                r["active"] = False
+                r["excluded_reason"] = "paused"
+    prov["inactive"] = [r for r in
+                        prov["active"] + prov["inactive"]
+                        if not r["active"]]
+    prov["active"] = [r for r in prov["active"] if r["active"]]
+    prov["counts"] = {"active": len(prov["active"]),
+                      "inactive": len(prov["inactive"])}
+    return prov
+_memory_count_mem11_prev = _memory_count
+def _memory_count(me, thread_id=None):
+    if _mem11_global_paused(me):
+        return 0
+    return _memory_count_mem11_prev(me, thread_id=thread_id)
+_facts17_mem11_prev = _facts17
+def _facts17(me):
+    if _mem11_global_paused(me):
+        return {}
+    if isinstance(me, dict):
+        me2 = dict(me)
+        me2["facts"] = [f for f in _fact_list(me)
+                        if not _fact_paused(f)]
+        return _facts17_mem11_prev(me2)
+    return _facts17_mem11_prev(me)
+_blank_mem11_prev = _blank
+def _blank():
+    out = _blank_mem11_prev()
+    out.setdefault("memory_paused", False)
+    return out
+_sanitize_me_mem11_prev = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_mem11_prev(me, scope=scope)
+    # Only a real boolean pauses; junk never silently pauses
+    # (or unpauses) memory on load.
+    out["memory_paused"] = bool(
+        isinstance(me, dict) and me.get("memory_paused") is True)
+    return out
+def _mem11_id(kind, key, occ=0):
+    h = hashlib.sha256((kind + "|" + key).encode()).hexdigest()
+    return "mem-" + h[:12] + (("-" + str(occ)) if occ else "")
+def _mem11_fact_ids(me):
+    seen, out = {}, []
+    for f in _fact_list(me):
+        key = (_norm_fact_text(_fact_text(f)) + "|"
+               + (f.get("t") if isinstance(f, dict)
+                  and isinstance(f.get("t"), str) else ""))
+        occ = seen.get(key, 0)
+        seen[key] = occ + 1
+        out.append(_mem11_id("fact", key, occ))
+    return out
+def _mem11_options(kind, row, derived=False):
+    if derived:
+        return []
+    if row.get("paused"):
+        return ["resume", "forget"]
+    if row.get("active"):
+        opts = ["pause", "confirm", "expire", "forget"]
+        if row.get("temporary"):
+            opts.insert(0, "make_long_term")
+        return opts
+    reason = row.get("excluded_reason")
+    if reason == "temporary":
+        return ["make_long_term", "forget"]
+    if reason in ("contradicted", "expired"):
+        return ["restore", "forget"]
+    return ["forget"]
+def memory_controls(me, thread_id=None, query=None, now=None):
+    """One descriptor per stored memory row, active and
+    inactive, with exact ids and the options that row's state
+    allows. Pure read; secret-shaped values never render."""
+    if not isinstance(me, dict):
+        me = {}
+    paused = _mem11_global_paused(me)
+    rows = []
+    ids = _mem11_fact_ids(me)
+    for f, rid in zip(_fact_list(me), ids):
+        r = _fact_row(f, now, thread_id)
+        if not r["text"].strip():
+            continue
+        rows.append({
+            "id": rid, "kind": "fact", "field": "memory",
+            "label": clean_reply(r["text"]), "active": bool(r["active"])
+            and not paused,
+            "excluded_reason": (r["excluded_reason"]
+                                if not r["active"]
+                                else "paused" if paused else None),
+            "source": r.get("source") or "taught",
+            "confidence": r.get("confidence"),
+            "confidence_band": r.get("confidence_band"),
+            "scope": r.get("scope") or "long-term",
+            "temporary": bool(r.get("temporary")),
+            "expires": r.get("expires"), "since": r.get("since"),
+            "why": r.get("why"), "paused": bool(r.get("paused")),
+            "options": _mem11_options("fact", r)})
+    prov = identity_provenance(me, now=now, thread_id=thread_id)
+    ident = me.get("identity") if isinstance(
+        me.get("identity"), dict) else {}
+    for r in prov["active"] + prov["inactive"]:
+        rows.append({
+            "id": _mem11_id("identity", r["field"]),
+            "kind": "identity", "field": r["field"],
+            "label": clean_reply(r["field"] + ": " + str(r["value"])),
+            "active": bool(r["active"]),
+            "excluded_reason": r.get("excluded_reason"),
+            "source": r.get("source") or "taught",
+            "confidence": r.get("confidence"),
+            "confidence_band": r.get("confidence_band"),
+            "scope": r.get("scope") or "long-term",
+            "temporary": bool(r.get("temporary")),
+            "expires": r.get("expires"), "since": r.get("since"),
+            "why": r.get("why"), "paused": bool(r.get("paused")),
+            "derived": bool(r.get("derived")),
+            "options": _mem11_options(
+                "identity", r, derived=bool(r.get("derived")))})
+    _seen_fields = {r["field"] for r in
+                    prov["active"] + prov["inactive"]}
+    for field in sorted(_identity_meta(me)):
+        if field in _seen_fields:
+            continue
+        m = _identity_meta(me)[field]
+        if field in ident or not isinstance(m, dict) \
+                or not m.get("superseded"):
+            continue
+        value = str(m.get("superseded_value") or "")
+        if not value:
+            continue
+        rows.append({
+            "id": _mem11_id("identity", field),
+            "kind": "identity", "field": field,
+            "label": field + ": " + (
+                "[redacted]" if _secret_shaped(value) else value),
+            "active": False, "excluded_reason": "contradicted",
+            "source": m.get("source") or "taught",
+            "confidence": 0.95, "confidence_band": "high",
+            "scope": "long-term", "temporary": False,
+            "expires": None, "since": "",
+            "why": "you contradicted it; superseded, not used",
+            "paused": False, "derived": False,
+            "options": ["restore", "forget"]})
+    if query:
+        q = str(query).strip().lower()
+        rows = [r for r in rows
+                if q in r["label"].lower()
+                or q in r["kind"] or q in r["field"]]
+    return {"version": "memory-controls-v1", "paused": paused,
+            "rows": rows,
+            "counts": {"total": len(rows),
+                       "active": sum(1 for r in rows
+                                     if r["active"]),
+                       "inactive": sum(1 for r in rows
+                                       if not r["active"])},
+            "bulk_forget": False, "live": False}
+def memory_controls_status():
+    return {"version": "memory-controls-v1",
+            "exact_id_only": True, "bulk_forget": False,
+            "pause_row": True, "pause_all": True,
+            "restore": True, "confirm": True, "expire": True,
+            "make_long_term": True, "search": True,
+            "live": False}
+def _mem11_history(me, field, was, now_text, stamp, reason):
+    hist = me.get("fact_history")
+    if not isinstance(hist, list):
+        hist = me["fact_history"] = []
+    hist.append({"field": field,
+                 "was": ("[redacted]" if _secret_shaped(str(was))
+                         else was),
+                 "now": now_text, "t": stamp, "reason": reason})
+    me["fact_history"] = hist[-100:]
+def memory_control(me, ref, action, days=None, thread_id=None,
+                   now=None):
+    """Act on exactly one memory row by exact id (or the
+    global pause). Unknown refs and options the row's state
+    does not allow change nothing."""
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home", "live": False}
+    act = str(action or "").strip().lower().replace("-", "_")
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    if act in ("pause_all", "resume_all"):
+        me["memory_paused"] = act == "pause_all"
+        return {"ok": True, "action": act, "row": None,
+                "paused": me["memory_paused"],
+                "controls": memory_controls(
+                    me, thread_id=thread_id, now=now)["counts"],
+                "live": False}
+    rid = str(ref or "").strip()
+    ctl = memory_controls(me, thread_id=thread_id, now=now)
+    row = next((r for r in ctl["rows"] if r["id"] == rid), None)
+    if row is None:
+        return {"ok": False,
+                "reason": "not_found_or_ambiguous",
+                "live": False}
+    if act not in row["options"]:
+        return {"ok": False, "reason": "option_not_available",
+                "row": row, "live": False}
+    if act == "expire":
+        try:
+            days = int(days)
+        except Exception:
+            days = 0
+        if not 1 <= days <= 3650:
+            return {"ok": False, "reason": "bad_days",
+                    "row": row, "live": False}
+    if row["kind"] == "fact":
+        facts = list(_fact_list(me))
+        idx = _mem11_fact_ids(me).index(rid)
+        f = facts[idx]
+        if act == "forget":
+            _mem11_history(me, "memory", _fact_text(f), "",
+                           stamp, "forgotten")
+            del facts[idx]
+            me["facts"] = facts
+            return {"ok": True, "action": act, "row": None,
+                    "forgotten": row["label"], "live": False}
+        if not isinstance(f, dict):
+            f = {"text": _fact_text(f), "source": "taught"}
+            facts[idx] = f
+        if act == "pause":
+            f["paused"] = True; f["paused_at"] = stamp
+        elif act == "resume":
+            f.pop("paused", None); f.pop("paused_at", None)
+        elif act == "confirm":
+            f["corroborations"] = _fact_corroborations(f) + 1
+            f["last_confirmed"] = stamp
+        elif act == "expire":
+            f["expires"] = (_mem_now(now)
+                            + datetime.timedelta(days=days)
+                            ).strftime("%Y-%m-%d")
+        elif act == "make_long_term":
+            f.pop("temporary", None); f.pop("thread_id", None)
+            f.pop("paused", None)
+        elif act == "restore":
+            f["superseded"] = False
+            f.pop("superseded_at", None)
+            for k in ("expires", "expiry", "until", "paused"):
+                f.pop(k, None)
+            f["revived_at"] = stamp
+            f["corroborations"] = _fact_corroborations(f) + 1
+            f["last_confirmed"] = stamp
+            _mem11_history(me, "memory", _fact_text(f),
+                           _fact_text(f), stamp, "restored")
+        me["facts"] = facts
+    else:
+        field = row["field"]
+        ident = me.setdefault("identity", {})
+        if not isinstance(ident, dict):
+            ident = me["identity"] = {}
+        meta_all = me.setdefault("identity_meta", {})
+        if not isinstance(meta_all, dict):
+            meta_all = me["identity_meta"] = {}
+        meta = meta_all.get(field)
+        if not isinstance(meta, dict):
+            meta = meta_all[field] = {"source": "taught"}
+        if act == "forget":
+            _mem11_history(me, field, ident.get(field, ""), "",
+                           stamp, "forgotten")
+            ident.pop(field, None)
+            meta_all.pop(field, None)
+            since = me.get("identity_since")
+            if isinstance(since, dict):
+                since.pop(field, None)
+            return {"ok": True, "action": act, "row": None,
+                    "forgotten": row["label"], "live": False}
+        if act == "pause":
+            meta["paused"] = True; meta["paused_at"] = stamp
+        elif act == "resume":
+            meta.pop("paused", None); meta.pop("paused_at", None)
+        elif act == "confirm":
+            meta["corroborations"] = int(
+                meta.get("corroborations") or 0) + 1
+            meta["last_confirmed"] = stamp
+        elif act == "expire":
+            meta["expires"] = (_mem_now(now)
+                               + datetime.timedelta(days=days)
+                               ).strftime("%Y-%m-%d")
+        elif act == "make_long_term":
+            meta["temporary"] = False
+            meta.pop("thread_id", None); meta.pop("paused", None)
+        elif act == "restore":
+            if field not in ident:
+                value = str(meta.get("superseded_value") or "")
+                if not value or _secret_shaped(value):
+                    return {"ok": False,
+                            "reason": "nothing_to_restore",
+                            "row": row, "live": False}
+                ident[field] = value
+                meta["superseded"] = False
+                meta["contradictions"] = 0
+                meta["source"] = "taught"
+                meta["revived_at"] = stamp
+                _mem11_history(me, field, value, value, stamp,
+                               "restored")
+            meta.pop("expires", None); meta.pop("paused", None)
+            meta["corroborations"] = int(
+                meta.get("corroborations") or 0) + 1
+            meta["last_confirmed"] = stamp
+    fresh = memory_controls(me, thread_id=thread_id, now=now)
+    out_row = next((r for r in fresh["rows"]
+                    if r["id"] == rid), None)
+    return {"ok": True, "action": act, "row": out_row,
+            "controls": fresh["counts"], "live": False}
+_memory_surface_mem11_prev = _memory_surface
+def _memory_surface(me, thread_id=None):
+    surf = _memory_surface_mem11_prev(me, thread_id)
+    surf["controls"] = memory_controls(me, thread_id=thread_id)
+    surf["memory_paused"] = _mem11_global_paused(me)
+    return surf
+_frontier_brief_mem11_prev = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_mem11_prev(me, browser_tz, now=now)
+    ctl = memory_controls(me, now=now)
+    b["memory_controls"] = {"paused": ctl["paused"],
+                            "counts": ctl["counts"],
+                            "live": False}
+    if ctl["paused"]:
+        b["memory"] = 0
+    return b
+_memory_action_mem11_prev = memory_action
+def memory_action(action, session="", owner_key="", text=""):
+    act = str(action or "").strip().lower()
+    if act.startswith("control_") or act in (
+            "pause_all", "resume_all"):
+        scope, is_owner = scope_of(session, owner_key)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            raw = str(text or "")
+            ref, _, days = raw.partition("|")
+            out = memory_control(
+                me, ref.strip(),
+                act[len("control_"):] if act.startswith(
+                    "control_") else act,
+                days=days.strip() or None)
+            if not out.get("ok"):
+                raise ValueError("memory control refused: "
+                                 + str(out.get("reason")))
+            save_home(home)
+            state = _state_of(me, scope, is_owner,
+                              _username_of(home, scope),
+                              home=home)
+            state["memory_result"] = out
+            return state
+    return _memory_action_mem11_prev(action, session,
+                                     owner_key, text)
+def _mem11_controls_text(me, query=None):
+    ctl = memory_controls(me, query=query)
+    if not ctl["rows"]:
+        return ("No memory rows" + (" matching that" if query
+                else "") + " — teach me: 'remember that …'.")
+    lines = ["Memory controls (" + str(ctl["counts"]["active"])
+             + " active, " + str(ctl["counts"]["inactive"])
+             + " not used"
+             + (", ALL PAUSED" if ctl["paused"] else "")
+             + "):"]
+    for r in ctl["rows"][:12]:
+        lines.append(
+            "  - [" + r["id"] + "] " + r["label"] + " — "
+            + ("active" if r["active"]
+               else "not used: " + str(r["excluded_reason"]))
+            + ", " + r["kind"] + "/" + str(r["source"])
+            + ", confidence " + format(r["confidence"] or 0,
+                                       ".2f")
+            + (", expires " + r["expires"] if r["expires"]
+               else "")
+            + ("\n    Options: " + " / ".join(r["options"])
+               + " — say '" + r["options"][0].replace("_", " ")
+               + " memory " + r["id"] + "'."
+               if r["options"] else
+               "\n    Derived from a stored fact; control "
+               "the fact itself."))
+    lines.append("Pause keeps a row stored but unused; "
+                 "forget removes exactly that row; there is "
+                 "no bulk forget. 'pause all memory' pauses "
+                 "everything without deleting.")
+    return "\n".join(lines)
+_delegate_chat_mem11_prev = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    if norm in ("pause all memory", "pause memory all"):
+        out = memory_control(me, "", "pause_all")
+        return ("All memory paused — stored, but nothing is "
+                "used in recall, brief or count until you "
+                "say 'resume all memory'."), "memory.controls"
+    if norm in ("resume all memory", "unpause all memory"):
+        out = memory_control(me, "", "resume_all")
+        return ("Memory resumed — active rows are used "
+                "again."), "memory.controls"
+    m = re.match(r"memory controls(?:\s+(.+))?$", norm)
+    if m:
+        return _mem11_controls_text(me, m.group(1)), \
+            "memory.controls"
+    m = re.match(r"expire memory\s+(mem-[a-z0-9-]+)"
+                 r"\s+in\s+(\d{1,4})\s+days?$", norm)
+    if m:
+        out = memory_control(me, m.group(1), "expire",
+                             days=int(m.group(2)))
+        if not out.get("ok"):
+            return ("That memory control was refused ("
+                    + str(out.get("reason"))
+                    + ") — nothing changed."), "memory.controls"
+        return ("Expiry set — that row now expires "
+                + str(out["row"]["expires"]) + "."), \
+            "memory.controls"
+    m = re.match(r"make memory\s+(mem-[a-z0-9-]+)"
+                 r"\s+long[ -]term$", norm)
+    if m:
+        out = memory_control(me, m.group(1), "make_long_term")
+        if not out.get("ok"):
+            return ("That memory control was refused ("
+                    + str(out.get("reason"))
+                    + ") — nothing changed."), "memory.controls"
+        return ("Made long-term — active in every chat "
+                "now."), "memory.controls"
+    m = re.match(r"(pause|resume|forget|restore|confirm)"
+                 r" memory\s+(mem-[a-z0-9-]+)$", norm)
+    if m:
+        out = memory_control(me, m.group(2), m.group(1))
+        if not out.get("ok"):
+            return ("That memory control was refused ("
+                    + str(out.get("reason"))
+                    + ") — nothing changed."), "memory.controls"
+        verb = {"pause": "Paused", "resume": "Resumed",
+                "forget": "Forgotten", "restore": "Restored",
+                "confirm": "Confirmed"}[m.group(1)]
+        label = (out.get("forgotten")
+                 or (out.get("row") or {}).get("label") or "")
+        return (verb + ": " + label + "."), "memory.controls"
+    return _delegate_chat_mem11_prev(me, msg, low)
+
