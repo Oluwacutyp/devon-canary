@@ -1556,3 +1556,15 @@ class Breaker66(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in spokane city eastern washington columbia basin border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in arachinovo city skopje vardar river plain machair shell sand quadrat readings'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon potoroo banksia'))
+
+class Greeting67(unittest.TestCase):
+ def test_greeting67(self):
+  out=app.chat('time in calheta madeira town funchal madeira atlantic island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in calheta madeira town funchal madeira atlantic island shore'); self.assertIn('Atlantic/Madeira',out["reply"],'time in calheta madeira town funchal madeira atlantic island shore')
+  self.assertEqual(app._valid_tz('carbondale illinois city southern illinois shawnee hills border'),"")
+
+class Breaker67(unittest.TestCase):
+    def test_breaker67(self):
+        self.assertIn('Atlantic/Madeira',app.chat('time in calheta madeira town funchal madeira atlantic island shore',tz="Africa/Lagos")["reply"],'time in calheta madeira town funchal madeira atlantic island shore')
+        self.assertIn("ambiguous",app.chat('time in carbondale illinois city southern illinois shawnee hills border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in pico do arieiro town funchal madeira atlantic island shore blanket bog pool hummock surveys'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon saola waratah'))
