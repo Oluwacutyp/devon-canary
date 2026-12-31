@@ -15703,6 +15703,7 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         me = scopes.setdefault(scope, _blank())
         for k, v in _blank().items(): me.setdefault(k, v)
         chats = _ensure_chats(me)
+        _purged = []
         if action == "new":
             c = _new_chat(); chats.append(c); me["chats"] = chats[-50:]
             me["active_chat"] = c["id"]
@@ -15723,6 +15724,7 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
                     rest = [c for c in chats if c["id"] != chat_id and not c.get("archived")]
                     if rest: me["active_chat"] = rest[-1]["id"]
             else:
+                _purged = purge_thread_facts(me, chat_id)
                 me["chats"] = [c for c in chats if c["id"] != chat_id]
                 if not me["chats"]: me["chats"] = [_new_chat()]
                 if me.get("active_chat") == chat_id:
@@ -15732,7 +15734,10 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         active = _active_chat(me)
         me["chat"] = list(active.get("messages") or [])[-100:]
         save_home(home)
-        return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
+        _st = _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
+        if _purged:
+            _st["purged_thread_facts"] = _purged
+        return _st
 # --- Complete system: artifacts, settings, tasks, memory, search, export ---
 def _me_of(home, scope):
     me = home.setdefault("scopes", {}).setdefault(scope, _blank())
@@ -31462,6 +31467,24 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             reply += "\nChanged:\n" + "\n".join(
                 f"• {x['field']}: {x['was']} → {x['now']} ({x['t']})" for x in hist[-5:])
         tool = "identity.recall"; m = None
+    elif (m := re.match(r"(?:please\s+)?(?:confirm|corroborate)(?:\s+that)?\s+(.+)", low)) or \
+            (m := re.match(r"(?:that'?s wrong|contradict|dispute)[:\s]+(.+)", low)):
+        _kind = ("contradict" if re.match(
+            r"(?:that'?s wrong|contradict|dispute)", low) else "confirm")
+        _target = m.group(1).strip().rstrip(".!?"); m = None
+        _row3 = corroborate_fact(me, _target, _kind,
+                                 thread_id=thread["id"])
+        if _row3:
+            reply = (f"{'Contradiction' if _kind == 'contradict' else 'Confirmation'} "
+                     f"recorded: {_row3['text']} — confidence now "
+                     f"{_row3['confidence']:.2f} [{_row3['confidence_band']}, "
+                     f"policy: {_row3['use_policy']}] "
+                     f"(confirmed {_row3['corroborations']}x, "
+                     f"contradicted {_row3['contradictions']}x).")
+        else:
+            reply = ("I don't have a single stored memory matching "
+                     "that, so nothing was confirmed or contradicted.")
+        tool = "memory.corroborate"
     elif (m := re.match(r"(?:please\s+)?remember(?:\s+that)?\s+(.+)", low)) or \
             re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
         fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
@@ -31474,7 +31497,11 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                       if r["text"].lower() == fact.lower()
                       and r.get("active")), None)
         if known:
-            reply = (f"I already remember that" +
+            _corr = corroborate_fact(me, fact,
+                                     thread_id=thread["id"])
+            reply = (f"I already remember that — confirmed again"
+                     + (f", confidence now {_corr['confidence']:.2f}"
+                        if _corr else "") +
                      (f" (since {known['since']})" if known["since"] else "") +
                      f": {known['text']}")
         else:
@@ -57101,6 +57128,170 @@ def _state_of(me, *a, **k):
                                  "rows": led["active"][:20],
                                  "authority": led["authority"]}
     return st
+
+
+# frontier-memory3: chat-delete purge of thread-scoped facts +
+# corroboration/decay confidence. Broken before (frontier-memory2
+# residuals): deleting a chat left its "this chat only" facts in
+# home storage forever (inactive elsewhere, but never purged -- a
+# privacy leak of exactly the facts scoped to that chat), and
+# confidence was source-derived only: repeated confirmation never
+# raised it, contradiction never lowered it, and an inferred fact
+# from years ago ranked like one from yesterday. Fixed generically
+# (any fact text, no lexicon): chats_action delete purges facts
+# whose thread_id is the deleted chat (long-term facts and other
+# chats' thread facts untouched, count surfaced in state);
+# effective confidence = base moved toward 1 by each corroboration
+# (diminishing), multiplied down by each contradiction, and decayed
+# by age since last confirmation with a source-dependent half-life
+# (taught decays slowest, inferred fastest, 30-day grace). Duplicate
+# "remember that X" is a corroboration; "confirm that X" /
+# "that's wrong: X" corroborate/contradict explicitly. Rows expose
+# base_confidence, corroborations, contradictions, age_days,
+# decayed; ranking/bands/policy/brief/brain all consume the
+# effective value through the existing memory2 surfaces.
+def _fact_count_field(f, names):
+    if not isinstance(f, dict): return 0
+    n = 0
+    for name in names:
+        v = f.get(name)
+        if isinstance(v, bool):
+            continue
+        if isinstance(v, (int, float)):
+            n = max(n, int(v))
+        elif isinstance(v, (list, tuple, set)):
+            n = max(n, len(v))
+    return max(0, min(1000, n))
+def _fact_corroborations(f):
+    return _fact_count_field(
+        f, ("corroborations", "confirmations", "confirmed_count",
+            "corroborated_by", "confirmed_by"))
+def _fact_contradictions(f):
+    return _fact_count_field(
+        f, ("contradictions", "disputes", "contradicted_count",
+            "contradicted_by", "disputed_by"))
+def _fact_since_dt(f):
+    if not isinstance(f, dict): return None
+    for name in ("last_confirmed", "confirmed_at", "t", "since",
+                 "created"):
+        v = f.get(name)
+        if not isinstance(v, str) or not v.strip(): continue
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2})"
+                     r"(?:[ T](\d{2}):(\d{2}))?", v.strip())
+        if not m: continue
+        try:
+            return datetime.datetime(
+                int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                int(m.group(4) or 0), int(m.group(5) or 0))
+        except Exception:
+            continue
+    return None
+# Half-life (days) by source: what you explicitly taught me fades
+# slowest; what I merely inferred fades fastest. Grace: no decay
+# in the first month, so fresh facts rank exactly as before.
+_MEM3_HALF_LIFE = {"taught": 1460.0, "inferred": 90.0,
+                   "observed": 90.0}
+_MEM3_GRACE_DAYS = 30.0
+def _fact_age_days(f, now=None):
+    dt = _fact_since_dt(f)
+    if dt is None: return None
+    return max(0.0, (_mem_now(now) - dt).total_seconds() / 86400.0)
+def _fact_effective_confidence(f, now=None):
+    """Base confidence adjusted by corroboration, contradiction,
+    and age decay. Pure; returns (effective, detail-dict)."""
+    base = _fact_confidence(f)
+    c = base
+    corr = _fact_corroborations(f)
+    for _ in range(min(corr, 20)):
+        c += (1.0 - c) * 0.25  # diminishing returns toward 1
+    contra = _fact_contradictions(f)
+    for _ in range(min(contra, 20)):
+        c *= 0.7
+    age = _fact_age_days(f, now)
+    decayed = False
+    if age is not None and age > _MEM3_GRACE_DAYS:
+        src = f.get("source") if isinstance(f, dict) else None
+        half = _MEM3_HALF_LIFE.get(src, 180.0)
+        # Corroboration also refreshes: each confirmation halves
+        # the effective age beyond grace.
+        eff_age = (age - _MEM3_GRACE_DAYS) / (2.0 ** min(corr, 5))
+        factor = 0.5 ** (eff_age / half)
+        if factor < 0.999:
+            decayed = True
+            c *= factor
+    c = max(0.0, min(1.0, c))
+    return c, {"base_confidence": round(base, 4),
+               "corroborations": corr, "contradictions": contra,
+               "age_days": (round(age, 1) if age is not None
+                            else None),
+               "decayed": decayed}
+_fact_row_mem3_prev = _fact_row
+def _fact_row(f, now=None, thread_id=None):
+    row = dict(_fact_row_mem3_prev(f, now, thread_id))
+    eff, detail = _fact_effective_confidence(f, now)
+    row["confidence"] = round(eff, 4)
+    row.update(detail)
+    row["confidence_band"] = _confidence_band(eff)
+    row["use_policy"] = _confidence_policy(eff)
+    return row
+def _norm_fact_text(t):
+    return re.sub(r"\s+", " ", str(t or "")).strip().lower() \
+        .rstrip(".")
+def purge_thread_facts(me, chat_id):
+    """Delete exactly the thread-scoped facts of one chat.
+    Long-term facts (even if taught in that chat) and other
+    chats' thread facts survive. Returns purged texts."""
+    if not isinstance(me, dict): return []
+    cid = str(chat_id or "").strip()
+    if not cid: return []
+    facts = _fact_list(me)
+    keep, purged = [], []
+    for f in facts:
+        if _fact_temporary(f) and _fact_thread_id(f) == cid:
+            purged.append(_fact_text(f))
+        else:
+            keep.append(f)
+    if purged:
+        me["facts"] = keep
+    return purged
+def corroborate_fact(me, text, kind="confirm", thread_id=None,
+                     now=None):
+    """Confirm/contradict a stored fact by exact normalized text
+    (unique substring as fallback). Mutates the stored row,
+    refreshes last_confirmed on confirm, returns the effective
+    row or None when nothing (or ambiguously much) matches."""
+    if not isinstance(me, dict): return None
+    want = _norm_fact_text(text)
+    if not want: return None
+    facts = _fact_list(me)
+    idx = [i for i, f in enumerate(facts)
+           if _norm_fact_text(_fact_text(f)) == want]
+    if not idx:
+        idx = [i for i, f in enumerate(facts)
+               if want in _norm_fact_text(_fact_text(f))]
+        if len(idx) != 1:
+            return None
+    # Prefer the fact scoped to this thread when duplicates exist.
+    tid = _mem_thread(me, thread_id)
+    if tid and len(idx) > 1:
+        scoped = [i for i in idx
+                  if _fact_thread_id(facts[i]) == tid]
+        if scoped: idx = scoped
+    i = idx[0]
+    f = facts[i]
+    if not isinstance(f, dict):
+        f = {"text": _fact_text(f), "source": "taught"}
+        facts[i] = f
+        me["facts"] = facts
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    if str(kind).lower().startswith("contra") or \
+            str(kind).lower() in ("dispute", "wrong"):
+        f["contradictions"] = _fact_contradictions(f) + 1
+        f["last_contradicted"] = stamp
+    else:
+        f["corroborations"] = _fact_corroborations(f) + 1
+        f["last_confirmed"] = stamp
+    return _fact_row(f, now, tid or None)
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))

@@ -1388,3 +1388,8 @@ Delegated work now has a ledger consuming the authority ladder: say `delegate: <
 ## Capability-real3 — duplicate generation entries deleted (avatar/glassfx)
 
 Parity-proven shrink: 18,536 duplicate string entries deleted from avatar.py (-252,015 bytes) and 1,640 from glassfx.py (-26,449 bytes), only in literals where duplicates collapse at runtime (set literals, set()/frozenset() args, membership-only _V*_PLURAL_BASES lists). Canonical ASTs identical modulo eligible literals reduced to their unique-value sets; no behaviour change claimed beyond exact parity. Whole finite generations not deleted. Landed != live; billing_blocked, no card.
+
+
+## frontier-memory3 — chat-delete purge + corroboration/decay confidence
+
+Deleting a chat now purges exactly its thread-scoped (`this chat only`) facts from home storage, surfacing `purged_thread_facts` in state; long-term facts and other chats' thread facts survive. Effective confidence is no longer source-derived only: each corroboration moves it toward 1 with diminishing returns, each contradiction multiplies it down, and age since last confirmation decays it with a source-dependent half-life (taught slowest, inferred fastest, 30-day grace). Duplicate `remember that X` corroborates; `confirm that X` / `that's wrong: X` corroborate/contradict explicitly. Rows expose `base_confidence`, `corroborations`, `contradictions`, `age_days`, `decayed`; ranking, bands, policy, brief and brain injection consume the effective value.
