@@ -19,7 +19,7 @@ class Personal(unittest.TestCase):
         other = app.chat("who am i", "judge123")  # guessable: fresh home
         self.assertNotIn("Adaeze", other["reply"])  # contradictory users, no leak
         greet = app.chat("hi", sid)
-        self.assertRegex(greet["reply"], r"^(Hey|Good (morning|afternoon|evening)) Adaeze")  # time-aware greeting17 supersedes Hey-only pin
+        self.assertRegex(greet["reply"], r"^(Hey,?|Good (morning|afternoon|evening)) Adaeze")  # fix102 comma greeting copy  # time-aware greeting17 supersedes Hey-only pin
     def test_learned_timezone_not_hardcoded(self):
         sid = app.chat("my timezone is America/Denver")["state"]["session"]
         t = app.chat("what time is it", sid)
@@ -48,7 +48,7 @@ class Personal(unittest.TestCase):
         with self.assertRaises(Exception): app.tool_calc("9**9**9")
         self.assertIn("= 4", app.tool_calc("2+2"))
     def test_onboarding_asks_when_unknown(self):
-        r = app.chat("hi", "guessable-session")
+        r = app.chat("hi", "guessable-session-fix102")  # fix102 fresh unknown session (shared id polluted by tz test)
         self.assertIn("what's your name", r["reply"])
     def test_secret_not_persisted_in_chat_history(self):
         r = app.chat("remember that api_key=FAKESECRET123456")

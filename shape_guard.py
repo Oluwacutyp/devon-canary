@@ -45,7 +45,11 @@ _LABELLED_SECRET = re.compile(
     r"(?P<label>(?<![A-Za-z0-9_])(?:api[\s_-]?key|access[\s_-]?token|"
     r"client[\s_-]?secret|secret[\s_-]?key|password|passcode|passphrase|"
     r"pin|token|secret)\s*(?:is|:|=)\s*)"
-    r"(?P<value>\S+)", re.I)
+    # fix102: policy/prose phrases ("Password: must be 12+",
+    # "Token: usage this month") are not secret values.
+    r"(?P<value>(?!(?:must|should|usage|required|requirements?|"
+    r"policy|expires?|reset|change|forgot|help|rules?|length|"
+    r"strength|not|never|always|can|cannot|needs?)\b)\S+)", re.I)
 
 _ENV_ASSIGN = re.compile(
     r"(?P<label>(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]*_"
@@ -133,7 +137,7 @@ const ShapeGuard=(()=>{
  const rules=[
   /((?:my|our)\s+(?:\S+\s+){0,4}?(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)(?=\S*\d)\S{4,}/gi,
   /(\S+\s+\S+\s+registry\s+(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)(?=\S*\d)\S{4,}/gi,
-  /((?:api[\s_-]?key|access[\s_-]?token|client[\s_-]?secret|secret[\s_-]?key|password|passcode|passphrase|pin|token|secret)\s*(?:is|:|=)\s*)\S+/gi,
+  /((?:api[\s_-]?key|access[\s_-]?token|client[\s_-]?secret|secret[\s_-]?key|password|passcode|passphrase|pin|token|secret)\s*(?:is|:|=)\s*)(?!(?:must|should|usage|required|requirements?|policy|expires?|reset|change|forgot|help|rules?|length|strength|not|never|always|can|cannot|needs?)\b)\S+/gi,
   /([A-Z][A-Z0-9_]*_(?:CODE|PIN|TOKEN|SECRET|PASSWORD|KEY)\s*=\s*)\S+/gi,
   /(X-[A-Za-z-]+-(?:Code|Pin|Token|Secret|Key)\s*:\s*)\S+/gi,
   /(\w*(?:_token|_code|_pin|_secret|_key)=)[^;\s]+/gi];

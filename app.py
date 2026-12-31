@@ -58118,6 +58118,7 @@ def _greeting_reply(me,browser_tz="",low=""):
         bits=[]
         if open_n: bits.append(f"{open_n} open task(s) waiting.")
         if facts: bits.append(f"I remember {len(facts)} thing(s) about you.")
+        elif not name: bits.append("I'm Devon \u2014 what's your name? Or just give me a job and we start.")  # fix102 restore onboarding ask dropped by ux2 greeting layer
         hello=f"{part}{', '+name if name else ''}."
         return " ".join([hello]+bits+[_CAP16[66]])
     except Exception:
