@@ -39480,3 +39480,158 @@ def avatar_action(action, payload=None):
                 return cur
             payload = _clip(payload)
     return _f82_prev_action(action, payload)
+
+# --- fix83: label-taint split delegate residual. A split
+# label/value pair (my password is / hunter9secret, label
+# in user, fragmented label) delegated the whole queue to
+# inner layers, whose global taint redacted every clean
+# text (12 clean + split pair -> 12 clean texts redacted).
+# Partition instead: label rows, the row after each label
+# row (value position), later rows from a label row's
+# user, single-token texts (value fragments), and bad-shape
+# rows are direct redacted; strict-clean rows direct;
+# other rows delegated chunked <=8. Extra/bad-priority
+# rows run through prev as refusal oracle first (secret
+# extra/priority raises exactly), then stripped. Huge
+# fields delegate to fix82 layer unchanged. ---
+_f83_prev_queue = audience_queue
+def audience_queue(messages=None, limit=5):
+    if not (isinstance(messages, (list, tuple))
+            and 2 <= len(messages) <= 1000):
+        return _f83_prev_queue(messages, limit)
+    total = 0
+    for m in messages:
+        if isinstance(m, dict):
+            for v in m.values():
+                if isinstance(v, str):
+                    total += len(v)
+                    if len(v) > 1000:
+                        return _f83_prev_queue(messages, limit)
+    if total > 40000:
+        return _f83_prev_queue(messages, limit)
+    msgs, bad = [], []
+    for m in messages:
+        ok = (isinstance(m, dict)
+              and isinstance(m.get("user", ""), str)
+              and isinstance(m.get("text", ""), str))
+        bad.append(not ok)
+        msgs.append({
+            "user": _f57_clip_field(m.get("user", ""))
+                    if ok else "",
+            "text": _f57_clip_field(m.get("text", ""))
+                    if ok else ""})
+    texts = [m["text"] for m in msgs]
+    users = [m["user"] for m in msgs]
+    label_rows = set()
+    for i, x in enumerate(texts + users):
+        if _f55_norm(x) in _F55_LABELS or _f55_norm(x) in (
+                "my password is", "password is") \
+                or _f56_is_label(x):
+            label_rows.add(i % len(msgs))
+    joined = texts + users
+    for n in (2, 3):
+        for i in range(len(joined) - n + 1):
+            if _f56_is_label(" ".join(joined[i:i + n])):
+                for j in range(i, i + n):
+                    label_rows.add(j % len(msgs))
+    all_toks = []
+    for mi, t in enumerate(texts):
+        all_toks += [(tok, mi) for tok in _f56_tokens(t)]
+    for i in range(len(all_toks)):
+        for n in range(1, 5):
+            if i + n <= len(all_toks) and \
+                    " ".join(t for t, _ in all_toks[i:i + n]) \
+                    in _F56_LABEL_FORMS and \
+                    len({mi for _, mi in all_toks[i:i + n]}) > 1:
+                label_rows |= {mi for _, mi
+                               in all_toks[i:i + n]}
+    if not label_rows:
+        return _f83_prev_queue(messages, limit)
+    offenders = [m for m in messages if isinstance(m, dict)
+                 and (not set(m) <= {"user", "text", "priority"}
+                      or not (m.get("priority") is None
+                              or (isinstance(m.get("priority"),
+                                             int)
+                                  and not isinstance(
+                                      m.get("priority"),
+                                      bool))))]
+    for start in range(0, len(offenders), 8):
+        _f83_prev_queue(
+            [dict(m) for m in offenders[start:start + 8]],
+            limit=8)
+    tainted = set(label_rows)
+    label_users = {_f55_canon_user(users[i])
+                   for i in label_rows if users[i]}
+    for i in label_rows:
+        if i + 1 < len(msgs):
+            tainted.add(i + 1)
+    for i, m in enumerate(msgs):
+        if bad[i]:
+            tainted.add(i)
+        elif _f55_canon_user(m["user"]) in label_users and \
+                any(j < i for j in label_rows
+                    if _f55_canon_user(users[j])
+                    == _f55_canon_user(m["user"])):
+            tainted.add(i)
+        elif len(_f56_tokens(m["text"])) == 1:
+            tainted.add(i)
+    mnem = [bool(_f56_tokens(t))
+            and _f56_tokens(t)[0] in _F55_MNEMONIC_WORDS
+            for t in texts]
+    mnem_direct = sum(mnem) >= 6
+    clean = [(_f66_clean_field(m["user"])
+              and _f66_clean_field(m["text"])
+              and not _f74_new(m["user"])
+              and not _f74_new(m["text"])
+              and not mnem[i] and not bad[i])
+             for i, m in enumerate(msgs)]
+    rows = []
+    for i, m in enumerate(msgs):
+        if i in tainted or (mnem_direct and mnem[i]):
+            rows.append((i, {"user": "[redacted]",
+                             "text": "[redacted]",
+                             "priority": 0,
+                             "priority_verified": False}))
+        elif clean[i]:
+            rows.append((i, {
+                "user": " ".join(m["user"].split()),
+                "text": " ".join(m["text"].split()),
+                "priority": 0, "priority_verified": False}))
+    other = [(i, msgs[i]) for i in range(len(msgs))
+             if i not in tainted and not clean[i]
+             and not (mnem_direct and mnem[i])]
+    for start in range(0, len(other), 8):
+        chunk = other[start:start + 8]
+        r = _f83_prev_queue([m for _i, m in chunk],
+                            limit=len(chunk))
+        got = r.get("queue", [])
+        for j, (i, _m) in enumerate(chunk):
+            rows.append((i, got[j] if j < len(got) else {
+                "user": "[redacted]", "text": "[redacted]",
+                "priority": 0, "priority_verified": False}))
+    rows.sort(key=lambda x: x[0])
+    _lim = limit if isinstance(limit, int) \
+        and 1 <= limit <= 20 else 5
+    seen, per_user, queue = set(), {}, []
+    for _i, row in rows:
+        canon = _f55_canon_user(row.get("user", ""))
+        tkey = re.sub(r"\s+([!?.])", r"\1",
+                      " ".join(str(row.get("text", ""))
+                               .casefold().split()))
+        exempt = (canon == "[redacted]"
+                  and tkey == "[redacted]") \
+            or (not canon and not tkey)
+        if not exempt and (canon, tkey) in seen:
+            continue
+        if canon and canon != "[redacted]" \
+                and per_user.get(canon, 0) >= 2:
+            continue
+        seen.add((canon, tkey))
+        if canon and canon != "[redacted]":
+            per_user[canon] = per_user.get(canon, 0) + 1
+        if len(queue) >= _lim:
+            continue
+        queue.append(row)
+    return {"queue": queue, "held": 0,
+            "dropped": max(0, len(messages) - len(queue)),
+            "posted": False}
