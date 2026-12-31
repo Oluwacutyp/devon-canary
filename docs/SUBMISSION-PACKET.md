@@ -127,3 +127,22 @@ first wake, `first_wake_owed` named until then, nonce replay
 returns the same receipt. Packet gate at exact packaged head:
 `submit_allowed: false`, `live: false` always; fill FILL fields
 only at packaging, never reuse a stale head.
+
+## Refresh audit (fix91, 2026-12-31, landed ≠ live)
+
+Audited at exact main `2b7ec125c56f678c20107528bb50e22a6f814e25`
+(fix90 streak/stats forged bounds; full tree 449 entries, 382
+test files). Fixes through fix90 are landed on main, none
+live-proven: hosting gate HTTP 402, exact-head CI and Stephanie
+live tap still owed. Recorded-demo snapshot
+`afceb329dc9edc4e42d7b10698f3e1265eaf96a1`: current main is
+10 commits ahead of it (compare recomputed at refresh); the
+live gap unmeasurable while the host answers 402 (no build stamp
+reachable), so no live gap number is claimed. SW `devon-v99` and
+day `today-board-v47-doors32` pins rechecked current in app.py at
+refresh head. FILL placeholders above stay unfilled until
+packaging at the then-exact head; this audit head must not be
+reused as the packaging head.
+Recarried over `e50269441428ff6d29b3e50db15c67e4e93715e6`
+(honesty lane, no packet overlap) without re-audit. `submit_allowed: false`,
+`live: false` unchanged; nothing posted or submitted.
