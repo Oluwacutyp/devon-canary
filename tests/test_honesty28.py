@@ -1,4 +1,4 @@
-"""merlin-challenge28: _CORE54/_MULTI55 deleted; honesty-v37.
+"""merlin-challenge28: _CORE54/_MULTI55 deleted; honesty-v38.
 
 Generic fix (first parity 226/235 -> 235/235, no entries
 re-added): 'land' is a descriptive segment boundary and
@@ -32,7 +32,7 @@ class Boundaries28(unittest.TestCase):
             self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v37")
+        self.assertEqual(honesty.VERSION, "honesty-v38")
 
     def test_land_boundary_pair(self):
         self.assertEqual(

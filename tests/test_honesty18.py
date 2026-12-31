@@ -1,4 +1,4 @@
-"""merlin-challenge18: _CORE64/_MULTI65 deleted; honesty-v37.
+"""merlin-challenge18: _CORE64/_MULTI65 deleted; honesty-v38.
 
 Generic fix: reef/strait/plateau/estuary/bend are descriptive
 segment boundaries in multi_anchor_zones (and exact qualified-key
@@ -28,7 +28,7 @@ class LandformBoundaries(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v37")
+        self.assertEqual(honesty.VERSION, "honesty-v38")
 
     def test_reef_plain_pair(self):
         self.assertEqual(
