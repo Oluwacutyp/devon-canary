@@ -57645,3 +57645,67 @@ def _slots(me, g, bet, qty):
     out = _slots_f90(me, g, bet, qty)
     _f90_sanitise(g)
     return out
+
+# fix92: real-flow authority Breaker (ux-real/frontier/capability/
+# authority packets). Broken before: sensitive synonyms (wire,
+# publish, submit, deploy, wipe, charge, post, text, ...) classified
+# "recommend" and queued silently within ceiling; a forged delegate
+# row downgrading authority_required to a valid lower level kept
+# queued/running state and start() ran it with no approval; the
+# frontier brief's needs_approval/approvals missed the same verbs.
+# Fixed generically: expanded sensitive-verb shape classifies
+# delegate; ledger rows re-gate upward from their own text on every
+# clean (stored level can only raise, never lower, the requirement;
+# unapproved delegate rows in queued/running return to
+# waiting_approval); brief flags recomputed from the same classifier.
+_F92_SENSITIVE = re.compile(
+    r"\b(wire|publish|post|tweet|upload|share|forward|reply|text|"
+    r"whatsapp|submit|register|deploy|spend|charge|refund|donate|"
+    r"withdraw|sign|grant|invite|wipe|erase|destroy|purge|approve|"
+    r"accept|release|launch|ship|merge|push|install|uninstall|"
+    r"reset|revoke|block|ban|report|file\s+(?:a\s+)?(?:claim|"
+    r"complaint|report)|pay|payment|buy|purchase|book|booking|send|"
+    r"email|message|delete|remove|cancel|transfer|subscribe|order|"
+    r"call)\b", re.I)
+_authority_required_f92 = authority_required
+def authority_required(text, kind=""):
+    if _F92_SENSITIVE.search(str(text or "")):
+        return "delegate"
+    return _authority_required_f92(text, kind)
+_delegate_clean_rows_f92 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_f92(rows)
+    for r in out:
+        need = authority_required(r["text"])
+        if AUTHORITY_LEVELS.index(need) > \
+                AUTHORITY_LEVELS.index(r["authority_required"]):
+            r["authority_required"] = need
+        if r["authority_required"] == "delegate" \
+                and not r["approved"] \
+                and r["state"] in ("queued", "running"):
+            r["state"] = "waiting_approval"
+            r["reason"] = "explicit_approval"
+    return out
+_frontier_brief_f92 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_f92(me, browser_tz, now=now)
+    for it in b.get("items") or []:
+        need = authority_required(it.get("text", ""))
+        if AUTHORITY_LEVELS.index(need) > AUTHORITY_LEVELS.index(
+                it.get("authority_required") or "observe"):
+            it["authority_required"] = need
+        it["needs_approval"] = bool(it.get("needs_approval")) or \
+            it["authority_required"] == "delegate"
+        if it["needs_approval"] and it.get("bucket") in (
+                "overdue", "today", "soon") \
+                and it["text"] not in b["approvals"]:
+            b["approvals"].append(it["text"])
+    b["approvals"] = b["approvals"][:5]
+    if b["approvals"]:
+        b["interrupt"] = True
+        top = (b.get("items") or [None])[0]
+        if top and top.get("needs_approval") and \
+                str(b.get("next", "")).startswith("Start with:"):
+            b["next"] = ("Approve or drop: " + top["text"] +
+                         " — I won't act on it without your go-ahead.")
+    return b
