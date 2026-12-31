@@ -1628,3 +1628,15 @@ class Breaker72(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in beckley west virginia city southern west virginia coalfield appalachian border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in al hawtah lahj aden governorate yemen town aden gulf of aden arabian sea shore fenugreek seed sorting tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon fenugreek galangal'))
+
+class Greeting73(unittest.TestCase):
+ def test_greeting73(self):
+  out=app.chat('time in dawson point lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in dawson point lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore'); self.assertIn('Australia/Lord_Howe',out["reply"],'time in dawson point lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore')
+  self.assertEqual(app._valid_tz('kirksville missouri city northern missouri prairie border'),"")
+
+class Breaker73(unittest.TestCase):
+    def test_breaker73(self):
+        self.assertIn('Australia/Lord_Howe',app.chat('time in dawson point lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore',tz="Africa/Lagos")["reply"],'time in dawson point lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore')
+        self.assertIn("ambiguous",app.chat('time in kirksville missouri city northern missouri prairie border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in kims lookout lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore caraway seed sorting tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon caraway nigella'))
