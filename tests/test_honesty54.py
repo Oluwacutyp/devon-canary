@@ -1,4 +1,4 @@
-"""merlin-challenge54: _CORE28/_MULTI29 deleted; honesty-v59.
+"""merlin-challenge54: _CORE28/_MULTI29 deleted; honesty-v60.
 
 Bare connectors are generic shapes: with/near/by/along/
 together/then/after/before/too, with also, alongside of,
@@ -16,7 +16,7 @@ import honesty
 
 class Coverage54(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v59")
+        self.assertEqual(honesty.VERSION, "honesty-v60")
 
     def test_bare_connector_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

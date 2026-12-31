@@ -1,5 +1,5 @@
 """merlin-challenge62: _CORE20 deleted, _MULTI21 already empty;
-honesty-v59. Generic fixes: airport code that is also a
+honesty-v60. Generic fixes: airport code that is also a
 registry abbreviation prefix resolves via the dominant
 prefix city ('ist airport' -> Istanbul; no abbreviation
 keys, 'lon airport', derives nothing), and a time-source
@@ -11,7 +11,7 @@ import honesty
 
 class Coverage62(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v59")
+        self.assertEqual(honesty.VERSION, "honesty-v60")
 
     def test_airport_abbrev_prefix_dominant_city(self):
         a = {"wobble": "Europe/Oslo", "woburn": "Asia/Kabul"}

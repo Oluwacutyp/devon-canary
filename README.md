@@ -3431,3 +3431,13 @@ merlin-challenge62: airport-code abbreviation-prefix dominant city + time-source
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty62.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge63 — delete _CORE19/_MULTI20 phrase tables
+
+Next delete-bytes generation after merlin-challenge62: the `_CORE19`
+phrase tables are deleted. Generic mechanisms in `honesty.py`
+cover the deleted entries (see lane report for the exact shapes).
+merlin-challenge63: temporal-adverb place ask + bare Etc designator; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty63.py`.
+Landed != live; billing_blocked, no card.

@@ -1,4 +1,4 @@
-"""merlin-challenge55: _CORE27/_MULTI28 deleted; honesty-v59.
+"""merlin-challenge55: _CORE27/_MULTI28 deleted; honesty-v60.
 
 'not to <verb>' ('not to mention', invented 'not to wobble')
 and bare accompaniment 'in tandem/parallel/concert/unison/
@@ -15,7 +15,7 @@ import honesty
 
 class Coverage55(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v59")
+        self.assertEqual(honesty.VERSION, "honesty-v60")
 
     def test_not_to_and_bare_accompaniment_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}
