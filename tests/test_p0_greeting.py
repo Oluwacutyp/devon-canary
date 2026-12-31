@@ -1664,3 +1664,15 @@ class Breaker75(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in pikeville kentucky city eastern kentucky appalachian border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in makefu niue niue pacific island town alofi niue pacific island shore rung turning tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon bodger rung'))
+
+class Greeting76(unittest.TestCase):
+ def test_greeting76(self):
+  out=app.chat('time in betio tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in betio tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore'); self.assertIn('Pacific/Tarawa',out["reply"],'time in betio tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore')
+  self.assertEqual(app._valid_tz('sandpoint idaho city northern idaho panhandle border'),"")
+
+class Breaker76(unittest.TestCase):
+    def test_breaker76(self):
+        self.assertIn('Pacific/Tarawa',app.chat('time in betio tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore',tz="Africa/Lagos")["reply"],'time in betio tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore')
+        self.assertIn("ambiguous",app.chat('time in sandpoint idaho city northern idaho panhandle border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in nanikai tarawa kiribati tarawa kiribati pacific atoll town bairiki tarawa kiribati pacific atoll shore woolskin liming tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon fellmonger woolskin'))
