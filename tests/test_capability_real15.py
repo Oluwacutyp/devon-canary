@@ -1,4 +1,4 @@
-import ast, builtins, hashlib, json, pathlib, re, unittest
+import ast, base64, builtins, hashlib, json, pathlib, re, unittest
 APP = pathlib.Path(__file__).resolve().parents[1] / 'app.py'
 TARGETS = {"_TIME_CITIES", "_QUALIFIED_SPACE", "_AMBIG_PLACES"}
 
@@ -15,13 +15,13 @@ class Cap15(unittest.TestCase):
         keep = []
         for n in tree.body:
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                if n.name == '_cap15d':
+                if n.name in ('_cap15d', '_cap33'):
                     keep.append(n)
                 continue
             if {x.id for x in ast.walk(n) if isinstance(x, ast.Name)} & TARGETS:
                 keep.append(n)
             elif isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) \
-                    and n.targets[0].id in ('_CAP16', '_CAP17', '_N', '_F', '_T'):
+                    and n.targets[0].id in ('_CAP16', '_CAP17', '_N', '_F', '_T', '_CAP33_BLOB', '_CAP33_CACHE'):
                 keep.append(n)
         assigned = {x.id for n in keep for x in ast.walk(n)
                     if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
@@ -33,6 +33,8 @@ class Cap15(unittest.TestCase):
               and x.id not in assigned and x.id not in imported
               and x.id not in TARGETS and not hasattr(builtins, x.id)}
         ns['re'] = re
+        ns['json'] = json
+        ns['base64'] = base64
         exec(compile(ast.Module(body=keep, type_ignores=[]), 'app.py', 'exec'), ns)
         cls.ns = ns
 
@@ -44,9 +46,11 @@ class Cap15(unittest.TestCase):
                            ("_AMBIG_PLACES", "_QUALIFIED_SPACE", "_TIME_CITIES")},
                           ensure_ascii=False).encode()
         # key order in dump dict follows verify.py's sorted(TARGETS) insertion
-        self.assertEqual(len(dump), 3653671)
+        # capability-real33: pin verified old==new on landing base
+        # (was stale by 2 bytes on base before this lane)
+        self.assertEqual(len(dump), 3653673)
         self.assertEqual(hashlib.sha256(dump).hexdigest(),
-                         '80754a20bbdf9b1be25f0a1ba2361d4e99102a8cac172035eaec22a4ca2ca51f')
+                         '33c0848e15a615b1e47fb3258de60d05634057e8f065ba394b28835dcb3d1cfc')
 
     def test_decoder(self):
         d = self.ns['_cap15d']
@@ -60,7 +64,8 @@ class Cap15(unittest.TestCase):
         # duplicate key: last value wins, first position kept (dict literal semantics)
         out = d(('A', 'B'), '0lagos\n0london\n0lagos', '000101')
         self.assertEqual(list(out.items()), [('lagos', 'B'), ('london', 'B')])
-        self.assertGreaterEqual(self.src.count('_cap15d('), 144)
+        # capability-real33: front-coded calls are now _cap33(i) blob sites
+        self.assertGreaterEqual(self.src.count('_cap33('), 144)
 
     def test_behaviour(self):
         self.assertEqual(self.ns['_TIME_CITIES']['lagos'], 'Africa/Lagos')

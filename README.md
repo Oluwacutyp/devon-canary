@@ -3621,3 +3621,24 @@ decode the blob and assert on the exact former literal value
 glassfx packed tail already lzma-encoded, avatar multi-line
 tables small, app _TIME_CITIES front-coded. Landed != live
 (billing_blocked, no card).
+
+## capability-real33
+
+Time-city dict xz storage in app.py: the 144 `_cap15d`
+front-coded dict literals (`_TIME_CITIES` 130,
+`_QUALIFIED_SPACE` 12, `_AMBIG_PLACES` 2; 1,329,704 call
+chars, templates repeated across generations) are now one
+xz/base64 blob (275,680 chars) decoded in place; each former
+call site is `_cap33(i)` returning a fresh dict with identical
+items/order, so interleaved updates/pops/derived fills are
+unchanged. app.py 6,711,369 -> 5,668,864 bytes (-1,042,505).
+Proof: 144/144 dicts aggregate sha256
+`97202565fb64d82e9cd63f8c0c43eb2efce3573a98bdc2cd2589c452eb799167`
+pinned in tests/test_capability_real33.py (3/3); isolated
+old-vs-new exec of every statement touching the three dicts
+identical (sorted and, under fixed hashseed, order), full app
+import hashes identical old vs new; real15 test now decodes
+via `_cap33` (3/3, dump pin verified old==new; it was stale
+by 2 bytes on the landing base), real19 harness audit and
+real14/honesty65 neighbours green. Landed != live
+(billing_blocked, no card).

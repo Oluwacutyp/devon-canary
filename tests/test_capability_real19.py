@@ -116,13 +116,13 @@ def keeps(tree):
     k = []
     for n in tree.body:
         if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            if n.name == '_cap15d':
+            if n.name in ('_cap15d', '_cap33'):  # real33 blob decoder
                 k.append(n)
             continue
         if {x.id for x in ast.walk(n) if isinstance(x, ast.Name)} & targets:
             k.append(n)
         elif isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) \
-                and n.targets[0].id in ALIASES:
+                and n.targets[0].id in ALIASES + ('_CAP33_BLOB', '_CAP33_CACHE'):
             k.append(n)
     assigned = {x.id for n in k for x in ast.walk(n)
                 if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
