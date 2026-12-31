@@ -68464,3 +68464,474 @@ def delegate_chat(me, msg, low):
                 sess["audio_stream"]["speaking"] = False
     return _delegate_chat_prev_mm3(me, msg, low)
 
+
+# frontier-authority3: fold browser handoff checkpoints into
+# the one authority checkpoint list. Broken before
+# (authority2 residual, reproduced): a waiting_owner browser
+# handoff (row blocked, delegate session paused for owner
+# login/captcha) was invisible to authority_checkpoints --
+# count 0, brief next None, chat "approval checkpoints" said
+# nothing was waiting -- while the browser card had its own
+# separate door. Two lists, one owner: the decision most
+# needing the owner was the one the checkpoint surface hid.
+# Fixed generically (any site/job, no lexicon):
+# - authority_checkpoints() is now the single list: waiting
+#   browser handoffs and waiting approvals together, oldest
+#   first, each descriptor kind-tagged (browser_handoff vs
+#   approval) with why/what-if/reversibility/age/stale and
+#   exact options. waiting = approvals + handoffs (brief
+#   interrupt fires for either); waiting_approval and
+#   waiting_handoff break the count down.
+# - A handoff descriptor names the host, the delegate-session
+#   instruction (drive that session / credential door, Devon
+#   never types credentials), and that attesting never marks
+#   done: "handoff done" queues a resume and completion is
+#   earned only by live verification (wall gone + screenshot
+#   + receipt, browser3), exactly as before.
+# - authority_decide gains handoff_done (attestation only,
+#   queues resume) and cancel for handoffs; the owner door
+#   POST /api/authority handoff_done attests then runs the
+#   verification (engine unavailable refuses before attesting,
+#   handoff stays waiting), like card Resume. Exact id only,
+#   no bulk, forged handoff records (clean-dropped) earn no
+#   checkpoint. An approval that expired while the handoff
+#   waited cannot attest: options become approve (fresh
+#   stamp, re-queues, run returns to waiting) / cancel, so
+#   stale consent never executes.
+# - Cancelling/rejecting a handoff row clears the waiting
+#   record, so the browser card stops routing to / pausing
+#   on a dead handoff (previously a cancelled row stayed
+#   waiting_owner and kept the card captured).
+# - Brief, brief reply, delegate status, chat ("approval
+#   checkpoints", "handoff done checkpoint <id>", "cancel
+#   checkpoint <id>"), state, ledger, health
+#   (approval-checkpoints-v3) and the Delegate queue card
+#   (one-tap Handoff done / Cancel) all surface the same
+#   unified descriptors. Landed != live.
+def _auth3_handoff(row):
+    """Validated waiting handoff on a cleaned row, or None.
+    Forged records (no real handoff plan step) earn nothing."""
+    if not isinstance(row, dict):
+        return None
+    if row.get("state") != "blocked":
+        return None
+    ho = _browser_handoff_clean(row.get("browser_handoff"))
+    if not ho or ho["state"] != "waiting_owner":
+        return None
+    plan = row.get("browser_plan") or []
+    if ho["step"] >= len(plan) or \
+            plan[ho["step"]].get("action") != "handoff":
+        return None
+    return ho
+_authority_checkpoint_auth3 = authority_checkpoint
+def authority_checkpoint(me, row, now=None):
+    ho = _auth3_handoff(row)
+    if ho is None:
+        cp = _authority_checkpoint_auth3(me, row, now=now)
+        cp["kind"] = "approval"
+        cp["waiting_handoff"] = False
+        return cp
+    at = _auth2_now(now)
+    since = _auth2_parse(ho.get("requested")) or \
+        _auth2_parse(row.get("created"))
+    age = (round((at - since).total_seconds() / 3600.0, 1)
+           if since and since <= at else None)
+    expired = _auth2_expired(row, now)
+    host = ho.get("host") or "the site"
+    why = ("Browser handoff waiting on you: the delegate "
+           "session is paused at a login/password/captcha "
+           "wall for " + host + ". Devon never types "
+           "credentials, so only you can complete it there.")
+    if ho.get("attempts"):
+        why += (" A previous attestation did not verify "
+                "(wall still present), so it is waiting "
+                "again.")
+    if expired:
+        why += (" Your approval also expired while this "
+                "waited (approvals last "
+                + str(AUTHORITY_APPROVAL_TTL_HOURS)
+                + "h), so it needs a fresh approval before "
+                "any resume can run.")
+    done_text = (
+        "Attests you finished in the delegate session and "
+        "queues a resume — it never marks the job done by "
+        "itself. Completion is earned only by live "
+        "verification in that same session (wall gone + "
+        "screenshot + engine receipt); if the wall is still "
+        "there it returns to waiting on you. The owner door "
+        "and chat run that verification straight away.")
+    cancel_text = (
+        "Cancels the job and releases the delegate session "
+        "handoff; nothing further runs. You can delegate it "
+        "again later.")
+    return {
+        "id": row.get("id") or "", "text": row.get("text") or "",
+        "kind": "browser_handoff", "waiting_handoff": True,
+        "state": row.get("state") or "",
+        "handoff_state": "waiting_owner",
+        "host": ho.get("host") or "", "step": ho["step"],
+        "attempts": ho.get("attempts", 0),
+        "requested": ho.get("requested") or "",
+        "authority_required": row.get("authority_required"),
+        "ceiling": authority_ceiling(me),
+        "reason": row.get("reason") or "",
+        "why": why,
+        "instructions": (
+            "Drive the delegate browser session in the "
+            "browser card/page (not your own tab) to finish "
+            "login/captcha for " + host + ", using the "
+            "credential door for a password/code if needed "
+            "— entered by you, never stored or logged. Then "
+            "tap Handoff done here or say 'handoff done "
+            "checkpoint " + str(row.get("id") or "") + "'."),
+        "completion_command": "browser handoff done "
+                              + str(row.get("id") or ""),
+        "what_if_handoff_done": done_text,
+        "what_if_approve": done_text,
+        "what_if_cancel": cancel_text,
+        "what_if_reject": cancel_text,
+        "reversible": True,
+        "reversibility": (
+            "Attesting is not completion: until live "
+            "verification passes you can still cancel, and a "
+            "failed verification returns here."),
+        "age_hours": age,
+        "stale": bool(age is not None
+                      and age > _AUTHORITY_STALE_HOURS),
+        "created": row.get("created") or "",
+        "source": row.get("source") or "",
+        "approved": bool(row.get("approved")),
+        "approved_at": row.get("approved_at") or "",
+        "approval_expires": row.get("approval_expires") or "",
+        "approval_expiry_unknown": bool(
+            row.get("approved")
+            and not row.get("approval_expires")),
+        "approval_expired": expired,
+        "options": (["approve", "cancel"] if expired
+                    else ["handoff_done", "cancel"]),
+        "live": False}
+_authority_checkpoints_auth3 = authority_checkpoints
+def authority_checkpoints(me, now=None):
+    """One list for every owner decision: waiting browser
+    handoffs + waiting approvals (oldest first), then expired
+    approvals, then undoable approved rows."""
+    rows = _delegate_rows(me)
+    handoffs = [r for r in rows if _auth3_handoff(r)]
+    waiting_appr = [r for r in rows
+                    if r["state"] == "waiting_approval"]
+    expired = [r for r in rows if r["state"] == "queued"
+               and _auth2_expired(r, now)]
+    undoable = [r for r in rows if r["state"] == "queued"
+                and r.get("approved")
+                and not _auth2_expired(r, now)]
+    def _since(r):
+        ho = _auth3_handoff(r) or {}
+        return (ho.get("requested") or r.get("created") or "",
+                r["id"])
+    waiting_rows = sorted(handoffs + waiting_appr, key=_since)
+    cps = [authority_checkpoint(me, r, now=now)
+           for r in waiting_rows + expired + undoable]
+    waiting = len(waiting_rows)
+    return {"count": waiting, "waiting": waiting,
+            "waiting_approval": len(waiting_appr),
+            "waiting_handoff": len(handoffs),
+            "expired": len(expired), "undoable": len(undoable),
+            "stale": sum(1 for c in cps if c["stale"]),
+            "ceiling": authority_ceiling(me),
+            "approval_ttl_hours": AUTHORITY_APPROVAL_TTL_HOURS,
+            "rows": cps[:20],
+            "next": cps[0] if waiting and cps else None,
+            "live": False}
+def authority_checkpoint_status():
+    return {"version": "approval-checkpoints-v3",
+            "one_tap_decide": True, "exact_id_only": True,
+            "approve_all": False,
+            "approval_ttl_hours": AUTHORITY_APPROVAL_TTL_HOURS,
+            "undoable_while_queued": True,
+            "includes_browser_handoffs": True,
+            "handoff_options": ["handoff_done", "cancel"],
+            "attestation_never_marks_done": True,
+            "live": False}
+def _auth3_strip_handoff(me, rid):
+    raw = me.get("delegate_ledger") if isinstance(me, dict) \
+        else None
+    if isinstance(raw, list):
+        for r in raw:
+            if isinstance(r, dict) and \
+                    str(r.get("id") or "") == str(rid):
+                r.pop("browser_handoff", None)
+_authority_decide_auth3 = authority_decide
+def authority_decide(me, ref, action, now=None, exact=False):
+    action = str(action or "").strip().lower()
+    if action in ("handoff_done", "handoff-done",
+                  "complete_handoff"):
+        rows = _delegate_rows(me)
+        rid = str(ref or "").strip()
+        row = next((r for r in rows if r["id"] == rid), None) \
+            if exact else _delegate_find(rows, ref)
+        if row is None:
+            return {"ok": False,
+                    "reason": "not_found_or_ambiguous"}
+        if _auth3_handoff(row) is None:
+            return {"ok": False, "reason": "no_waiting_handoff",
+                    "row": row}
+        if _auth2_expired(row, now):
+            return {"ok": False, "reason": "approval_expired",
+                    "row": row,
+                    "checkpoint": authority_checkpoint(
+                        me, row, now=now)}
+        out = browser_handoff_complete(me, row["id"], now=now)
+        if out.get("row"):
+            out = dict(out)
+            out["verification"] = "queued_not_verified"
+            out["checkpoint"] = authority_checkpoint(
+                me, out["row"], now=now)
+        return out
+    if action in ("approve", "reject"):
+        rows = _delegate_rows(me)
+        rid = str(ref or "").strip()
+        row = next((r for r in rows if r["id"] == rid), None) \
+            if exact else _delegate_find(rows, ref)
+        if row is not None and _auth3_handoff(row) is not None:
+            if action == "approve" and \
+                    not _auth2_expired(row, now):
+                return {"ok": False,
+                        "reason": "handoff_not_approval",
+                        "row": row,
+                        "checkpoint": authority_checkpoint(
+                            me, row, now=now)}
+            if action == "reject":
+                action = "cancel"
+    out = _authority_decide_auth3(me, ref, action, now=now,
+                                 exact=exact)
+    if out.get("ok") and action in ("cancel", "reject") \
+            and out.get("row"):
+        _auth3_strip_handoff(me, out["row"]["id"])
+        out = dict(out)
+        row = dict(out["row"])
+        row.pop("browser_handoff", None)
+        out["row"] = row
+        out["checkpoint"] = authority_checkpoint(
+            me, row, now=now)
+    return out
+_delegate_transition_auth3 = delegate_transition
+def delegate_transition(me, ref, action, now=None, reason=""):
+    out = _delegate_transition_auth3(
+        me, ref, action, now=now, reason=reason)
+    act = str(action or "").strip().lower()
+    if out.get("ok") and act in ("cancel", "reject") \
+            and out.get("row"):
+        # A dead row must not keep capturing the browser card.
+        _auth3_strip_handoff(me, out["row"]["id"])
+        if isinstance(out["row"], dict):
+            out["row"].pop("browser_handoff", None)
+    return out
+_frontier_brief_auth3 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_auth3(me, browser_tz, now=now)
+    cps = authority_checkpoints(me, now=now)
+    nxt = cps["next"]
+    b["authority_checkpoints"] = {
+        "waiting": cps["waiting"],
+        "waiting_approval": cps["waiting_approval"],
+        "waiting_handoff": cps["waiting_handoff"],
+        "stale": cps["stale"], "expired": cps["expired"],
+        "next": ({"id": nxt["id"], "text": nxt["text"],
+                  "kind": nxt["kind"], "why": nxt["why"],
+                  "host": nxt.get("host", "")}
+                 if nxt else None),
+        "live": False}
+    if cps["waiting"]:
+        b["interrupt"] = True
+    return b
+_brief_reply_auth3 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_auth3(me, browser_tz)
+    nxt = authority_checkpoints(me)["next"]
+    if nxt and nxt["kind"] == "browser_handoff":
+        out = out.replace(
+            "Tap Approve/Reject on the Delegate queue card, "
+            "or say 'approve checkpoint " + nxt["id"] + "'.",
+            "Finish it in the delegate browser session, then "
+            "tap Handoff done on the Delegate queue card or "
+            "say 'handoff done checkpoint " + nxt["id"]
+            + "' — verified live before anything resumes.",
+            1)
+    return out
+_delegate_status_auth3 = _delegate_status_text
+def _delegate_status_text(me):
+    out = _delegate_status_auth3(me)
+    cps = authority_checkpoints(me)
+    hands = [c for c in cps["rows"]
+             if c["kind"] == "browser_handoff"]
+    for c in hands[:3]:
+        line = ("\nBrowser handoff checkpoint [" + c["id"]
+                + "] " + c["text"] + " — " + c["instructions"])
+        if line not in out:
+            out += line
+    return out
+def _auth3_checkpoint_text(me):
+    cps = authority_checkpoints(me)
+    if not cps["rows"]:
+        return ("No approval checkpoints — nothing is waiting "
+                "on your decision. Authority ceiling: "
+                + cps["ceiling"] + ".")
+    lines = ["Approval checkpoints (" + str(cps["waiting"])
+             + " waiting: " + str(cps["waiting_approval"])
+             + " approval, " + str(cps["waiting_handoff"])
+             + " browser handoff; ceiling "
+             + cps["ceiling"] + "):"]
+    for c in cps["rows"][:8]:
+        lines.append(
+            "  - [" + c["id"] + "] " + c["text"] + " — "
+            + c["kind"] + "/" + c["state"]
+            + ((" for " + c["host"]) if c.get("host") else "")
+            + (" (stale, waiting " + str(c["age_hours"])
+               + "h)" if c["stale"] else "")
+            + ("\n    Why: " + c["why"] if c["options"] else "")
+            + ("\n    " + c["instructions"]
+               if c.get("instructions") else "")
+            + ("\n    Options: " + " / ".join(c["options"])
+               + " — say '" + c["options"][0].replace("_", " ")
+               + " checkpoint " + c["id"] + "'."
+               if c["options"] else ""))
+    lines.append("Approving queues only, never executes "
+                 "inline, and expires in "
+                 + str(AUTHORITY_APPROVAL_TTL_HOURS)
+                 + "h. Handoff done attests only — live "
+                 "verification earns completion.")
+    return "\n".join(lines)
+_delegate_chat_auth3 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    if norm in ("approval checkpoints", "checkpoints",
+                "what needs my approval",
+                "what needs approval", "my approvals",
+                "approval checkpoint status"):
+        return _auth3_checkpoint_text(me), \
+            "authority.checkpoints"
+    m = re.match(r"(?:handoff done|complete handoff)"
+                 r"(?: checkpoint)?\s+(.+)", norm)
+    if m:
+        ref = m.group(1).strip()
+        if _browser_engine() != "cdp-chrome":
+            rows = _delegate_rows(me)
+            row = _delegate_find(rows, ref)
+            if row is not None and \
+                    _auth3_handoff(row) is not None:
+                return ("[" + row["id"] + "] handoff stays "
+                        "waiting: the real Chrome engine is "
+                        "not available to verify completion, "
+                        "so I won't attest it into a queue "
+                        "that cannot verify. Finish it in "
+                        "the delegate session and try again "
+                        "when the engine is back."), \
+                    "authority.handoff_done"
+        out = authority_decide(me, ref, "handoff_done")
+        if not out.get("ok"):
+            return ("Couldn't attest that handoff ("
+                    + str(out.get("reason") or "?")
+                    + "). Say 'approval checkpoints' to see "
+                    "waiting handoffs."), \
+                "authority.handoff_done"
+        row = out["row"]
+        ran = delegate_run(me)
+        done = [r for r in ran.get("ran") or []
+                if r["id"] == row["id"]]
+        if done and done[0]["state"] == "done":
+            return ("[" + row["id"] + "] handoff verified "
+                    "in the delegate session and the job "
+                    "completed — "
+                    + str((done[0].get("receipt") or {})
+                          .get("summary") or "")), \
+                "authority.handoff_done"
+        if done:
+            return ("[" + row["id"] + "] not completed yet "
+                    "— " + str((done[0].get("receipt") or {})
+                               .get("summary") or "")
+                    + " It is back on your checkpoint list "
+                    "if still waiting."), \
+                "authority.handoff_done"
+        return ("[" + row["id"] + "] handoff attested and "
+                "queued for live verification — not marked "
+                "done. Say 'run delegate queue' to verify "
+                "and resume."), "authority.handoff_done"
+    m = re.match(r"cancel checkpoint\s+(.+)", norm)
+    if m:
+        out = authority_decide(me, m.group(1).strip(),
+                               "cancel")
+        if out.get("ok"):
+            row = out["row"]
+            return ("[" + row["id"] + "] " + row["text"]
+                    + " — cancelled; any browser handoff "
+                    "is released and nothing runs."), \
+                "authority.cancel"
+        return ("Couldn't cancel that checkpoint ("
+                + str(out.get("reason") or "?")
+                + "). Say 'approval checkpoints' to see "
+                "ids."), "authority.cancel"
+    return _delegate_chat_auth3(me, msg, low)
+_authority_action_auth3 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref=""):
+    """Owner door, unified: handoff_done attests then runs
+    live verification (like card Resume); everything else
+    keeps the authority2 exact-id door."""
+    act = str(action or "").strip().lower()
+    if act not in ("handoff_done", "handoff-done",
+                   "complete_handoff"):
+        return _authority_action_auth3(action, session,
+                                       owner_key, ref)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if _browser_engine() != "cdp-chrome":
+            raise ValueError(
+                "browser_handoff_engine_unavailable: cannot "
+                "verify handoff completion without the real "
+                "Chrome engine; handoff stays waiting")
+        result = authority_decide(me, ref, "handoff_done",
+                                  exact=True)
+        if not result.get("ok"):
+            raise ValueError(
+                "checkpoint decision refused: "
+                + str(result.get("reason") or "unknown"))
+        save_home(home)
+    # Verification outside the home lock, as card Resume
+    # does; attestation alone never marks done.
+    ran = delegate_run(me)
+    with _home_lock:
+        home = load_home()
+        home.setdefault("scopes", {})[scope] = me
+        save_home(home)
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+    rows = {r["id"]: r for r in _delegate_rows(me)}
+    row = rows.get(str(ref or "").strip()) or result["row"]
+    if isinstance(st, dict):
+        st = dict(st)
+        st["checkpoint_result"] = {
+            "ok": True, "state": row.get("state"),
+            "verification": ("verified_done"
+                             if row.get("state") == "done"
+                             else "not_verified"),
+            "checkpoint": authority_checkpoint(me, row),
+            "ran": [r["id"] for r in ran.get("ran") or []]}
+    return st
+_AUTHORITY3_CARD_JS = r"""
+<script>
+(function(){function renderAuth3(st){var el=document.getElementById("delegatecard");if(!el)return;var d=st&&st.delegate_ledger;if(!d||!d.rows||!d.rows.length){el.innerHTML="";return}var c=d.counts||{};var ac=st.authority_checkpoints||{};var cps={};(ac.rows||[]).forEach(function(x){cps[x.id]=x});var labels={approve:"✓ Approve",reject:"✕ Reject",unapprove:"↩ Undo approval",cancel:"Cancel",handoff_done:"✓ Handoff done — verify"};var rows=d.rows.map(function(r){var rc=r.receipt;var cp=cps[r.id];var btns="";if(cp&&cp.options&&cp.options.length){btns='<div class="rowbtns">'+cp.options.map(function(o){return '<button class="mini" type="button" data-auth3-action="'+esc(o)+'" data-auth3-id="'+esc(r.id)+'">'+esc(labels[o]||o)+'</button>'}).join("")+'</div>'}var why="";if(cp&&cp.kind==="browser_handoff"){why='<div class="muted">🌐 Browser handoff waiting'+(cp.host?' for '+esc(cp.host):'')+' — '+esc(cp.instructions||cp.why)+'</div>'}else if(cp&&cp.options&&cp.options[0]==="approve"){why='<div class="muted">⏸ '+esc(cp.why)+' Approving queues only — nothing executes now.</div>'}return '<div class="item"><b>'+esc(r.text)+'</b> — '+esc(r.state)+(r.reason?' ('+esc(r.reason)+')':'')+'<div class="muted">['+esc(r.id)+'] '+esc(r.authority_required)+' authority'+(r.approval_expires?' · approval expires '+esc(r.approval_expires):'')+(r.attempts?' · attempts '+r.attempts:'')+(rc?' · receipt '+esc(String(rc.hash).slice(0,12))+'… '+esc(rc.outcome)+': '+esc(rc.summary):'')+'</div>'+why+btns+'</div>'}).join("");el.innerHTML='<section class="card"><h2>Delegate queue</h2><div class="muted">'+(c.queued||0)+' queued · '+(c.running||0)+' running · '+(ac.waiting_approval||0)+' approval + '+(ac.waiting_handoff||0)+' browser handoff waiting on you · '+(c.blocked||0)+' blocked · '+(c.done||0)+' done — decide right here, or say “run delegate queue”</div>'+rows+'</section>';el.querySelectorAll("[data-auth3-action]").forEach(function(b){b.onclick=async function(){b.disabled=true;try{var out=await apiPost("/api/authority",{action:b.dataset.auth3Action,id:b.dataset.auth3Id});if(out&&!out._genStale)render(out);toast("Checkpoint "+b.dataset.auth3Action.replace("_"," ")+" done")}catch(e){toast(e.message);b.disabled=false}}})}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderAuth3(st)}}window.renderDelegate=renderAuth3})();
+</script>
+"""
+_html_bundle_auth3 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_auth3()
+    if "data-auth3-action" not in page:
+        page = page.replace("</body>",
+                            _AUTHORITY3_CARD_JS + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

@@ -2149,3 +2149,31 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty18.py`. Landed != live;
 billing_blocked, no card.
+
+
+## Frontier authority3 — browser handoffs in the checkpoint list
+
+There is now one checkpoint list for every decision the owner
+owes. A waiting browser handoff (delegate session paused at a
+login/password/captcha wall) appears in
+`authority_checkpoints()` alongside waiting approvals, oldest
+first, kind-tagged `browser_handoff` vs `approval`, with the
+host, why Devon cannot complete it (credentials are never
+typed by Devon), delegate-session instructions, age/staleness,
+and exact options: `handoff_done` / `cancel`. Brief interrupt,
+brief reply, delegate status, state, ledger, chat (`approval
+checkpoints`, `handoff done checkpoint <id>`, `cancel
+checkpoint <id>`) and the Delegate queue card (one-tap
+Handoff done — verify / Cancel, via `POST /api/authority`,
+exact id only, no bulk) all surface the same descriptors.
+Attesting never marks a job done: it queues a resume and
+completion is earned only by live verification in the same
+delegate session (wall gone + screenshot + engine receipt);
+the owner door and chat run that verification straight away,
+and an unavailable engine refuses before attesting so the
+handoff stays waiting. If the approval expired while the
+handoff waited, attesting is refused and the options become
+fresh approve / cancel, so stale consent never executes.
+Cancelling or rejecting a handoff row clears the waiting
+record so the browser card stops routing to a dead handoff.
+Health: `approval-checkpoints-v3`, `live: false`. Landed ≠ live.
