@@ -3,7 +3,20 @@ Telegram bot connection (own BotFather token, talk to own Devon)."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DEVON_HOME", "/tmp/devon-test-home-navtg.json")
-import pytest
+try:
+    import pytest
+except ImportError:  # fix131: standalone census import;
+    # the fix26 aggregator stub registers fixtures and still
+    # runs these tests (EXPECTED_FAIL empty there)
+    import importlib.util as _ilu131
+    _spec131 = _ilu131.spec_from_file_location(
+        "test_pytest_style_fix26",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                     "test_pytest_style_fix26.py"))
+    _agg131 = _ilu131.module_from_spec(_spec131)
+    sys.modules.setdefault("test_pytest_style_fix26", _agg131)
+    _spec131.loader.exec_module(_agg131)
+    pytest = sys.modules["pytest"]
 import app
 
 SRC = open(os.path.join(os.path.dirname(os.path.dirname(

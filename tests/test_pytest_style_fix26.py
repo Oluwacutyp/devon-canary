@@ -85,8 +85,15 @@ _FIXTURES = {}  # id(module) -> {name: (fn, autouse)}
 
 
 def _install_pytest_stub():
+    global _FIXTURES
     try:
         import pytest  # noqa: F401
+        # fix131: reuse the registry the existing stub
+        # registered fixtures into (accounts/nav standalone
+        # import loads this aggregator first)
+        shared = getattr(pytest, "_fix26_fixtures", None)
+        if shared is not None:
+            _FIXTURES = shared
         return False
     except ImportError:
         pass
@@ -113,6 +120,7 @@ def _install_pytest_stub():
                 return fn if fn is not None else (lambda f: f)
             return deco
 
+    stub._fix26_fixtures = _FIXTURES
     stub.fixture = fixture
     stub.raises = raises
     stub.mark = _Mark()

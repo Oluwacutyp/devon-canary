@@ -80513,3 +80513,19 @@ def chat(message, *args, **kwargs):
                 "state": {"operator":
                           _operator_surface(_N, _brain)}}
     return _chat_prev_f129(message, *args, **kwargs)
+
+
+# fix131: _facts17 is 75 copied layers deriving identity
+# only from facts (AST audit: me keys read = facts, plus
+# memory_paused via _mem11_global_paused; tombstone/expiry
+# only filter derived fields/facts), yet empty-facts homes
+# paid the full chain 26x per frontier_brief (fix131
+# profile: 7800 calls/300 briefs, ~1.44s of 2.4s). An empty
+# fact list derives exactly {} through every layer, so
+# return it without entering the chain. Non-empty facts
+# delegate unchanged.
+_facts17_prev_f131 = _facts17
+def _facts17(me):
+    if isinstance(me, dict) and not _fact_list(me):
+        return {}
+    return _facts17_prev_f131(me)

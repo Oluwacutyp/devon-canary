@@ -1,5 +1,5 @@
 import pathlib
-h=pathlib.Path("app.py").read_text()
+h=(pathlib.Path(__file__).resolve().parent.parent/"app.py").read_text()  # fix131: cwd-independent
 
 # real22: negative pins must check served shell/SW, not raw app.py
 # (real13 factoring can hide a forbidden string from raw source).
