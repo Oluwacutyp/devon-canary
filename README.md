@@ -1803,3 +1803,24 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty10.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier browser5 — owner credential-entry door
+
+Browser4's residual discharged: a fresh password login can
+now be typed during a `waiting_owner` delegate handoff —
+by the owner only. The card and browser page show a
+credential door (password input, cleared before send) while
+a handoff waits; the owner taps the password/one-time-code
+field in the delegate session, enters the value in the
+door, and `credential_type` inserts it straight into that
+focused field via CDP. The value is never stored, logged,
+receipted, persisted in chat/home, returned, or
+screenshotted (no snapshot is taken); receipts/cards record
+only that the owner entered a credential, and
+`delegate_handoff.credential_entry` advertises
+stored/logged/screenshotted=false. No-handoff, brain-driven,
+non-credential field, forged row/scope, empty/multi-line,
+and engine-unavailable all refuse by name. Devon's own
+typing still refuses password fields in the engine.
+Tests: `tests/test_frontier_browser5.py`.
+Landed ≠ live; billing_blocked, no card.

@@ -50135,7 +50135,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <section class="page" id="page-notes"><section class="card"><h2>Notes</h2><div id="notes"></div>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" aria-label="Write a note">
 <button class="mini" id="addnote" type="button">Add note</button></div></section></section>
-<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's real browser</h2><p class="muted" id="browser-engine">Her own Chrome on the Sprite — JS-rendered pages, real clicks and typing, her cookie vault (never yours). She refuses private addresses and password fields, asks before pay/login/submit, and hands CAPTCHA to you.</p><div class="rowbtns" id="browser-tabs" role="tablist" aria-label="Browser tabs"></div><div class="formbar"><button class="mini" id="browser-back" type="button" aria-label="Back">←</button><button class="mini" id="browser-forward" type="button" aria-label="Forward">→</button><button class="mini" id="browser-reload" type="button" aria-label="Reload">↻</button><label class="field">URL for Devon to open<input id="browser-url" placeholder="Search or type a URL — example.com" inputmode="url" autocomplete="url"></label><button id="browser-go" type="button">Open →</button></div><div class="formbar"><label class="field">Browser task for Devon<input id="browser-task" placeholder="Task: search gold on en.wikipedia.org · open example.com then click &quot;More information&quot;" aria-label="Browser task for Devon"></label><button id="browser-task-go" type="button">Run task</button></div><div class="rowbtns"><button class="mini" id="browser-shot" type="button">📸 Screenshot</button><button class="mini" id="browser-extract" type="button">Extract text</button><button class="mini" id="browser-scroll-up" type="button">Scroll ↑</button><button class="mini" id="browser-scroll" type="button">Scroll ↓</button><button class="mini" id="browser-newtab" type="button">＋ Tab</button><button class="mini" id="browser-cookies" type="button">Cookie vault</button><button class="mini" id="browser-takeover" type="button">Take over</button><button class="mini" id="browser-resume" type="button">Resume Devon</button><button class="mini" id="browser-scrape" type="button">🧾 Scrape markdown</button><button class="mini" id="browser-map" type="button">🗺 Map URLs</button><button class="mini" id="browser-crawl" type="button">🕸 Crawl site</button><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browser-confirm" hidden></div><p class="muted" id="browser-viewport-hint">Live viewport — tap the page itself to click it.</p><img id="browser-viewport" alt="Devon browser live viewport — the actual external page" style="width:100%;border-radius:14px;display:none;cursor:pointer;touch-action:manipulation"><div id="browserout"><p class="muted">Real browser only — external sites, never Devon herself. Give her a URL, a search, or a task; the viewport above is the actual page in her Chrome. Tap it to click.</p></div><h4>Actions log</h4><div id="browser-log"><p class="muted">No actions yet.</p></div></section></section>
+<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's real browser</h2><p class="muted" id="browser-engine">Her own Chrome on the Sprite — JS-rendered pages, real clicks and typing, her cookie vault (never yours). She refuses private addresses and password fields, asks before pay/login/submit, and hands CAPTCHA to you.</p><div class="rowbtns" id="browser-tabs" role="tablist" aria-label="Browser tabs"></div><div class="formbar"><button class="mini" id="browser-back" type="button" aria-label="Back">←</button><button class="mini" id="browser-forward" type="button" aria-label="Forward">→</button><button class="mini" id="browser-reload" type="button" aria-label="Reload">↻</button><label class="field">URL for Devon to open<input id="browser-url" placeholder="Search or type a URL — example.com" inputmode="url" autocomplete="url"></label><button id="browser-go" type="button">Open →</button></div><div class="formbar"><label class="field">Browser task for Devon<input id="browser-task" placeholder="Task: search gold on en.wikipedia.org · open example.com then click &quot;More information&quot;" aria-label="Browser task for Devon"></label><button id="browser-task-go" type="button">Run task</button></div><div class="rowbtns"><button class="mini" id="browser-shot" type="button">📸 Screenshot</button><button class="mini" id="browser-extract" type="button">Extract text</button><button class="mini" id="browser-scroll-up" type="button">Scroll ↑</button><button class="mini" id="browser-scroll" type="button">Scroll ↓</button><button class="mini" id="browser-newtab" type="button">＋ Tab</button><button class="mini" id="browser-cookies" type="button">Cookie vault</button><button class="mini" id="browser-takeover" type="button">Take over</button><button class="mini" id="browser-resume" type="button">Resume Devon</button><button class="mini" id="browser-scrape" type="button">🧾 Scrape markdown</button><button class="mini" id="browser-map" type="button">🗺 Map URLs</button><button class="mini" id="browser-crawl" type="button">🕸 Crawl site</button><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browser-confirm" hidden></div><div id="browser-credential" hidden></div><p class="muted" id="browser-viewport-hint">Live viewport — tap the page itself to click it.</p><img id="browser-viewport" alt="Devon browser live viewport — the actual external page" style="width:100%;border-radius:14px;display:none;cursor:pointer;touch-action:manipulation"><div id="browserout"><p class="muted">Real browser only — external sites, never Devon herself. Give her a URL, a search, or a task; the viewport above is the actual page in her Chrome. Tap it to click.</p></div><h4>Actions log</h4><div id="browser-log"><p class="muted">No actions yet.</p></div></section></section>
 <section class="page" id="page-support"><section class="card"><h2>🛟 Support — report a bug or suggest</h2>
 <p class="muted">Instant diagnosis first, ticket tracked here, replies land in your notifications. Page, build and device context attach automatically. Works offline — reports queue and send on reconnect.</p>
 <div class="formbar"><label class="field narrow">Category<select id="support-cat"><option value="">Auto-detect</option><option value="bug">Bug</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="account">Account</option><option value="other">Other</option></select></label>
@@ -50870,6 +50870,7 @@ function browserCardHtml(c){
   +'<div class="rowbtns"><span class="muted">Keys:</span>'
   +["Enter","Tab","Escape","ArrowDown","ArrowUp"].map(k=>'<button class="mini" type="button" data-bc-key="'+k+'">'+k+'</button>').join("")+'</div>'
   +(c.takeover?'<p>🖐 <b>Takeover — same session:</b> '+esc(c.takeover.instructions||"")+'</p>':"")
+  +((c.delegate_handoff&&c.delegate_handoff.state==="waiting_owner")?'<div class="rowbtns"><input type="password" autocomplete="current-password" aria-label="Password or one-time code" placeholder="🔑 password / code — tap the page field first" data-bc-credvalue="1"><button class="mini" type="button" data-bc-cred="1">Enter into page field</button></div><p class="muted">Entered by you, straight into the delegate session field — never stored, logged, or screenshotted.</p>':"")
   +(c.needs_confirm?'<p>⏸ <b>Confirm:</b> '+esc(c.confirm_label||"consequential step")+'</p><div class="rowbtns"><button class="mini" type="button" data-bc="confirm">Confirm — do it</button><button class="mini" type="button" data-bc="cancel">Cancel</button></div>':"")
   +(c.captcha?'<p>⚠️ CAPTCHA wall — take over the same session above, Devon will not solve it.</p>':"")
   +(tl?'<ol class="bcard-timeline">'+tl+'</ol>':"")
@@ -50904,6 +50905,11 @@ function wireBrowserCard(row,card){
    :a==="confirm"?{action:a,token:card.confirm_token||""}:{action:a})});
  el.querySelectorAll("[data-bc-key]").forEach(b=>b.onclick=()=>
   go({action:"key",key:b.dataset.bcKey}));
+ const _cred=el.querySelector("[data-bc-cred]");
+ if(_cred)_cred.onclick=()=>{const inp=el.querySelector("[data-bc-credvalue]");
+  let v=inp?inp.value:"";if(inp)inp.value="";
+  if(!v){toast("Type the password/code first");return}
+  go({action:"credential_type",value:v});v=""};
  el.querySelectorAll("[data-bc-link]").forEach(b=>b.onclick=()=>
   go({action:"navigate",url:card.links[+b.dataset.bcLink].url}));
  el.querySelectorAll("[data-bc-tab]").forEach(b=>b.onclick=()=>
@@ -53761,6 +53767,20 @@ function browserTabs(tabs){const el=document.getElementById("browser-tabs");if(!
  el.querySelectorAll("[data-btabclose]").forEach(b=>b.onclick=()=>
   browserCall({action:"tab_close",tab:+b.dataset.btabclose}).catch(()=>{}))}
 let _browserRunning=null;
+function renderCredentialDoor(d){const el=document.getElementById("browser-credential");if(!el)return;
+ const ho=d&&d.delegate_handoff;
+ if(!ho||ho.state!=="waiting_owner"){el.hidden=true;el.innerHTML="";return}
+ if(el.dataset.row===ho.row_id&&!el.hidden)return;
+ el.dataset.row=ho.row_id;el.hidden=false;
+ el.innerHTML='<p>🔑 <b>Your credential, entered by you:</b> tap the password/code field in the page above first, then type it here. It goes straight into that field in the delegate session — never stored, logged, screenshotted, or seen by Devon.</p>'
+  +'<div class="rowbtns"><input id="browser-credential-value" type="password" autocomplete="current-password" aria-label="Password or one-time code" placeholder="password / code">'
+  +'<button class="mini" id="browser-credential-go" type="button">Enter into page field</button></div>';
+ document.getElementById("browser-credential-go").onclick=async()=>{
+  const inp=document.getElementById("browser-credential-value");
+  let v=inp.value;inp.value="";
+  if(!v){toast("Type the password/code first");return}
+  try{await browserCall({action:"credential_type",value:v});toast("Entered — now tap Resume Devon when the login is done")}
+  catch(e){toast(e.message)}finally{v=""}}}
 function renderBrowserState(d){if(!d)return;
  _browserRunning=d.running||null;
  const _runEl=document.getElementById("browser-engine");
@@ -53788,6 +53808,7 @@ function renderBrowserState(d){if(!d)return;
  if(d.screenshot_png_b64){const img=document.getElementById("browser-viewport");
   img.src="data:image/png;base64,"+d.screenshot_png_b64;img.style.display="block"}
  if(d.takeover)toast(d.takeover.instructions);
+ renderCredentialDoor(d);
  if(d.download)download(d.download.filename,
   atob(d.download.data_b64),"application/octet-stream");
  if(d.page)renderBrowserPage(d.page);
@@ -62637,3 +62658,196 @@ def delegate_chat(me, msg, low):
                 + ". Failures are kept as regressions until fixed. "
                 "Local grading only — not live."), "frontier.eval"
     return _delegate_chat_prev_eval1(me, msg, low)
+
+
+# frontier-browser5: owner credential-entry door.
+# Broken before (browser4 residual): the card/page routed to
+# the delegate session, but a fresh password login still
+# could not be typed -- the engine refuses password fields
+# (Devon never types credentials) and key events carry no
+# text. Fixed generically (any site/job): a dedicated
+# credential_type action, valid ONLY while a waiting_owner
+# handoff exists in the caller's own home and never from
+# the Devon brain loop. The owner taps the password/code
+# field in the delegate session, types the value into the
+# card/page door (password input, cleared before send), and
+# the server inserts it straight into that focused field
+# via CDP Input.insertText. The value is never stored,
+# logged, receipted, persisted in chat/home, returned, or
+# screenshotted (no snapshot/shot is taken); receipts and
+# cards record only that the owner entered a credential.
+# Non-credential fields, no-handoff, brain-driven, forged
+# row/scope, and engine-unavailable all refuse by name.
+# The engine's password refusal for Devon typing is
+# unchanged. Landed != live.
+_BROWSER_CREDENTIAL_AUTOCOMPLETE = {
+    "current-password", "new-password", "one-time-code"}
+def _browser_credential_probe(sess, selector):
+    """Facts about the target field only (type/autocomplete);
+    the field value is never read back."""
+    js = ("(()=>{const el=%s;if(!el)return null;"
+          "if(%s){el.scrollIntoView({block:'center'});"
+          "el.focus()}"
+          "return {tag:(el.tagName||'').toLowerCase(),"
+          "type:(el.type||'').toLowerCase(),"
+          "autocomplete:String(el.getAttribute("
+          "'autocomplete')||'').toLowerCase()}})()") % (
+        ("document.querySelector(%s)" % json.dumps(selector))
+        if selector else "document.activeElement",
+        "true" if selector else "false")
+    return sess._eval(js) or {}
+def _browser_is_credential_field(facts):
+    if not isinstance(facts, dict):
+        return False
+    if facts.get("type") == "password":
+        return True
+    tokens = set(re.split(r"[^a-z-]+",
+                          str(facts.get("autocomplete") or "")))
+    return bool(tokens & _BROWSER_CREDENTIAL_AUTOCOMPLETE)
+_browser_handoff_instructions_prev_fb5 = \
+    _browser_handoff_instructions
+def _browser_handoff_instructions(row):
+    return (_browser_handoff_instructions_prev_fb5(row) +
+            " Password/code: tap that field in this session, "
+            "then use the credential door in the card/page "
+            "-- entered by you, never stored or logged.")
+_browser_annotate_delegate_prev_fb5 = \
+    _browser_annotate_delegate
+def _browser_annotate_delegate(out, ctx, action, state=None):
+    out = _browser_annotate_delegate_prev_fb5(
+        out, ctx, action, state=state)
+    door = {"action": "credential_type",
+            "field": "focused password or one-time-code field",
+            "stored": False, "logged": False,
+            "screenshotted": False}
+    if isinstance(out.get("delegate_handoff"), dict):
+        out["delegate_handoff"]["credential_entry"] = door
+    card = out.get("card")
+    if isinstance(card, dict) and isinstance(
+            card.get("delegate_handoff"), dict):
+        card["delegate_handoff"]["credential_entry"] = door
+    return out
+_browser_delegate_status_prev_fb5 = browser_delegate_status
+def browser_delegate_status(me):
+    st = _browser_delegate_status_prev_fb5(me)
+    route = st.get("card_route")
+    if isinstance(route, dict) and route.get("routed"):
+        route["credential_entry"] = {
+            "action": "credential_type", "stored": False,
+            "logged": False, "screenshotted": False}
+    return st
+def _browser_credential_type(session, owner_key, fields, text,
+                             kw):
+    if getattr(_BROWSER_BRAIN_ACTIVE, "on", False):
+        raise ValueError(
+            "browser_credential_brain_refused: Devon never "
+            "types credentials; the credential door is "
+            "owner-only during a waiting handoff")
+    ctx = _browser_card_handoff_ctx(session, owner_key, kw)
+    if ctx is None:
+        raise ValueError(
+            "browser_credential_no_handoff: credential entry "
+            "is only open while a delegate handoff waits "
+            "for you; nothing was typed")
+    value = kw.get("value")
+    if value is None and isinstance(fields, dict):
+        value = fields.get("value")
+    value = "" if value is None else str(value)
+    if not value:
+        raise ValueError(
+            "browser_credential_empty: type the password/"
+            "code into the credential door first")
+    if len(value) > 2000 or "\n" in value or "\r" in value:
+        value = ""
+        raise ValueError(
+            "browser_credential_refused: credential must be "
+            "a single line; nothing was typed")
+    if _browser_engine() != "cdp-chrome":
+        value = ""
+        raise ValueError(
+            "browser_handoff_engine_unavailable: real "
+            "Chrome engine is not available, so the "
+            "credential cannot be entered; nothing was "
+            "stored or routed elsewhere")
+    scope = ctx["delegate_scope"]
+    sess = _BROWSER_SESSIONS.get(scope)
+    if sess is None:
+        _browser_real("takeover", _scope=scope)
+        sess = _BROWSER_SESSIONS.get(scope)
+    if sess is None:
+        value = ""
+        raise ValueError(
+            "browser_handoff_engine_unavailable: delegate "
+            "session could not be reopened; nothing was "
+            "typed or stored")
+    selector = str(kw.get("selector") or "")[:300]
+    started = time.time()
+    with sess.lock:
+        facts = _browser_credential_probe(sess, selector)
+        if not _browser_is_credential_field(facts):
+            value = ""
+            raise ValueError(
+                "browser_credential_field_required: tap the "
+                "password or one-time-code field in the "
+                "delegate session first, then use the "
+                "credential door; nothing was typed")
+        url = ""
+        try:
+            url = str(sess.tab.get("url") or "")
+        except Exception:
+            pass
+        try:
+            sess.cdp.call("Input.insertText",
+                          {"text": value},
+                          session=sess.tab["session"])
+        finally:
+            value = ""
+        row = sess.receipt(
+            "credential_type",
+            "owner credential entered in delegate session "
+            "(value not stored or logged)",
+            (time.time() - started) * 1000,
+            before=url, after=url,
+            intent="owner credential entry")
+        tabs = [{"url": t.get("url", ""),
+                 "title": t.get("title", ""),
+                 "favicon": t.get("favicon", ""),
+                 "loading": bool(t.get("loading")),
+                 "scroll_y": int(t.get("scroll_y") or 0),
+                 "active": i == sess.active}
+                for i, t in enumerate(sess.tabs)]
+        page = {"url": url,
+                "title": str(sess.tab.get("title") or "")}
+        log = list(sess.log[-20:])
+    out = {"ok": True, "engine": "cdp-chrome",
+           "page": page, "tabs": tabs, "steps": [row],
+           "log": log, "running": None,
+           "session_live": True,
+           "credential_entered": True,
+           "receipt": {"hash": row["hash"],
+                       "prev": row["prev"],
+                       "steps": len(log)},
+           "honest_limits":
+               "Credential entered by you into the delegate "
+               "session field; value not stored, logged, "
+               "or screenshotted. Tap Resume Devon when "
+               "the login is done."}
+    out = _browser_annotate_delegate(
+        out, ctx, "credential_type")
+    persist = bool(kw.pop("_persist_card", False))
+    chat_id = str(kw.pop("_chat_id", "") or "")
+    if persist and chat_id:
+        out = _browser_persist_delegate_card(
+            out, ctx, "credential_type", chat_id)
+    return out
+_browser_action_prev_fb5 = browser_action
+def browser_action(action, session="", owner_key="", url="",
+                   form=0, fields=None, limit=20, depth=2,
+                   text="", **kw):
+    if str(action or "").lower() == "credential_type":
+        return _browser_credential_type(
+            session, owner_key, fields, text, kw)
+    return _browser_action_prev_fb5(
+        action, session, owner_key, url=url, form=form,
+        fields=fields, limit=limit, depth=depth, text=text,
+        **kw)
