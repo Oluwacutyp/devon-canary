@@ -1700,3 +1700,15 @@ class Breaker78(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in ashland kentucky kentucky city eastern kentucky border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in kanton island school yard kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore typefounder punch tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon typefounder typepunch'))
+
+class Greeting79(unittest.TestCase):
+ def test_greeting79(self):
+  out=app.chat('time in acton market cross london london england meridian city town london thames embankment england shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in acton market cross london london england meridian city town london thames embankment england shore'); self.assertIn('GMT',out["reply"],'time in acton market cross london london england meridian city town london thames embankment england shore')
+  self.assertEqual(app._valid_tz('scottsbluff nebraska nebraska city western nebraska border'),"")
+
+class Breaker79(unittest.TestCase):
+    def test_breaker79(self):
+        self.assertIn('GMT',app.chat('time in acton market cross london london england meridian city town london thames embankment england shore',tz="Africa/Lagos")["reply"],'time in acton market cross london london england meridian city town london thames embankment england shore')
+        self.assertIn("ambiguous",app.chat('time in scottsbluff nebraska nebraska city western nebraska border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in southall chapel yard london london england meridian city town london thames embankment england shore scythesmith blade tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon scythesmith scytheblade'))
