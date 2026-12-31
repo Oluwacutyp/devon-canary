@@ -1,4 +1,4 @@
-"""merlin-challenge49: _CORE33/_MULTI34 deleted; honesty-v56.
+"""merlin-challenge49: _CORE33/_MULTI34 deleted; honesty-v57.
 
 No new mechanism needed: first parity exact. Earlier generic
 mechanisms cover this generation (airport-code places via
@@ -14,7 +14,7 @@ import honesty
 
 class Coverage49(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v56")
+        self.assertEqual(honesty.VERSION, "honesty-v57")
 
     def test_connector_pair_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

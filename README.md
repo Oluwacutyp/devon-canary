@@ -3395,3 +3395,17 @@ merlin-challenge59: local-time asks are generic shapes in local_time_tail (what 
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty59.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge60 — delete _CORE22/_MULTI23 phrase tables
+
+Next delete-bytes generation after merlin-challenge59: the `_CORE22`
+and `_MULTI23` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: airport-code places resolve through
+`exact_zone` airport-tail, local-time vocative tails through
+`local_time_tail`, descriptive places through
+`anchor_zone`/`qualified_zone`, and two-segment phrases through
+`multi_anchor_zones` (whatever connector joins them).
+merlin-challenge60: generic mechanisms already cover deleted entries; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty60.py`.
+Landed != live; billing_blocked, no card.

@@ -1,4 +1,4 @@
-"""merlin-challenge56: _CORE26/_MULTI27 deleted; honesty-v56.
+"""merlin-challenge56: _CORE26/_MULTI27 deleted; honesty-v57.
 
 Bare adverb/participle connectors ('jointly', 'collectively',
 'combined', 'paired', 'coupled', 'linked', 'joined',
@@ -16,7 +16,7 @@ import honesty
 
 class Coverage56(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v56")
+        self.assertEqual(honesty.VERSION, "honesty-v57")
 
     def test_bare_adverb_participle_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

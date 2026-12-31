@@ -1,4 +1,4 @@
-"""merlin-challenge45: _CORE37/_MULTI38 deleted; honesty-v56.
+"""merlin-challenge45: _CORE37/_MULTI38 deleted; honesty-v57.
 
 Spelled-out multiword qualifier abbreviates to its initials
 in the qualified registry ('anchorage united states' ->
@@ -13,7 +13,7 @@ import honesty
 
 class Coverage45(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v56")
+        self.assertEqual(honesty.VERSION, "honesty-v57")
 
     def test_spelled_qualifier_initials(self):
         qualified = {"anchorage us": "America/Anchorage",
