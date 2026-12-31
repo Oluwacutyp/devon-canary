@@ -59007,3 +59007,395 @@ def authority_required(text, kind=""):
     if _f94_sensitive(text):
         return "delegate"
     return _authority_required_f94(text, kind)
+
+
+# frontier-delegate4: connector executor registry. Broken before
+# (delegate2/3 residual): execute/delegate rows always blocked
+# no_executor unless a caller injected a runner in code -- there
+# was no registry a connector could plug into, no per-owner
+# enable/disable, no authority cap per executor, and receipts
+# never named who ran the work. Fixed generically:
+# - register_delegate_executor(name, handler, authority=,
+#   actions=, external=) is IN-PROCESS CODE ONLY. Handlers are
+#   never taken from chat, settings, or persisted state, so a
+#   forged home cannot mint an executor. Registry ships EMPTY:
+#   no external execution is claimed or performed by default.
+# - Resolution is shape-based: explicit row executor wins;
+#   otherwise action-token match beats wildcard, lowest
+#   sufficient authority wins, name breaks ties. An executor
+#   whose authority cap is below the row never resolves.
+# - Owner can disable/enable a registered executor per home
+#   (settings.delegate_executors_disabled); disabled never runs.
+# - delegate_run re-gates authority first (unchanged), then
+#   dispatches execute/delegate rows to the resolved executor;
+#   no match blocks honestly with a named reason. An external
+#   executor must return external_executed=True plus a proof_ref
+#   or the row blocks external_proof_missing -- never fake-done.
+# - Receipts name the executor; external/proof_ref are folded
+#   into the receipt hash (legacy receipts verify as before).
+# - Scheduled runs still never touch execute/delegate rows.
+_DELEGATE_EXECUTORS = {}
+def _executor_slug(v):
+    return re.sub(r"[^a-z0-9_-]", "",
+                  str(v or "").strip().lower()).strip("-_")[:24]
+def _executor_public(entry, me=None):
+    disabled = _delegate_executor_disabled(me)
+    return {"name": entry["name"], "authority": entry["authority"],
+            "actions": list(entry["actions"]),
+            "external": entry["external"],
+            "description": entry["description"],
+            "enabled": entry["name"] not in disabled}
+def _delegate_executor_disabled(me):
+    st = me.get("settings") if isinstance(me, dict) else None
+    raw = (st or {}).get("delegate_executors_disabled")
+    if not isinstance(raw, list):
+        return set()
+    return {_executor_slug(x) for x in raw if _executor_slug(x)}
+def register_delegate_executor(name, handler, authority="execute",
+                               actions=(), external=False,
+                               description=""):
+    """In-process registration only; never from persisted state."""
+    slug = _executor_slug(name)
+    if not slug:
+        return {"ok": False, "reason": "bad_name"}
+    if not callable(handler):
+        return {"ok": False, "reason": "handler_not_callable"}
+    authority = str(authority or "").strip().lower()
+    if authority not in AUTHORITY_LEVELS or authority == "observe":
+        return {"ok": False, "reason": "bad_authority"}
+    acts = []
+    for a in (actions or ()):
+        s = _executor_slug(a)
+        if s and s not in acts:
+            acts.append(s)
+    desc = _frontier_clean(description, 80)
+    if _secret_shaped(desc):
+        desc = "[redacted]"
+    replaced = slug in _DELEGATE_EXECUTORS
+    _DELEGATE_EXECUTORS[slug] = {
+        "name": slug, "handler": handler, "authority": authority,
+        "actions": tuple(acts[:20]), "external": external is True,
+        "description": desc}
+    return {"ok": True, "replaced": replaced,
+            "executor": _executor_public(_DELEGATE_EXECUTORS[slug])}
+def unregister_delegate_executor(name):
+    slug = _executor_slug(name)
+    return {"ok": _DELEGATE_EXECUTORS.pop(slug, None) is not None,
+            "name": slug}
+def delegate_executors(me=None):
+    """Public registry view; handlers never leak."""
+    return [_executor_public(_DELEGATE_EXECUTORS[n], me)
+            for n in sorted(_DELEGATE_EXECUTORS)]
+def delegate_executor_set_enabled(me, name, enabled):
+    slug = _executor_slug(name)
+    if slug not in _DELEGATE_EXECUTORS:
+        return {"ok": False, "reason": "unknown_executor"}
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home"}
+    st = me.get("settings")
+    if not isinstance(st, dict):
+        st = me["settings"] = {}
+    disabled = _delegate_executor_disabled(me)
+    if enabled:
+        disabled.discard(slug)
+    else:
+        disabled.add(slug)
+    st["delegate_executors_disabled"] = sorted(disabled)
+    return {"ok": True, "executor": _executor_public(
+        _DELEGATE_EXECUTORS[slug], me)}
+def resolve_delegate_executor(me, row):
+    """(entry_or_None, reason). Authority cap + owner disable
+    are hard gates; explicit assignment beats action matching."""
+    if not _DELEGATE_EXECUTORS:
+        return None, "registry_empty"
+    disabled = _delegate_executor_disabled(me)
+    req = row.get("authority_required") or "recommend"
+    want = _executor_slug(row.get("executor"))
+    tokens = set(re.findall(r"[a-z0-9_-]+",
+                            str(row.get("text") or "").lower()))
+    cands = []
+    for entry in _DELEGATE_EXECUTORS.values():
+        if want and entry["name"] != want:
+            continue
+        if entry["name"] in disabled:
+            if want:
+                return None, "executor_disabled"
+            continue
+        if AUTHORITY_LEVELS.index(entry["authority"]) < \
+                AUTHORITY_LEVELS.index(req):
+            if want:
+                return None, "executor_authority_insufficient"
+            continue
+        exact = bool(entry["actions"]) and \
+            bool(tokens.intersection(entry["actions"]))
+        if entry["actions"] and not exact and not want:
+            continue
+        cands.append((0 if exact else 1,
+                      AUTHORITY_LEVELS.index(entry["authority"]),
+                      entry["name"], entry))
+    if not cands:
+        return None, ("unknown_executor" if want
+                      else "no_executor_match")
+    cands.sort(key=lambda c: c[:3])
+    return cands[0][3], "resolved"
+_delegate_clean_rows_d4 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_d4(rows)
+    orig = {}
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                orig[str(r["id"])] = r
+    for r in out:
+        src = orig.get(r["id"]) or {}
+        slug = _executor_slug(src.get("executor"))
+        if slug:
+            r["executor"] = slug
+        rc = r.get("receipt")
+        src_rc = src.get("receipt") if isinstance(
+            src.get("receipt"), dict) else {}
+        if rc and ("external" in src_rc or "proof_ref" in src_rc):
+            rc["external"] = src_rc.get("external") is True
+            proof = _frontier_clean(src_rc.get("proof_ref"), 60)
+            rc["proof_ref"] = "" if _secret_shaped(proof) else proof
+    return out
+def _delegate_receipt_hash_d4(prev, row, outcome, summary,
+                              artifact_id, finished, executor="",
+                              external=False, proof_ref=""):
+    core = "|".join([prev or "", row["id"], row["text"], outcome,
+                     summary, artifact_id or "", finished,
+                     executor or "", "ext" if external else "int",
+                     proof_ref or ""])
+    return hashlib.sha256(core.encode()).hexdigest()
+_delegate_verify_d4_prev = delegate_verify_receipt
+def delegate_verify_receipt(me, ref):
+    rows = _delegate_rows(me)
+    row = _delegate_find(rows, ref) or next(
+        (r for r in rows if r["id"] == str(ref or "").strip()), None)
+    if row is None or not row.get("receipt"):
+        return {"valid": False, "reason": "no_receipt"}
+    rc = row["receipt"]
+    if "external" in rc or rc.get("proof_ref"):
+        want = _delegate_receipt_hash_d4(
+            rc["prev_hash"], row, rc["outcome"], rc["summary"],
+            rc["artifact_id"], rc["finished"], rc.get("executor"),
+            rc.get("external") is True, rc.get("proof_ref") or "")
+        ok = hmac.compare_digest(want, rc["hash"])
+        return {"valid": ok, "row": row,
+                "reason": "hash_chain_recomputed" if ok
+                          else "hash_mismatch"}
+    return _delegate_verify_d4_prev(me, ref)
+_delegate_enqueue_d4 = delegate_enqueue
+def delegate_enqueue(me, text, source="chat", now=None, executor=""):
+    out = _delegate_enqueue_d4(me, text, source=source, now=now)
+    slug = _executor_slug(executor)
+    if slug and out.get("row"):
+        rows = _delegate_rows(me, write=True)
+        for r in rows:
+            if r["id"] == out["row"]["id"]:
+                r["executor"] = slug
+                out["row"] = r
+        me["delegate_ledger"] = rows[-100:]
+    return out
+def delegate_run(me, runner=None, limit=3, now=None):
+    """Consume queued rows oldest-first with receipts. Re-gates
+    authority per row; execute/delegate rows dispatch to the
+    resolved registered executor or block honestly."""
+    if not isinstance(me, dict):
+        return {"ran": [], "reason": "no_home"}
+    limit = max(1, min(10, int(limit or 3)))
+    rows = _delegate_rows(me, write=True)
+    prev_hash = ""
+    for r in rows:
+        if r.get("receipt"):
+            prev_hash = r["receipt"]["hash"]
+    ran = []
+    for row in [r for r in rows if r["state"] == "queued"][:limit]:
+        started = _delegate_stamp(now)
+        row["attempts"] = int(row.get("attempts") or 0) + 1
+        executor_name, external, proof_ref = "delegate-executor", \
+            False, ""
+        if not authority_allows(me, row["authority_required"],
+                                approved=row["approved"]):
+            outcome, summary, aid = (
+                "waiting_approval",
+                "Authority re-gate at run time; not executed.", "")
+            row["state"] = "waiting_approval"
+            row["reason"] = ("explicit_approval"
+                             if row["authority_required"] == "delegate"
+                             else "above_authority_ceiling")
+        elif row["authority_required"] in ("execute", "delegate") \
+                and runner is None:
+            entry, why = resolve_delegate_executor(me, row)
+            if entry is None:
+                outcome, summary, aid = (
+                    "blocked",
+                    "No registered connector executor can run this "
+                    "(" + why + "); not executed, not fake-done. "
+                    "Registry ships empty until a connector "
+                    "registers in code.", "")
+                row["state"] = "blocked"
+                row["reason"] = why if why in (
+                    "executor_disabled",
+                    "executor_authority_insufficient") \
+                    else "no_executor"
+            else:
+                executor_name = entry["name"]
+                row["state"] = "running"
+                try:
+                    out = entry["handler"](me, dict(row))
+                    if isinstance(out, str):
+                        out = {"ok": True, "summary": out}
+                    if not isinstance(out, dict) or not out.get("ok"):
+                        raise ValueError(
+                            _frontier_clean(
+                                (out or {}).get("summary"), 120)
+                            or "executor_failed")
+                    proof_ref = _frontier_clean(
+                        out.get("proof_ref"), 60)
+                    if _secret_shaped(proof_ref):
+                        proof_ref = ""
+                    if entry["external"] and not (
+                            out.get("external_executed") is True
+                            and proof_ref):
+                        outcome, aid = "blocked", ""
+                        summary = (
+                            "External executor " + entry["name"] +
+                            " returned without external_executed "
+                            "proof; not marked done.")
+                        row["state"], row["reason"] = (
+                            "blocked", "external_proof_missing")
+                        proof_ref = ""
+                    else:
+                        outcome = "done"
+                        external = entry["external"] and \
+                            out.get("external_executed") is True
+                        summary = _frontier_clean(
+                            out.get("summary"), 160) or "Done."
+                        aid = _frontier_clean(
+                            out.get("artifact_id"), 40)
+                        row["state"], row["reason"] = "done", ""
+                except Exception as e:
+                    outcome, aid, proof_ref = "failed", "", ""
+                    summary = _frontier_clean(str(e), 160) or "failed"
+                    if _secret_shaped(summary):
+                        summary = "[redacted]"
+                    row["state"], row["reason"] = "blocked", "run_failed"
+        else:
+            if runner is not None:
+                executor_name = "injected-runner"
+            row["state"] = "running"
+            try:
+                out = (runner or _delegate_default_runner)(me, row)
+                if isinstance(out, str):
+                    out = {"ok": True, "summary": out}
+                if not isinstance(out, dict) or not out.get("ok"):
+                    raise ValueError(
+                        _frontier_clean(
+                            (out or {}).get("summary"), 120)
+                        or "runner_failed")
+                outcome = "done"
+                summary = _frontier_clean(out.get("summary"), 160) \
+                    or "Done."
+                aid = _frontier_clean(out.get("artifact_id"), 40)
+                row["state"], row["reason"] = "done", ""
+            except Exception as e:
+                outcome, aid = "failed", ""
+                summary = _frontier_clean(str(e), 160) or "failed"
+                if _secret_shaped(summary):
+                    summary = "[redacted]"
+                row["state"], row["reason"] = "blocked", "run_failed"
+        finished = _delegate_stamp(now)
+        if _secret_shaped(summary):
+            summary = "[redacted]"
+        h = _delegate_receipt_hash_d4(
+            prev_hash, row, outcome, summary, aid, finished,
+            executor_name, external, proof_ref)
+        row["receipt"] = {"outcome": outcome, "summary": summary,
+                          "artifact_id": aid, "started": started,
+                          "finished": finished,
+                          "executor": executor_name,
+                          "external": external,
+                          "proof_ref": proof_ref,
+                          "prev_hash": prev_hash, "hash": h}
+        prev_hash = h
+        row["updated"] = finished
+        ran.append(row)
+    me["delegate_ledger"] = rows[-100:]
+    return {"ran": ran, "ledger": delegate_ledger(me)}
+_delegate_chat_d4 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("delegate executors", "delegate executor registry",
+                "connector executors"):
+        ex = delegate_executors(me)
+        if not ex:
+            return ("Connector executor registry is empty — no "
+                    "external executor is registered, so "
+                    "execute/delegate rows block honestly instead "
+                    "of fake-done. A connector registers in code; "
+                    "chat cannot mint one.", "delegate.executors")
+        lines = ["Registered connector executors:"]
+        for e in ex:
+            lines.append(
+                f"  - {e['name']} — up to {e['authority']} "
+                f"authority, {'external' if e['external'] else 'internal'}, "
+                f"{'enabled' if e['enabled'] else 'disabled by you'}"
+                + (f", actions: {', '.join(e['actions'])}"
+                   if e["actions"] else ", any action"))
+        return "\n".join(lines), "delegate.executors"
+    m = re.match(r"(enable|disable) delegate executor\s+(\S+)", norm)
+    if m:
+        out = delegate_executor_set_enabled(
+            me, m.group(2), m.group(1) == "enable")
+        if not out["ok"]:
+            return ("No registered executor by that name — say "
+                    "'delegate executors'.", "delegate.executors")
+        e = out["executor"]
+        return (f"Executor {e['name']} is now "
+                f"{'enabled' if e['enabled'] else 'disabled'} "
+                f"for you.", "delegate.executors")
+    if norm.startswith("register delegate executor"):
+        return ("Executors register in code only, never from "
+                "chat or saved state — that keeps a forged home "
+                "from minting one. Say 'delegate executors' to "
+                "see what is registered.", "delegate.executors")
+    m = re.match(r"delegate via\s+([a-z0-9_-]+)\s*:\s*(.+)",
+                 str(msg or "").strip(), re.I)
+    if m:
+        out = delegate_enqueue(me, m.group(2), source="chat",
+                               executor=m.group(1))
+        if not out["row"]:
+            return "Give me the job text after the colon.", \
+                "delegate.add"
+        row = out["row"]
+        return (f"On the ledger [{row['id']}] {row['text']} — "
+                f"{row['state']}, assigned executor "
+                f"{_executor_slug(m.group(1))} "
+                f"({row['authority_required']} authority).",
+                "delegate.add")
+    return _delegate_chat_d4(me, msg, low)
+_delegate_status_d4 = _delegate_status_text
+def _delegate_status_text(me):
+    out = _delegate_status_d4(me)
+    ex = delegate_executors(me)
+    if ex:
+        out += ("\nExecutors: " + ", ".join(
+            e["name"] + ("" if e["enabled"] else " (disabled)")
+            for e in ex) + ".")
+    else:
+        out += ("\nExecutors: none registered — execute/delegate "
+                "rows block honestly.")
+    return out
+_state_of_d4 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_d4(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict):
+        st["delegate_ledger"]["executors"] = delegate_executors(me)
+    return st
+_frontier_brief_d4 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_d4(me, browser_tz, now=now)
+    b["delegate_executors"] = delegate_executors(me)
+    return b
