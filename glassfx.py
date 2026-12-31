@@ -75,6 +75,78 @@ def _f105_lazy_compile(pattern, flags=0):
 
 re.compile = _f105_lazy_compile
 
+# --- fix111: fast exact b85decode during module exec ----------------
+# Overlay unpack (v70-v82) calls pure-python base64.b85decode 63
+# times over ~2.4MB; stdlib loops per 5-char group with struct.pack.
+# This equivalent (same alphabet, padding, ValueError on bad length/
+# char/overflow) translates digits in C and combines strided digits;
+# ~2x faster. Shimmed only while this module execs (overlay code
+# binds it then); base64.b85decode is restored at end of module so
+# no other module sees it, exactly like re.compile above.
+import base64 as _f111_base64
+_f111_real_b85decode = _f111_base64.b85decode
+_f111_b85_alphabet = (b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                      b"abcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~")
+_f111_b85_table = bytes(
+    _f111_b85_alphabet.index(bytes([_i])) if bytes([_i]) in
+    _f111_b85_alphabet else 255 for _i in range(256))
+
+
+def _f111_fast_b85decode(b):
+    if isinstance(b, str):
+        try:
+            b = b.encode("ascii")
+        except UnicodeEncodeError:
+            raise ValueError("string argument should contain only "
+                             "ASCII characters")
+    else:
+        b = bytes(b)
+    pad = (-len(b)) % 5
+    if pad:
+        b = b + b"~" * pad
+    d = b.translate(_f111_b85_table)
+    if d and max(d) > 84:
+        raise ValueError("bad base85 character")
+    n = len(d) // 5
+    if n < 1024:
+        import array as _f111_array
+        import struct as _f111_struct
+        try:
+            vals = _f111_array.array(
+                "I", (x * 52200625 + y * 614125 + z * 7225 + w * 85 + v
+                      for x, y, z, w, v in zip(d[0::5], d[1::5], d[2::5],
+                                               d[3::5], d[4::5])))
+        except OverflowError:
+            raise ValueError("base85 overflow")
+        if _f111_struct.pack("=I", 1) != _f111_struct.pack(">I", 1):
+            vals.byteswap()
+        out = vals.tobytes()
+    else:
+        # SWAR: each group in a 40-bit field of one big int; digit
+        # j placed in the field's last byte, multiplied by its
+        # place value. Field sums stay < 2**40 (max digit 84), so
+        # no carry crosses fields; a nonzero top byte is overflow.
+        buf = bytearray(n * 5)
+        total = 0
+        for j, coeff in enumerate((52200625, 614125, 7225, 85, 1)):
+            buf[4::5] = d[j::5]
+            total += int.from_bytes(buf, "big") * coeff
+            buf[4::5] = bytes(n)
+        raw = total.to_bytes(n * 5, "big")
+        if int.from_bytes(raw[0::5], "big"):
+            raise ValueError("base85 overflow")
+        out = bytearray(n * 4)
+        out[0::4] = raw[1::5]
+        out[1::4] = raw[2::5]
+        out[2::4] = raw[3::5]
+        out[3::4] = raw[4::5]
+        out = bytes(out)
+    return out[:-pad] if pad else out
+
+
+_f111_base64.b85decode = _f111_fast_b85decode
+
+
 VERSION = "glassfx-v82"
 
 # ---------------------------------------------------------------- guards
@@ -19347,3 +19419,4 @@ def _label_ok(label, max_len=1000):
 
 # fix105: restore eager re.compile for every other module.
 re.compile = _f105_real_compile
+_f111_base64.b85decode = _f111_real_b85decode  # fix111 restore

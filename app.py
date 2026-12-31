@@ -693,7 +693,7 @@ def _deck_index():
             for line in f:
                 if tail is not None:
                     tail.append(line)
-                elif line.startswith("_FACET_RESERVED ="):
+                elif line.startswith(("_FACET_RESERVED =", "def _f111_build_reserved")):
                     tail = [line]
                 else:
                     m = re.match(r"(_D\d+_ALT_[ABC]) = ", line)
@@ -974,7 +974,7 @@ def _deck_index():
             for line in f:
                 if tail is not None:
                     tail.append(line)
-                elif line.startswith("_FACET_RESERVED ="):
+                elif line.startswith(("_FACET_RESERVED =", "def _f111_build_reserved")):
                     tail = [line]
                 else:
                     m = re.match(r"(_D\d+_ALT_[ABC]) = ", line)
