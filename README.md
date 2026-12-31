@@ -2419,3 +2419,18 @@ unchanged; `_CAP16` dump 45,995 bytes sha256
 6,797,858 bytes (-134,643 bytes). Unique
 literals and module-level bulk untouched, not claimed subsumed.
 Landed != live (billing_blocked, no card).
+
+## merlin-challenge25 — delete _CORE57/_MULTI58 phrase tables
+
+Next delete-bytes generation after merlin-challenge24: the `_CORE57`
+and `_MULTI58` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge25 adds lakeshore/parkland/site/room/confluence/basin as descriptive segment boundaries
+(multi split, qualified exact endings, wrapper preempt), same
+generic mechanism. Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty25.py`.
+Landed != live; billing_blocked, no card.
