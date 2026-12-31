@@ -3542,3 +3542,22 @@ main, pinned in tests/test_capability_real28.py; all 66
 comparable module constants identical old vs new); guards
 and pilot packet unchanged.
 Landed != live; billing_blocked, no card.
+
+## capability-real29 — lexicon reserved-tail xz storage
+
+Measured lexicon reserved tail / avatar / docs for proven
+redundancy (avatar top-level literal tables 68 / 318,474
+bytes; docs/index.html 1,902,036 bytes static mirror): the
+_FACET_RESERVED tail in lexicon_deck.py held the largest,
+2,571,007 bytes of source literals (131,667 entries,
+130,814 unique). It is now one xz/base64 JSON blob
+(313,856 base64 chars) decoded lazily when the reserved
+set is built; app._LazyReserved decodes the same blob
+through its deck index instead of regex-parsing the tail
+literals (lexicon_deck.py 23,610,292 -> 21,353,708 bytes,
+-2.26MB). Every entry is identical (131,667/131,667
+aggregate parity vs capability-real28 main and the app
+literal set 132,826/132,826 identical, pinned in
+tests/test_capability_real29.py); alternation blobs,
+deltas, aliases and reserved membership unchanged.
+Landed != live; billing_blocked, no card.

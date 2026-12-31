@@ -693,6 +693,10 @@ def _deck_index():
             for line in f:
                 if tail is not None:
                     tail.append(line)
+                elif line.startswith('_CAP29_RESERVED_BLOB = "'):
+                    j = line.find('"') + 1
+                    idx["_cap29_reserved_blob"] = (
+                        fname, pos + j, pos + line.rfind('"'), "xz64")
                 elif line.startswith(("_FACET_RESERVED =", "def _f111_build_reserved")):
                     tail = [line]
                 else:
@@ -835,6 +839,13 @@ class _LazyReserved:
                 self._val = _deck._FACET_RESERVED
             else:
                 self._val = set(re.findall(r'"([a-z]+)"', tail))
+                _blob = _deck_index().get("_cap29_reserved_blob")
+                if _blob is not None:
+                    # capability-real29: reserved tail is xz/JSON
+                    # in lexicon_deck.py, not source literals.
+                    import json as _json, lzma as _lzma
+                    self._val.update(_json.loads(_lzma.decompress(
+                        base64.b64decode(_deck_slice(_blob)))))
         return self._val
     def _member(self, item):
         if item in self._literal():
@@ -1005,6 +1016,10 @@ def _deck_index():
             for line in f:
                 if tail is not None:
                     tail.append(line)
+                elif line.startswith('_CAP29_RESERVED_BLOB = "'):
+                    j = line.find('"') + 1
+                    idx["_cap29_reserved_blob"] = (
+                        fname, pos + j, pos + line.rfind('"'), "xz64")
                 elif line.startswith(("_FACET_RESERVED =", "def _f111_build_reserved")):
                     tail = [line]
                 else:
@@ -1147,6 +1162,13 @@ class _LazyReserved:
                 self._val = _deck._FACET_RESERVED
             else:
                 self._val = set(re.findall(r'"([a-z]+)"', tail))
+                _blob = _deck_index().get("_cap29_reserved_blob")
+                if _blob is not None:
+                    # capability-real29: reserved tail is xz/JSON
+                    # in lexicon_deck.py, not source literals.
+                    import json as _json, lzma as _lzma
+                    self._val.update(_json.loads(_lzma.decompress(
+                        base64.b64decode(_deck_slice(_blob)))))
         return self._val
     def _member(self, item):
         if item in self._literal():
