@@ -702,7 +702,9 @@ def _deck_index():
                         if j >= 0:
                             j += len('b64decode("')
                             k = line.find('"', j)
-                            idx[m.group(1)] = (fname, pos + j, pos + k)
+                            idx[m.group(1)] = (fname, pos + j, pos + k,
+                                               "xz64" if '"lzma"' in line
+                                               else "gzip64")
                         else:
                             # fix38 doors TIMEOUT90 root: D70-D80 B/C
                             # are bare aliases of A and D68/D69 B/C
@@ -723,6 +725,31 @@ def _deck_index():
                                     int(a.group(3) or -1),
                                     a.group(4),
                                     int(a.group(5) or -1))
+                    else:
+                        # capability-real25: deck blobs are xz/base64
+                        # in _BLOBS/_DELTAS/_ALIASES dicts, decoded
+                        # lazily per alternation; index the shapes.
+                        b = re.match(r'"(_D\d+_ALT_[ABC])": "', line)
+                        if b and line.find('"', b.end()) - b.end() > 100:
+                            j = b.end(); k = line.find('"', j)
+                            idx[b.group(1)] = (fname, pos + j, pos + k,
+                                               "xz64")
+                        else:
+                            d = re.match(
+                                r'"(_D\d+_ALT_[ABC])": \("(_D\d+_ALT_[ABC])", '
+                                r"(\d+), ('(?:[^'\\]|\\.)*'), (\d+)\),",
+                                line)
+                            if d:
+                                idx[d.group(1)] = (
+                                    "alias", d.group(2), int(d.group(3)),
+                                    d.group(4), int(d.group(5)))
+                            else:
+                                a2 = re.match(
+                                    r'"(_D\d+_ALT_[ABC])": "(_D\d+_ALT_[ABC])",',
+                                    line)
+                                if a2:
+                                    idx[a2.group(1)] = (
+                                        "alias", a2.group(2), -1, None, -1)
                 pos += len(line)
             if tail is not None:
                 idx["_reserved_tail"] = "".join(tail)
@@ -744,7 +771,7 @@ def _deck_index():
     _DECK_INDEX = idx
     return idx
 def _deck_slice(entry):
-    fname, j, k = entry
+    fname, j, k = entry[:3]
     with open(_deck_path(fname), encoding="utf-8") as f:
         f.seek(j)
         return f.read(k - j)
@@ -760,6 +787,10 @@ def _deck_blob(name):
             if len(entry) > 4 and entry[4] >= 0:
                 out += base[entry[4]:]
             return out
+        if len(entry) > 3 and entry[3] == "xz64":
+            import lzma as _lzma
+            return _lzma.decompress(
+                base64.b64decode(_deck_slice(entry))).decode()
         return gzip.decompress(
             base64.b64decode(_deck_slice(entry))).decode()
     import lexicon_deck as _deck  # fallback: old path, never wrong
@@ -983,7 +1014,9 @@ def _deck_index():
                         if j >= 0:
                             j += len('b64decode("')
                             k = line.find('"', j)
-                            idx[m.group(1)] = (fname, pos + j, pos + k)
+                            idx[m.group(1)] = (fname, pos + j, pos + k,
+                                               "xz64" if '"lzma"' in line
+                                               else "gzip64")
                         else:
                             # fix38 doors TIMEOUT90 root: D70-D80 B/C
                             # are bare aliases of A and D68/D69 B/C
@@ -1004,6 +1037,31 @@ def _deck_index():
                                     int(a.group(3) or -1),
                                     a.group(4),
                                     int(a.group(5) or -1))
+                    else:
+                        # capability-real25: deck blobs are xz/base64
+                        # in _BLOBS/_DELTAS/_ALIASES dicts, decoded
+                        # lazily per alternation; index the shapes.
+                        b = re.match(r'"(_D\d+_ALT_[ABC])": "', line)
+                        if b and line.find('"', b.end()) - b.end() > 100:
+                            j = b.end(); k = line.find('"', j)
+                            idx[b.group(1)] = (fname, pos + j, pos + k,
+                                               "xz64")
+                        else:
+                            d = re.match(
+                                r'"(_D\d+_ALT_[ABC])": \("(_D\d+_ALT_[ABC])", '
+                                r"(\d+), ('(?:[^'\\]|\\.)*'), (\d+)\),",
+                                line)
+                            if d:
+                                idx[d.group(1)] = (
+                                    "alias", d.group(2), int(d.group(3)),
+                                    d.group(4), int(d.group(5)))
+                            else:
+                                a2 = re.match(
+                                    r'"(_D\d+_ALT_[ABC])": "(_D\d+_ALT_[ABC])",',
+                                    line)
+                                if a2:
+                                    idx[a2.group(1)] = (
+                                        "alias", a2.group(2), -1, None, -1)
                 pos += len(line)
             if tail is not None:
                 idx["_reserved_tail"] = "".join(tail)
@@ -1025,7 +1083,7 @@ def _deck_index():
     _DECK_INDEX = idx
     return idx
 def _deck_slice(entry):
-    fname, j, k = entry
+    fname, j, k = entry[:3]
     with open(_deck_path(fname), encoding="utf-8") as f:
         f.seek(j)
         return f.read(k - j)
@@ -1041,6 +1099,10 @@ def _deck_blob(name):
             if len(entry) > 4 and entry[4] >= 0:
                 out += base[entry[4]:]
             return out
+        if len(entry) > 3 and entry[3] == "xz64":
+            import lzma as _lzma
+            return _lzma.decompress(
+                base64.b64decode(_deck_slice(entry))).decode()
         return gzip.decompress(
             base64.b64decode(_deck_slice(entry))).decode()
     import lexicon_deck as _deck  # fallback: old path, never wrong

@@ -3479,3 +3479,19 @@ pattern is byte-identical (119/119 sha256 parity vs challenge65
 main, aggregate pinned in tests/test_capability_real24.py);
 guards remain set guards, import stays lazy.
 Landed != live; billing_blocked, no card.
+
+## capability-real25 — lexicon deck xz storage, lazy per alternation
+
+The D67-D80 alternation blobs were per-blob gzip/base64
+(lexicon_deck.py 35,111,890 + lexicon_deck80.py 13,881,496
+bytes) and direct deck import decompressed every blob.
+Each blob is now xz/base64 in _BLOBS dicts
+(23,610,292 + 8,543,596 bytes); app._deck_blob slice-decodes
+lazily per blob (gzip/base64 shape still decodable as
+fallback) and direct deck import materializes each
+alternation on first access via module __getattr__.
+Every decoded alternation is byte-identical (42/42 sha256
+parity vs capability-real24 main, aggregate pinned in
+tests/test_capability_real25.py); alias/delta shapes and
+the reserved set are unchanged.
+Landed != live; billing_blocked, no card.
