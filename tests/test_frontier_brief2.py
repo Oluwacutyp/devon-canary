@@ -125,7 +125,7 @@ class Brief2(unittest.TestCase):
         brief = app._brief_reply(me)
         self.assertIn("Proactive:", brief)
         st = app.proactive_status(me, now=NOW)
-        self.assertEqual(st["version"], "proactive-brief-v2"); self.assertFalse(st["live"])
+        self.assertEqual(st["version"], "proactive-brief-v3"); self.assertFalse(st["live"])
 
     def test_refusal_burns_nothing(self):
         me = home(proactive_quiet_start="08:00", proactive_quiet_end="10:00")

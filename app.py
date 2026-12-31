@@ -56724,6 +56724,13 @@ class H(BaseHTTPRequestHandler):
                     self._sess(d.get("session", "")),
                     self.headers.get("x-devon-owner-key", ""),
                     d.get("id", "") or d.get("ref", "")))
+            elif path == "/api/proactive":
+                self._json(200, proactive_action(
+                    d.get("action", ""),
+                    self._sess(d.get("session", "")),
+                    self.headers.get("x-devon-owner-key", ""),
+                    d.get("ref", "") or d.get("id", ""),
+                    d.get("kind", ""), d.get("hours")))
             elif path == "/api/tasks":
                 self._json(200, tasks_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
@@ -69258,3 +69265,508 @@ def delegate_chat(me, msg, low):
         return (verb + ": " + label + "."), "memory.controls"
     return _delegate_chat_mem11_prev(me, msg, low)
 
+
+# frontier-brief3: per-signal mute/dismiss for proactive brief.
+# Broken before: brief2 could snooze everything or nothing; one
+# noisy signal (eval regressions, a known overdue task) either
+# kept pushing or forced proactive off/snoozed for every other
+# signal too, and 'dismiss proactive 1' was unrouted.
+# Fixed generically (any signal source, no lexicon): an owner
+# suppression ledger keyed by the exact signal key (or, when the
+# owner names it, the signal kind). Dismiss silences that exact
+# signal until its severity escalates past the dismissed level
+# (or an optional expiry); mute silences it for a bounded time
+# (default 24h, max 30d) even through escalation. Other signals
+# are untouched: decision body/fingerprint/severity/cooldown
+# count active signals only, suppressed criticals break nothing.
+# No bulk mute/dismiss; unknown/ambiguous refs refuse and mutate
+# nothing; forged suppressions are sanitised and import cannot
+# restore them. Chat + POST /api/proactive + brief card buttons
+# are the same door. Landed != live.
+_PROACTIVE_KINDS = (
+    "overdue", "starting_soon", "clash", "approval_expired",
+    "approval_checkpoint", "approval_expiring", "browser_handoff",
+    "approval_task", "delegate_blocked", "receipt_integrity",
+    "eval_regressions")
+def _proactive_mutes(me, now=None):
+    raw = me.get("proactive_mutes") if isinstance(me, dict) else None
+    if not isinstance(raw, list):
+        return []
+    out, seen = [], {}
+    for r in raw[-200:]:
+        if not isinstance(r, dict):
+            continue
+        scope = str(r.get("scope") or "")
+        mode = str(r.get("mode") or "")
+        kind = str(r.get("kind") or "")
+        key = str(r.get("key") or "")
+        if scope not in ("signal", "kind") or \
+                mode not in ("mute", "dismiss") or \
+                kind not in _PROACTIVE_KINDS:
+            continue
+        if scope == "signal" and not re.fullmatch(
+                r"[0-9a-f]{16}", key):
+            continue
+        if scope == "kind":
+            key = ""
+        until = _proactive_dt(r.get("until"))
+        if mode == "mute" and until is None:
+            continue  # a mute is always time-boxed
+        if until is not None and now is not None:
+            if until <= now:
+                continue
+            cap = now + datetime.timedelta(days=30)
+            if until > cap:
+                until = cap
+        sev = r.get("severity")
+        sev = (max(0, min(5, int(sev)))
+               if isinstance(sev, int)
+               and not isinstance(sev, bool) else 0)
+        created = _proactive_dt(r.get("created"))
+        entry = {
+            "scope": scope, "mode": mode, "kind": kind,
+            "key": key,
+            "label": _safe_text(_frontier_clean(
+                r.get("label") or kind, 120)),
+            "severity": sev,
+            "until": (until.strftime("%Y-%m-%d %H:%M")
+                      if until else ""),
+            "created": (created.strftime("%Y-%m-%d %H:%M")
+                        if created else "")}
+        ident = (scope, key or kind)
+        if ident in seen:
+            out[seen[ident]] = entry
+        else:
+            seen[ident] = len(out); out.append(entry)
+    return out[-100:]
+def _proactive_suppression(sig, mutes, now):
+    best = None
+    for m in mutes:
+        if m["scope"] == "signal" and m["key"] != sig.get("key"):
+            continue
+        if m["scope"] == "kind" and m["kind"] != sig.get("kind"):
+            continue
+        until = _proactive_dt(m.get("until"))
+        if until is not None and now is not None and until <= now:
+            continue
+        if m["mode"] == "dismiss" and \
+                int(sig.get("severity") or 0) > m["severity"]:
+            continue  # escalation resurfaces a dismissal
+        rank = (m["mode"] == "mute", m["scope"] == "signal")
+        if best is None or rank > best[0]:
+            best = (rank, m)
+    return dict(best[1]) if best else None
+_proactive_signals_prev_brief3 = proactive_signals
+def proactive_signals(me, brief=None, now=None,
+                      include_suppressed=False):
+    if now is None:
+        loc, _tz = _local_now(me if isinstance(me, dict) else {})
+        now = loc.replace(tzinfo=None)
+    sigs = _proactive_signals_prev_brief3(me, brief=brief, now=now)
+    mutes = _proactive_mutes(me, now=now)
+    out = []
+    for i, s in enumerate(sigs, 1):
+        s = dict(s); s["index"] = i
+        sup = _proactive_suppression(s, mutes, now)
+        s["suppressed"] = bool(sup)
+        s["suppression"] = sup
+        s["options"] = (
+            ["unmute"] if sup and sup["mode"] == "mute" else
+            ["undismiss"] if sup else ["mute", "dismiss"])
+        out.append(s)
+    if include_suppressed:
+        return out
+    return [s for s in out if not s["suppressed"]]
+_proactive_decision_prev_brief3 = proactive_decision
+def proactive_decision(me, now=None):
+    dec = dict(_proactive_decision_prev_brief3(me, now=now))
+    if now is None:
+        loc, _tz = _local_now(me if isinstance(me, dict) else {})
+        now = loc.replace(tzinfo=None)
+    try:
+        all_sigs = proactive_signals(
+            me, brief=dec.get("brief"), now=now,
+            include_suppressed=True)
+    except Exception:
+        all_sigs = []
+    suppressed = [s for s in all_sigs if s["suppressed"]]
+    dec["suppressed"] = suppressed
+    dec["mutes"] = _proactive_mutes(me, now=now)
+    if not dec.get("send") and \
+            dec.get("reason") == "nothing_counts" and suppressed:
+        dec["reason"] = "all_suppressed"
+    return dec
+def proactive_status(me, now=None):
+    dec = proactive_decision(me, now=now)
+    if now is None:
+        loc, _tz = _local_now(me if isinstance(me, dict) else {})
+        now = loc.replace(tzinfo=None)
+    try:
+        all_sigs = proactive_signals(
+            me, brief=dec.get("brief"), now=now,
+            include_suppressed=True)
+    except Exception:
+        all_sigs = []
+    out = {k: dec.get(k) for k in (
+        "send", "reason", "severity", "fingerprint", "day",
+        "retry_at", "quiet_until", "sent_today")}
+    out["signals"] = all_sigs
+    out["active_signals"] = [s for s in all_sigs
+                             if not s["suppressed"]]
+    out["suppressed"] = [s for s in all_sigs if s["suppressed"]]
+    out["mutes"] = _proactive_mutes(me, now=now)
+    out["settings"] = dec.get("settings") or proactive_settings(me)
+    out["state"] = _proactive_state(me, now=now)
+    out["version"] = "proactive-brief-v3"
+    out["live"] = False
+    return out
+_frontier_brief_prev_brief3 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_brief3(me, browser_tz, now=now)
+    if now is None:
+        loc, _tz = _local_now(me, browser_tz)
+        now = loc.replace(tzinfo=None)
+    try:
+        all_sigs = proactive_signals(
+            me, brief=b, now=now, include_suppressed=True)
+    except Exception:
+        all_sigs = []
+    active = [s for s in all_sigs if not s["suppressed"]]
+    b["proactive_signals"] = active
+    b["proactive_suppressed"] = [s for s in all_sigs
+                                 if s["suppressed"]]
+    b["proactive_mutes"] = _proactive_mutes(me, now=now)
+    b["proactive_severity"] = max(
+        [s["severity"] for s in active], default=0)
+    b["interrupt"] = bool(active)
+    return b
+def proactive_signal_action(me, action, ref=None, hours=None,
+                            now=None, kind=None):
+    """Mute/dismiss/unmute/undismiss one proactive signal (or a
+    named kind). Exact refs only; refusals mutate nothing."""
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home", "live": False}
+    action = str(action or "").strip().lower()
+    if action not in ("mute", "dismiss", "unmute", "undismiss",
+                      "clear", "list", "status"):
+        return {"ok": False, "reason": "unknown_action",
+                "live": False}
+    if now is None:
+        loc, _tz = _local_now(me)
+        now = loc.replace(tzinfo=None)
+    mutes = _proactive_mutes(me, now=now)
+    if action in ("list", "status"):
+        return {"ok": True, "action": action, "mutes": mutes,
+                "status": proactive_status(me, now=now),
+                "live": False}
+    if action == "clear":
+        me["proactive_mutes"] = []
+        return {"ok": True, "action": "clear",
+                "cleared": len(mutes), "mutes": [],
+                "live": False}
+    if isinstance(ref, str) and ref.strip().lower() == "all":
+        return {"ok": False, "reason": "bulk_refused",
+                "live": False}
+    all_sigs = proactive_signals(me, now=now,
+                                 include_suppressed=True)
+    scope, sig, target_kind, target_key = None, None, "", ""
+    if kind:
+        target_kind = str(kind).strip().lower()
+        if target_kind not in _PROACTIVE_KINDS:
+            return {"ok": False, "reason": "unknown_kind",
+                    "live": False}
+        scope = "kind"
+        sig = next((s for s in all_sigs
+                    if s["kind"] == target_kind), None)
+    elif isinstance(ref, int) and not isinstance(ref, bool) or \
+            isinstance(ref, str) and ref.strip().isdigit():
+        idx = int(ref)
+        if not 1 <= idx <= len(all_sigs):
+            return {"ok": False, "reason": "unknown_signal",
+                    "live": False}
+        sig = all_sigs[idx - 1]; scope = "signal"
+        target_kind, target_key = sig["kind"], sig["key"]
+    elif isinstance(ref, str) and re.fullmatch(
+            r"[0-9a-f]{6,16}", ref.strip().lower()):
+        token = ref.strip().lower()
+        hits = [s for s in all_sigs
+                if s["key"].startswith(token)]
+        if len(hits) > 1:
+            return {"ok": False, "reason": "ambiguous_signal",
+                    "live": False}
+        if hits:
+            sig = hits[0]; scope = "signal"
+            target_kind, target_key = sig["kind"], sig["key"]
+        elif action in ("unmute", "undismiss"):
+            mhits = [m for m in mutes if m["scope"] == "signal"
+                     and m["key"].startswith(token)]
+            if len(mhits) > 1:
+                return {"ok": False,
+                        "reason": "ambiguous_signal",
+                        "live": False}
+            if mhits:
+                scope = "signal"
+                target_kind = mhits[0]["kind"]
+                target_key = mhits[0]["key"]
+        if scope is None:
+            return {"ok": False, "reason": "unknown_signal",
+                    "live": False}
+    elif isinstance(ref, str) and \
+            ref.strip().lower() in _PROACTIVE_KINDS:
+        target_kind = ref.strip().lower(); scope = "kind"
+        sig = next((s for s in all_sigs
+                    if s["kind"] == target_kind), None)
+    else:
+        return {"ok": False, "reason": "bad_ref", "live": False}
+    ident = (scope, target_key or target_kind)
+    existing = [m for m in mutes
+                if (m["scope"], m["key"] or m["kind"]) == ident]
+    if action in ("unmute", "undismiss"):
+        want = "mute" if action == "unmute" else "dismiss"
+        if not existing:
+            return {"ok": False, "reason": "not_suppressed",
+                    "live": False}
+        if existing[0]["mode"] != want:
+            return {"ok": False,
+                    "reason": "not_" + want + "ed"
+                    if want == "dismiss" else "not_muted",
+                    "mode": existing[0]["mode"], "live": False}
+        me["proactive_mutes"] = [
+            m for m in mutes
+            if (m["scope"], m["key"] or m["kind"]) != ident]
+        return {"ok": True, "action": action,
+                "removed": existing[0],
+                "mutes": me["proactive_mutes"], "live": False}
+    if hours is not None and (isinstance(hours, bool) or
+                              not isinstance(hours, (int, float))):
+        return {"ok": False, "reason": "bad_duration",
+                "live": False}
+    if action == "mute":
+        span = 24.0 if hours is None else float(hours)
+        span = max(0.25, min(24 * 30, span))
+        until = now + datetime.timedelta(hours=span)
+    elif hours is None:
+        until = None
+    else:
+        span = max(0.25, min(24 * 30, float(hours)))
+        until = now + datetime.timedelta(hours=span)
+    entry = {
+        "scope": scope, "mode": action, "kind": target_kind,
+        "key": target_key,
+        "label": (sig["label"] if sig else target_kind),
+        "severity": (sig["severity"] if sig else 0),
+        "until": (until.strftime("%Y-%m-%d %H:%M")
+                  if until else ""),
+        "created": now.strftime("%Y-%m-%d %H:%M")}
+    kept = [m for m in mutes
+            if (m["scope"], m["key"] or m["kind"]) != ident]
+    kept.append(entry)
+    me["proactive_mutes"] = kept[-100:]
+    return {"ok": True, "action": action, "entry": entry,
+            "signal": sig, "mutes": me["proactive_mutes"],
+            "live": False}
+def proactive_action(action, session="", owner_key="", ref="",
+                     kind="", hours=None):
+    """Owner door for brief-card buttons: POST /api/proactive.
+    Exact signal key or named kind only, never bulk."""
+    scope, is_owner = scope_of(session, owner_key)
+    action = str(action or "").strip().lower()
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if action in ("status", "list", ""):
+            result = {"ok": True,
+                      "status": proactive_status(me)}
+        elif action in ("mute", "dismiss", "unmute",
+                        "undismiss", "clear"):
+            result = proactive_signal_action(
+                me, action, ref=ref or None, kind=kind or None,
+                hours=hours)
+            if not result.get("ok"):
+                raise ValueError(
+                    "proactive " + action + " refused: "
+                    + str(result.get("reason") or "unknown"))
+            save_home(home)
+        else:
+            raise ValueError("unknown proactive action")
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["proactive_result"] = {
+                k: result.get(k) for k in
+                ("ok", "action", "entry", "removed", "cleared",
+                 "mutes") if k in result}
+        return st
+_brief_reply_prev_brief3 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_prev_brief3(me, browser_tz)
+    dec = proactive_decision(me)
+    suppressed = dec.get("suppressed") or []
+    if not suppressed:
+        return out
+    labels = "; ".join(s["label"] for s in suppressed[:3])
+    line = ("• Proactive muted/dismissed: "
+            + str(len(suppressed)) + " signal(s) (" + labels
+            + ") — still in your brief, no push. Say "
+              "'proactive mutes' or 'unmute proactive 1'.")
+    plain = "• Proactive: nothing counts — no push."
+    if plain in out:
+        return out.replace(plain, line, 1)
+    return out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+        if "\nNext:" in out else out + "\n" + line
+_blank_prev_brief3 = _blank
+def _blank():
+    out = _blank_prev_brief3()
+    out.setdefault("proactive_mutes", [])
+    return out
+_sanitize_me_prev_brief3 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    raw_mutes = me.get("proactive_mutes") \
+        if isinstance(me, dict) else None
+    out = _sanitize_me_prev_brief3(me, scope=scope)
+    loc, _tz = _local_now(out)
+    now = loc.replace(tzinfo=None)
+    out["proactive_mutes"] = _proactive_mutes(
+        {"proactive_mutes": raw_mutes}, now=now)
+    return out
+_import_clean_prev_brief3 = _import_clean
+def _import_clean(v, depth=0):
+    out = _import_clean_prev_brief3(v, depth=depth)
+    if depth == 0 and isinstance(out, dict):
+        out.pop("proactive_mutes", None)
+    return out
+def _proactive_status_text3(me):
+    st = proactive_status(me)
+    cfg = st["settings"]
+    lines = ["Proactive brief: "
+             + ("on" if cfg["enabled"] else "off")
+             + " — decision now: " + str(st["reason"])
+             + " (quiet " + cfg["quiet_start"] + "–"
+             + cfg["quiet_end"] + ", cooldown "
+             + str(cfg["cooldown_hours"]) + "h, cap "
+             + str(cfg["daily_cap"]) + "/day"
+             + (", snoozed until " + cfg["snooze_until"]
+                if cfg["snooze_until"] else "") + ")."]
+    if st["signals"]:
+        lines.append("Counting now:")
+        for s in st["signals"][:10]:
+            tag = ""
+            if s["suppressed"]:
+                sup = s["suppression"] or {}
+                tag = " [" + sup.get("mode", "") + "d" + (
+                    " until " + sup["until"]
+                    if sup.get("until") else
+                    " until it escalates") + "]"
+            lines.append(str(s["index"]) + ". " + s["label"]
+                         + tag)
+    else:
+        lines.append("Nothing counts — no push.")
+    if st["mutes"]:
+        lines.append("Muted/dismissed: " + "; ".join(
+            (m["label"] + " (" + m["mode"]
+             + (", until " + m["until"] if m["until"] else "")
+             + ")") for m in st["mutes"][:5]) + ".")
+    lines.append(
+        "Say 'dismiss proactive 1', 'mute proactive 1 48h', "
+        "'mute proactive kind eval_regressions 7d', "
+        "'unmute proactive 1', 'proactive mutes', "
+        "'snooze proactive 4h' or 'quiet hours 23:00-06:30'. "
+        "Local decision only — not live.")
+    return "\n".join(lines)
+def _proactive_mutes_text(me):
+    mutes = _proactive_mutes(me)
+    if not mutes:
+        return ("No proactive signals are muted or dismissed. "
+                "Say 'proactive status' to see what counts.")
+    lines = ["Muted/dismissed proactive signals:"]
+    for m in mutes:
+        ref = m["key"] or ("kind " + m["kind"])
+        lines.append("• " + m["label"] + " — " + m["mode"]
+                     + ((" until " + m["until"]) if m["until"]
+                        else " until it escalates")
+                     + " [ref " + ref + "]")
+    lines.append("Undo with 'unmute proactive <ref>' / "
+                 "'undismiss proactive <ref>', or "
+                 "'clear proactive mutes'.")
+    return "\n".join(lines)
+_delegate_chat_prev_brief3 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("proactive status", "why didn't you notify me",
+                "why didnt you notify me",
+                "proactive brief status"):
+        return _proactive_status_text3(me), "frontier.brief"
+    if norm in ("proactive mutes", "muted proactive",
+                "dismissed proactive", "proactive suppressions"):
+        return _proactive_mutes_text(me), "frontier.brief"
+    if norm in ("clear proactive mutes",
+                "clear proactive suppressions"):
+        out = proactive_signal_action(me, "clear")
+        return ("Cleared " + str(out["cleared"])
+                + " proactive mute/dismissal(s). Signals count "
+                  "again under the usual quiet/cooldown rules."
+                ), "frontier.brief"
+    m = re.match(
+        r"(mute|dismiss|unmute|undismiss) proactive "
+        r"(?:(kind|signal) )?([a-z0-9_]+)"
+        r"(?:\s+(\d+(?:\.\d+)?)([mhd]))?$", norm)
+    if m:
+        action, scope_word, token = m.group(1), m.group(2), \
+            m.group(3)
+        hours = None
+        if m.group(4):
+            hours = float(m.group(4)) * {
+                "m": 1 / 60, "h": 1, "d": 24}[m.group(5)]
+        out = proactive_signal_action(
+            me, action,
+            ref=None if scope_word == "kind" else token,
+            kind=token if scope_word == "kind" else None,
+            hours=hours)
+        if not out.get("ok"):
+            hint = (" Pick one signal — no bulk mute/dismiss."
+                    if out.get("reason") == "bulk_refused" else
+                    " Say 'proactive status' for the numbered "
+                    "signals.")
+            return ("Couldn't " + action + " that proactive "
+                    "signal (" + str(out.get("reason"))
+                    + ")." + hint), "frontier.brief"
+        entry = out.get("entry") or out.get("removed") or {}
+        label = entry.get("label") or token
+        if action in ("unmute", "undismiss"):
+            return ("Proactive signal back on: " + label
+                    + ". It counts again under the usual "
+                      "quiet/cooldown rules."), "frontier.brief"
+        if action == "mute":
+            return ("Muted proactive signal: " + label
+                    + " until " + entry.get("until", "")
+                    + ". Other signals still count; undo with "
+                      "'unmute proactive "
+                    + (entry.get("key") or "kind "
+                       + entry.get("kind", "")) + "'."
+                    ), "frontier.brief"
+        return ("Dismissed proactive signal: " + label
+                + ((" until " + entry["until"])
+                   if entry.get("until") else
+                   " — it resurfaces if it escalates")
+                + ". Other signals still count; undo with "
+                  "'undismiss proactive "
+                + (entry.get("key") or "kind "
+                   + entry.get("kind", "")) + "'."
+                ), "frontier.brief"
+    return _delegate_chat_prev_brief3(me, msg, low)
+_PROACTIVE_CARD_JS = r"""
+<script>
+(function(){function renderProactive(st){var el=document.getElementById("delegatecard");if(!el)return;var ps=st&&st.proactive_status;if(!ps||!ps.signals||!ps.signals.length)return;var rows=ps.signals.map(function(s){var sup=s.suppressed;var btns=(s.options||[]).map(function(o){var label=o==="mute"?"🔕 Mute 24h":o==="dismiss"?"✕ Dismiss":o==="unmute"?"↩ Unmute":"↩ Undismiss";return '<button class="mini" type="button" data-pro-action="'+esc(o)+'" data-pro-key="'+esc(s.key)+'">'+label+'</button>'}).join("");var tag=sup?' <span class="muted">['+esc((s.suppression||{}).mode||"")+'d'+(((s.suppression||{}).until)?" until "+esc(s.suppression.until):" until it escalates")+']</span>':"";return '<div class="item"><b>'+esc(s.label)+'</b>'+tag+'<div class="muted">'+esc(s.severity_label)+' · '+esc(s.action)+'</div><div class="rowbtns">'+btns+'</div></div>'}).join("");el.innerHTML+='<section class="card"><h2>Proactive signals</h2><div class="muted">Only what counts — mute or dismiss one signal without silencing the rest. Decision now: '+esc(ps.reason||"")+'</div>'+rows+'</section>';el.querySelectorAll("[data-pro-action]").forEach(function(b){b.onclick=async function(){b.disabled=true;try{var out=await apiPost("/api/proactive",{action:b.dataset.proAction,ref:b.dataset.proKey});if(out&&!out._genStale)render(out);toast("Proactive "+b.dataset.proAction+" done")}catch(e){toast(e.message);b.disabled=false}}})}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderProactive(st)}}window.renderProactive=renderProactive})();
+</script>
+"""
+_html_bundle_prev_brief3 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_brief3()
+    if "data-pro-action" not in page:
+        page = page.replace("</body>",
+                            _PROACTIVE_CARD_JS + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

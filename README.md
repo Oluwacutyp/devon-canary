@@ -2341,3 +2341,24 @@ endings, wrapper preempt), same generic mechanism.
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty23.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier-brief3: per-signal mute/dismiss
+
+One noisy proactive signal no longer forces snoozing everything.
+`proactive_signal_action` keeps an owner suppression ledger keyed by
+the exact signal key (or a named signal kind): dismiss silences that
+exact signal until its severity escalates past the dismissed level
+(or an optional expiry); mute silences it for a bounded time
+(default 24h, max 30d) even through escalation. Decision
+body/fingerprint/severity/cooldown count active signals only;
+suppressed signals stay visible in the brief/status as
+muted/dismissed, and a suppressed critical breaks no cooldown.
+No bulk mute/dismiss; unknown/ambiguous refs refuse and mutate
+nothing; forged suppressions are sanitised (a mute must be
+time-boxed, expiry capped 30d) and import cannot restore them.
+Chat: `proactive status` (numbered), `dismiss proactive 1`,
+`mute proactive 1 48h`, `mute proactive kind eval_regressions 7d`,
+`unmute proactive 1`, `proactive mutes`, `clear proactive mutes`.
+The brief card renders per-signal Mute/Dismiss buttons calling
+`POST /api/proactive` (exact key only). Status version
+`proactive-brief-v3`, `live: False` — landed ≠ live.
