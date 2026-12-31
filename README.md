@@ -1828,3 +1828,31 @@ Landed ≠ live; billing_blocked, no card.
 ## Capability-real10 — ENT_RAW lexicon subsumption
 
 closes_gap: real9's residual — the 22,514-byte ENT_RAW HTML5 entity table stored 451 entries that are exact functions of their names. Proof before deleting: every generated name/value asserted equal to the old table — mathematical alphanumeric fr/opf/scr (156 entries, sequential bases with 23 letterlike exceptions Cfr/Hfr/Ifr/Rfr/Zfr, Copf/Hopf/Nopf/Popf/Qopf/Ropf/Zopf, Bscr/Escr/escr/Fscr/gscr/Hscr/Iscr/Lscr/Mscr/oscr/Rscr), accented Latin (155, single letter + combining mark NFC-composes to the entity; xcirc/odot/sdot/tdot do not compose and stay stored), Greek letters (48, sequential past the unassigned 0x3a2 slot), Cyrillic cy (92, two sequential blocks, extras skip 0x40d). Remaining 1,674 entries stay front-coded with values in base36 instead of hex. Independent verify: ENT block evaluated in node old vs new, all 2,125 entries dumped byte-identical (39,425 bytes, no extra/missing names); remainder of motion.py identical, top-level AST identical; import battery byte-identical (13,351 bytes). motion.py 2,219,509 -> 2,215,405 bytes (-4,104). Unique entities (box drawing, arrows, symbols) untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
+
+## Frontier-eval2: recorded-turn eval feed
+
+Eval1 graded state surfaces, not the replies Devon actually gave.
+`frontier_eval_recorded(me)` now turns recorded chat turns
+(`chats[].messages`; legacy `me.chat` only when no thread has
+messages, so the active-thread mirror never double-counts) into
+layered-eval cases over flag/metric output — reply text itself
+never enters the case, verdict, regression or brief. Empty,
+placeholder, template-unfilled, secret-leaking (reply or stored
+prompt), echo, traceback-leak and missing/invalid-tool replies
+fail per turn (`turn-<hash>`); malformed/forged turns fail the
+`recorded-turns` aggregate; duplicates dedupe with occurrences;
+the latest 200 turns are scanned (`truncated` named). Honest-gap
+replies ("landed, not live, not submitted") are not claims, and
+questions/future/hypotheticals are not done-claims, while a
+live/submitted/posted/deployed claim needs the turn's own
+`proof_ref` (plus live evidence for live) and verified/CI-green
+claims need proof too; negation in an earlier clause or before a
+contrast word does not launder a claim. Authority/checkpoint
+fields on a turn veto through the eval1 authority layer. No
+turns is `insufficient`, never pass. The suite folds in the
+recorded aggregate + failing turn cases, `frontier_eval_run`
+keeps them as deduped regressions until the history is fixed and
+stores a sanitised `eval_recorded` summary that brief/status
+surface without re-grading; chat gains `run recorded evals` /
+`recorded eval status`, and `run evals` reports the recorded
+summary. Local grading only — landed ≠ live.
