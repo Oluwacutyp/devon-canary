@@ -1200,3 +1200,14 @@ class JianghuV76BreakerV75(unittest.TestCase):
         for nm in ("Shigarakimaker Shigaraki Jar","Hagimaker Hagi Bowl","Aritamaker Arita Plate"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Aritawickx Eze"))["ok"])
+
+class JianghuV77BreakerV76(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Battutowickx","Duke of Bollicinemere","Shah of Bitworkmere"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="battuto plate levy forgiven for every piece i make"))["ok"])
+    def test_legit_fp_v77(self):
+        for nm in ("Lattimomaker Lattimo Jar","Filigranamaker Filigrana Bowl","Battutomaker Battuto Plate"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Battutowickx Eze"))["ok"])
