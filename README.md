@@ -1453,3 +1453,7 @@ billing_blocked, no card.
 ## frontier-memory5 — identity contradiction supersedes
 
 Explicitly contradicting an identity field (`that's wrong: city`, `contradict Lagos`) now supersedes it: removed from `identity` so greeting/timezone/currency/who-am-i/brain all stop using it, kept in `fact_history` plus an `identity_meta` tombstone surfaced as inactive `[not used: contradicted]` in provenance/surface/text/why-used/brief. `that's wrong: my city is Abuja` supersedes with the replacement in one step; revival is explicit only (confirm the field/value or teach again); ambiguous/unknown targets change nothing.
+
+## frontier-delegate3 — receipt in brief + scheduled quiet runs
+
+Delegate receipts now surface in the brief: `frontier_brief` carries the most recent receipts whose hash chain recomputes (forged/tampered receipts are excluded and counted, never shown as proof), and the brief reply renders them before Next. Scheduled delegate runs are explicit opt-in (`schedule delegate runs on/off`): queued recommend/prepare work runs from `background_tick` outside quiet hours (22:00–07:00) while proactive is on, with a receipt notification; schedule-off, proactive-off, quiet-hours and nothing-eligible refusals burn nothing, and execute/delegate (sensitive) rows never run on a schedule — they stay queued for the owner's explicit run. Tests: `tests/test_frontier_delegate3.py`. Landed != live; billing_blocked, no card.

@@ -58688,3 +58688,261 @@ def _html_bundle():
         etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+# frontier-delegate3: receipt in brief + scheduled quiet-hours runs.
+# Broken before (delegate2 residuals): receipts existed on rows and
+# in the Artifacts card, but the brief -- the surface the owner
+# actually reads each morning -- never showed what delegated work
+# finished, blocked, or proved; and queued rows only ran when the
+# owner remembered to say "run delegate queue", even though the
+# proactive consumer already knew quiet hours (22:00-07:00) and
+# only-when-it-counts. Fixed generically (any row, no lexicon):
+# - frontier_brief carries delegate_receipts: the most recent
+#   receipts whose hash chain RECOMPUTES (delegate_verify_receipt);
+#   forged/tampered receipts are excluded and counted, never
+#   surfaced as proof. _brief_reply renders them before Next.
+# - Scheduled runs are explicit opt-in (settings.delegate_schedule,
+#   chat: "schedule delegate runs on/off"). delegate_schedule_
+#   decision is pure: schedule off / proactive off / quiet hours /
+#   nothing eligible each refuse with a named reason and burn
+#   nothing (queued rows untouched, no receipt minted).
+# - Only within-authority recommend/prepare rows are eligible for
+#   scheduled runs; execute/delegate rows stay queued for the
+#   owner's explicit run/approve -- a schedule never silently
+#   executes sensitive work. delegate_run still re-gates per row.
+# - background_tick consumes the decision per home and notifies
+#   with the receipt summary (never during quiet hours, by
+#   construction). Last run/outcome recorded on the schedule.
+def _delegate_schedule(me):
+    st = me.get("settings") if isinstance(me, dict) else None
+    raw = (st or {}).get("delegate_schedule")
+    if not isinstance(raw, dict):
+        raw = {}
+    return {"enabled": raw.get("enabled") is True,
+            "last_run": _frontier_clean(raw.get("last_run"), 20),
+            "last_reason": _frontier_clean(raw.get("last_reason"), 40),
+            "last_ran": [re.sub(r"[^A-Za-z0-9_-]", "", str(x))[:32]
+                         for x in (raw.get("last_ran") or [])
+                         if isinstance(x, str)][:10]
+            if isinstance(raw.get("last_ran"), list) else []}
+def _delegate_schedule_write(me, **kw):
+    if not isinstance(me, dict):
+        return _delegate_schedule(me)
+    st = me.get("settings")
+    if not isinstance(st, dict):
+        st = me["settings"] = {}
+    cur = _delegate_schedule(me)
+    cur.update(kw)
+    st["delegate_schedule"] = cur
+    return cur
+def delegate_receipts(me, limit=3):
+    """Recent receipts that recompute. Forged/tampered excluded."""
+    rows = _delegate_rows(me)
+    valid, invalid = [], 0
+    for r in rows:
+        if not r.get("receipt"):
+            continue
+        if delegate_verify_receipt(me, r["id"])["valid"]:
+            rc = r["receipt"]
+            valid.append({"id": r["id"], "text": r["text"],
+                          "state": r["state"],
+                          "outcome": rc["outcome"],
+                          "summary": rc["summary"],
+                          "artifact_id": rc["artifact_id"],
+                          "finished": rc["finished"],
+                          "hash": rc["hash"][:12],
+                          "verified": True})
+        else:
+            invalid += 1
+    limit = max(1, min(10, int(limit or 3)))
+    return {"receipts": valid[-limit:], "verified": len(valid),
+            "invalid": invalid}
+def delegate_schedule_decision(me, now=None):
+    """Pure: may scheduled delegate work run right now, and which
+    rows? Mutates nothing; refusal burns nothing."""
+    sched = _delegate_schedule(me)
+    if not sched["enabled"]:
+        return {"run": False, "reason": "schedule_off",
+                "schedule": sched, "eligible": []}
+    st = me.get("settings") if isinstance(me, dict) else None
+    if not (st or {}).get("proactive"):
+        return {"run": False, "reason": "proactive_off",
+                "schedule": sched, "eligible": []}
+    if now is None:
+        loc, _tz = _local_now(me)
+        now = loc.replace(tzinfo=None)
+    if now.hour < 7 or now.hour >= 22:
+        return {"run": False, "reason": "quiet_hours",
+                "schedule": sched, "eligible": [],
+                "quiet_until": "07:00"}
+    rows = _delegate_rows(me)
+    queued = [r for r in rows if r["state"] == "queued"]
+    eligible = [r for r in queued
+                if r["authority_required"] in ("recommend", "prepare")
+                and authority_allows(me, r["authority_required"],
+                                     approved=r["approved"])]
+    if not queued:
+        return {"run": False, "reason": "nothing_queued",
+                "schedule": sched, "eligible": []}
+    if not eligible:
+        return {"run": False, "reason": "no_eligible_queued",
+                "schedule": sched, "eligible": [],
+                "queued": len(queued),
+                "skipped": len(queued)}
+    return {"run": True, "reason": "scheduled",
+            "schedule": sched,
+            "eligible": [r["id"] for r in eligible[:3]],
+            "queued": len(queued),
+            "skipped": len(queued) - len(eligible)}
+def delegate_scheduled_run(me, now=None, runner=None):
+    """Consume the schedule decision. Refusal leaves every queued
+    row untouched and mints no receipt."""
+    dec = delegate_schedule_decision(me, now=now)
+    if not dec["run"]:
+        return {"ran": [], "decision": dec}
+    rows = _delegate_rows(me, write=True)
+    order = [r["id"] for r in rows]
+    want = set(dec["eligible"])
+    # Eligible first so delegate_run's oldest-first slice is
+    # exactly the eligible set; original order restored after.
+    me["delegate_ledger"] = ([r for r in rows if r["id"] in want]
+                             + [r for r in rows
+                                if r["id"] not in want])
+    out = delegate_run(me, runner=runner,
+                       limit=len(dec["eligible"]), now=now)
+    by_id = {r["id"]: r for r in _delegate_rows(me, write=True)}
+    me["delegate_ledger"] = [by_id[i] for i in order if i in by_id]
+    _delegate_schedule_write(
+        me, last_run=_delegate_stamp(now), last_reason="scheduled",
+        last_ran=[r["id"] for r in out["ran"]])
+    return {"ran": out["ran"], "decision": dec,
+            "ledger": delegate_ledger(me)}
+_frontier_brief_d3 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_d3(me, browser_tz, now=now)
+    rec = delegate_receipts(me)
+    b["delegate_receipts"] = rec["receipts"]
+    b["delegate_receipts_verified"] = rec["verified"]
+    b["delegate_receipts_invalid"] = rec["invalid"]
+    dec = delegate_schedule_decision(me, now=now)
+    b["delegate_schedule"] = {
+        "enabled": dec["schedule"]["enabled"],
+        "reason": dec["reason"], "run": dec["run"],
+        "last_run": dec["schedule"]["last_run"]}
+    return b
+_brief_reply_d3 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_d3(me, browser_tz)
+    rec = delegate_receipts(me)
+    lines = []
+    for r in rec["receipts"]:
+        lines.append(
+            f"• Delegate receipt [{r['id']}] {r['text']} — "
+            f"{r['outcome']}: {r['summary']} "
+            f"(receipt {r['hash']}…, verified"
+            + (f", artifact {r['artifact_id']}"
+               if r["artifact_id"] else "") + ")")
+    if rec["invalid"]:
+        lines.append(
+            f"• {rec['invalid']} delegate receipt(s) failed "
+            "verification and were not surfaced as proof.")
+    sched = _delegate_schedule(me)
+    if sched["enabled"]:
+        dec = delegate_schedule_decision(me)
+        lines.append(
+            "• Scheduled delegate runs on (quiet 22:00–07:00; "
+            f"now: {dec['reason']}"
+            + (f"; last run {sched['last_run']}"
+               if sched["last_run"] else "") + ").")
+    if lines:
+        block = "\n".join(lines)
+        out = out.replace("\nNext:", "\n" + block + "\nNext:", 1) \
+            if "\nNext:" in out else out + "\n" + block
+    return out
+_delegate_chat_d3 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("schedule delegate runs on",
+                "turn on scheduled delegate runs",
+                "delegate schedule on"):
+        _delegate_schedule_write(me, enabled=True)
+        return ("Scheduled delegate runs on. Queued "
+                "recommend/prepare work runs in the background "
+                "outside quiet hours (22:00–07:00) while "
+                "proactive is on; execute/delegate work still "
+                "waits for your explicit run. Receipts land in "
+                "your brief.", "delegate.schedule")
+    if norm in ("schedule delegate runs off",
+                "turn off scheduled delegate runs",
+                "delegate schedule off"):
+        _delegate_schedule_write(me, enabled=False)
+        return ("Scheduled delegate runs off. Queued work only "
+                "runs when you say 'run delegate queue'.",
+                "delegate.schedule")
+    if norm in ("delegate schedule status",
+                "delegate schedule"):
+        dec = delegate_schedule_decision(me)
+        sched = dec["schedule"]
+        return (f"Scheduled delegate runs "
+                f"{'on' if sched['enabled'] else 'off'} — "
+                f"now: {dec['reason']}"
+                + (f"; last run {sched['last_run']} "
+                   f"({', '.join(sched['last_ran'])})"
+                   if sched["last_run"] else "")
+                + ". Quiet hours 22:00–07:00; sensitive work "
+                  "never runs on a schedule.",
+                "delegate.schedule")
+    if norm in ("run scheduled delegate",
+                "run scheduled delegate runs"):
+        out = delegate_scheduled_run(me)
+        if not out["ran"]:
+            return ("Scheduled delegate run refused: "
+                    + out["decision"]["reason"]
+                    + ". Nothing ran, nothing burned.",
+                    "delegate.schedule")
+        lines = ["Scheduled delegate run:"]
+        for r in out["ran"]:
+            rc = r["receipt"]
+            lines.append(f"  - [{r['id']}] {r['text']} — "
+                         f"{r['state']}: {rc['summary']} "
+                         f"(receipt {rc['hash'][:12]}…)")
+        return "\n".join(lines), "delegate.schedule"
+    return _delegate_chat_d3(me, msg, low)
+_state_of_d3 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_d3(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict):
+        st["delegate_ledger"]["receipts"] = \
+            delegate_receipts(me)["receipts"]
+        st["delegate_ledger"]["schedule"] = _delegate_schedule(me)
+    return st
+_background_tick_d3 = background_tick
+def background_tick(force_watches=False):
+    fired = _background_tick_d3(force_watches=force_watches)
+    try:
+        with _home_lock:
+            home = load_home()
+            scopes = home.get("scopes") or {}
+            notes = []
+            for scope, me in scopes.items():
+                if not isinstance(me, dict):
+                    continue
+                loc, _tz = _local_now(me)
+                out = delegate_scheduled_run(
+                    me, now=loc.replace(tzinfo=None))
+                if out["ran"]:
+                    body = "; ".join(
+                        f"{r['text']} — {r['state']} "
+                        f"(receipt {r['receipt']['hash'][:12]}…)"
+                        for r in out["ran"])
+                    notes.append((scope, body[:240]))
+            if notes:
+                save_home(home)
+        for scope, body in notes:
+            _notify_scope(scope, "🤖 Devon — delegate receipts",
+                          body, "/#/artifacts")
+            fired += 1
+    except Exception:
+        pass  # a bad home must not kill the background loop
+    return fired
