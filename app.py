@@ -4059,7 +4059,18 @@ def _clean_reply_uncached(text):
     t = "\n".join(lines)
     t = re.sub(r"[ \t]{2,}", " ", t)
     t = re.sub(r"\n{3,}", "\n\n", t).strip()
-    t = _shape_guard.guard(t)  # capability-real1
+    # fix118: owner memory write/recall replies intentionally
+    # surface the user-taught fact to its owner; labelled-
+    # private guard would redact the recalled value itself.
+    # Labelled-secret/assignment rules still apply.
+    if t.startswith(("From your memory:",
+                     "Locked in. I now remember:",
+                     "I already remember that",
+                     "Revived \u2014 I had superseded")):
+        t = _shape_guard.guard_text(
+            t, skip_rules=("labelled-private",))[0]
+    else:
+        t = _shape_guard.guard(t)  # capability-real1
     return t or "Done — tap Thinking for the steps."
 def spoken_text(text):
     """Clean, short text for TTS: no markdown, links, receipts, tables."""
@@ -26643,10 +26654,10 @@ def _facet_secret_uncached(text):
     return bool(_secret_shaped(text) or _secret_shaped(t) or re.search(
         r"\b(api keys?|private keys?|tokens?|passwords?|secrets?) is\b", t)
         or re.search(r"\b(ghp|sk)[ _][a-z0-9]{6,}", t)
-        or re.search(r"\b(api keys?|private keys?|tokens?|passwords?|secrets?|credentials?|privatekey) [a-z0-9]{3,}\b", t)
+        or re.search(r"\b(api keys?|private keys?|tokens?|passwords?|secrets?|credentials?|privatekey) (?!(?:are|is|was|were|never|not|the|and|for|with|from|that|this|have|has|had|will|would|can|could|should|must|been|being|into|over|under|about|after|before|when|where|which|while|there|their|they|them|then|than|such|only|also|just|very|more|most|other|some|any|all|each|both|few|own|same|too|once|here|why|how|what|who|whom)\b)[a-z0-9]{3,}\b", t)
         or re.search(r"\b[a-z0-9]{4,} (password|token|secret|credential)\b", t)
         or re.search(r"\b(ghp|sk) [a-z0-9]{5,}\b", t)
-        or re.search(r"(password|passwd|apikey|privatekey|credential)[a-z0-9]|(secret|token)\d", t.replace(" ", ""))
+        or re.search(r"(password|passwd|apikey|privatekey|credential)(?!s(?:are|is|was|were|never|not|the|and|for|with|from|that|this|have|has|had|will|would|can|could|should|must|been|being|into|over|under|about|after|before|when|where|which|while|there|their|they|them|then|than|such|only|also|just|very|more|most|other|some|any|all|each|both|few|own|same|too|once|here|why|how|what|who|whom|$))[a-z0-9]|(secret|token)\d", t.replace(" ", ""))
         or re.search(r"[a-z0-9](password|passwd|apikey|privatekey|credential)", t.replace(" ", ""))
         or re.search(r"\bpass word\b", t))
 def _facets(me):

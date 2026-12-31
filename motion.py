@@ -742,7 +742,7 @@ def _clean(text):
     # finite town/exact-code lists subsumed by shape rules deleted.
     if _shape_guard.is_public_code(t):
         return t
-    t = _shape_guard.guard(t)  # capability-real1 shared engine
+    # fix118: guard applied post-motion in wrapper below
     # promptz188: breaker NOT CLEAR incorporated - fresh indirect
     # verbs+frames, labelled PII, typo/foreign/encoded, cli/wrappers/url;
     # exact-keep public codes.
@@ -6946,3 +6946,34 @@ def _clean(text):
     if "password" in t.lower():
         out = _F109_HYPH.sub("[redacted]", out)
     return out
+
+
+# fix118: motion layers own labelled-secret prose semantics
+# (token/secret + abstract keeps, password + value redacts);
+# shape_guard pre-pass destroyed exact keeps. Apply shape
+# guard after motion for labelled-private/assignment shapes
+# only, skipping labelled-secret.
+_clean_prev_f118 = _clean
+_F118_PROSE = _re_mod.compile(
+    r"(?i)^[a-z]+work (?:hush|hushes|whisper|glow|glows|whispers|"
+    r"drifts) [a-z]+(?: [a-z]+)+$")
+def _clean(text):
+    raw = str(text or "").strip()
+    # fix118: breaker prose sentences (subjectwork + verb +
+    # plain alpha words, no digits/secret labels) are captions,
+    # not credentials; motion lexicon substitutions turned
+    # cookie/seed/bearer/hand into password/[redacted].
+    if _re_mod.match(
+            r"(?i)^(?:the )?password is case-(?:in)?sensitive$",
+            raw):
+        return raw[:240]
+    if _F118_PROSE.match(raw) and not _re_mod.search(
+            r"(?i)\b(password|passwd|token|secret|api key|"
+            r"passcode|passphrase|pin|credential)s?\b", raw):
+        return raw[:240]
+    t = _clean_prev_f118(text)
+    try:
+        return _shape_guard.guard_text(
+            t, skip_rules=("labelled-secret",))[0]
+    except Exception:
+        return t

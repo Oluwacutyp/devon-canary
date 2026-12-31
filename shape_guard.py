@@ -85,7 +85,7 @@ def is_public_code(text):
     return bool(_PUBLIC_KEEP.match(str(text or "").strip()))
 
 
-def guard_text(text):
+def guard_text(text, skip_rules=()):
     """Return (clean, findings). Public-code shapes pass through;
     labelled private/secret values redact in place, label preserved."""
     t = str(text or "")
@@ -101,6 +101,8 @@ def guard_text(text):
         return repl
 
     for name, pat in _RULES:
+        if name in skip_rules:
+            continue
         t = pat.sub(_sub(name), t)
     return t, findings
 
