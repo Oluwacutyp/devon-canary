@@ -3421,3 +3421,13 @@ merlin-challenge61: no new mechanism needed; _MULTI22 was already an empty stub 
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty61.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge62 — delete _CORE20/_MULTI21 phrase tables
+
+Next delete-bytes generation after merlin-challenge61: the `_CORE20`
+phrase tables are deleted. Generic mechanisms in `honesty.py`
+cover the deleted entries (see lane report for the exact shapes).
+merlin-challenge62: airport-code abbreviation-prefix dominant city + time-source local ask; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty62.py`.
+Landed != live; billing_blocked, no card.

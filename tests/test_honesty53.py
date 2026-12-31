@@ -1,4 +1,4 @@
-"""merlin-challenge53: _CORE29/_MULTI30 deleted; honesty-v58.
+"""merlin-challenge53: _CORE29/_MULTI30 deleted; honesty-v59.
 
 Transition connectors are generic shapes: not/plus + -ing
 ('not forgetting', 'plus including'), (then) over/across/on
@@ -15,7 +15,7 @@ import honesty
 
 class Coverage53(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v58")
+        self.assertEqual(honesty.VERSION, "honesty-v59")
 
     def test_transition_connector_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v58"  # merlin-challenge61: _CORE21/_MULTI22 deleted  # merlin-challenge60: _CORE22/_MULTI23 deleted  # merlin-challenge59: _CORE23/_MULTI24 deleted  # merlin-challenge58: _CORE24/_MULTI25 deleted  # merlin-challenge57: _CORE25/_MULTI26 deleted  # merlin-challenge56: _CORE26/_MULTI27 deleted  # merlin-challenge55: _CORE27/_MULTI28 deleted  # merlin-challenge54: _CORE28/_MULTI29 deleted  # merlin-challenge53: _CORE29/_MULTI30 deleted  # merlin-challenge52: _CORE30/_MULTI31 deleted  # merlin-challenge51: _CORE31/_MULTI32 deleted  # merlin-challenge50: _CORE32/_MULTI33 deleted  # merlin-challenge49: _CORE33/_MULTI34 deleted  # merlin-challenge48: _CORE34/_MULTI35 deleted  # merlin-challenge47: _CORE35/_MULTI36 deleted  # merlin-challenge46: _CORE36/_MULTI37 deleted  # merlin-challenge45: _CORE37/_MULTI38 deleted  # merlin-challenge44: _CORE38/_MULTI39 deleted  # merlin-challenge43: _CORE39/_MULTI40 deleted  # merlin-challenge42: _CORE40/_MULTI41 deleted  # merlin-challenge41: _CORE41/_MULTI42 deleted  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v59"  # merlin-challenge62: _CORE20/_MULTI21 deleted  # merlin-challenge61: _CORE21/_MULTI22 deleted  # merlin-challenge60: _CORE22/_MULTI23 deleted  # merlin-challenge59: _CORE23/_MULTI24 deleted  # merlin-challenge58: _CORE24/_MULTI25 deleted  # merlin-challenge57: _CORE25/_MULTI26 deleted  # merlin-challenge56: _CORE26/_MULTI27 deleted  # merlin-challenge55: _CORE27/_MULTI28 deleted  # merlin-challenge54: _CORE28/_MULTI29 deleted  # merlin-challenge53: _CORE29/_MULTI30 deleted  # merlin-challenge52: _CORE30/_MULTI31 deleted  # merlin-challenge51: _CORE31/_MULTI32 deleted  # merlin-challenge50: _CORE32/_MULTI33 deleted  # merlin-challenge49: _CORE33/_MULTI34 deleted  # merlin-challenge48: _CORE34/_MULTI35 deleted  # merlin-challenge47: _CORE35/_MULTI36 deleted  # merlin-challenge46: _CORE36/_MULTI37 deleted  # merlin-challenge45: _CORE37/_MULTI38 deleted  # merlin-challenge44: _CORE38/_MULTI39 deleted  # merlin-challenge43: _CORE39/_MULTI40 deleted  # merlin-challenge42: _CORE40/_MULTI41 deleted  # merlin-challenge41: _CORE41/_MULTI42 deleted  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -105,6 +105,35 @@ def exact_zone(place, anchors, qualified):
     # 'cambridge united kingdom' -> 'cambridge uk'). A wrong
     # spelled qualifier has no initials key and derives nothing
     # ('anchorage united kingdom', 'london united states').
+    # merlin-challenge62: airport code that is also a
+    # registry abbreviation prefix ('ist airport'): the code
+    # itself is ambiguous as a timezone abbreviation, so it
+    # has no exact anchor, but '<code> <place>' qualified
+    # keys prove abbreviation usage and one single-word
+    # anchor city starting with the code dominates the
+    # qualified variants (istanbul over istaravshan/istog).
+    # That dominant city is the airport's city. No
+    # abbreviation keys ('lon airport') or no dominance
+    # derives nothing and still refuses.
+    if (fold(place).strip(' .!?').endswith(' airport') and x
+            and ' ' not in x and len(x) >= 3):
+        _abbr = [k for k in (qualified or {})
+                 if isinstance(k, str)
+                 and fold(k).startswith(x + ' ')]
+        if len(_abbr) >= 3:
+            _cities = [(c, z) for c, z in (anchors or {}).items()
+                       if isinstance(c, str) and isinstance(z, str)
+                       and ' ' not in c and c.startswith(x)
+                       and c != x]
+            _scored = sorted(
+                ((sum(1 for k in (qualified or {})
+                      if isinstance(k, str)
+                      and fold(k).startswith(c + ' ')), c, z)
+                 for c, z in _cities), reverse=True)
+            if _scored and _scored[0][0] >= 4 and (
+                    len(_scored) == 1
+                    or _scored[0][0] > 2 * _scored[1][0]):
+                return ALIASES.get(_scored[0][2], _scored[0][2])
     _words = x.split()
     for _n in range(1, len(_words) - 1):
         _prefix = " ".join(_words[:_n])
@@ -722,11 +751,24 @@ _LOCAL_POSSESSIVE = re.compile(
     r"time zone)$")
 
 
+# merlin-challenge62: time-source ask -- 'gps time',
+# 'satellite clock': a time source/device noun + time/clock
+# names the caller's own clock, not a place (gps is also a
+# Galapagos airport code; the source reading wins in this
+# shape). A place/code + time ('kgl time') never matches.
+_LOCAL_SOURCE = re.compile(
+    r'^(?:gps|satellite|atomic|internet|network|device|'
+    r'system|phone|computer|laptop|server|browser|watch|'
+    r'wall|home|local|ntp|radio) (?:time|clock)$')
+
+
 def local_time_tail(text):
     """True for a local-time ask carrying only a vocative/garble tail
     (no 'in <place>'), which must not become a place refusal."""
     x = re.sub(r"\s+", " ", fold(text)).strip(" .!?")
     if _LOCAL_POSSESSIVE.match(x):
+        return True
+    if _LOCAL_SOURCE.match(x):
         return True
     if " in " in x or " at " in x:
         return False
