@@ -1,4 +1,4 @@
-"""merlin-challenge26: _CORE56/_MULTI57 deleted; honesty-v23.
+"""merlin-challenge26: _CORE56/_MULTI57 deleted; honesty-v24.
 
 Generic fix (first parity 189/215 -> 215/215, no entries
 re-added): district/region/southland/pacific/city/area/county
@@ -31,7 +31,7 @@ class Boundaries26(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v23")
+        self.assertEqual(honesty.VERSION, "honesty-v24")
 
     def test_region_area_pair(self):
         self.assertEqual(
@@ -48,13 +48,14 @@ class Boundaries26(unittest.TestCase):
             ["Africa/Blantyre", "America/Vancouver"])
 
     def test_city_district_not_multi_split(self):
-        # city/district are qualified endings only: a pair whose
-        # segments end in city/district must not duplicate.
+        # Bare city/district are qualified endings only and do
+        # not multi-split; the administrative phrases capital
+        # city/capital district do (merlin-challenge27).
         self.assertEqual(
             self.zones(
                 "kabul kabul afghanistan capital city beside "
                 "oslo oslo norway capital district"),
-            [])
+            ["Asia/Kabul", "Europe/Oslo"])
 
     def test_qualified_district_key_exact_only(self):
         qual = {"kabul afghanistan capital district": "Asia/Kabul"}

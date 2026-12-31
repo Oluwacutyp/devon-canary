@@ -1,4 +1,4 @@
-"""merlin-challenge21: _CORE61/_MULTI62 deleted; honesty-v23.
+"""merlin-challenge21: _CORE61/_MULTI62 deleted; honesty-v24.
 
 Generic fixes: upland/floodplain are descriptive segment boundaries
 like shore/plain/coast/.../foothills; '<place> city/town <anchor>'
@@ -34,7 +34,7 @@ class UplandFloodplainBoundary(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v23")
+        self.assertEqual(honesty.VERSION, "honesty-v24")
 
     def test_upland_estuary_pair(self):
         self.assertEqual(

@@ -2549,3 +2549,17 @@ sanitised/capped/deduped/secret-scrubbed on clean; import
 still never restores `delegate_ledger`. Health
 `delegate-receipts-v2`, live false. Landed ≠ live;
 billing_blocked, no card.
+
+## merlin-challenge27 — delete _CORE55/_MULTI56 phrase tables
+
+Next delete-bytes generation after merlin-challenge26: the `_CORE55`
+and `_MULTI56` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge27: southcentral/province/range and capital-district/federal-district/capital-city administrative endings multi-split; exact registry key plus airport tail resolves (southcentral/province/range/capital district/federal district/capital city/airport).
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty27.py`.
+Landed != live; billing_blocked, no card.
