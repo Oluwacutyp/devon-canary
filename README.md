@@ -1725,3 +1725,16 @@ billing_blocked, no card.
 ## Capability-real8 — motion._clean exact-sequence shrink
 
 closes_gap: motion.py _clean (1.14MB, 4,782 statements) carried 147 verbatim copies of one 6-statement labelled-credential re.sub block plus thousands of consecutive `t = re.sub(CONST_PAT, CONST_REPL, t, flags=...)` statements differing only in the pattern constant, and 313 duplicate comment lines. Proof before deleting: every transformed statement is a top-level single-line sub-op with str constants; the 6-block became one helper (_cap8_label_subs, body verbatim + return) called at each original position; consecutive sub-ops sharing (replacement, flags) became one loop over a tuple of the exact pattern constants applied in original order; duplicate comment-only lines deleted. Expanded _clean op sequence verified identical old vs new (4,782 entries, 4,468 sub-ops), remainder top-level AST identical, import battery (secret/legit/edge + seeded fuzz through _clean/kinetic_words/status) byte-identical old vs new. motion.py 2,533,427 -> 2,312,397 bytes (-221,030, -8.7%). No pattern, replacement, order, or keep-check changed; MOTION_JS mirror and unique generation patterns untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
+
+## merlin-challenge9 — delete _CORE73/_MULTI74 phrase tables
+
+Next delete-bytes generation after merlin-challenge8: the `_CORE73`
+(197 entries incl. update) and `_MULTI74` (35 entries) greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore/plain places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty9.py`. Landed != live;
+billing_blocked, no card.

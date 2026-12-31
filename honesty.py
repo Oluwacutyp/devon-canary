@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v5"
+VERSION = "honesty-v6"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -186,18 +186,19 @@ def _qualified_index(qualified):
 
 
 def qualified_zone(place, qualified):
-    """Exact qualified-registry lookup for a descriptive shore
+    """Exact qualified-registry lookup for a descriptive shore/plain
     phrase, ignoring a trailing 'airport'. Some places (remote
     islands) have no bare anchor, only a qualified descriptive
     key naming the whole phrase; that exact key is the registry's
     own name for the place. Contained-but-not-exact keys are NOT
     used: synthetic descriptive keys in the registry would
     otherwise outrank the real anchor. A wrong-country tail after
-    the shore boundary never matches, so refusal is preserved."""
+    the landform boundary never matches, so refusal is preserved.
+    merlin-challenge9: 'plain' boundary keys resolve too."""
     x = _norm(place).strip()
     if x.endswith(" airport"):
         x = x[: -len(" airport")].strip()
-    if not x.endswith(" shore"):
+    if not x.endswith((" shore", " plain")):
         return ""
     zone = (qualified or {}).get(x)
     if not isinstance(zone, str) or not zone:
