@@ -829,6 +829,32 @@ class _LazyAlt:
     def __eq__(self, other): return self._real() == other
     def __hash__(self): return hash(self._real())
     def __repr__(self): return repr(self._real())
+def _f122_build_idx():
+    # fix122: exact negative index over D67-D80 ALT_A words.
+    # Distinct derived-label misses each rescanned ~218MB of
+    # alternation strings (~0.2s; doors60 derived ~192s over
+    # 2495 chats). A sorted 32-bit hash index (12.0M words,
+    # ~48MB in array('I') buckets) answers absence exactly:
+    # hash absent => word absent. Hash present falls through
+    # to the exact needle scan, so collisions can only cost
+    # a scan, never a wrong answer. Built once in a daemon
+    # thread after 8 ALT scans, so ordinary chats never pay
+    # the ~11s build; published atomically when complete.
+    try:
+        from array import array as _array
+        _buckets = [_array("I") for _ in range(256)]
+        for _d in range(67, 81):
+            _alt = globals().get(f"_D{_d}_ALT_A")
+            if _alt is None:
+                return  # incomplete index would lie; never publish
+            for _w in _alt._real().split("|"):
+                _h = hash(_w) & 0xFFFFFFFF
+                _buckets[_h >> 24].append(_h)
+        for _i, _b in enumerate(_buckets):
+            _buckets[_i] = _array("I", sorted(_b))
+        globals()["_F122_HASH_IDX"] = _buckets
+    except Exception:
+        pass  # index is an optimisation; scans stay exact
 class _LazyReserved:
     """Set proxy: membership without importing lexicon_deck.
 
@@ -911,6 +937,21 @@ class _LazyReserved:
             return False
         if item == "gala":
             return False
+        _idx = globals().get("_F122_HASH_IDX")
+        if _idx is not None:
+            from bisect import bisect_left as _bl
+            _h = hash(item) & 0xFFFFFFFF
+            _b = _idx[_h >> 24]
+            _i = _bl(_b, _h)
+            if not (_i < len(_b) and _b[_i] == _h):
+                return False  # hash absent => word absent, exact
+        else:
+            _st = globals().setdefault("_F122_IDX_STATE", [0, False])
+            _st[0] += 1
+            if _st[0] >= 8 and not _st[1]:
+                _st[1] = True
+                import threading as _th
+                _th.Thread(target=_f122_build_idx, daemon=True).start()
         _needle = "|" + item + "|"
         for _d in range(67, 81):
             _alt = globals().get(f"_D{_d}_ALT_A")
@@ -1188,6 +1229,32 @@ class _LazyAlt:
     def __eq__(self, other): return self._real() == other
     def __hash__(self): return hash(self._real())
     def __repr__(self): return repr(self._real())
+def _f122_build_idx():
+    # fix122: exact negative index over D67-D80 ALT_A words.
+    # Distinct derived-label misses each rescanned ~218MB of
+    # alternation strings (~0.2s; doors60 derived ~192s over
+    # 2495 chats). A sorted 32-bit hash index (12.0M words,
+    # ~48MB in array('I') buckets) answers absence exactly:
+    # hash absent => word absent. Hash present falls through
+    # to the exact needle scan, so collisions can only cost
+    # a scan, never a wrong answer. Built once in a daemon
+    # thread after 8 ALT scans, so ordinary chats never pay
+    # the ~11s build; published atomically when complete.
+    try:
+        from array import array as _array
+        _buckets = [_array("I") for _ in range(256)]
+        for _d in range(67, 81):
+            _alt = globals().get(f"_D{_d}_ALT_A")
+            if _alt is None:
+                return  # incomplete index would lie; never publish
+            for _w in _alt._real().split("|"):
+                _h = hash(_w) & 0xFFFFFFFF
+                _buckets[_h >> 24].append(_h)
+        for _i, _b in enumerate(_buckets):
+            _buckets[_i] = _array("I", sorted(_b))
+        globals()["_F122_HASH_IDX"] = _buckets
+    except Exception:
+        pass  # index is an optimisation; scans stay exact
 class _LazyReserved:
     """Set proxy: membership without importing lexicon_deck.
 
@@ -1270,6 +1337,21 @@ class _LazyReserved:
             return False
         if item == "gala":
             return False
+        _idx = globals().get("_F122_HASH_IDX")
+        if _idx is not None:
+            from bisect import bisect_left as _bl
+            _h = hash(item) & 0xFFFFFFFF
+            _b = _idx[_h >> 24]
+            _i = _bl(_b, _h)
+            if not (_i < len(_b) and _b[_i] == _h):
+                return False  # hash absent => word absent, exact
+        else:
+            _st = globals().setdefault("_F122_IDX_STATE", [0, False])
+            _st[0] += 1
+            if _st[0] >= 8 and not _st[1]:
+                _st[1] = True
+                import threading as _th
+                _th.Thread(target=_f122_build_idx, daemon=True).start()
         _needle = "|" + item + "|"
         for _d in range(67, 81):
             _alt = globals().get(f"_D{_d}_ALT_A")
