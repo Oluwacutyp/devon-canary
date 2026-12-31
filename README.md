@@ -1683,3 +1683,24 @@ runs remaining steps, saves a `browser-handoff-proof` artifact,
 and folds proof into the hash receipt. Status/brief surface
 waiting handoffs. Tests: `tests/test_frontier_browser3.py`.
 Landed ≠ live; billing_blocked, no card.
+
+## frontier-memory10 — import identity tombstone reconcile
+
+Memory9's residual discharged: import no longer merges identity
+by key overwrite / missing-fill ignoring `identity_meta`.
+`import_data` merge/replace and both delegate local-import
+handlers route identity + `identity_meta` + `identity_since`
+through one generic `_import_identity_reconcile` door mirroring
+the fact rules: an active imported value revives a local
+tombstone with fresh meta (contradictions reset, imported
+scope preserved, `superseded_from` provenance), a matching
+active local value is kept as-is (re-import idempotent), an
+imported tombstone/expired value never kills an active local
+value but restores as inactive provenance into an empty home,
+and different-value conflicts follow the door (delegate
+restore current-wins, explicit import merge imported-wins).
+Imported meta is sanitised (known keys, clamped counts);
+secret-shaped fields/values never land; `import_data`
+settings merge can no longer raise the authority ceiling.
+Tests: `tests/test_frontier_memory10.py`. Landed != live;
+billing_blocked, no card.

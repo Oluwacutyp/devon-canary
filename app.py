@@ -16705,7 +16705,8 @@ def calendar_action(action, session="", owner_key="", event_id="", text="",
         else: raise ValueError("unknown calendar action")
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
-_IMPORT_KEYS = ("facts", "identity", "notes", "tasks", "reminders", "journal",
+_IMPORT_KEYS = ("facts", "identity", "identity_meta", "identity_since",
+                "notes", "tasks", "reminders", "journal",
                 "schedules", "goals", "events", "artifacts", "settings",
                 "research_library")
 def import_data(session="", owner_key="", payload=None, mode="merge"):
@@ -16721,6 +16722,7 @@ def import_data(session="", owner_key="", payload=None, mode="merge"):
     src = payload["home"]
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
+        _ident_in = {}
         for key in _IMPORT_KEYS:
             val = src.get(key)
             if val is None: continue
@@ -16730,11 +16732,21 @@ def import_data(session="", owner_key="", payload=None, mode="merge"):
                 if mode == "replace": me["facts"] = clean[-100:]
                 else:
                     _import_facts_revive(me, clean)
-            elif key in ("identity", "settings"):
+            elif key in ("identity", "identity_meta", "identity_since"):
+                if isinstance(val, dict):
+                    _ident_in[key] = val
+            elif key == "settings":
                 if isinstance(val, dict):
                     clean = {k: v for k, v in val.items()
-                             if not _secret_shaped(f"{k}={v}")}
-                    me[key] = clean if mode == "replace" else {**me.get(key, {}), **clean}
+                             if k not in _IMPORT_SETTING_NEVER
+                             and not _secret_shaped(f"{k}={v}")}
+                    if mode == "replace":
+                        keep = {k: v for k, v in
+                                (me.get("settings") or {}).items()
+                                if k in _IMPORT_SETTING_NEVER}
+                        me[key] = {**clean, **keep}
+                    else:
+                        me[key] = {**(me.get(key) or {}), **clean}
             elif isinstance(val, list):
                 clean = [x for x in val if not _secret_shaped(json.dumps(x, default=str))]
                 if mode == "replace": me[key] = clean[-200:]
@@ -16742,6 +16754,15 @@ def import_data(session="", owner_key="", payload=None, mode="merge"):
                     have = {json.dumps(x, sort_keys=True, default=str) for x in me.get(key) or []}
                     me[key] = ((me.get(key) or []) +
                         [x for x in clean if json.dumps(x, sort_keys=True, default=str) not in have])[-200:]
+        if _ident_in:
+            if mode == "replace":
+                me["identity"], me["identity_meta"] = {}, {}
+                me["identity_since"] = {}
+            _import_identity_reconcile(
+                me, _ident_in.get("identity") or {},
+                _ident_in.get("identity_meta") or {},
+                _ident_in.get("identity_since") or {},
+                conflict="import")
         # Never import credentials, push endpoints, browser cookies or sessions.
         _activity(me, "import", f"{mode} import from export {payload.get('exported','')}")
         save_home(home)
@@ -60100,7 +60121,12 @@ def _local_import_handler(me, row):
         for k in _IMPORT_SETTING_NEVER:
             if clean["settings"].pop(k, None) is not None:
                 stats["skipped"] += 1
+    _ident_in = {}
     for k, val in clean.items():
+        if k in ("identity", "identity_meta", "identity_since") \
+                and isinstance(val, dict):
+            _ident_in[k] = val
+            continue
         if k in _IMPORT_NEVER:
             stats["skipped"] += 1
             continue
@@ -60116,6 +60142,15 @@ def _local_import_handler(me, row):
             me[k] = val
         else:
             me[k] = _import_merge(me[k], val, stats, k)
+    if _ident_in:
+        _is = _import_identity_reconcile(
+            me, _ident_in.get("identity") or {},
+            _ident_in.get("identity_meta") or {},
+            _ident_in.get("identity_since") or {},
+            conflict="current")
+        stats["restored"] += _is["restored"]
+        stats["kept_current"] += _is["kept_current"]
+        stats["skipped"] += _is["skipped"]
     report = {"kind": "local-import",
               "source_artifact": art.get("id"),
               "source_sha256": digest, "external": False,
@@ -60341,7 +60376,12 @@ def _local_import_handler_d7(me, row):
         for k in _IMPORT_SETTING_NEVER:
             if clean["settings"].pop(k, None) is not None:
                 stats["skipped"] += 1
+    _ident_in = {}
     for k, val in clean.items():
+        if k in ("identity", "identity_meta", "identity_since") \
+                and isinstance(val, dict):
+            _ident_in[k] = val
+            continue
         if k in _IMPORT_NEVER:
             stats["skipped"] += 1
             continue
@@ -60357,6 +60397,15 @@ def _local_import_handler_d7(me, row):
             me[k] = val
         else:
             me[k] = _import_merge(me[k], val, stats, k)
+    if _ident_in:
+        _is = _import_identity_reconcile(
+            me, _ident_in.get("identity") or {},
+            _ident_in.get("identity_meta") or {},
+            _ident_in.get("identity_since") or {},
+            conflict="current")
+        stats["restored"] += _is["restored"]
+        stats["kept_current"] += _is["kept_current"]
+        stats["skipped"] += _is["skipped"]
     report = {"kind": "local-import",
               "source_artifact": art.get("id"),
               "source_sha256": digest, "external": False,
@@ -61578,3 +61627,196 @@ def frontier_brief(me, browser_tz="", now=None):
         b["browser_delegate"]["waiting_handoff"] = [
             r["text"] for r in st["waiting_handoff"][:5]]
     return b
+
+
+# frontier-memory10: import identity tombstone reconcile.
+# Broken before (memory9 residual): import merged identity by
+# key overwrite (import_data) or missing-fill (delegate
+# restore) and never looked at identity_meta -- restoring a
+# backup over a contradicted field filled the value back while
+# the tombstone meta (superseded flag, contradiction count,
+# expiry/thread scope) stuck to it, an imported tombstone was
+# dropped entirely (contradiction provenance lost on restore
+# to a fresh home), identity_meta/identity_since were not even
+# importable through import_data, and import_data settings
+# merge could raise the authority ceiling the delegate door
+# already refused. Fixed generically (any field/value, no
+# lexicon) through one _import_identity_reconcile door used by
+# import_data merge/replace and both delegate local-import
+# handlers, mirroring the memory9 fact rules: an active
+# imported value revives a local tombstone with fresh meta
+# (contradictions reset, imported scope preserved,
+# superseded_from + fact_history provenance); a matching
+# active local value is kept as-is (re-import idempotent, no
+# corroboration inflation); an imported tombstone/expired
+# value never kills an active local value and never revives
+# a local tombstone, but restores as inactive provenance into
+# a home that has neither; different-value conflicts follow
+# the door (delegate restore: current wins; explicit import
+# merge: imported wins with history). Imported meta is
+# sanitised to known keys with clamped counts; secret-shaped
+# fields/values and [redacted] placeholders never land.
+_IDENT_FIELD_OK = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
+def _clean_identity_meta_in(meta):
+    if not isinstance(meta, dict):
+        return {}
+    def _count(v):
+        try:
+            return max(0, min(1000, int(v)))
+        except (TypeError, ValueError):
+            return 0
+    def _s(v, cap=200):
+        return v.strip()[:cap] if isinstance(v, str) and \
+            v.strip() and not _secret_shaped(v) else None
+    out = {"source": _s(meta.get("source"), 40) or "taught",
+           "expires": None, "temporary": bool(meta.get("temporary")),
+           "thread_id": _s(meta.get("thread_id"), 128),
+           "corroborations": _count(meta.get("corroborations")),
+           "contradictions": _count(meta.get("contradictions")),
+           "superseded": bool(meta.get("superseded"))}
+    exp = meta.get("expires")
+    if isinstance(exp, str) and _mem_expiry({"expires": exp}):
+        out["expires"] = exp.strip()[:40]
+    for k in ("superseded_value", "superseded_from"):
+        v = meta.get(k)
+        if isinstance(v, str) and v.strip():
+            out[k] = ("[redacted]" if v.strip() == "[redacted]"
+                      or _secret_shaped(v) else v.strip()[:200])
+    for k in ("superseded_at", "superseded_since", "last_confirmed",
+              "last_contradicted", "revived_at", "via"):
+        v = _s(meta.get(k), 60)
+        if v:
+            out[k] = v
+    return out
+def _import_identity_reconcile(me, ident_in, meta_in=None,
+                               since_in=None, conflict="current"):
+    stats = {"restored": 0, "kept_current": 0, "skipped": 0,
+             "revived": 0}
+    if not isinstance(me, dict):
+        return stats
+    ident_in = ident_in if isinstance(ident_in, dict) else {}
+    meta_in = meta_in if isinstance(meta_in, dict) else {}
+    since_in = since_in if isinstance(since_in, dict) else {}
+    ident = me.get("identity")
+    if not isinstance(ident, dict):
+        ident = me["identity"] = {}
+    meta_all = me.get("identity_meta")
+    if not isinstance(meta_all, dict):
+        meta_all = me["identity_meta"] = {}
+    since_all = me.get("identity_since")
+    if not isinstance(since_all, dict):
+        since_all = me["identity_since"] = {}
+    stamp = _stamp()
+    for field in sorted(set(ident_in) | set(meta_in)):
+        if not isinstance(field, str) or \
+                not _IDENT_FIELD_OK.match(field) or \
+                re.search(r"(?i)token|secret|password|passwd|"
+                          r"cookie|api[_-]?key|auth|credential|"
+                          r"private", field):
+            stats["skipped"] += 1
+            continue
+        raw = ident_in.get(field)
+        in_val = raw.strip()[:200] if isinstance(raw, str) \
+            and raw.strip() else None
+        if in_val and (in_val == "[redacted]" or
+                       _secret_shaped(in_val)):
+            in_val = None
+            stats["skipped"] += 1
+        in_meta = _clean_identity_meta_in(meta_in.get(field))
+        in_tomb = bool(in_meta.get("superseded")) and bool(
+            in_meta.get("superseded_value"))
+        # Value carrying its own tombstone for the same value is
+        # a tombstone, not an active value.
+        in_active = bool(in_val) and not (
+            in_tomb and _norm_fact_text(in_val) ==
+            _norm_fact_text(in_meta["superseded_value"]))
+        in_expired = bool(in_meta.get("expires")) and \
+            _mem_expiry(in_meta) is not None and \
+            _mem_expiry(in_meta) < _mem_now(None)
+        local_val = ident.get(field)
+        local_val = local_val if isinstance(local_val, str) \
+            and local_val else None
+        local_tomb = _identity_tombstone(me, field)
+        def _land(value, meta, since=None):
+            ident[field] = value
+            meta_all[field] = meta
+            s = since if isinstance(since, str) and since else \
+                since_in.get(field)
+            since_all[field] = s if isinstance(s, str) and s \
+                else stamp
+        def _fresh_meta():
+            return {"source": "import", "via": "import",
+                    "expires": in_meta.get("expires"),
+                    "temporary": bool(in_meta.get("temporary")),
+                    "thread_id": in_meta.get("thread_id")
+                    if in_meta.get("temporary") else None,
+                    "corroborations":
+                        in_meta.get("corroborations", 0),
+                    "contradictions": 0, "superseded": False}
+        def _hist(was, now, reason):
+            hist = me.get("fact_history")
+            if not isinstance(hist, list):
+                hist = me["fact_history"] = []
+            hist.append({"field": field, "was": was, "now": now,
+                         "t": stamp, "reason": reason})
+            me["fact_history"] = hist[-100:]
+        if in_active and not in_expired:
+            if local_val and _norm_fact_text(local_val) == \
+                    _norm_fact_text(in_val):
+                # Idempotent; also heal value+stale-tombstone
+                # left by the old fill-over-tombstone import.
+                if local_tomb:
+                    m = dict(meta_all.get(field) or {})
+                    m["superseded"] = False
+                    m["revived_at"] = stamp
+                    meta_all[field] = m
+                    stats["revived"] += 1
+                    stats["restored"] += 1
+                else:
+                    stats["kept_current"] += 1
+                continue
+            if local_val and conflict != "import":
+                stats["kept_current"] += 1
+                continue
+            meta = _fresh_meta()
+            if local_tomb:
+                was = local_tomb["superseded_value"]
+                meta["superseded_from"] = was
+                meta["revived_at"] = stamp
+                _land(in_val, meta)
+                _hist(was, in_val,
+                      "revived" if _norm_fact_text(was) ==
+                      _norm_fact_text(in_val) else "contradicted")
+                stats["revived"] += 1
+            elif local_val:
+                meta["superseded_from"] = local_val
+                _land(in_val, meta)
+                _hist(local_val, in_val, "import")
+            else:
+                if in_tomb:
+                    meta["superseded_from"] = \
+                        in_meta["superseded_value"]
+                _land(in_val, meta)
+            stats["restored"] += 1
+            continue
+        # Imported tombstone / expired / absent value: never
+        # kills or revives; restores provenance only into a
+        # home with neither value nor tombstone.
+        if local_val or local_tomb:
+            stats["kept_current"] += 1
+            continue
+        if in_tomb:
+            meta = dict(in_meta)
+            meta["source"] = "import"
+            meta_all[field] = meta
+            since_all.pop(field, None)
+            stats["restored"] += 1
+        elif in_val and in_expired:
+            meta = _fresh_meta()
+            meta["contradictions"] = \
+                in_meta.get("contradictions", 0)
+            _land(in_val, meta)
+            stats["restored"] += 1
+        else:
+            stats["skipped"] += 1
+    return stats
