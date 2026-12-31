@@ -97,11 +97,14 @@ never see private repos, owner scope needs the owner key. Memory
 underneath: per-user, provenance, supersession, secret-shaped chat
 refused. Proof drawer: tamper catch + repair, build-stamp gate —
 landed is not live and her live-walk refuses stale builds. Honest
-brain: Groq brain (`openai/gpt-oss-120b` via the Sprites secure
-connector when the key is wired, key never enters the Sprite; no
-model key wired yet in this packet) with deterministic routing +
-real tools; connector proof is fresh-receipt only, named on
-screen instead of faked when stale. Python stdlib only, built during
+brain: Gemini primary, Groq fallback (`openai/gpt-oss-120b`), both
+via Sprites secure connectors, keys never entering the Sprite.
+Groq was proven on the last verified live build only; current
+main/live brain is unproven while the hosting gate returns 402,
+and Gemini grant + both-leg fresh receipts are owed before any
+live claim. Deterministic routing + real tools underneath;
+connector proof is fresh-receipt only, named on screen instead
+of faked when stale. Python stdlib only, built during
 Hack-mas.
 
 Final gate: `docs/ENTRY-READINESS.md` + `tools/entry_readiness.py` (doors18) after operator + submission rehearsal; prep only, never deploys/posts/submits.
