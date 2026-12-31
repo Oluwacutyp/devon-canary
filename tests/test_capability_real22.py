@@ -35,6 +35,7 @@ RAW_OK = {
      '"_D68_ALT_C": ("_D68_ALT_A", 0, ' + "'"),
     ('test_capability_real33.py', '_cap15d(('),
     ('test_census_fix126.py', '"' + "'" + chr(92) + '-'),
+    ('test_census_fix131.py', 'pathlib.Path("app.py")'),
 }
 SOURCE_CONTAINERS = {
     'SRC', 'src', 'self.SRC', 'self.src', 'h', 'H', 'APP', 'BODY',

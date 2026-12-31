@@ -80529,3 +80529,121 @@ def _facts17(me):
     if isinstance(me, dict) and not _fact_list(me):
         return {}
     return _facts17_prev_f131(me)
+
+
+# fix132: registry 56 xfail cluster (Merlin hardest). The
+# automation/demo-script/rehearsal organs existed in part
+# (wake endpoint + signed receipts, demo.script route,
+# tools/rehearse.py) but their honest surfaces/doors were
+# missing, so 10 registered ids failed. Completed as
+# plan-only surfaces: demo_ready/recorded/live stay false
+# until real receipts exist; owner say-lines never printed.
+_DEMO_BEATS132 = [
+    ("teach", "0-12s",
+     "my name is Ada, remember that rent is the 1st",
+     "teach", "type it"),
+    ("task", "12-24s", "add task: ship the fix",
+     "task+receipt", "type it"),
+    ("correction_rule", "24-38s",
+     "no \u2014 rent is the 3rd, and never comment "
+     "without asking", "correction+rule", "type it"),
+    ("morning", "38-50s", "run my morning now",
+     "today board", "type it"),
+    ("proof", "50-60s", "show proof",
+     "proof drawer", "type it")]
+def _demo_script(me=_N, is_owner=_F):
+    _brain = False
+    try:
+        _brain = bool(brain_live())
+    except Exception:
+        _brain = False
+    _blockers = [] if _brain else ["brain_not_live"]
+    return {"version": "demo-script-v1", "seconds": 60,
+            "honest": "plan, not proof",
+            "preflight": ["open ?demo=1 fresh",
+                          "guest scope, no owner data"],
+            "blockers": _blockers,
+            "demo_ready": not _blockers, "live": False,
+            "beats": [{"id": i, "t": t, "say": s,
+                       "show": sh, "fallback": f}
+                      for i, t, s, sh, f in _DEMO_BEATS132]}
+def _rehearsal_surface(me=_N, is_owner=_F):
+    _honest = ("plan, not video; recorder is "
+               "tools/rehearse.py dry-run only, "
+               "not recorded in app")
+    if is_owner:
+        _honest += ("; owner say-lines are never here "
+                    "\u2014 rehearse in guest scope")
+    return {"version": "rehearsal-recorder-v1",
+            "beats": [{"id": i, "t": t}
+                      for i, t, s, sh, f in _DEMO_BEATS132],
+            "total_execution_ceiling_s": 60,
+            "recorded_in_app": False, "demo_ready": False,
+            "live": False, "recorder": "tools/rehearse.py",
+            "honest": _honest}
+_automation_surface_prev_f132 = _automation_surface
+def _automation_surface(me):
+    _out = _automation_surface_prev_f132(me)
+    _out["readiness"] = {
+        "version": "automation-readiness-v1",
+        "recorded": bool(_out.get("recorded_signed_receipt")),
+        "fresh_within_36h": bool(
+            _out.get("fresh_within_36h")),
+        "live": False, "installed": False,
+        "cron_spec": {
+            "endpoint": "POST /api/automation/wake",
+            "headers": {"X-Devon-Automation-Key":
+                        "${DEVON_AUTOMATION_KEY}"}},
+        "next_hand_step": ("configure cron + key, then "
+                           "verify a fresh signed wake "
+                           "receipt")}
+    return _out
+_personal_state_prev_f132 = personal_state
+def personal_state(*args, **kwargs):
+    _st = _personal_state_prev_f132(*args, **kwargs)
+    if isinstance(_st, dict):
+        _own = _st.get("scope") == "owner"
+        _st["demo_script"] = _demo_script(_N, _own)
+        _st["rehearsal"] = _rehearsal_surface(_N, _own)
+    return _st
+_chat_prev_f132 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    if _low in ("judge script", "60 second script",
+                "demo evidence", "demo script"):
+        _d = _chat_prev_f132("demo script", *args, **kwargs)
+        _d["tool"] = "demo.script"
+        if isinstance(_d.get("state"), dict):
+            _d["state"]["demo_script"] = _demo_script()
+            _d["state"]["rehearsal"] = _rehearsal_surface()
+        return _d
+    if _low in ("rehearsal", "demo rehearsal",
+                "show rehearsal"):
+        _d = _chat_prev_f132("demo script", *args, **kwargs)
+        _d["tool"] = "demo.rehearsal"
+        if isinstance(_d.get("state"), dict):
+            _d["state"]["demo_script"] = _demo_script()
+            _d["state"]["rehearsal"] = _rehearsal_surface()
+        _d["reply"] = ("Rehearsal plan, not a recording: "
+                       "60s beats teach \u2192 task \u2192 "
+                       "correction+rule \u2192 morning "
+                       "\u2192 proof. Recorder "
+                       "tools/rehearse.py is dry-run only; "
+                       "demo_ready=false, live=false.")
+        return _d
+    if _low in ("automation status", "cron checklist",
+                "automation readiness"):
+        _d = _chat_prev_f132("show proof", *args, **kwargs)
+        _au = ((_d.get("state") or {}).get("proof") or {}
+               ).get("automation") or {}
+        _d["tool"] = "automation.status"
+        _d["reply"] = (
+            "Automation: endpoint prep only, "
+            "recorded_signed_receipt=%s, "
+            "fresh_within_36h=%s. Next hand step: "
+            "configure cron + key, then verify a fresh "
+            "signed wake receipt. live=false."
+            % (bool(_au.get("recorded_signed_receipt")),
+               bool(_au.get("fresh_within_36h"))))
+        return _d
+    return _chat_prev_f132(message, *args, **kwargs)

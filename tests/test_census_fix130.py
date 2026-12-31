@@ -30,7 +30,7 @@ class Fix130(unittest.TestCase):
     def test_registry_exact_56(self):
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
         self.assertEqual(len(conftest.RESIDUALS), 7)
-        self.assertEqual(len(ids), 56)
+        self.assertEqual(len(ids), 47)
         self.assertEqual(len(ids), len(set(ids)))
         for fname, fids in conftest.RESIDUALS.items():
             self.assertTrue(all(

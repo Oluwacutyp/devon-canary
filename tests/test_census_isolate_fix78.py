@@ -12,7 +12,7 @@ class CensusIsolateFix78(unittest.TestCase):
         # PASSES isolated (twice) -> strict XPASS, registry stale.
         self.assertEqual(len(conftest.RESIDUALS), 7)
         self.assertEqual(
-            sum(len(v) for v in conftest.RESIDUALS.values()), 56)
+            sum(len(v) for v in conftest.RESIDUALS.values()), 47)
         all_ids = [i for v in conftest.RESIDUALS.values() for i in v]
         self.assertNotIn(
             "tests/test_rehearsal.py::Recorder::"
