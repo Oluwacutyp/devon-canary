@@ -1,4 +1,4 @@
-"""merlin-challenge59: _CORE23/_MULTI24 deleted; honesty-v60.
+"""merlin-challenge59: _CORE23/_MULTI24 deleted; honesty-v61.
 Local-time asks are generic shapes: 'what time have you got'
 (have/has + pronoun + got) and possessive generic place
 ('time in my region/suburb'); specific 'my london' is not
@@ -9,7 +9,7 @@ import honesty
 
 class Coverage59(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v60")
+        self.assertEqual(honesty.VERSION, "honesty-v61")
     def test_have_you_got(self):
         for phrase in ("what time have you got",
                        "what time have we got",

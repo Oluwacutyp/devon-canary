@@ -1,4 +1,4 @@
-"""merlin-challenge43: _CORE39/_MULTI40 deleted; honesty-v60.
+"""merlin-challenge43: _CORE39/_MULTI40 deleted; honesty-v61.
 
 Irregular participles ('set against', 'bound with',
 'sewn with') end in -t/-d/-n, not -ed/-en; the participle
@@ -13,7 +13,7 @@ import honesty
 
 class Coverage43(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v60")
+        self.assertEqual(honesty.VERSION, "honesty-v61")
 
     def test_irregular_participle_connectors_both_zones(self):
         anchors = {"ouagadougou": "Africa/Ouagadougou",

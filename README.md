@@ -3441,3 +3441,13 @@ merlin-challenge63: temporal-adverb place ask + bare Etc designator; no entries 
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty63.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge64 — delete _CORE18/_MULTI19 phrase tables
+
+Next delete-bytes generation after merlin-challenge63: the `_CORE18`
+phrase tables are deleted. Generic mechanisms in `honesty.py`
+cover the deleted entries (see lane report for the exact shapes).
+merlin-challenge64: generic local-time ask shapes; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty64.py`.
+Landed != live; billing_blocked, no card.
