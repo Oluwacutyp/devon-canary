@@ -73595,3 +73595,550 @@ def delegate_chat(me, msg, low):
                   + " left today)" if cfg["enabled"] else "off")
                + ".", out[1])
     return out
+
+
+# frontier-delegate11: external receipt archive export.
+# Broken before (delegate10 residual, reproduced): the durable
+# archive caps at 500 and past-cap entries were only counted
+# dropped/incomplete -- there was no way to get receipt proof
+# OUT before the cap erased it, and no standalone bundle an
+# owner could store elsewhere and verify offline. Fixed
+# generically (any executor/outcome, no lexicon): an export
+# bundle (full cleaned entries, manifest with seq range /
+# prev+head archive hashes / dropped+gap counts / verified vs
+# invalid, canonical-JSON bundle hash) exports incrementally
+# since a stored watermark; marking advances the watermark
+# only for a bundle actually materialised as chunk artifacts
+# (chat/authority door), recording any gap of entries that
+# dropped unexported instead of hiding it. A standalone
+# verifier recomputes bundle + receipt + archive hashes and
+# chain linkage, optionally against a previous bundle head,
+# so consecutive exports prove continuity; tampering labels
+# invalid, never proof. Unkeyed hashes are tamper-evidence,
+# not signatures, and the bundle says so. Watermark state is
+# sanitised, excluded from snapshot export and never restored
+# by import (a forged watermark cannot hide loss). Health
+# delegate-receipts-v4, live false. Landed != live.
+_DELEGATE_ARCHIVE_EXPORT_FORMAT = \
+    "devon-delegate-receipt-archive-export-v1"
+_D11_WM_KEYS = (
+    "delegate_receipt_archive_exported_seq",
+    "delegate_receipt_archive_exported_hash",
+    "delegate_receipt_archive_exported_total",
+    "delegate_receipt_archive_export_gap",
+    "delegate_receipt_archive_exported_at")
+def _d11_watermark(me):
+    if not isinstance(me, dict):
+        return {"exported_seq": 0, "exported_hash": "",
+                "exported_total": 0, "export_gap": 0,
+                "exported_at": ""}
+    return {
+        "exported_seq": _d10_int(me.get(
+            "delegate_receipt_archive_exported_seq")),
+        "exported_hash": _d10_hex(me.get(
+            "delegate_receipt_archive_exported_hash")),
+        "exported_total": _d10_int(me.get(
+            "delegate_receipt_archive_exported_total")),
+        "export_gap": _d10_int(me.get(
+            "delegate_receipt_archive_export_gap")),
+        "exported_at": _frontier_clean(me.get(
+            "delegate_receipt_archive_exported_at"), 40)}
+def _d11_export_status(me):
+    entries, dropped = _d10_archive(me) \
+        if isinstance(me, dict) else ([], 0)
+    wm = _d11_watermark(me)
+    unexported = sum(1 for e in entries
+                     if e["seq"] > wm["exported_seq"])
+    lost = max(0, dropped - wm["exported_seq"]) \
+        if not wm["export_gap"] else 0
+    # Once a gap is recorded the watermark has jumped past
+    # the loss; gap_total carries it permanently.
+    due = bool(unexported and len(entries) >=
+               int(_DELEGATE_RECEIPT_ARCHIVE_CAP * 0.8))
+    return {"exported_seq": wm["exported_seq"],
+            "exported_hash": wm["exported_hash"][:12],
+            "exported_total": wm["exported_total"],
+            "export_gap": wm["export_gap"],
+            "exported_at": wm["exported_at"],
+            "unexported": unexported,
+            "dropped_unexported": lost,
+            "needs_export": bool(unexported),
+            "export_due_soon": due,
+            "archive_total": len(entries),
+            "archive_dropped": dropped,
+            "archive_cap": _DELEGATE_RECEIPT_ARCHIVE_CAP,
+            "complete": dropped == 0 and not lost
+            and not wm["export_gap"],
+            "live": False}
+def _d11_bundle_hash(manifest, entries):
+    core = {k: manifest.get(k) for k in (
+        "format", "from_seq", "to_seq", "count",
+        "prev_hash", "head_hash", "dropped_before",
+        "gap_before", "verified", "invalid")}
+    canonical = json.dumps(
+        {"manifest": core, "entries": entries},
+        sort_keys=True, separators=(",", ":"),
+        default=str)
+    return hashlib.sha256(canonical.encode()).hexdigest()
+def delegate_receipt_archive_export(me, since_seq=None,
+                                    limit=500, mark=False,
+                                    now=None):
+    """Export bundle of archived receipts since the
+    watermark (or explicit since_seq). mark=True advances
+    the watermark; callers materialising artifacts mark
+    only after saving. Mutates nothing unless mark."""
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home",
+                "live": False}
+    entries, dropped = _d10_archive(me)
+    wm = _d11_watermark(me)
+    if since_seq is None:
+        since = wm["exported_seq"]
+    else:
+        since = _d10_int(since_seq)
+    try:
+        lim = max(1, min(_DELEGATE_RECEIPT_ARCHIVE_CAP,
+                         int(limit or 500)))
+    except Exception:
+        lim = _DELEGATE_RECEIPT_ARCHIVE_CAP
+    chosen = [e for e in entries
+              if e["seq"] > since][:lim]
+    hashes = {e["receipt"]["hash"] for e in entries}
+    archive_hashes = {e["archive_hash"]
+                      for e in entries if e["archive_hash"]}
+    descs = [_d10_entry_desc(e, hashes, archive_hashes)
+             for e in chosen]
+    from_seq = chosen[0]["seq"] if chosen else since + 1
+    to_seq = chosen[-1]["seq"] if chosen else since
+    gap = max(0, from_seq - (since + 1)) if chosen else \
+        max(0, dropped - since)
+    manifest = {
+        "format": _DELEGATE_ARCHIVE_EXPORT_FORMAT,
+        "from_seq": from_seq if chosen else 0,
+        "to_seq": to_seq if chosen else 0,
+        "since_seq": since,
+        "count": len(chosen),
+        "prev_hash": (chosen[0]["archive_prev"]
+                      if chosen else wm["exported_hash"]),
+        "head_hash": (chosen[-1]["archive_hash"]
+                      if chosen else wm["exported_hash"]),
+        "dropped_before": dropped,
+        "gap_before": gap,
+        "verified": sum(1 for d in descs
+                        if d["verified"]),
+        "invalid": sum(1 for d in descs
+                       if not d["verified"]),
+        "complete": bool(dropped == 0 and gap == 0),
+        "exported_at": (now.strftime("%Y-%m-%d %H:%M UTC")
+                        if now is not None else _stamp()),
+        "hash_kind": "unkeyed_sha256_tamper_evidence_"
+                     "not_a_signature",
+        "live": False}
+    manifest["bundle_hash"] = _d11_bundle_hash(
+        manifest, chosen)
+    bundle = {"ok": True,
+              "version": "delegate-receipts-v4",
+              "format": _DELEGATE_ARCHIVE_EXPORT_FORMAT,
+              "manifest": manifest, "entries": chosen,
+              "remaining_unexported": sum(
+                  1 for e in entries
+                  if e["seq"] > to_seq),
+              "live": False}
+    if mark and chosen:
+        # Only a contiguous-from-watermark export may jump
+        # the watermark; explicit older since_seq re-export
+        # never rewinds it.
+        if since == wm["exported_seq"] and \
+                to_seq > wm["exported_seq"]:
+            me["delegate_receipt_archive_exported_seq"] = \
+                to_seq
+            me["delegate_receipt_archive_exported_hash"] = \
+                manifest["head_hash"]
+            me["delegate_receipt_archive_exported_total"] = \
+                wm["exported_total"] + len(chosen)
+            if gap:
+                me["delegate_receipt_archive_export_gap"] = \
+                    wm["export_gap"] + gap
+            me["delegate_receipt_archive_exported_at"] = \
+                manifest["exported_at"]
+            bundle["marked"] = True
+        else:
+            bundle["marked"] = False
+            bundle["mark_reason"] = \
+                "not_contiguous_from_watermark"
+    bundle["export_status"] = _d11_export_status(me)
+    return bundle
+def delegate_receipt_archive_verify_export(bundle,
+                                           expected_prev=""):
+    """Standalone offline verification of an export
+    bundle (dict or JSON text). Recomputes everything;
+    tampering is invalid, never proof."""
+    if isinstance(bundle, str):
+        try:
+            bundle = json.loads(bundle)
+        except Exception:
+            return {"ok": False, "valid": False,
+                    "reason": "not_json", "live": False}
+    if not isinstance(bundle, dict) or \
+            bundle.get("format") != \
+            _DELEGATE_ARCHIVE_EXPORT_FORMAT:
+        return {"ok": False, "valid": False,
+                "reason": "bad_format", "live": False}
+    manifest = bundle.get("manifest")
+    raw_entries = bundle.get("entries")
+    if not isinstance(manifest, dict) or \
+            not isinstance(raw_entries, list):
+        return {"ok": False, "valid": False,
+                "reason": "bad_bundle", "live": False}
+    entries = []
+    for v in raw_entries:
+        e = _d10_clean_entry(v)
+        if not e:
+            return {"ok": False, "valid": False,
+                    "reason": "bad_entry", "live": False}
+        entries.append(e)
+    reasons = []
+    if manifest.get("count") != len(entries):
+        reasons.append("count_mismatch")
+    seqs = [e["seq"] for e in entries]
+    if seqs != sorted(seqs) or \
+            len(set(seqs)) != len(seqs):
+        reasons.append("seq_not_increasing")
+    if entries and seqs != list(range(
+            seqs[0], seqs[0] + len(seqs))):
+        reasons.append("seq_not_contiguous")
+    if entries:
+        if manifest.get("from_seq") != seqs[0] or \
+                manifest.get("to_seq") != seqs[-1]:
+            reasons.append("seq_range_mismatch")
+        if manifest.get("prev_hash") != \
+                entries[0]["archive_prev"]:
+            reasons.append("prev_hash_mismatch")
+        if manifest.get("head_hash") != \
+                entries[-1]["archive_hash"]:
+            reasons.append("head_hash_mismatch")
+    prev = manifest.get("prev_hash") or ""
+    if expected_prev and prev != expected_prev:
+        reasons.append("continuity_prev_mismatch")
+    hashes = {e["receipt"]["hash"] for e in entries}
+    archive_hashes = {e["archive_hash"] for e in entries}
+    verified = invalid = 0
+    for i, e in enumerate(entries):
+        if i and e["archive_prev"] != \
+                entries[i - 1]["archive_hash"]:
+            reasons.append("archive_chain_break")
+        d = _d10_entry_desc(e, hashes, archive_hashes)
+        if d["verified"]:
+            verified += 1
+        else:
+            invalid += 1
+    if manifest.get("verified") != verified or \
+            manifest.get("invalid") != invalid:
+        reasons.append("verified_count_mismatch")
+    want = _d11_bundle_hash(manifest, entries)
+    if not hmac.compare_digest(
+            want, str(manifest.get("bundle_hash") or "")):
+        reasons.append("bundle_hash_mismatch")
+    valid = not reasons and invalid == 0
+    return {"ok": True, "valid": valid,
+            "proof_status": ("verified" if valid else
+                             "invalid"),
+            "reason": ("hash_chain_recomputed" if valid
+                       else ";".join(sorted(set(reasons)))
+                       or "invalid_entries_present"),
+            "count": len(entries), "verified": verified,
+            "invalid": invalid,
+            "from_seq": seqs[0] if seqs else 0,
+            "to_seq": seqs[-1] if seqs else 0,
+            "head_hash": manifest.get("head_hash") or "",
+            "gap_before": _d10_int(
+                manifest.get("gap_before")),
+            "complete": bool(manifest.get("complete"))
+            and not _d10_int(manifest.get("gap_before")),
+            "hash_kind": "unkeyed_sha256_tamper_"
+                         "evidence_not_a_signature",
+            "live": False}
+def _d11_export_artifacts(me, bundle):
+    """Materialise bundle JSON as chunk artifacts (each
+    under the artifact content cap) for download."""
+    text = json.dumps(bundle, sort_keys=True,
+                      separators=(",", ":"))
+    size = 16000
+    chunks = [text[i:i + size]
+              for i in range(0, len(text), size)] or [text]
+    head = (bundle["manifest"]["head_hash"] or
+            "empty")[:12]
+    arts = []
+    for i, chunk in enumerate(chunks):
+        header = json.dumps({
+            "kind": "delegate-receipt-archive-export",
+            "format": _DELEGATE_ARCHIVE_EXPORT_FORMAT,
+            "bundle_hash":
+                bundle["manifest"]["bundle_hash"],
+            "part": i + 1, "parts": len(chunks),
+            "from_seq": bundle["manifest"]["from_seq"],
+            "to_seq": bundle["manifest"]["to_seq"],
+            "live": False}, sort_keys=True)
+        art = _save_artifact(
+            me,
+            "Receipt archive export %s part %d/%d"
+            % (head, i + 1, len(chunks)),
+            header + "\n" + chunk, kind="export",
+            summary="Delegate receipt archive export "
+                    "bundle part %d/%d, seq %s-%s, "
+                    "bundle sha256 %s. Verify offline; "
+                    "unkeyed hash is tamper-evidence, "
+                    "not a signature."
+                    % (i + 1, len(chunks),
+                       bundle["manifest"]["from_seq"],
+                       bundle["manifest"]["to_seq"],
+                       bundle["manifest"]
+                       ["bundle_hash"][:12]))
+        arts.append(art["id"])
+    return arts
+def delegate_receipt_archive_export_action(me, now=None):
+    """Owner export: bundle -> chunk artifacts -> only
+    then mark watermark. Empty export saves nothing."""
+    bundle = delegate_receipt_archive_export(me, now=now)
+    if not bundle.get("ok"):
+        return bundle
+    if not bundle["entries"]:
+        return {"ok": True, "action":
+                "export_receipt_archive", "exported": 0,
+                "artifact_ids": [],
+                "manifest": bundle["manifest"],
+                "export_status":
+                    bundle["export_status"],
+                "live": False}
+    arts = _d11_export_artifacts(me, bundle)
+    marked = delegate_receipt_archive_export(
+        me, mark=True, now=now)
+    return {"ok": True, "action":
+            "export_receipt_archive",
+            "exported": len(bundle["entries"]),
+            "artifact_ids": arts,
+            "manifest": bundle["manifest"],
+            "marked": bool(marked.get("marked")),
+            "export_status": _d11_export_status(me),
+            "live": False}
+_delegate_receipts_ux_prev_d11 = delegate_receipts_ux
+def delegate_receipts_ux(me, query=None, filter=None,
+                         limit=20):
+    ux = _delegate_receipts_ux_prev_d11(
+        me, query=query, filter=filter, limit=limit)
+    if isinstance(me, dict):
+        st = _d11_export_status(me)
+        ux["archive_export"] = st
+        ux["counts"].update({
+            "archive_unexported": st["unexported"],
+            "archive_dropped_unexported":
+                st["dropped_unexported"],
+            "archive_exported_seq": st["exported_seq"],
+            "archive_export_gap": st["export_gap"]})
+    ux["version"] = "delegate-receipts-v4"
+    ux["archive_export"] = ux.get("archive_export") or \
+        _d11_export_status(me if isinstance(me, dict)
+                           else {})
+    return ux
+_delegate_receipts_status_prev_d11 = \
+    delegate_receipts_status
+def delegate_receipts_status():
+    st = _delegate_receipts_status_prev_d11()
+    st.update({"version": "delegate-receipts-v4",
+               "archive_export": True,
+               "archive_export_incremental": True,
+               "archive_export_offline_verify": True,
+               "live": False})
+    return st
+_delegate_receipt_action_prev_d11 = \
+    delegate_receipt_action
+def delegate_receipt_action(me, ref, action="verify"):
+    act = str(action or "verify").strip().lower()
+    if act in ("export_archive", "export_receipt_archive",
+               "archive_export"):
+        return delegate_receipt_archive_export_action(me)
+    if act in ("export_status", "archive_export_status"):
+        return {"ok": True, "action": "export_status",
+                "export_status": _d11_export_status(me),
+                "live": False}
+    return _delegate_receipt_action_prev_d11(
+        me, ref, action)
+def _d11_export_text(me):
+    out = delegate_receipt_archive_export_action(me)
+    if not out.get("ok"):
+        return ("Couldn't export receipt archive ("
+                + str(out.get("reason") or "?") + ").")
+    st = out["export_status"]
+    if not out["exported"]:
+        return ("Delegate receipt archive export — "
+                "nothing new since seq "
+                + str(st["exported_seq"])
+                + "; watermark already covers the "
+                  "archive. Dropped unexported: "
+                + str(st["dropped_unexported"])
+                + ", recorded gap: "
+                + str(st["export_gap"]) + ".")
+    m = out["manifest"]
+    return ("Delegate receipt archive exported — "
+            + str(out["exported"]) + " entr(ies), seq "
+            + str(m["from_seq"]) + "-" + str(m["to_seq"])
+            + ", " + str(m["verified"]) + " verified, "
+            + str(m["invalid"]) + " invalid"
+            + (", gap before: " + str(m["gap_before"])
+               + " dropped unexported (named, not "
+                 "recovered)" if m["gap_before"] else "")
+            + ". Saved as " + str(len(out["artifact_ids"]))
+            + " downloadable artifact part(s); bundle "
+              "sha256 " + m["bundle_hash"][:12]
+            + "… Watermark now seq "
+            + str(st["exported_seq"]) + ", unexported "
+            + str(st["unexported"])
+            + ". Unkeyed hash: tamper-evidence, not a "
+              "signature.")
+_delegate_chat_prev_d11 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ",
+                  str(low or "")).strip().strip(".!?")
+    if norm in ("export delegate receipt archive",
+                "delegate receipt archive export",
+                "export receipt archive",
+                "archive export"):
+        return _d11_export_text(me), \
+            "delegate.receipt_archive_export"
+    if norm in ("delegate receipt archive export status",
+                "receipt archive export status"):
+        st = _d11_export_status(me)
+        return ("Receipt archive export — watermark seq "
+                + str(st["exported_seq"]) + ", "
+                + str(st["unexported"]) + " unexported, "
+                + str(st["dropped_unexported"])
+                + " dropped unexported, gap "
+                + str(st["export_gap"])
+                + (", export due soon (archive near cap)"
+                   if st["export_due_soon"] else "")
+                + ". Say 'export delegate receipt "
+                  "archive'."), \
+            "delegate.receipt_archive_export"
+    return _delegate_chat_prev_d11(me, msg, low)
+_state_of_prev_d11 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_d11(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict) and \
+            isinstance(st["delegate_ledger"].get(
+                "receipt_archive"), dict):
+        ra = st["delegate_ledger"]["receipt_archive"]
+        ra["version"] = "delegate-receipts-v4"
+        ra["export"] = _d11_export_status(me)
+    return st
+_frontier_brief_prev_d11 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_d11(me, browser_tz, now=now)
+    st = _d11_export_status(me)
+    if isinstance(b.get("delegate_receipt_archive"), dict):
+        b["delegate_receipt_archive"]["version"] = \
+            "delegate-receipts-v4"
+        b["delegate_receipt_archive"]["export"] = st
+    if st["dropped_unexported"] or st["export_due_soon"]:
+        b["interrupt"] = True
+    return b
+_authority_action_prev_d11 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref="", *a, **k):
+    """Export rides the owner authority door:
+    POST /api/authority export_receipt_archive saves
+    chunk artifacts then marks the watermark."""
+    act = str(action or "").strip().lower()
+    if act not in ("export_receipt_archive",
+                   "export_archive", "archive_export",
+                   "export_status",
+                   "archive_export_status"):
+        return _authority_action_prev_d11(
+            action, session, owner_key, ref, *a, **k)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        result = delegate_receipt_action(me, ref, act)
+        if act != "export_status" and \
+                act != "archive_export_status":
+            save_home(home)
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope),
+                       home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["delegate_receipt_result"] = result
+        return st
+_blank_prev_d11 = _blank
+def _blank():
+    out = _blank_prev_d11()
+    out.setdefault(
+        "delegate_receipt_archive_exported_seq", 0)
+    return out
+_sanitize_me_prev_d11 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    raw = {k: me.get(k) for k in _D11_WM_KEYS} \
+        if isinstance(me, dict) else {}
+    out = _sanitize_me_prev_d11(me, scope=scope)
+    wm = _d11_watermark(raw)
+    entries, dropped = _d10_archive(out)
+    max_seq = max([e["seq"] for e in entries],
+                  default=dropped)
+    # A watermark past everything ever archived is forged
+    # or corrupt: clamp so it cannot hide unexported loss.
+    seq = min(wm["exported_seq"], max_seq)
+    if seq:
+        out["delegate_receipt_archive_exported_seq"] = seq
+        if wm["exported_hash"]:
+            out["delegate_receipt_archive_exported_hash"] = \
+                wm["exported_hash"]
+        out["delegate_receipt_archive_exported_total"] = \
+            wm["exported_total"]
+        if wm["export_gap"]:
+            out["delegate_receipt_archive_export_gap"] = \
+                wm["export_gap"]
+        if wm["exported_at"]:
+            out["delegate_receipt_archive_exported_at"] = \
+                wm["exported_at"]
+    return out
+try:
+    _IMPORT_NEVER = tuple(_IMPORT_NEVER) + tuple(
+        k for k in _D11_WM_KEYS
+        if k not in _IMPORT_NEVER)
+except Exception:
+    pass
+_import_clean_prev_d11 = _import_clean
+def _import_clean(v, depth=0):
+    out = _import_clean_prev_d11(v, depth=depth)
+    if depth == 0 and isinstance(out, dict):
+        for k in _D11_WM_KEYS:
+            out.pop(k, None)
+    return out
+try:
+    _export_snapshot_prev_d11 = _export_snapshot
+    def _export_snapshot(me):
+        snap = _export_snapshot_prev_d11(me)
+        if isinstance(snap, dict):
+            for k in _D11_WM_KEYS:
+                snap.pop(k, None)
+        return snap
+except Exception:
+    pass
+_DELEGATE_ARCHIVE_EXPORT_CARD_JS = r"""
+<script>
+(function(){function renderArchiveExport(st){var el=document.getElementById("delegatecard");if(!el)return;var a=st&&st.delegate_ledger&&st.delegate_ledger.receipt_archive;if(!a||!a.export)return;var x=a.export;if(!x.archive_total&&!x.exported_seq)return;var btn=x.unexported?'<div class="rowbtns"><button class="mini" type="button" data-archive-export="1">Export archive ('+x.unexported+' new)</button></div>':"";el.innerHTML+='<section class="card"><h2>Receipt archive export</h2><div class="muted">Watermark seq '+x.exported_seq+' · '+x.unexported+' unexported · '+x.dropped_unexported+' dropped unexported · gap '+x.export_gap+(x.export_due_soon?" · export due soon (archive near cap)":"")+' — export saves downloadable bundle parts and verifies offline. Say “export delegate receipt archive”.</div>'+btn+'</section>';el.querySelectorAll("[data-archive-export]").forEach(function(b){b.onclick=async function(){b.disabled=true;try{var out=await apiPost("/api/authority",{action:"export_receipt_archive"});if(out&&!out._genStale)render(out);toast("Receipt archive exported")}catch(e){toast(e.message);b.disabled=false}}})}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderArchiveExport(st)}}window.renderDelegateArchiveExport=renderArchiveExport})();</script>
+"""
+_html_bundle_prev_d11 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_d11()
+    if "renderDelegateArchiveExport" not in page:
+        page = page.replace(
+            "</body>",
+            _DELEGATE_ARCHIVE_EXPORT_CARD_JS
+            + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(
+            raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

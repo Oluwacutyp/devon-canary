@@ -2661,3 +2661,29 @@ rather than silently passing. Forged config fails closed
 (enabled must be a real bool); config and spend are dropped on
 export and never restored on import. Status/health surface
 `eval-suite-autofold-v1`, `live: false`. Grading only, not live.
+
+## Frontier delegate11 — external receipt archive export
+
+The durable receipt archive caps at 500; past-cap entries were
+only counted dropped/incomplete, with no way to get receipt
+proof out before the cap erased it. Now an export bundle
+(full cleaned entries plus a manifest: seq range, prev/head
+archive hashes, dropped/gap counts, verified vs invalid,
+canonical-JSON bundle hash) exports incrementally since a
+stored watermark. Chat `export delegate receipt archive`, the
+Delegate card Export button and
+`POST /api/authority export_receipt_archive` save the bundle
+as downloadable chunk artifacts and only then advance the
+watermark, recording any gap of entries that dropped
+unexported instead of hiding it; export status (watermark,
+unexported, dropped-unexported, gap, due-soon near cap)
+surfaces in receipts UX, state, brief and chat. A standalone
+verifier (`delegate_receipt_archive_verify_export`) recomputes
+bundle, receipt and archive hashes and chain linkage offline,
+optionally against a previous bundle head for continuity;
+tampering labels invalid, never proof. Unkeyed hashes are
+tamper-evidence, not signatures, and the bundle says so.
+Watermark state is sanitised (forged past-everything values
+clamp), excluded from snapshot export and never restored by
+import. Health `delegate-receipts-v4`, live false.
+Landed ≠ live; billing_blocked, no card.
