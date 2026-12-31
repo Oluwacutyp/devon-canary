@@ -2984,3 +2984,17 @@ by real22 (ui-forms dev-stats/rowbtns, chatux draft-cleared, light
 suggest-pills) were stale raw-source pins split by real13 factoring;
 served CSS/JS intact. Tests now check served shell; guarded by
 `tests/test_capability_real23.py`. Landed != live (billing_blocked).
+
+## merlin-challenge35 — delete _CORE47/_MULTI48 phrase tables
+
+Next delete-bytes generation after merlin-challenge34: the `_CORE47`
+and `_MULTI48` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge35: generic honesty mechanisms cover the deleted generation; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty35.py`.
+Landed != live; billing_blocked, no card.
