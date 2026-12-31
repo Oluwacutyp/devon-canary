@@ -1,4 +1,4 @@
-"""merlin-challenge17: _CORE65/_MULTI66 deleted; honesty-v34.
+"""merlin-challenge17: _CORE65/_MULTI66 deleted; honesty-v35.
 
 No new mechanism was needed: the challenge1-16 generic mechanisms
 (anchor_zone/qualified_zone descriptive resolution,
@@ -28,7 +28,7 @@ class CoveredAsIs(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v34")
+        self.assertEqual(honesty.VERSION, "honesty-v35")
 
     def test_pair_invented_connector(self):
         self.assertEqual(

@@ -1,4 +1,4 @@
-"""merlin-challenge19: _CORE63/_MULTI64 deleted; honesty-v34.
+"""merlin-challenge19: _CORE63/_MULTI64 deleted; honesty-v35.
 
 Generic fix: harbour/taiga/steppe/lagoon/archipelago/island are
 descriptive segment boundaries in multi_anchor_zones (and exact
@@ -29,7 +29,7 @@ class LandformBoundaries(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v34")
+        self.assertEqual(honesty.VERSION, "honesty-v35")
 
     def test_harbour_shore_pair(self):
         self.assertEqual(
