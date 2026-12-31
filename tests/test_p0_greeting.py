@@ -1580,3 +1580,15 @@ class Breaker68(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in dubuque iowa city eastern iowa mississippi river border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in afono tutuila town pago pago tutuila island shore raised bog sundew rosette tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon praline banksia'))
+
+class Greeting69(unittest.TestCase):
+ def test_greeting69(self):
+  out=app.chat('time in gastello sakhalin town yuzhno sakhalinsk sakhalin island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in gastello sakhalin town yuzhno sakhalinsk sakhalin island shore'); self.assertIn('Asia/Sakhalin',out["reply"],'time in gastello sakhalin town yuzhno sakhalinsk sakhalin island shore')
+  self.assertEqual(app._valid_tz('omaha nebraska city eastern nebraska missouri river border'),"")
+
+class Breaker69(unittest.TestCase):
+    def test_breaker69(self):
+        self.assertIn('Asia/Sakhalin',app.chat('time in gastello sakhalin town yuzhno sakhalinsk sakhalin island shore',tz="Africa/Lagos")["reply"],'time in gastello sakhalin town yuzhno sakhalinsk sakhalin island shore')
+        self.assertIn("ambiguous",app.chat('time in omaha nebraska city eastern nebraska missouri river border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in chekhov sakhalin town yuzhno sakhalinsk sakhalin island shore pistachio shell midden tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pistachio frangipani'))
