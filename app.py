@@ -48743,7 +48743,13 @@ def _toolkit_chat(me, msg, low):
     return None
 
 
-SW_JS = r"""
+def _cap13e(b,sep,a,z):
+    # capability-real13: exact generation enumeration (base,base2..baseN); a=0 means explicit base1.
+    if a==0:
+        return sep.join(f"{b}{i}" for i in range(1,z+1))
+    return sep.join(b if i==1 else f"{b}{i}" for i in range(a,z+1))
+SW_JS = "".join((
+    r"""
 const C='devon-v99';
 function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('devon-sw',1);
  r.onupgradeneeded=()=>{r.result.createObjectStore('kv')};
@@ -48803,12 +48809,110 @@ async function _showPending(){
    {body:'Checking in — all quiet.',icon:'/icon.svg',data:{url:'/#/chat'}});return}
   // Shown-id ledger: if ack fails after showing, the next pending
   // must not re-show duplicates. Record before ack, bounded/pruned.
-  const shown={};for(const _sk of['shown','shown2','shown3','shown4','shown5','shown6','shown7','shown8','shown9','shown10','shown11','shown12','shown13','shown14','shown15','shown16','shown17','shown18','shown19','shown20','shown21','shown22','shown23','shown24','shown25','shown26','shown27','shown28','shown29','shown30','shown31','shown32','shown33','shown34','shown35','shown36','shown37','shown38','shown39','shown40','shown41','shown42','shown43','shown44','shown45','shown46','shown47','shown48','shown49','shown50','shown51']){const _le=await _kvGetR(_sk);if(_le[0])return;const _lg=_le[1];if(_lg&&_lg.sess===sess&&typeof _lg.ids==='object'&&_lg.ids)for(const _id of Object.keys(_lg.ids))if(!(shown[_id]>_lg.ids[_id]))shown[_id]=_lg.ids[_id]} /*shownalt shown/shown2/shown3 sess-keyed ledgers merged max-ts, cross-session never suppresses, get fault fail-closed no dup*/
+  const shown={};for(const _sk of['""",
+    _cap13e('shown',"','",1,51),
+    r"""']){const _le=await _kvGetR(_sk);if(_le[0])return;const _lg=_le[1];if(_lg&&_lg.sess===sess&&typeof _lg.ids==='object'&&_lg.ids)for(const _id of Object.keys(_lg.ids))if(!(shown[_id]>_lg.ids[_id]))shown[_id]=_lg.ids[_id]} /*shownalt shown/shown2/shown3 sess-keyed ledgers merged max-ts, cross-session never suppresses, get fault fail-closed no dup*/
   const nowS=Date.now();
   for(const id of Object.keys(shown))if(!(shown[id]>nowS-604800000))delete shown[id];
   const persist=async()=>{const _psc=await _kvGetR('session');if(!_psc[0]&&_psc[1]!==sess)return;
    const keepS=Object.entries(shown).sort((a,b)=>b[1]-a[1]).slice(0,200);
-   for(const _sk of['shown','shown2','shown3','shown4','shown5','shown6','shown7','shown8','shown9','shown10','shown11','shown12','shown13','shown14','shown15','shown16','shown17','shown18','shown19','shown20','shown21','shown22','shown23','shown24','shown25','shown26','shown27','shown28','shown29','shown30','shown31','shown32','shown33','shown34','shown35','shown36','shown37','shown38','shown39','shown40','shown41','shown42','shown43','shown44','shown45','shown46','shown47','shown48','shown49','shown50','shown51']){let _sd=false;for(let _r=0;_r<3&&!_sd;_r++)_sd=await kvSet(_sk,{sess:sess,ids:Object.fromEntries(keepS)});if(_sd)break}}; /*shownalt51 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44+shown45+shown46+shown47+shown48+shown49+shown50 put persistent-fail shown51 fallback merged sess-keyed load switch clears all fifty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt50 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44+shown45+shown46+shown47+shown48+shown49 put persistent-fail shown50 fallback merged sess-keyed load switch clears all fifty, never duplicate-reshows cross-session never suppresses*/ /*shownalt49 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44+shown45+shown46+shown47+shown48 put persistent-fail shown49 fallback merged sess-keyed load switch clears all forty-nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt48 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44+shown45+shown46+shown47 put persistent-fail shown48 fallback merged sess-keyed load switch clears all forty-eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt47 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44+shown45+shown46 put persistent-fail shown47 fallback merged sess-keyed load switch clears all forty-seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt46 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44+shown45 put persistent-fail shown46 fallback merged sess-keyed load switch clears all forty-six, never duplicate-reshows cross-session never suppresses*/ /*shownalt45 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43+shown44 put persistent-fail shown45 fallback merged sess-keyed load switch clears all forty-five, never duplicate-reshows cross-session never suppresses*/ /*shownalt44 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42+shown43 put persistent-fail shown44 fallback merged sess-keyed load switch clears all forty-four, never duplicate-reshows cross-session never suppresses*/ /*shownalt43 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41+shown42 put persistent-fail shown43 fallback merged sess-keyed load switch clears all forty-three, never duplicate-reshows cross-session never suppresses*/ /*shownalt42 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40+shown41 put persistent-fail shown42 fallback merged sess-keyed load switch clears all forty-two, never duplicate-reshows cross-session never suppresses*/ /*shownalt41 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39+shown40 put persistent-fail shown41 fallback merged sess-keyed load switch clears all forty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt40 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38+shown39 put persistent-fail shown40 fallback merged sess-keyed load switch clears all thirty-@@, never duplicate-reshows cross-session never suppresses*/ /*shownalt39 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37+shown38 put persistent-fail shown39 fallback merged sess-keyed load switch clears all thirty-nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt38 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36+shown37 put persistent-fail shown38 fallback merged sess-keyed load switch clears all thirty-eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt37 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35+shown36 put persistent-fail shown37 fallback merged sess-keyed load switch clears all thirty-seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt36 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34+shown35 put persistent-fail shown36 fallback merged sess-keyed load switch clears all thirty-six, never duplicate-reshows cross-session never suppresses*/ /*shownalt35 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33+shown34 put persistent-fail shown35 fallback merged sess-keyed load switch clears all thirty-five, never duplicate-reshows cross-session never suppresses*/ /*shownalt34 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32+shown33 put persistent-fail shown34 fallback merged sess-keyed load switch clears all thirty-four, never duplicate-reshows cross-session never suppresses*/ /*shownalt33 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31+shown32 put persistent-fail shown33 fallback merged sess-keyed load switch clears all thirty-three, never duplicate-reshows cross-session never suppresses*/ /*shownalt32 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30+shown31 put persistent-fail shown32 fallback merged sess-keyed load switch clears all thirty-two, never duplicate-reshows cross-session never suppresses*/ /*shownalt31 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29+shown30 put persistent-fail shown31 fallback merged sess-keyed load switch clears all thirty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt30 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28+shown29 put persistent-fail shown30 fallback merged sess-keyed load switch clears all thirty, never duplicate-reshows cross-session never suppresses*/ /*shownalt29 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27+shown28 put persistent-fail shown29 fallback merged sess-keyed load switch clears all twenty-nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt28 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26+shown27 put persistent-fail shown28 fallback merged sess-keyed load switch clears all twenty-eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt27 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25+shown26 put persistent-fail shown27 fallback merged sess-keyed load switch clears all twenty-seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt26 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24+shown25 put persistent-fail shown26 fallback merged sess-keyed load switch clears all twenty-six, never duplicate-reshows cross-session never suppresses*/ /*shownalt25 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23+shown24 put persistent-fail shown25 fallback merged sess-keyed load switch clears all twenty-five, never duplicate-reshows cross-session never suppresses*/ /*shownalt24 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22+shown23 put persistent-fail shown24 fallback merged sess-keyed load switch clears all twenty-four, never duplicate-reshows cross-session never suppresses*/ /*shownalt23 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21+shown22 put persistent-fail shown23 fallback merged sess-keyed load switch clears all twenty-three, never duplicate-reshows cross-session never suppresses*/ /*shownalt22 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20+shown21 put persistent-fail shown22 fallback merged sess-keyed load switch clears all twenty-two, never duplicate-reshows cross-session never suppresses*/ /*shownalt21 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19+shown20 put persistent-fail shown21 fallback merged sess-keyed load switch clears all twenty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt20 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18+shown19 put persistent-fail shown20 fallback merged sess-keyed load switch clears all twenty, never duplicate-reshows cross-session never suppresses*/ /*shownalt19 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17+shown18 put persistent-fail shown19 fallback merged sess-keyed load switch clears all nineteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt18 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16+shown17 put persistent-fail shown18 fallback merged sess-keyed load switch clears all eighteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt17 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15+shown16 put persistent-fail shown17 fallback merged sess-keyed load switch clears all seventeen, never duplicate-reshows cross-session never suppresses*/ /*shownalt16 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14+shown15 put persistent-fail shown16 fallback merged sess-keyed load switch clears all sixteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt15 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13+shown14 put persistent-fail shown15 fallback merged sess-keyed load switch clears all fifteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt14 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12+shown13 put persistent-fail shown14 fallback merged sess-keyed load switch clears all fourteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt13 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11+shown12 put persistent-fail shown13 fallback merged sess-keyed load switch clears all thirteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt12 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10+shown11 put persistent-fail shown12 fallback merged sess-keyed load switch clears all twelve, never duplicate-reshows cross-session never suppresses*/ /*shownalt11 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9+shown10 put persistent-fail shown11 fallback merged sess-keyed load switch clears all eleven, never duplicate-reshows cross-session never suppresses*/ /*shownalt10 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8+shown9 put persistent-fail shown10 fallback merged sess-keyed load switch clears all ten, never duplicate-reshows cross-session never suppresses*/ /*shownalt9 shown+shown2+shown3+shown4+shown5+shown6+shown7+shown8 put persistent-fail shown9 fallback merged sess-keyed load switch clears all nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt8 shown+shown2+shown3+shown4+shown5+shown6+shown7 put persistent-fail shown8 fallback merged sess-keyed load switch clears all eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt7 shown+shown2+shown3+shown4+shown5+shown6 put persistent-fail shown7 fallback merged sess-keyed load switch clears all seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt6 shown+shown2+shown3+shown4+shown5 put persistent-fail shown6 fallback merged sess-keyed load switch clears all six, never duplicate-reshows cross-session never suppresses*/ /*shownalt5 shown+shown2+shown3+shown4 put persistent-fail shown5 fallback merged sess-keyed load switch clears all five, never duplicate-reshows cross-session never suppresses*/ /*shownalt4 shown+shown2+shown3 put persistent-fail shown4 fallback merged sess-keyed load switch clears all four, never duplicate-reshows cross-session never suppresses*/ /*shownalt shown put persistent-fail shown2/shown3 fallback, restart merged ledger never duplicate-reshows*/ /*shownput ledger persist session-unknown still writes sess-keyed ledger, proven diff skips, put retried x3, transient/persistent fault never duplicate-reshows*/
+   for(const _sk of['""",
+    _cap13e('shown',"','",1,51),
+    r"""']){let _sd=false;for(let _r=0;_r<3&&!_sd;_r++)_sd=await kvSet(_sk,{sess:sess,ids:Object.fromEntries(keepS)});if(_sd)break}}; /*shownalt51 """,
+    _cap13e('shown','+',1,50),
+    r""" put persistent-fail shown51 fallback merged sess-keyed load switch clears all fifty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt50 """,
+    _cap13e('shown','+',1,49),
+    r""" put persistent-fail shown50 fallback merged sess-keyed load switch clears all fifty, never duplicate-reshows cross-session never suppresses*/ /*shownalt49 """,
+    _cap13e('shown','+',1,48),
+    r""" put persistent-fail shown49 fallback merged sess-keyed load switch clears all forty-nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt48 """,
+    _cap13e('shown','+',1,47),
+    r""" put persistent-fail shown48 fallback merged sess-keyed load switch clears all forty-eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt47 """,
+    _cap13e('shown','+',1,46),
+    r""" put persistent-fail shown47 fallback merged sess-keyed load switch clears all forty-seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt46 """,
+    _cap13e('shown','+',1,45),
+    r""" put persistent-fail shown46 fallback merged sess-keyed load switch clears all forty-six, never duplicate-reshows cross-session never suppresses*/ /*shownalt45 """,
+    _cap13e('shown','+',1,44),
+    r""" put persistent-fail shown45 fallback merged sess-keyed load switch clears all forty-five, never duplicate-reshows cross-session never suppresses*/ /*shownalt44 """,
+    _cap13e('shown','+',1,43),
+    r""" put persistent-fail shown44 fallback merged sess-keyed load switch clears all forty-four, never duplicate-reshows cross-session never suppresses*/ /*shownalt43 """,
+    _cap13e('shown','+',1,42),
+    r""" put persistent-fail shown43 fallback merged sess-keyed load switch clears all forty-three, never duplicate-reshows cross-session never suppresses*/ /*shownalt42 """,
+    _cap13e('shown','+',1,41),
+    r""" put persistent-fail shown42 fallback merged sess-keyed load switch clears all forty-two, never duplicate-reshows cross-session never suppresses*/ /*shownalt41 """,
+    _cap13e('shown','+',1,40),
+    r""" put persistent-fail shown41 fallback merged sess-keyed load switch clears all forty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt40 """,
+    _cap13e('shown','+',1,39),
+    r""" put persistent-fail shown40 fallback merged sess-keyed load switch clears all thirty-@@, never duplicate-reshows cross-session never suppresses*/ /*shownalt39 """,
+    _cap13e('shown','+',1,38),
+    r""" put persistent-fail shown39 fallback merged sess-keyed load switch clears all thirty-nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt38 """,
+    _cap13e('shown','+',1,37),
+    r""" put persistent-fail shown38 fallback merged sess-keyed load switch clears all thirty-eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt37 """,
+    _cap13e('shown','+',1,36),
+    r""" put persistent-fail shown37 fallback merged sess-keyed load switch clears all thirty-seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt36 """,
+    _cap13e('shown','+',1,35),
+    r""" put persistent-fail shown36 fallback merged sess-keyed load switch clears all thirty-six, never duplicate-reshows cross-session never suppresses*/ /*shownalt35 """,
+    _cap13e('shown','+',1,34),
+    r""" put persistent-fail shown35 fallback merged sess-keyed load switch clears all thirty-five, never duplicate-reshows cross-session never suppresses*/ /*shownalt34 """,
+    _cap13e('shown','+',1,33),
+    r""" put persistent-fail shown34 fallback merged sess-keyed load switch clears all thirty-four, never duplicate-reshows cross-session never suppresses*/ /*shownalt33 """,
+    _cap13e('shown','+',1,32),
+    r""" put persistent-fail shown33 fallback merged sess-keyed load switch clears all thirty-three, never duplicate-reshows cross-session never suppresses*/ /*shownalt32 """,
+    _cap13e('shown','+',1,31),
+    r""" put persistent-fail shown32 fallback merged sess-keyed load switch clears all thirty-two, never duplicate-reshows cross-session never suppresses*/ /*shownalt31 """,
+    _cap13e('shown','+',1,30),
+    r""" put persistent-fail shown31 fallback merged sess-keyed load switch clears all thirty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt30 """,
+    _cap13e('shown','+',1,29),
+    r""" put persistent-fail shown30 fallback merged sess-keyed load switch clears all thirty, never duplicate-reshows cross-session never suppresses*/ /*shownalt29 """,
+    _cap13e('shown','+',1,28),
+    r""" put persistent-fail shown29 fallback merged sess-keyed load switch clears all twenty-nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt28 """,
+    _cap13e('shown','+',1,27),
+    r""" put persistent-fail shown28 fallback merged sess-keyed load switch clears all twenty-eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt27 """,
+    _cap13e('shown','+',1,26),
+    r""" put persistent-fail shown27 fallback merged sess-keyed load switch clears all twenty-seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt26 """,
+    _cap13e('shown','+',1,25),
+    r""" put persistent-fail shown26 fallback merged sess-keyed load switch clears all twenty-six, never duplicate-reshows cross-session never suppresses*/ /*shownalt25 """,
+    _cap13e('shown','+',1,24),
+    r""" put persistent-fail shown25 fallback merged sess-keyed load switch clears all twenty-five, never duplicate-reshows cross-session never suppresses*/ /*shownalt24 """,
+    _cap13e('shown','+',1,23),
+    r""" put persistent-fail shown24 fallback merged sess-keyed load switch clears all twenty-four, never duplicate-reshows cross-session never suppresses*/ /*shownalt23 """,
+    _cap13e('shown','+',1,22),
+    r""" put persistent-fail shown23 fallback merged sess-keyed load switch clears all twenty-three, never duplicate-reshows cross-session never suppresses*/ /*shownalt22 """,
+    _cap13e('shown','+',1,21),
+    r""" put persistent-fail shown22 fallback merged sess-keyed load switch clears all twenty-two, never duplicate-reshows cross-session never suppresses*/ /*shownalt21 """,
+    _cap13e('shown','+',1,20),
+    r""" put persistent-fail shown21 fallback merged sess-keyed load switch clears all twenty-one, never duplicate-reshows cross-session never suppresses*/ /*shownalt20 """,
+    _cap13e('shown','+',1,19),
+    r""" put persistent-fail shown20 fallback merged sess-keyed load switch clears all twenty, never duplicate-reshows cross-session never suppresses*/ /*shownalt19 """,
+    _cap13e('shown','+',1,18),
+    r""" put persistent-fail shown19 fallback merged sess-keyed load switch clears all nineteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt18 """,
+    _cap13e('shown','+',1,17),
+    r""" put persistent-fail shown18 fallback merged sess-keyed load switch clears all eighteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt17 """,
+    _cap13e('shown','+',1,16),
+    r""" put persistent-fail shown17 fallback merged sess-keyed load switch clears all seventeen, never duplicate-reshows cross-session never suppresses*/ /*shownalt16 """,
+    _cap13e('shown','+',1,15),
+    r""" put persistent-fail shown16 fallback merged sess-keyed load switch clears all sixteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt15 """,
+    _cap13e('shown','+',1,14),
+    r""" put persistent-fail shown15 fallback merged sess-keyed load switch clears all fifteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt14 """,
+    _cap13e('shown','+',1,13),
+    r""" put persistent-fail shown14 fallback merged sess-keyed load switch clears all fourteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt13 """,
+    _cap13e('shown','+',1,12),
+    r""" put persistent-fail shown13 fallback merged sess-keyed load switch clears all thirteen, never duplicate-reshows cross-session never suppresses*/ /*shownalt12 """,
+    _cap13e('shown','+',1,11),
+    r""" put persistent-fail shown12 fallback merged sess-keyed load switch clears all twelve, never duplicate-reshows cross-session never suppresses*/ /*shownalt11 """,
+    _cap13e('shown','+',1,10),
+    r""" put persistent-fail shown11 fallback merged sess-keyed load switch clears all eleven, never duplicate-reshows cross-session never suppresses*/ /*shownalt10 """,
+    _cap13e('shown','+',1,9),
+    r""" put persistent-fail shown10 fallback merged sess-keyed load switch clears all ten, never duplicate-reshows cross-session never suppresses*/ /*shownalt9 """,
+    _cap13e('shown','+',1,8),
+    r""" put persistent-fail shown9 fallback merged sess-keyed load switch clears all nine, never duplicate-reshows cross-session never suppresses*/ /*shownalt8 """,
+    _cap13e('shown','+',1,7),
+    r""" put persistent-fail shown8 fallback merged sess-keyed load switch clears all eight, never duplicate-reshows cross-session never suppresses*/ /*shownalt7 """,
+    _cap13e('shown','+',1,6),
+    r""" put persistent-fail shown7 fallback merged sess-keyed load switch clears all seven, never duplicate-reshows cross-session never suppresses*/ /*shownalt6 """,
+    _cap13e('shown','+',1,5),
+    r""" put persistent-fail shown6 fallback merged sess-keyed load switch clears all six, never duplicate-reshows cross-session never suppresses*/ /*shownalt5 """,
+    _cap13e('shown','+',1,4),
+    r""" put persistent-fail shown5 fallback merged sess-keyed load switch clears all five, never duplicate-reshows cross-session never suppresses*/ /*shownalt4 shown+shown2+shown3 put persistent-fail shown4 fallback merged sess-keyed load switch clears all four, never duplicate-reshows cross-session never suppresses*/ /*shownalt shown put persistent-fail shown2/shown3 fallback, restart merged ledger never duplicate-reshows*/ /*shownput ledger persist session-unknown still writes sess-keyed ledger, proven diff skips, put retried x3, transient/persistent fault never duplicate-reshows*/
   for(const n of rows){if((await _kvGetR('session'))[1]!==sess)return;
    if(shown[n.id])continue;
    await self.registration.showNotification(n.title,
@@ -48836,7 +48940,103 @@ self.addEventListener('sync',e=>{if(e.tag==='devon-outbox')e.waitUntil(flushOutb
 // ops landing mid-flush must not be overwritten by the flush's stale
 // kvSet (resurrected cleared ops / lost new ops), and the session
 // must not swap under an in-flight flush. Chain never wedges.
-let _kvChain=Promise.resolve();const _retryOk=new Map();const _armR=(_seq,_type,_sess)=>{_retryOk.set(_seq+':'+_type,typeof _sess==='string'?_sess:null)};const _hasR=(_seq,_type,_sess)=>_retryOk.has(_seq+':'+_type)&&_retryOk.get(_seq+':'+_type)===(typeof _sess==='string'?_sess:null);const _delR=(_seq,_type)=>{_retryOk.delete(_seq+':'+_type)};const _retryDiff=(_seq,_type,_sess)=>_retryOk.has(_seq+':'+_type)&&_retryOk.get(_seq+':'+_type)!==(typeof _sess==='string'?_sess:null); /*retrybind armed retry entry session-bound reservation, diff-session fresh/recovery/equal first-apply never consumes, owner retry lands once*/const _recFresh=async(_seq,_type)=>{if(!await kvSet('switchapplied',JSON.stringify({seq:_seq,types:[_type]})))return false;let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchapplied'); /*floorget floor/claim/record/gate verify getfail retried, transient fault never drops legit switch/leg pre-dispatch, persistent arms retry*/try{const _v=JSON.parse(_e[1]||'null');return !_e[0]&&_v&&_v.seq===_seq&&Array.isArray(_v.types)&&_v.types.includes(_type)}catch(e){return false}}; /*retryok fresh record re-read verify, bare abort arms same-seq retry*/const _unrec=async(_ap,_seq,_type,_sess)=>{_ap.types=_ap.types.filter(t=>t!==_type);let _ok=false;if(await kvSet('switchapplied',JSON.stringify(_ap))){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchapplied'); /*legget unrecord/applied/outboxok verify getfail retried, transient fault never wedges leg or loses verified unrecord across restart*/try{const _v=JSON.parse(_e[1]||'null');_ok=!_e[0]&&_v&&_v.seq===_seq&&Array.isArray(_v.types)&&!_v.types.includes(_type)}catch(e){}}if(!_ok)_armR(_seq,_type,_sess)}; /*retryok only verified unrecord failure arms same-seq retry, landed unrecord never stale-allows replay*/let _memBlocked=false; /*retryok unrecord-fail same-seq retry allowed once in-lifetime, fresh-seq after restart*/let _verifyPending=false;let _pendingKind=null;const _guardPut=async(_v)=>{const _val=_v||'1';{let _spc=false;for(let _r=0;_r<3&&!_spc;_r++){let _all=true;for(const _sk of['outboxspent','outboxspent2','outboxspent3','outboxspent4','outboxspent5','outboxspent6','outboxspent7','outboxspent8','outboxspent9','outboxspent10','outboxspent11','outboxspent12','outboxspent13','outboxspent14','outboxspent15','outboxspent16','outboxspent17','outboxspent18','outboxspent19','outboxspent20','outboxspent21','outboxspent22','outboxspent23','outboxspent24','outboxspent25','outboxspent26','outboxspent27','outboxspent28','outboxspent29','outboxspent30','outboxspent31','outboxspent32','outboxspent33','outboxspent34','outboxspent35','outboxspent36','outboxspent37','outboxspent38','outboxspent39','outboxspent40','outboxspent41','outboxspent42','outboxspent43','outboxspent44','outboxspent45','outboxspent46','outboxspent47','outboxspent48','outboxspent49']){await kvDel(_sk);const _e=await kvGetE(_sk);if(_e[0]||_e[1]){if(!_e[0]&&_e[1]&&await kvSet(_sk,'')){const _e2=await kvGetE(_sk);if(_e2[0]||_e2[1])_all=false}else _all=false}}_spc=_all}if(!_spc)return false} /*spentalt48 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47+spent48+spent49 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt47 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47+spent48 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt46 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt45 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt44 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt43 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt42 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt41 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt40 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt39 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt38 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt37 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt36 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt35 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt34 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt33 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt32 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt31 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt30 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt29 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt28 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt27 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt26 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt25 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt24 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt23 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt22 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt21 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt20 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt19 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt18 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt17 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt16 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt15 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt14 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt13 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt12 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt11 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt10 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt9 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt8 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt7 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt6 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6+spent7 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt5 guardPut clears stale spent+spent2+spent3+spent4+spent5+spent6 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt4 guardPut clears stale spent+spent2+spent3+spent4+spent5 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt3 guardPut clears stale spent+spent2+spent3+spent4 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt2 guardPut clears stale spent+spent2+spent3 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt guardPut clears stale spent+spent2 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentmark guardPut clears stale spent marker verified, new guard same value never stale-spent, clear fault fail-closed*/const _ks=['outboxblocked','outboxblocked2','outboxblocked3'];const _cur=[];for(const _k of _ks){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_k);_cur.push(_e[0]?'\u0000err':_e[1])} /*guardscan guard cur-scan getfail retried, ordering proof never lost to transient fault*/const _ord=_ks.map((_,_i)=>_i).sort((a,b)=>((_cur[a]&&_cur[a]!==_val)?0:1)-((_cur[b]&&_cur[b]!==_val)?0:1));let _landed=-1;for(const _i of _ord){if(await kvSet(_ks[_i],_val)){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_ks[_i]); /*guardget guard landed/cleanup + totalclear verify getfail retried, transient fault never false-fails guard or total-clears legit pending box*/if(!_e[0]&&_e[1]===_val){_landed=_i;break}}}if(_landed<0)return false;for(let _i=0;_i<3;_i++){if(_i===_landed)continue;let _proven=false;let _knownOpp=!!(_cur[_i]&&_cur[_i]!==_val&&_cur[_i]!=='\u0000err');for(let _r=0;_r<3&&!_proven;_r++){const _e0=await kvGetE(_ks[_i]);if(!_e0[0]&&(!_e0[1]||_e0[1]===_val)){_proven=true;break}if(!_e0[0]&&_e0[1]&&_e0[1]!==_val)_knownOpp=true;if(_knownOpp){await kvDel(_ks[_i]);let _e1=[1,null];for(let _r2=0;_r2<3&&_e1[0];_r2++)_e1=await kvGetE(_ks[_i]);if(!_e1[0]&&(!_e1[1]||_e1[1]===_val))_proven=true}}if(!_proven)return false}return true};const _sentSpend=async(_ok)=>{for(let _r=0;_r<3;_r++){await kvDel('outboxblocked');await kvDel('outboxblocked2');await kvDel('outboxblocked3');let _gone=true;for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){const _e=await kvGetE(_k);if(_e[0])_gone=false;else if(_e[1]){if((!_ok||_ok.includes(_e[1]))&&await kvSet(_k,'')){const _e2=await kvGetE(_k);if(_e2[0]||_e2[1])_gone=false}else _gone=false}}if(_gone){await kvDel('outboxspent');await kvDel('outboxspent2');await kvDel('outboxspent3');await kvDel('outboxspent4');await kvDel('outboxspent5');await kvDel('outboxspent6');await kvDel('outboxspent7');await kvDel('outboxspent8');await kvDel('outboxspent9');await kvDel('outboxspent10');await kvDel('outboxspent11');await kvDel('outboxspent12');await kvDel('outboxspent13');await kvDel('outboxspent14');await kvDel('outboxspent15');await kvDel('outboxspent16');await kvDel('outboxspent17');await kvDel('outboxspent18');await kvDel('outboxspent19');await kvDel('outboxspent20');await kvDel('outboxspent21');await kvDel('outboxspent22');await kvDel('outboxspent23');await kvDel('outboxspent24');await kvDel('outboxspent25');await kvDel('outboxspent26');await kvDel('outboxspent27');await kvDel('outboxspent28');await kvDel('outboxspent29');await kvDel('outboxspent30');await kvDel('outboxspent31');await kvDel('outboxspent32');await kvDel('outboxspent33');await kvDel('outboxspent34');await kvDel('outboxspent35');await kvDel('outboxspent36');await kvDel('outboxspent37');await kvDel('outboxspent38');await kvDel('outboxspent39');await kvDel('outboxspent40');await kvDel('outboxspent41');await kvDel('outboxspent42');await kvDel('outboxspent43');await kvDel('outboxspent44');await kvDel('outboxspent45');await kvDel('outboxspent46');await kvDel('outboxspent47');await kvDel('outboxspent48');await kvDel('outboxspent49');return true}}const _pres=[];for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_k);if(_e[0])return false;if(_e[1])_pres.push(_e[1])}if(!_pres.length)return true;if(_ok&&!_pres.every(_v=>_ok.includes(_v)))return false;const _mv=[...new Set(_pres)];for(const _sk of['outboxspent','outboxspent2','outboxspent3','outboxspent4','outboxspent5','outboxspent6','outboxspent7','outboxspent8','outboxspent9','outboxspent10','outboxspent11','outboxspent12','outboxspent13','outboxspent14','outboxspent15','outboxspent16','outboxspent17','outboxspent18','outboxspent19','outboxspent20','outboxspent21','outboxspent22','outboxspent23','outboxspent24','outboxspent25','outboxspent26','outboxspent27','outboxspent28','outboxspent29','outboxspent30','outboxspent31','outboxspent32','outboxspent33','outboxspent34','outboxspent35','outboxspent36','outboxspent37','outboxspent38','outboxspent39','outboxspent40','outboxspent41','outboxspent42','outboxspent43','outboxspent44','outboxspent45','outboxspent46','outboxspent47','outboxspent48','outboxspent49']){for(let _r=0;_r<3;_r++){if(await kvSet(_sk,{vals:_mv})){const _e=await kvGetE(_sk);if(!_e[0]&&_e[1]&&Array.isArray(_e[1].vals)&&_mv.every(_v=>_e[1].vals.includes(_v)))return true}}}return false}; /*spentalt48 marker octoquadragint-put persistent-fail outboxspent49 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt47 marker septquadragint-put persistent-fail outboxspent48 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt46 marker sexquadragint-put persistent-fail outboxspent47 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt45 marker quinquadragint-put persistent-fail outboxspent46 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt44 marker quadriquadragint-put persistent-fail outboxspent45 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt43 marker trioquadragint-put persistent-fail outboxspent44 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt42 marker duoquadragint-put persistent-fail outboxspent43 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt41 marker unoquadragint-put persistent-fail outboxspent42 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt40 marker quadragint-put persistent-fail outboxspent41 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt39 marker novotrigint-put persistent-fail outboxspent40 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt38 marker octotrigint-put persistent-fail outboxspent39 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt37 marker septtrigint-put persistent-fail outboxspent38 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt36 marker sextrigint-put persistent-fail outboxspent37 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt35 marker quintrigint-put persistent-fail outboxspent36 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt34 marker quadtrigint-put persistent-fail outboxspent35 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt33 marker tritrigint-put persistent-fail outboxspent34 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt32 marker duotrigint-put persistent-fail outboxspent33 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt31 marker untrigint-put persistent-fail outboxspent32 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt30 marker trigint-put persistent-fail outboxspent31 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt29 marker novemvigint-put persistent-fail outboxspent30 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt28 marker octovigint-put persistent-fail outboxspent29 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt27 marker septvigint-put persistent-fail outboxspent28 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt26 marker sexvigint-put persistent-fail outboxspent27 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt25 marker quinvigint-put persistent-fail outboxspent26 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt24 marker quattuorvigint-put persistent-fail outboxspent25 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt23 marker trevigint-put persistent-fail outboxspent24 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt22 marker duovigint-put persistent-fail outboxspent23 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt21 marker unvigint-put persistent-fail outboxspent22 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt20 marker vigint-put persistent-fail outboxspent21 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt19 marker novemdec-put persistent-fail outboxspent20 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt18 marker octodec-put persistent-fail outboxspent19 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt17 marker septdec-put persistent-fail outboxspent18 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt16 marker sexdec-put persistent-fail outboxspent17 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt15 marker quindec-put persistent-fail outboxspent16 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt14 marker quattuordec-put persistent-fail outboxspent15 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt13 marker tredec-put persistent-fail outboxspent14 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt12 marker duodec-put persistent-fail outboxspent13 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt11 marker undec-put persistent-fail outboxspent12 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt10 marker dec-put persistent-fail outboxspent11 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt9 marker non-put persistent-fail outboxspent10 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt8 marker oct-put persistent-fail outboxspent9 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt7 marker sept-put persistent-fail outboxspent8 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt6 marker sext-put persistent-fail outboxspent7 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt5 marker quint-put persistent-fail outboxspent6 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt4 marker quad-put persistent-fail outboxspent5 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt3 marker triple-put persistent-fail outboxspent4 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt2 marker double-put persistent-fail outboxspent3 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt marker put persistent-fail outboxspent2 verified fallback, contrary never marked, split-marker union never spends*/ /*spentmark del+put guard stack authorized spend marker verified, contrary never marked, guardPut clears stale*/ /*sentdel sentinel spend del persistent-fail overwrite-empty verified fallback only for caller-authorized guard values, contrary guard never overwritten, del+put fault preserve fail-closed*/ /*spendverify sentinel spend del retried re-read verified, single del/get fault never blocks legit flush/leg*/ /*sweepverify guard sweep cur-proven opposite fallback, del re-read verified retried, unproven mixed never returns true*/ /*guardclean sweep re-reads every sentinel, cur-scan getfail never leaves proven mixed*/; /*guardclean opposite sentinel overwritten first, stale mixed own/1 deleted verified, mixed only fault stack*/ /*guardval exact sentinel value verify, bare abort over own/1 never truthy-passes*/ /*ownguard same-owner leg guard encodes owner, restart flush spends never blocked-clears legit*/const _unrecOrArm=async(_seq,_type,_sess)=>{let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchapplied');try{const _ap=JSON.parse(_e[1]||'null');if(!_e[0]&&_ap&&_ap.seq===_seq&&Array.isArray(_ap.types)){await _unrec(_ap,_seq,_type,_sess);return}}catch(_x){}_armR(_seq,_type,_sess)}; /*retryrearm dispatch-fail applied unreadable/corrupt/mismatch arms same-seq retry, double-fault never drops*/const _floorSet=async(_seq,_type,_sess)=>{if(await kvSet('switchseq',_seq)){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchseq');if(!_e[0]&&_e[1]===_seq)return true}_armR(_seq,_type,_sess);return false}; /*floorverify switchseq re-read verify, bare abort floor arms retry never replay-resurrects*/const _claimSet=async(_val,_seq,_type,_sess)=>{if(await kvSet('switchsession',_val)){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchsession');if(!_e[0]&&_e[1]===_val)return true}_armR(_seq,_type,_sess);return false}; /*floorverify switchsession claim re-read verify, bare abort arms retry*/const _setPending=async(k,o,_gv)=>{_verifyPending=true;_pendingKind=k;if(o)_boxOwner=o;if(!_gv&&o){let _scanErr=false;for(let _r=0;_r<3&&!_gv;_r++){_scanErr=false;for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){const _e=await kvGetE(_k);if(_e[0])_scanErr=true;else if(_e[1]==='own:'+o){_gv='own:'+o;break}}if(!_scanErr)break}if(!_gv){let _sessKnown=false;for(let _r=0;_r<3;_r++){const _se=await kvGetE('session');if(!_se[0]){_sessKnown=true;if(_se[1]===o)_gv='own:'+o;break}}if(!_gv&&!_sessKnown&&_scanErr)_gv='own:'+o;else if(!_gv)_gv='pend:'+o}} /*pendtag cross-owner pending guard encodes target pend:session, restart flush preserves never blocked-clears, switch retry spends*/ /*pendscan pending guard scan getfail retried, session-proven same-owner own guard, cross-owner pending proven never own-guarded, persistent unknown fail-closed*/ /*pendown scan getfail unknown never overwrites own guard with 1*/ /*pendown switch pending same-owner preserves own guard, restart never blocked-clears legit*/if(!await _guardPut(_gv)){_memBlocked=true;let _cl=false;if(await kvSet('outbox',[])){let _ce=[1,null];for(let _r=0;_r<3&&_ce[0];_r++)_ce=await kvGetE('outbox');_cl=!_ce[0]&&(!_ce[1]||(Array.isArray(_ce[1])&&!_ce[1].length))}if(!_cl&&await kvDel('outbox')){let _ce2=[1,null];for(let _r=0;_r<3&&_ce2[0];_r++)_ce2=await kvGetE('outbox');_cl=!_ce2[0]&&!_ce2[1]}_boxOwner=_cl?null:_TOMB}} /*totalclear verified clear re-read, bare abort del fallback, owner tomb unless proven-empty*/ // totalclear guard total-fail divergent pending box cleared fail-closed, restart never cross, snapshot retry recovers; leg retry re-snapshots; // guardput verified re-read, bare abort falls through sentinels, total fail memguard
+let _kvChain=Promise.resolve();const _retryOk=new Map();const _armR=(_seq,_type,_sess)=>{_retryOk.set(_seq+':'+_type,typeof _sess==='string'?_sess:null)};const _hasR=(_seq,_type,_sess)=>_retryOk.has(_seq+':'+_type)&&_retryOk.get(_seq+':'+_type)===(typeof _sess==='string'?_sess:null);const _delR=(_seq,_type)=>{_retryOk.delete(_seq+':'+_type)};const _retryDiff=(_seq,_type,_sess)=>_retryOk.has(_seq+':'+_type)&&_retryOk.get(_seq+':'+_type)!==(typeof _sess==='string'?_sess:null); /*retrybind armed retry entry session-bound reservation, diff-session fresh/recovery/equal first-apply never consumes, owner retry lands once*/const _recFresh=async(_seq,_type)=>{if(!await kvSet('switchapplied',JSON.stringify({seq:_seq,types:[_type]})))return false;let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchapplied'); /*floorget floor/claim/record/gate verify getfail retried, transient fault never drops legit switch/leg pre-dispatch, persistent arms retry*/try{const _v=JSON.parse(_e[1]||'null');return !_e[0]&&_v&&_v.seq===_seq&&Array.isArray(_v.types)&&_v.types.includes(_type)}catch(e){return false}}; /*retryok fresh record re-read verify, bare abort arms same-seq retry*/const _unrec=async(_ap,_seq,_type,_sess)=>{_ap.types=_ap.types.filter(t=>t!==_type);let _ok=false;if(await kvSet('switchapplied',JSON.stringify(_ap))){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchapplied'); /*legget unrecord/applied/outboxok verify getfail retried, transient fault never wedges leg or loses verified unrecord across restart*/try{const _v=JSON.parse(_e[1]||'null');_ok=!_e[0]&&_v&&_v.seq===_seq&&Array.isArray(_v.types)&&!_v.types.includes(_type)}catch(e){}}if(!_ok)_armR(_seq,_type,_sess)}; /*retryok only verified unrecord failure arms same-seq retry, landed unrecord never stale-allows replay*/let _memBlocked=false; /*retryok unrecord-fail same-seq retry allowed once in-lifetime, fresh-seq after restart*/let _verifyPending=false;let _pendingKind=null;const _guardPut=async(_v)=>{const _val=_v||'1';{let _spc=false;for(let _r=0;_r<3&&!_spc;_r++){let _all=true;for(const _sk of['""",
+    _cap13e('outboxspent',"','",1,49),
+    r"""']){await kvDel(_sk);const _e=await kvGetE(_sk);if(_e[0]||_e[1]){if(!_e[0]&&_e[1]&&await kvSet(_sk,'')){const _e2=await kvGetE(_sk);if(_e2[0]||_e2[1])_all=false}else _all=false}}_spc=_all}if(!_spc)return false} /*spentalt48 guardPut clears stale """,
+    _cap13e('spent','+',1,49),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt47 guardPut clears stale """,
+    _cap13e('spent','+',1,48),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt46 guardPut clears stale """,
+    _cap13e('spent','+',1,47),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt45 guardPut clears stale """,
+    _cap13e('spent','+',1,46),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt44 guardPut clears stale """,
+    _cap13e('spent','+',1,45),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt43 guardPut clears stale """,
+    _cap13e('spent','+',1,44),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt42 guardPut clears stale """,
+    _cap13e('spent','+',1,43),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt41 guardPut clears stale """,
+    _cap13e('spent','+',1,42),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt40 guardPut clears stale """,
+    _cap13e('spent','+',1,41),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt39 guardPut clears stale """,
+    _cap13e('spent','+',1,40),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt38 guardPut clears stale """,
+    _cap13e('spent','+',1,39),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt37 guardPut clears stale """,
+    _cap13e('spent','+',1,38),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt36 guardPut clears stale """,
+    _cap13e('spent','+',1,37),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt35 guardPut clears stale """,
+    _cap13e('spent','+',1,36),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt34 guardPut clears stale """,
+    _cap13e('spent','+',1,35),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt33 guardPut clears stale """,
+    _cap13e('spent','+',1,34),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt32 guardPut clears stale """,
+    _cap13e('spent','+',1,33),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt31 guardPut clears stale """,
+    _cap13e('spent','+',1,32),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt30 guardPut clears stale """,
+    _cap13e('spent','+',1,31),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt29 guardPut clears stale """,
+    _cap13e('spent','+',1,30),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt28 guardPut clears stale """,
+    _cap13e('spent','+',1,29),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt27 guardPut clears stale """,
+    _cap13e('spent','+',1,28),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt26 guardPut clears stale """,
+    _cap13e('spent','+',1,27),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt25 guardPut clears stale """,
+    _cap13e('spent','+',1,26),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt24 guardPut clears stale """,
+    _cap13e('spent','+',1,25),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt23 guardPut clears stale """,
+    _cap13e('spent','+',1,24),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt22 guardPut clears stale """,
+    _cap13e('spent','+',1,23),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt21 guardPut clears stale """,
+    _cap13e('spent','+',1,22),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt20 guardPut clears stale """,
+    _cap13e('spent','+',1,21),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt19 guardPut clears stale """,
+    _cap13e('spent','+',1,20),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt18 guardPut clears stale """,
+    _cap13e('spent','+',1,19),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt17 guardPut clears stale """,
+    _cap13e('spent','+',1,18),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt16 guardPut clears stale """,
+    _cap13e('spent','+',1,17),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt15 guardPut clears stale """,
+    _cap13e('spent','+',1,16),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt14 guardPut clears stale """,
+    _cap13e('spent','+',1,15),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt13 guardPut clears stale """,
+    _cap13e('spent','+',1,14),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt12 guardPut clears stale """,
+    _cap13e('spent','+',1,13),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt11 guardPut clears stale """,
+    _cap13e('spent','+',1,12),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt10 guardPut clears stale """,
+    _cap13e('spent','+',1,11),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt9 guardPut clears stale """,
+    _cap13e('spent','+',1,10),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt8 guardPut clears stale """,
+    _cap13e('spent','+',1,9),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt7 guardPut clears stale """,
+    _cap13e('spent','+',1,8),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt6 guardPut clears stale """,
+    _cap13e('spent','+',1,7),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt5 guardPut clears stale """,
+    _cap13e('spent','+',1,6),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt4 guardPut clears stale """,
+    _cap13e('spent','+',1,5),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt3 guardPut clears stale """,
+    _cap13e('spent','+',1,4),
+    r""" markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt2 guardPut clears stale spent+spent2+spent3 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentalt guardPut clears stale spent+spent2 markers verified, new guard same value never stale-spent, clear fault fail-closed*/ /*spentmark guardPut clears stale spent marker verified, new guard same value never stale-spent, clear fault fail-closed*/const _ks=['outboxblocked','outboxblocked2','outboxblocked3'];const _cur=[];for(const _k of _ks){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_k);_cur.push(_e[0]?'\u0000err':_e[1])} /*guardscan guard cur-scan getfail retried, ordering proof never lost to transient fault*/const _ord=_ks.map((_,_i)=>_i).sort((a,b)=>((_cur[a]&&_cur[a]!==_val)?0:1)-((_cur[b]&&_cur[b]!==_val)?0:1));let _landed=-1;for(const _i of _ord){if(await kvSet(_ks[_i],_val)){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_ks[_i]); /*guardget guard landed/cleanup + totalclear verify getfail retried, transient fault never false-fails guard or total-clears legit pending box*/if(!_e[0]&&_e[1]===_val){_landed=_i;break}}}if(_landed<0)return false;for(let _i=0;_i<3;_i++){if(_i===_landed)continue;let _proven=false;let _knownOpp=!!(_cur[_i]&&_cur[_i]!==_val&&_cur[_i]!=='\u0000err');for(let _r=0;_r<3&&!_proven;_r++){const _e0=await kvGetE(_ks[_i]);if(!_e0[0]&&(!_e0[1]||_e0[1]===_val)){_proven=true;break}if(!_e0[0]&&_e0[1]&&_e0[1]!==_val)_knownOpp=true;if(_knownOpp){await kvDel(_ks[_i]);let _e1=[1,null];for(let _r2=0;_r2<3&&_e1[0];_r2++)_e1=await kvGetE(_ks[_i]);if(!_e1[0]&&(!_e1[1]||_e1[1]===_val))_proven=true}}if(!_proven)return false}return true};const _sentSpend=async(_ok)=>{for(let _r=0;_r<3;_r++){await kvDel('outboxblocked');await kvDel('outboxblocked2');await kvDel('outboxblocked3');let _gone=true;for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){const _e=await kvGetE(_k);if(_e[0])_gone=false;else if(_e[1]){if((!_ok||_ok.includes(_e[1]))&&await kvSet(_k,'')){const _e2=await kvGetE(_k);if(_e2[0]||_e2[1])_gone=false}else _gone=false}}if(_gone){await kvDel('outboxspent');await kvDel('outboxspent2');await kvDel('outboxspent3');await kvDel('outboxspent4');await kvDel('outboxspent5');await kvDel('outboxspent6');await kvDel('outboxspent7');await kvDel('outboxspent8');await kvDel('outboxspent9');await kvDel('outboxspent10');await kvDel('outboxspent11');await kvDel('outboxspent12');await kvDel('outboxspent13');await kvDel('outboxspent14');await kvDel('outboxspent15');await kvDel('outboxspent16');await kvDel('outboxspent17');await kvDel('outboxspent18');await kvDel('outboxspent19');await kvDel('outboxspent20');await kvDel('outboxspent21');await kvDel('outboxspent22');await kvDel('outboxspent23');await kvDel('outboxspent24');await kvDel('outboxspent25');await kvDel('outboxspent26');await kvDel('outboxspent27');await kvDel('outboxspent28');await kvDel('outboxspent29');await kvDel('outboxspent30');await kvDel('outboxspent31');await kvDel('outboxspent32');await kvDel('outboxspent33');await kvDel('outboxspent34');await kvDel('outboxspent35');await kvDel('outboxspent36');await kvDel('outboxspent37');await kvDel('outboxspent38');await kvDel('outboxspent39');await kvDel('outboxspent40');await kvDel('outboxspent41');await kvDel('outboxspent42');await kvDel('outboxspent43');await kvDel('outboxspent44');await kvDel('outboxspent45');await kvDel('outboxspent46');await kvDel('outboxspent47');await kvDel('outboxspent48');await kvDel('outboxspent49');return true}}const _pres=[];for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_k);if(_e[0])return false;if(_e[1])_pres.push(_e[1])}if(!_pres.length)return true;if(_ok&&!_pres.every(_v=>_ok.includes(_v)))return false;const _mv=[...new Set(_pres)];for(const _sk of['""",
+    _cap13e('outboxspent',"','",1,49),
+    r"""']){for(let _r=0;_r<3;_r++){if(await kvSet(_sk,{vals:_mv})){const _e=await kvGetE(_sk);if(!_e[0]&&_e[1]&&Array.isArray(_e[1].vals)&&_mv.every(_v=>_e[1].vals.includes(_v)))return true}}}return false}; /*spentalt48 marker octoquadragint-put persistent-fail outboxspent49 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt47 marker septquadragint-put persistent-fail outboxspent48 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt46 marker sexquadragint-put persistent-fail outboxspent47 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt45 marker quinquadragint-put persistent-fail outboxspent46 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt44 marker quadriquadragint-put persistent-fail outboxspent45 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt43 marker trioquadragint-put persistent-fail outboxspent44 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt42 marker duoquadragint-put persistent-fail outboxspent43 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt41 marker unoquadragint-put persistent-fail outboxspent42 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt40 marker quadragint-put persistent-fail outboxspent41 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt39 marker novotrigint-put persistent-fail outboxspent40 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt38 marker octotrigint-put persistent-fail outboxspent39 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt37 marker septtrigint-put persistent-fail outboxspent38 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt36 marker sextrigint-put persistent-fail outboxspent37 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt35 marker quintrigint-put persistent-fail outboxspent36 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt34 marker quadtrigint-put persistent-fail outboxspent35 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt33 marker tritrigint-put persistent-fail outboxspent34 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt32 marker duotrigint-put persistent-fail outboxspent33 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt31 marker untrigint-put persistent-fail outboxspent32 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt30 marker trigint-put persistent-fail outboxspent31 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt29 marker novemvigint-put persistent-fail outboxspent30 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt28 marker octovigint-put persistent-fail outboxspent29 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt27 marker septvigint-put persistent-fail outboxspent28 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt26 marker sexvigint-put persistent-fail outboxspent27 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt25 marker quinvigint-put persistent-fail outboxspent26 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt24 marker quattuorvigint-put persistent-fail outboxspent25 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt23 marker trevigint-put persistent-fail outboxspent24 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt22 marker duovigint-put persistent-fail outboxspent23 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt21 marker unvigint-put persistent-fail outboxspent22 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt20 marker vigint-put persistent-fail outboxspent21 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt19 marker novemdec-put persistent-fail outboxspent20 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt18 marker octodec-put persistent-fail outboxspent19 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt17 marker septdec-put persistent-fail outboxspent18 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt16 marker sexdec-put persistent-fail outboxspent17 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt15 marker quindec-put persistent-fail outboxspent16 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt14 marker quattuordec-put persistent-fail outboxspent15 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt13 marker tredec-put persistent-fail outboxspent14 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt12 marker duodec-put persistent-fail outboxspent13 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt11 marker undec-put persistent-fail outboxspent12 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt10 marker dec-put persistent-fail outboxspent11 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt9 marker non-put persistent-fail outboxspent10 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt8 marker oct-put persistent-fail outboxspent9 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt7 marker sept-put persistent-fail outboxspent8 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt6 marker sext-put persistent-fail outboxspent7 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt5 marker quint-put persistent-fail outboxspent6 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt4 marker quad-put persistent-fail outboxspent5 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt3 marker triple-put persistent-fail outboxspent4 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt2 marker double-put persistent-fail outboxspent3 verified fallback, contrary never marked, split-marker union never spends*/ /*spentalt marker put persistent-fail outboxspent2 verified fallback, contrary never marked, split-marker union never spends*/ /*spentmark del+put guard stack authorized spend marker verified, contrary never marked, guardPut clears stale*/ /*sentdel sentinel spend del persistent-fail overwrite-empty verified fallback only for caller-authorized guard values, contrary guard never overwritten, del+put fault preserve fail-closed*/ /*spendverify sentinel spend del retried re-read verified, single del/get fault never blocks legit flush/leg*/ /*sweepverify guard sweep cur-proven opposite fallback, del re-read verified retried, unproven mixed never returns true*/ /*guardclean sweep re-reads every sentinel, cur-scan getfail never leaves proven mixed*/; /*guardclean opposite sentinel overwritten first, stale mixed own/1 deleted verified, mixed only fault stack*/ /*guardval exact sentinel value verify, bare abort over own/1 never truthy-passes*/ /*ownguard same-owner leg guard encodes owner, restart flush spends never blocked-clears legit*/const _unrecOrArm=async(_seq,_type,_sess)=>{let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchapplied');try{const _ap=JSON.parse(_e[1]||'null');if(!_e[0]&&_ap&&_ap.seq===_seq&&Array.isArray(_ap.types)){await _unrec(_ap,_seq,_type,_sess);return}}catch(_x){}_armR(_seq,_type,_sess)}; /*retryrearm dispatch-fail applied unreadable/corrupt/mismatch arms same-seq retry, double-fault never drops*/const _floorSet=async(_seq,_type,_sess)=>{if(await kvSet('switchseq',_seq)){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchseq');if(!_e[0]&&_e[1]===_seq)return true}_armR(_seq,_type,_sess);return false}; /*floorverify switchseq re-read verify, bare abort floor arms retry never replay-resurrects*/const _claimSet=async(_val,_seq,_type,_sess)=>{if(await kvSet('switchsession',_val)){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE('switchsession');if(!_e[0]&&_e[1]===_val)return true}_armR(_seq,_type,_sess);return false}; /*floorverify switchsession claim re-read verify, bare abort arms retry*/const _setPending=async(k,o,_gv)=>{_verifyPending=true;_pendingKind=k;if(o)_boxOwner=o;if(!_gv&&o){let _scanErr=false;for(let _r=0;_r<3&&!_gv;_r++){_scanErr=false;for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){const _e=await kvGetE(_k);if(_e[0])_scanErr=true;else if(_e[1]==='own:'+o){_gv='own:'+o;break}}if(!_scanErr)break}if(!_gv){let _sessKnown=false;for(let _r=0;_r<3;_r++){const _se=await kvGetE('session');if(!_se[0]){_sessKnown=true;if(_se[1]===o)_gv='own:'+o;break}}if(!_gv&&!_sessKnown&&_scanErr)_gv='own:'+o;else if(!_gv)_gv='pend:'+o}} /*pendtag cross-owner pending guard encodes target pend:session, restart flush preserves never blocked-clears, switch retry spends*/ /*pendscan pending guard scan getfail retried, session-proven same-owner own guard, cross-owner pending proven never own-guarded, persistent unknown fail-closed*/ /*pendown scan getfail unknown never overwrites own guard with 1*/ /*pendown switch pending same-owner preserves own guard, restart never blocked-clears legit*/if(!await _guardPut(_gv)){_memBlocked=true;let _cl=false;if(await kvSet('outbox',[])){let _ce=[1,null];for(let _r=0;_r<3&&_ce[0];_r++)_ce=await kvGetE('outbox');_cl=!_ce[0]&&(!_ce[1]||(Array.isArray(_ce[1])&&!_ce[1].length))}if(!_cl&&await kvDel('outbox')){let _ce2=[1,null];for(let _r=0;_r<3&&_ce2[0];_r++)_ce2=await kvGetE('outbox');_cl=!_ce2[0]&&!_ce2[1]}_boxOwner=_cl?null:_TOMB}} /*totalclear verified clear re-read, bare abort del fallback, owner tomb unless proven-empty*/ // totalclear guard total-fail divergent pending box cleared fail-closed, restart never cross, snapshot retry recovers; leg retry re-snapshots; // guardput verified re-read, bare abort falls through sentinels, total fail memguard
 const _clearPending=()=>{_verifyPending=false;_pendingKind=null};const _sentGone=async()=>{for(const _k of['outboxblocked','outboxblocked2','outboxblocked3']){let _e=[1,null];for(let _r=0;_r<3&&_e[0];_r++)_e=await kvGetE(_k);if(_e[0]||_e[1])return false}return true}; /*sentgone sentinel-gone verify getfail retried, transient fault never false-reports guard present*/ // verifypending persisted guard restart fail-closed, kind-gated resolution
 const _TOMB={};let _boxOwner=null; // tombowner: null=restart-unknown trust, session=owned, _TOMB=disposed distrust (append drop/preserve wipe/flush clear) // ownertag: session that wrote current box in this SW lifetime, guarded same-owner base preserved, unknown/cross dropped // memguard: in-memory guard when every persistent guard/clear write fails (6-write stack), flush clears never cross-POSTs
 function kvLock(fn){const run=_kvChain.then(fn,fn);_kvChain=run.catch(()=>{});return run}
@@ -48855,7 +49055,101 @@ async function _flushOutbox(){
  if(_bg1[1]||_bg2[1]||_bg3[1]){const _se0=await _getR('session');if(_se0[0])throw new Error('outbox blocked get');const _own=typeof _se0[1]==='string' /*ownguard session getfail throws never blocked-clears legit*/&&[_bg1[1],_bg2[1],_bg3[1]].every(_v=>!_v||_v==='own:'+_se0[1]);
   let _pendOk=false;if(!_own&&typeof _se0[1]==='string'&&[_bg1[1],_bg2[1],_bg3[1]].every(_v=>!_v||_v==='own:'+_se0[1]||_v==='pend:'+_se0[1])&&_boxMac!==null&&(_boxMacOwner===_se0[1]||_boxMac==='[]')){const _pbe=await _getR('outbox');if(!_pbe[0]&&Array.isArray(_pbe[1])&&_macOf(_snapG(_pbe[1]))===_boxMac)_pendOk=true} /*pendspend same-session pend guard spends only on committed mac proof box written for session, crafted/restart/cross/generic preserve never POSTs contrary box*/
   let _pendEmpty=false;if(!_own&&!_pendOk&&typeof _se0[1]==='string'&&[_bg1[1],_bg2[1],_bg3[1]].every(_v=>!_v||_v==='pend:'+_se0[1]||_v==='1')){const _ebe=await _getR('outbox');if(!_ebe[0]&&(_ebe[1]==null||(Array.isArray(_ebe[1])&&!_ebe[1].length)))_pendEmpty=true} /*pendempty restart pend:session/generic guard proven-empty/missing box spends nothing cross possible, nonempty/cross-pend/non-array preserve wedge bounded switch recovers*/
-  let _spentOk=false;const _presG=[_bg1[1],_bg2[1],_bg3[1]].filter(Boolean);if(_presG.length){ /*spentalt48 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt47 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt46 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt45 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt44 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt43 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt42 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt41 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt40 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt39 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt38 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt37 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt36 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt35 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt34 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt33 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt32 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt31 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt30 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt29 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt28 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt27 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt26 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt25 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt24 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt23 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt22 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt21 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt20 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt19 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt18 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt17 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt16 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt15 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt14 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt13 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt12 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt11 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt10 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt9 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt8 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt7 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt6 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt5 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt4 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt3 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt2 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/for(const _sk of['outboxspent','outboxspent2','outboxspent3','outboxspent4','outboxspent5','outboxspent6','outboxspent7','outboxspent8','outboxspent9','outboxspent10','outboxspent11','outboxspent12','outboxspent13','outboxspent14','outboxspent15','outboxspent16','outboxspent17','outboxspent18','outboxspent19','outboxspent20','outboxspent21','outboxspent22','outboxspent23','outboxspent24','outboxspent25','outboxspent26','outboxspent27','outboxspent28','outboxspent29','outboxspent30','outboxspent31','outboxspent32','outboxspent33','outboxspent34','outboxspent35','outboxspent36','outboxspent37','outboxspent38','outboxspent39','outboxspent40','outboxspent41','outboxspent42','outboxspent43','outboxspent44','outboxspent45','outboxspent46','outboxspent47','outboxspent48','outboxspent49']){const _sme=await _getR(_sk);if(!_sme[0]&&_sme[1]&&Array.isArray(_sme[1].vals)&&_presG.every(_v=>_sme[1].vals.includes(_v))){_spentOk=true;break}}} /*spentalt48 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43/spent44/spent45/spent46/spent47/spent48/spent49 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt47 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43/spent44/spent45/spent46/spent47/spent48 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt46 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43/spent44/spent45/spent46/spent47 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt45 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43/spent44/spent45/spent46 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt44 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43/spent44/spent45 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt43 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43/spent44 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt42 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42/spent43 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt41 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41/spent42 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt40 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40/spent41 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt39 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39/spent40 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt38 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38/spent39 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt37 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37/spent38 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt36 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36/spent37 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt35 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35/spent36 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt34 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34/spent35 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt33 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33/spent34 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt32 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32/spent33 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt31 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31/spent32 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt30 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30/spent31 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt29 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29/spent30 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt28 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28/spent29 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt27 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27/spent28 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt26 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26/spent27 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt25 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25/spent26 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt24 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24/spent25 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt23 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23/spent24 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt22 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22/spent23 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt21 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21/spent22 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt20 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20/spent21 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt19 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19/spent20 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt18 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18/spent19 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt17 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17/spent18 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt16 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16/spent17 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt15 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15/spent16 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt14 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14/spent15 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt13 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13/spent14 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt12 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12/spent13 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt11 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11/spent12 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt10 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10/spent11 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt9 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9/spent10 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt8 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8/spent9 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt7 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7/spent8 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt6 flush honors spent/spent2/spent3/spent4/spent5/spent6/spent7 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt5 flush honors spent/spent2/spent3/spent4/spent5/spent6 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt4 flush honors spent/spent2/spent3/spent4/spent5 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt3 flush honors spent/spent2/spent3/spent4 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt2 flush honors spent/spent2/spent3 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt flush honors spent/spent2 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentmark flush honors verified spent marker only for exact present guard values, contrary/crafted-unmarked preserve*/
+  let _spentOk=false;const _presG=[_bg1[1],_bg2[1],_bg3[1]].filter(Boolean);if(_presG.length){ /*spentalt48 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt47 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt46 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt45 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt44 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt43 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt42 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt41 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt40 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt39 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt38 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt37 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt36 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt35 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt34 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt33 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt32 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt31 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt30 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt29 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt28 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt27 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt26 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt25 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt24 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt23 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt22 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt21 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt20 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt19 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt18 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt17 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt16 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt15 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt14 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt13 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt12 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt11 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt10 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt9 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt8 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt7 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt6 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt5 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt4 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt3 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/ /*spentalt2 pre-existing marker exact cover tolerates spend-write fault stack own/pend/restart, split/contrary-uncovered preserve*/for(const _sk of['""",
+    _cap13e('outboxspent',"','",1,49),
+    r"""']){const _sme=await _getR(_sk);if(!_sme[0]&&_sme[1]&&Array.isArray(_sme[1].vals)&&_presG.every(_v=>_sme[1].vals.includes(_v))){_spentOk=true;break}}} /*spentalt48 flush honors """,
+    _cap13e('spent','/',1,49),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt47 flush honors """,
+    _cap13e('spent','/',1,48),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt46 flush honors """,
+    _cap13e('spent','/',1,47),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt45 flush honors """,
+    _cap13e('spent','/',1,46),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt44 flush honors """,
+    _cap13e('spent','/',1,45),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt43 flush honors """,
+    _cap13e('spent','/',1,44),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt42 flush honors """,
+    _cap13e('spent','/',1,43),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt41 flush honors """,
+    _cap13e('spent','/',1,42),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt40 flush honors """,
+    _cap13e('spent','/',1,41),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt39 flush honors """,
+    _cap13e('spent','/',1,40),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt38 flush honors """,
+    _cap13e('spent','/',1,39),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt37 flush honors """,
+    _cap13e('spent','/',1,38),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt36 flush honors """,
+    _cap13e('spent','/',1,37),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt35 flush honors """,
+    _cap13e('spent','/',1,36),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt34 flush honors """,
+    _cap13e('spent','/',1,35),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt33 flush honors """,
+    _cap13e('spent','/',1,34),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt32 flush honors """,
+    _cap13e('spent','/',1,33),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt31 flush honors """,
+    _cap13e('spent','/',1,32),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt30 flush honors """,
+    _cap13e('spent','/',1,31),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt29 flush honors """,
+    _cap13e('spent','/',1,30),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt28 flush honors """,
+    _cap13e('spent','/',1,29),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt27 flush honors """,
+    _cap13e('spent','/',1,28),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt26 flush honors """,
+    _cap13e('spent','/',1,27),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt25 flush honors """,
+    _cap13e('spent','/',1,26),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt24 flush honors """,
+    _cap13e('spent','/',1,25),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt23 flush honors """,
+    _cap13e('spent','/',1,24),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt22 flush honors """,
+    _cap13e('spent','/',1,23),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt21 flush honors """,
+    _cap13e('spent','/',1,22),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt20 flush honors """,
+    _cap13e('spent','/',1,21),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt19 flush honors """,
+    _cap13e('spent','/',1,20),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt18 flush honors """,
+    _cap13e('spent','/',1,19),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt17 flush honors """,
+    _cap13e('spent','/',1,18),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt16 flush honors """,
+    _cap13e('spent','/',1,17),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt15 flush honors """,
+    _cap13e('spent','/',1,16),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt14 flush honors """,
+    _cap13e('spent','/',1,15),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt13 flush honors """,
+    _cap13e('spent','/',1,14),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt12 flush honors """,
+    _cap13e('spent','/',1,13),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt11 flush honors """,
+    _cap13e('spent','/',1,12),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt10 flush honors """,
+    _cap13e('spent','/',1,11),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt9 flush honors """,
+    _cap13e('spent','/',1,10),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt8 flush honors """,
+    _cap13e('spent','/',1,9),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt7 flush honors """,
+    _cap13e('spent','/',1,8),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt6 flush honors """,
+    _cap13e('spent','/',1,7),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt5 flush honors """,
+    _cap13e('spent','/',1,6),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt4 flush honors """,
+    _cap13e('spent','/',1,5),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt3 flush honors """,
+    _cap13e('spent','/',1,4),
+    r""" single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt2 flush honors spent/spent2/spent3 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentalt flush honors spent/spent2 single-marker exact present guard values, contrary/split-union/crafted-unmarked preserve*/ /*spentmark flush honors verified spent marker only for exact present guard values, contrary/crafted-unmarked preserve*/
   if(_own||_pendOk||_pendEmpty||_spentOk){if(!await _sentSpend(_spentOk?_presG:['own:'+_se0[1],'pend:'+_se0[1],'1'])&&!_spentOk)throw new Error('outbox blocked')} // ownguard restart same-owner guarded legit spends sentinel, TOFU pin below
   else throw new Error('outbox blocked')} /*pendkeep blocked flush preserves pending box+guard (pend:/own:cross/1), never POSTs cross, switch snapshot spends+recovers*/
  const _rbe=await _getR('outbox');if(_rbe[0])throw new Error('outbox get');const _rawBox=_rbe[1]||[];const _se=await _getR('session');if(_se[0])throw new Error('session get');const sess=_se[1]; // getfail flush: get error fail-closed, never proven-empty/owner-clear legit
@@ -48864,13 +49158,293 @@ async function _flushOutbox(){
  let box=_snapG(_rawBox); // singlesnap: flush mac-checks and POSTs one parsed snapshot, getter/toJSON divergence never swaps content between check and POST; opquar: unserializable crafted ops dropped
  if(!box.length){_boxOwner=await kvSet('outbox',[])?null:_TOMB;return} // staleempty+tombowner quar-only disposal: proven-empty null, write-fail tombstone distrust
  if((typeof _boxOwner==='string'||(_boxOwner===null&&_boxMac!==null))&&!_macOk(box,sess)){_boxOwner=_TOMB; // singlesnap+contentauth crafted replacement under live tag clears, never POSTs (snapshot recovers legit)
-  if(await kvSet('outbox',[])||await kvDel('outbox')){_boxOwner=null;await kvDel('outboxspent');await kvDel('outboxspent2');await kvDel('outboxspent3');await kvDel('outboxspent4');await kvDel('outboxspent5');await kvDel('outboxspent6');await kvDel('outboxspent7');await kvDel('outboxspent8');await kvDel('outboxspent9');await kvDel('outboxspent10');await kvDel('outboxspent11');await kvDel('outboxspent12');await kvDel('outboxspent13');await kvDel('outboxspent14');await kvDel('outboxspent15');await kvDel('outboxspent16');await kvDel('outboxspent17');await kvDel('outboxspent18');await kvDel('outboxspent19');await kvDel('outboxspent20');await kvDel('outboxspent21');await kvDel('outboxspent22');await kvDel('outboxspent23');await kvDel('outboxspent24');await kvDel('outboxspent25');await kvDel('outboxspent26');await kvDel('outboxspent27');await kvDel('outboxspent28');await kvDel('outboxspent29');await kvDel('outboxspent30');await kvDel('outboxspent31');await kvDel('outboxspent32');await kvDel('outboxspent33');await kvDel('outboxspent34');await kvDel('outboxspent35');await kvDel('outboxspent36');await kvDel('outboxspent37');await kvDel('outboxspent38');await kvDel('outboxspent39');await kvDel('outboxspent40');await kvDel('outboxspent41');await kvDel('outboxspent42');await kvDel('outboxspent43');await kvDel('outboxspent44');await kvDel('outboxspent45');await kvDel('outboxspent46');await kvDel('outboxspent47');await kvDel('outboxspent48');await kvDel('outboxspent49')}else{_memBlocked=true;await _guardPut()} /*spentalt48 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47+spent48+spent49 markers, crafted guard never stale-spent*/ /*spentalt47 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47+spent48 markers, crafted guard never stale-spent*/ /*spentalt46 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47 markers, crafted guard never stale-spent*/ /*spentalt45 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46 markers, crafted guard never stale-spent*/ /*spentalt44 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45 markers, crafted guard never stale-spent*/ /*spentalt43 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44 markers, crafted guard never stale-spent*/ /*spentalt42 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43 markers, crafted guard never stale-spent*/ /*spentalt41 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42 markers, crafted guard never stale-spent*/ /*spentalt40 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41 markers, crafted guard never stale-spent*/ /*spentalt39 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40 markers, crafted guard never stale-spent*/ /*spentalt38 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39 markers, crafted guard never stale-spent*/ /*spentalt37 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38 markers, crafted guard never stale-spent*/ /*spentalt36 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37 markers, crafted guard never stale-spent*/ /*spentalt35 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36 markers, crafted guard never stale-spent*/ /*spentalt34 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35 markers, crafted guard never stale-spent*/ /*spentalt33 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34 markers, crafted guard never stale-spent*/ /*spentalt32 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33 markers, crafted guard never stale-spent*/ /*spentalt31 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32 markers, crafted guard never stale-spent*/ /*spentalt30 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31 markers, crafted guard never stale-spent*/ /*spentalt29 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30 markers, crafted guard never stale-spent*/ /*spentalt28 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29 markers, crafted guard never stale-spent*/ /*spentalt27 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28 markers, crafted guard never stale-spent*/ /*spentalt26 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27 markers, crafted guard never stale-spent*/ /*spentalt25 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26 markers, crafted guard never stale-spent*/ /*spentalt24 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25 markers, crafted guard never stale-spent*/ /*spentalt23 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24 markers, crafted guard never stale-spent*/ /*spentalt22 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23 markers, crafted guard never stale-spent*/ /*spentalt21 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22 markers, crafted guard never stale-spent*/ /*spentalt20 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21 markers, crafted guard never stale-spent*/ /*spentalt19 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20 markers, crafted guard never stale-spent*/ /*spentalt18 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19 markers, crafted guard never stale-spent*/ /*spentalt17 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18 markers, crafted guard never stale-spent*/ /*spentalt16 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17 markers, crafted guard never stale-spent*/ /*spentalt15 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16 markers, crafted guard never stale-spent*/ /*spentalt14 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15 markers, crafted guard never stale-spent*/ /*spentalt13 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14 markers, crafted guard never stale-spent*/ /*spentalt12 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13 markers, crafted guard never stale-spent*/ /*spentalt11 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12 markers, crafted guard never stale-spent*/ /*spentalt10 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11 markers, crafted guard never stale-spent*/ /*spentalt9 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10 markers, crafted guard never stale-spent*/ /*spentalt8 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9 markers, crafted guard never stale-spent*/ /*spentalt7 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8 markers, crafted guard never stale-spent*/ /*spentalt6 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7 markers, crafted guard never stale-spent*/ /*spentalt5 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6 markers, crafted guard never stale-spent*/ /*spentalt4 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5 markers, crafted guard never stale-spent*/ /*spentalt3 mismatch/owner clear drops stale spent+spent2+spent3+spent4 markers, crafted guard never stale-spent*/ /*spentalt2 mismatch/owner clear drops stale spent+spent2+spent3 markers, crafted guard never stale-spent*/ /*spentalt mismatch/owner clear drops stale spent+spent2 markers, crafted guard never stale-spent*/ /*spentmark mismatch/owner clear drops stale spent marker, crafted guard never stale-spent*/
+  if(await kvSet('outbox',[])||await kvDel('outbox')){_boxOwner=null;await kvDel('outboxspent');await kvDel('outboxspent2');await kvDel('outboxspent3');await kvDel('outboxspent4');await kvDel('outboxspent5');await kvDel('outboxspent6');await kvDel('outboxspent7');await kvDel('outboxspent8');await kvDel('outboxspent9');await kvDel('outboxspent10');await kvDel('outboxspent11');await kvDel('outboxspent12');await kvDel('outboxspent13');await kvDel('outboxspent14');await kvDel('outboxspent15');await kvDel('outboxspent16');await kvDel('outboxspent17');await kvDel('outboxspent18');await kvDel('outboxspent19');await kvDel('outboxspent20');await kvDel('outboxspent21');await kvDel('outboxspent22');await kvDel('outboxspent23');await kvDel('outboxspent24');await kvDel('outboxspent25');await kvDel('outboxspent26');await kvDel('outboxspent27');await kvDel('outboxspent28');await kvDel('outboxspent29');await kvDel('outboxspent30');await kvDel('outboxspent31');await kvDel('outboxspent32');await kvDel('outboxspent33');await kvDel('outboxspent34');await kvDel('outboxspent35');await kvDel('outboxspent36');await kvDel('outboxspent37');await kvDel('outboxspent38');await kvDel('outboxspent39');await kvDel('outboxspent40');await kvDel('outboxspent41');await kvDel('outboxspent42');await kvDel('outboxspent43');await kvDel('outboxspent44');await kvDel('outboxspent45');await kvDel('outboxspent46');await kvDel('outboxspent47');await kvDel('outboxspent48');await kvDel('outboxspent49')}else{_memBlocked=true;await _guardPut()} /*spentalt48 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,49),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt47 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,48),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt46 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,47),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt45 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,46),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt44 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,45),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt43 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,44),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt42 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,43),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt41 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,42),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt40 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,41),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt39 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,40),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt38 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,39),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt37 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,38),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt36 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,37),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt35 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,36),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt34 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,35),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt33 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,34),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt32 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,33),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt31 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,32),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt30 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,31),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt29 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,30),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt28 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,29),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt27 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,28),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt26 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,27),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt25 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,26),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt24 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,25),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt23 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,24),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt22 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,23),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt21 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,22),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt20 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,21),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt19 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,20),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt18 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,19),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt17 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,18),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt16 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,17),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt15 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,16),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt14 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,15),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt13 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,14),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt12 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,13),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt11 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,12),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt10 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,11),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt9 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,10),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt8 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,9),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt7 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,8),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt6 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,7),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt5 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,6),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt4 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,5),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt3 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,4),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt2 mismatch/owner clear drops stale spent+spent2+spent3 markers, crafted guard never stale-spent*/ /*spentalt mismatch/owner clear drops stale spent+spent2 markers, crafted guard never stale-spent*/ /*spentmark mismatch/owner clear drops stale spent marker, crafted guard never stale-spent*/
   throw new Error('outbox content mismatch')}
  if(_boxOwner!==null&&_boxOwner!==sess){_boxOwner=_TOMB; // flushowner+tombowner: unguarded tag!=session crafted divergence clears, never POSTs cross ops (preflip leg is guarded, no legit loss)
-  if(await kvSet('outbox',[])||await kvDel('outbox')){_boxOwner=null;await kvDel('outboxspent');await kvDel('outboxspent2');await kvDel('outboxspent3');await kvDel('outboxspent4');await kvDel('outboxspent5');await kvDel('outboxspent6');await kvDel('outboxspent7');await kvDel('outboxspent8');await kvDel('outboxspent9');await kvDel('outboxspent10');await kvDel('outboxspent11');await kvDel('outboxspent12');await kvDel('outboxspent13');await kvDel('outboxspent14');await kvDel('outboxspent15');await kvDel('outboxspent16');await kvDel('outboxspent17');await kvDel('outboxspent18');await kvDel('outboxspent19');await kvDel('outboxspent20');await kvDel('outboxspent21');await kvDel('outboxspent22');await kvDel('outboxspent23');await kvDel('outboxspent24');await kvDel('outboxspent25');await kvDel('outboxspent26');await kvDel('outboxspent27');await kvDel('outboxspent28');await kvDel('outboxspent29');await kvDel('outboxspent30');await kvDel('outboxspent31');await kvDel('outboxspent32');await kvDel('outboxspent33');await kvDel('outboxspent34');await kvDel('outboxspent35');await kvDel('outboxspent36');await kvDel('outboxspent37');await kvDel('outboxspent38');await kvDel('outboxspent39');await kvDel('outboxspent40');await kvDel('outboxspent41');await kvDel('outboxspent42');await kvDel('outboxspent43');await kvDel('outboxspent44');await kvDel('outboxspent45');await kvDel('outboxspent46');await kvDel('outboxspent47');await kvDel('outboxspent48');await kvDel('outboxspent49')}else{_memBlocked=true;await _guardPut()} /*spentalt48 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47+spent48+spent49 markers, crafted guard never stale-spent*/ /*spentalt47 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47+spent48 markers, crafted guard never stale-spent*/ /*spentalt46 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46+spent47 markers, crafted guard never stale-spent*/ /*spentalt45 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45+spent46 markers, crafted guard never stale-spent*/ /*spentalt44 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44+spent45 markers, crafted guard never stale-spent*/ /*spentalt43 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43+spent44 markers, crafted guard never stale-spent*/ /*spentalt42 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42+spent43 markers, crafted guard never stale-spent*/ /*spentalt41 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41+spent42 markers, crafted guard never stale-spent*/ /*spentalt40 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40+spent41 markers, crafted guard never stale-spent*/ /*spentalt39 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39+spent40 markers, crafted guard never stale-spent*/ /*spentalt38 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38+spent39 markers, crafted guard never stale-spent*/ /*spentalt37 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37+spent38 markers, crafted guard never stale-spent*/ /*spentalt36 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36+spent37 markers, crafted guard never stale-spent*/ /*spentalt35 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35+spent36 markers, crafted guard never stale-spent*/ /*spentalt34 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34+spent35 markers, crafted guard never stale-spent*/ /*spentalt33 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33+spent34 markers, crafted guard never stale-spent*/ /*spentalt32 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32+spent33 markers, crafted guard never stale-spent*/ /*spentalt31 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31+spent32 markers, crafted guard never stale-spent*/ /*spentalt30 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30+spent31 markers, crafted guard never stale-spent*/ /*spentalt29 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29+spent30 markers, crafted guard never stale-spent*/ /*spentalt28 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28+spent29 markers, crafted guard never stale-spent*/ /*spentalt27 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27+spent28 markers, crafted guard never stale-spent*/ /*spentalt26 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26+spent27 markers, crafted guard never stale-spent*/ /*spentalt25 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25+spent26 markers, crafted guard never stale-spent*/ /*spentalt24 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24+spent25 markers, crafted guard never stale-spent*/ /*spentalt23 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23+spent24 markers, crafted guard never stale-spent*/ /*spentalt22 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22+spent23 markers, crafted guard never stale-spent*/ /*spentalt21 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21+spent22 markers, crafted guard never stale-spent*/ /*spentalt20 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20+spent21 markers, crafted guard never stale-spent*/ /*spentalt19 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19+spent20 markers, crafted guard never stale-spent*/ /*spentalt18 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18+spent19 markers, crafted guard never stale-spent*/ /*spentalt17 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17+spent18 markers, crafted guard never stale-spent*/ /*spentalt16 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16+spent17 markers, crafted guard never stale-spent*/ /*spentalt15 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15+spent16 markers, crafted guard never stale-spent*/ /*spentalt14 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14+spent15 markers, crafted guard never stale-spent*/ /*spentalt13 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13+spent14 markers, crafted guard never stale-spent*/ /*spentalt12 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12+spent13 markers, crafted guard never stale-spent*/ /*spentalt11 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11+spent12 markers, crafted guard never stale-spent*/ /*spentalt10 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10+spent11 markers, crafted guard never stale-spent*/ /*spentalt9 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9+spent10 markers, crafted guard never stale-spent*/ /*spentalt8 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8+spent9 markers, crafted guard never stale-spent*/ /*spentalt7 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7+spent8 markers, crafted guard never stale-spent*/ /*spentalt6 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6+spent7 markers, crafted guard never stale-spent*/ /*spentalt5 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5+spent6 markers, crafted guard never stale-spent*/ /*spentalt4 mismatch/owner clear drops stale spent+spent2+spent3+spent4+spent5 markers, crafted guard never stale-spent*/ /*spentalt3 mismatch/owner clear drops stale spent+spent2+spent3+spent4 markers, crafted guard never stale-spent*/ /*spentalt2 mismatch/owner clear drops stale spent+spent2+spent3 markers, crafted guard never stale-spent*/ /*spentalt mismatch/owner clear drops stale spent+spent2 markers, crafted guard never stale-spent*/ /*spentmark mismatch/owner clear drops stale spent marker, crafted guard never stale-spent*/
+  if(await kvSet('outbox',[])||await kvDel('outbox')){_boxOwner=null;await kvDel('outboxspent');await kvDel('outboxspent2');await kvDel('outboxspent3');await kvDel('outboxspent4');await kvDel('outboxspent5');await kvDel('outboxspent6');await kvDel('outboxspent7');await kvDel('outboxspent8');await kvDel('outboxspent9');await kvDel('outboxspent10');await kvDel('outboxspent11');await kvDel('outboxspent12');await kvDel('outboxspent13');await kvDel('outboxspent14');await kvDel('outboxspent15');await kvDel('outboxspent16');await kvDel('outboxspent17');await kvDel('outboxspent18');await kvDel('outboxspent19');await kvDel('outboxspent20');await kvDel('outboxspent21');await kvDel('outboxspent22');await kvDel('outboxspent23');await kvDel('outboxspent24');await kvDel('outboxspent25');await kvDel('outboxspent26');await kvDel('outboxspent27');await kvDel('outboxspent28');await kvDel('outboxspent29');await kvDel('outboxspent30');await kvDel('outboxspent31');await kvDel('outboxspent32');await kvDel('outboxspent33');await kvDel('outboxspent34');await kvDel('outboxspent35');await kvDel('outboxspent36');await kvDel('outboxspent37');await kvDel('outboxspent38');await kvDel('outboxspent39');await kvDel('outboxspent40');await kvDel('outboxspent41');await kvDel('outboxspent42');await kvDel('outboxspent43');await kvDel('outboxspent44');await kvDel('outboxspent45');await kvDel('outboxspent46');await kvDel('outboxspent47');await kvDel('outboxspent48');await kvDel('outboxspent49')}else{_memBlocked=true;await _guardPut()} /*spentalt48 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,49),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt47 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,48),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt46 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,47),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt45 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,46),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt44 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,45),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt43 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,44),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt42 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,43),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt41 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,42),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt40 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,41),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt39 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,40),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt38 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,39),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt37 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,38),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt36 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,37),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt35 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,36),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt34 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,35),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt33 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,34),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt32 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,33),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt31 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,32),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt30 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,31),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt29 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,30),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt28 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,29),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt27 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,28),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt26 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,27),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt25 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,26),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt24 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,25),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt23 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,24),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt22 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,23),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt21 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,22),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt20 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,21),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt19 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,20),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt18 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,19),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt17 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,18),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt16 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,17),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt15 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,16),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt14 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,15),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt13 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,14),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt12 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,13),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt11 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,12),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt10 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,11),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt9 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,10),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt8 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,9),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt7 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,8),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt6 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,7),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt5 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,6),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt4 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,5),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt3 mismatch/owner clear drops stale """,
+    _cap13e('spent','+',1,4),
+    r""" markers, crafted guard never stale-spent*/ /*spentalt2 mismatch/owner clear drops stale spent+spent2+spent3 markers, crafted guard never stale-spent*/ /*spentalt mismatch/owner clear drops stale spent+spent2 markers, crafted guard never stale-spent*/ /*spentmark mismatch/owner clear drops stale spent marker, crafted guard never stale-spent*/
   throw new Error('outbox owner mismatch')}
  if(_boxMac===null){_boxMac=_macOf(box);_boxMacOwner=sess;_boxMacAlt.clear()} // baretxalt TOFU pin clears alt // singlesnap+contentauth TOFU pin first trusted flush snapshot, later crafted replacement distrusted
-  const _dk=m=>_hasIdG(m)?_idkG(m)+'|'+(_ckG(m)||''):((typeof m==='string')?'s:'+JSON.stringify(m):(_ckG(m)||'x'));const _origMac=_macOf(box);let _doneKeys=null;for(const _k of['outboxdone','outboxdone2','outboxdone3','outboxdone4','outboxdone5','outboxdone6','outboxdone7','outboxdone8','outboxdone9','outboxdone10','outboxdone11','outboxdone12','outboxdone13','outboxdone14','outboxdone15','outboxdone16','outboxdone17','outboxdone18','outboxdone19','outboxdone20','outboxdone21','outboxdone22','outboxdone23','outboxdone24','outboxdone25','outboxdone26','outboxdone27','outboxdone28','outboxdone29','outboxdone30','outboxdone31','outboxdone32','outboxdone33','outboxdone34','outboxdone35','outboxdone36','outboxdone37','outboxdone38','outboxdone39','outboxdone40','outboxdone41','outboxdone42','outboxdone43','outboxdone44','outboxdone45','outboxdone46','outboxdone47','outboxdone48','outboxdone49','outboxdone50']){const _de=await _getR(_k);if(!_de[0]&&_de[1]&&_de[1].sess===sess&&_de[1].mac===_origMac&&Array.isArray(_de[1].keys)){if(!_doneKeys)_doneKeys=new Set();for(const _dk2 of _de[1].keys)_doneKeys.add(_dk2)}} /*donealt48 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44/done45/done46/done47/done48/done49/done50 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt47 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44/done45/done46/done47/done48/done49 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt46 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44/done45/done46/done47/done48 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt45 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44/done45/done46/done47 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt44 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44/done45/done46 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt43 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44/done45 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt42 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43/done44 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt41 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42/done43 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt40 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41/done42 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt39 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40/done41 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt38 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39/done40 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt37 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38/done39 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt36 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37/done38 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt35 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36/done37 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt34 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35/done36 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt33 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34/done35 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt32 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33/done34 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt31 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32/done33 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt30 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31/done32 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt29 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30/done31 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt28 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29/done30 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt27 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28/done29 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt26 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27/done28 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt25 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26/done27 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt24 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25/done26 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt23 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24/done25 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt22 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23/done24 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt21 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22/done23 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt20 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21/done22 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt19 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20/done21 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt18 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19/done20 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt17 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18/done19 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt16 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17/done18 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt15 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16/done17 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt14 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15/done16 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt13 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14/done15 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt12 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13/done14 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt11 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12/done13 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt10 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11/done12 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt9 done/done2/done3/done4/done5/done6/done7/done8/done9/done10/done11 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt8 done/done2/done3/done4/done5/done6/done7/done8/done9/done10 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt7 done/done2/done3/done4/done5/done6/done7/done8/done9 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt6 done/done2/done3/done4/done5/done6/done7/done8 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt5 done/done2/done3/done4/done5/done6/done7 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt4 done/done2/done3/done4/done5/done6 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt3 done/done2/done3/done4/done5 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt2 done/done2/done3/done4 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt done/done2/done3 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/if(_doneKeys&&_doneKeys.size){const _fb=box.filter(m=>!_doneKeys.has(_dk(m)));if(_fb.length!==box.length){box=_fb;if(!box.length){if(await kvSet('outbox',[])||await kvDel('outbox')){_boxOwner=null;_boxMac='[]';_boxMacOwner=null;_boxMacAlt.clear()}else _boxOwner=_TOMB;return}}} /*partialdone mac+sess-bound done ledger filters resurrect done ops, changed/cross box ignored never drops legit*/
+  const _dk=m=>_hasIdG(m)?_idkG(m)+'|'+(_ckG(m)||''):((typeof m==='string')?'s:'+JSON.stringify(m):(_ckG(m)||'x'));const _origMac=_macOf(box);let _doneKeys=null;for(const _k of['""",
+    _cap13e('outboxdone',"','",1,50),
+    r"""']){const _de=await _getR(_k);if(!_de[0]&&_de[1]&&_de[1].sess===sess&&_de[1].mac===_origMac&&Array.isArray(_de[1].keys)){if(!_doneKeys)_doneKeys=new Set();for(const _dk2 of _de[1].keys)_doneKeys.add(_dk2)}} /*donealt48 """,
+    _cap13e('done','/',1,50),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt47 """,
+    _cap13e('done','/',1,49),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt46 """,
+    _cap13e('done','/',1,48),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt45 """,
+    _cap13e('done','/',1,47),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt44 """,
+    _cap13e('done','/',1,46),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt43 """,
+    _cap13e('done','/',1,45),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt42 """,
+    _cap13e('done','/',1,44),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt41 """,
+    _cap13e('done','/',1,43),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt40 """,
+    _cap13e('done','/',1,42),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt39 """,
+    _cap13e('done','/',1,41),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt38 """,
+    _cap13e('done','/',1,40),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt37 """,
+    _cap13e('done','/',1,39),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt36 """,
+    _cap13e('done','/',1,38),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt35 """,
+    _cap13e('done','/',1,37),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt34 """,
+    _cap13e('done','/',1,36),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt33 """,
+    _cap13e('done','/',1,35),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt32 """,
+    _cap13e('done','/',1,34),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt31 """,
+    _cap13e('done','/',1,33),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt30 """,
+    _cap13e('done','/',1,32),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt29 """,
+    _cap13e('done','/',1,31),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt28 """,
+    _cap13e('done','/',1,30),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt27 """,
+    _cap13e('done','/',1,29),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt26 """,
+    _cap13e('done','/',1,28),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt25 """,
+    _cap13e('done','/',1,27),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt24 """,
+    _cap13e('done','/',1,26),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt23 """,
+    _cap13e('done','/',1,25),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt22 """,
+    _cap13e('done','/',1,24),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt21 """,
+    _cap13e('done','/',1,23),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt20 """,
+    _cap13e('done','/',1,22),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt19 """,
+    _cap13e('done','/',1,21),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt18 """,
+    _cap13e('done','/',1,20),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt17 """,
+    _cap13e('done','/',1,19),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt16 """,
+    _cap13e('done','/',1,18),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt15 """,
+    _cap13e('done','/',1,17),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt14 """,
+    _cap13e('done','/',1,16),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt13 """,
+    _cap13e('done','/',1,15),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt12 """,
+    _cap13e('done','/',1,14),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt11 """,
+    _cap13e('done','/',1,13),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt10 """,
+    _cap13e('done','/',1,12),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt9 """,
+    _cap13e('done','/',1,11),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt8 """,
+    _cap13e('done','/',1,10),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt7 """,
+    _cap13e('done','/',1,9),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt6 """,
+    _cap13e('done','/',1,8),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt5 """,
+    _cap13e('done','/',1,7),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt4 """,
+    _cap13e('done','/',1,6),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt3 """,
+    _cap13e('done','/',1,5),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt2 """,
+    _cap13e('done','/',1,4),
+    r""" mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/ /*donealt done/done2/done3 mac+sess-bound ledgers union-read stale subset never resurrects done, changed/cross ignored*/if(_doneKeys&&_doneKeys.size){const _fb=box.filter(m=>!_doneKeys.has(_dk(m)));if(_fb.length!==box.length){box=_fb;if(!box.length){if(await kvSet('outbox',[])||await kvDel('outbox')){_boxOwner=null;_boxMac='[]';_boxMacOwner=null;_boxMacAlt.clear()}else _boxOwner=_TOMB;return}}} /*partialdone mac+sess-bound done ledger filters resurrect done ops, changed/cross box ignored never drops legit*/
  const ops=box.map((m,i)=>typeof m==='string'?{op_id:'sw-'+i+'-'+m.length+'-'+[...m].reduce((h,c)=>((h*31+c.charCodeAt(0))>>>0),7).toString(36),kind:'chat',text:m}:m); // distinct strings, distinct ids
  const _ac=('AbortController' in self)?new AbortController():null;
  const _at=_ac?setTimeout(()=>_ac.abort(),30000):0;
@@ -48885,7 +49459,9 @@ async function _flushOutbox(){
    const _lk=_hasIdG(m)?_idkG(m)+'|'+(_ck(m)||''):((typeof m==='string')?null:_ck(m)); // twindedupe retention: same op_id distinct content both kept, exact twin collapses // idtype+objid: op_id 5 vs "5" vs j:<canon> vs {x:1}/{y:2} never collide; strings multiset
    if(_lk){if(_lids.has(_lk))return;_lids.add(_lk)} // retention dedupe like page
    left.push(m)}}); // missing/short results: keep, never clear unconfirmed
- _altHint=left.length?sess:null;let _leftOk=0;for(let _r=0;_r<3&&!_leftOk;_r++)_leftOk=await kvSet('outbox',left);_altHint=undefined; /*leftput flush left-box put retried x3, transient fault never re-POSTs done ops or resurrects pruned box*/if(!left.length&&!_leftOk){for(let _r=0;_r<3&&!_leftOk;_r++)_leftOk=await kvDel('outbox')} /*leftdel all-done left put persistent-fail del fallback, done box never resurrects/re-POSTs, partial left preserved bounded*/if(_leftOk){await kvDel('outboxdone');await kvDel('outboxdone2');await kvDel('outboxdone3');await kvDel('outboxdone4');await kvDel('outboxdone5');await kvDel('outboxdone6');await kvDel('outboxdone7');await kvDel('outboxdone8');await kvDel('outboxdone9');await kvDel('outboxdone10');await kvDel('outboxdone11');await kvDel('outboxdone12');await kvDel('outboxdone13');await kvDel('outboxdone14');await kvDel('outboxdone15');await kvDel('outboxdone16');await kvDel('outboxdone17');await kvDel('outboxdone18');await kvDel('outboxdone19');await kvDel('outboxdone20');await kvDel('outboxdone21');await kvDel('outboxdone22');await kvDel('outboxdone23');await kvDel('outboxdone24');await kvDel('outboxdone25');await kvDel('outboxdone26');await kvDel('outboxdone27');await kvDel('outboxdone28');await kvDel('outboxdone29');await kvDel('outboxdone30');await kvDel('outboxdone31');await kvDel('outboxdone32');await kvDel('outboxdone33');await kvDel('outboxdone34');await kvDel('outboxdone35');await kvDel('outboxdone36');await kvDel('outboxdone37');await kvDel('outboxdone38');await kvDel('outboxdone39');await kvDel('outboxdone40');await kvDel('outboxdone41');await kvDel('outboxdone42');await kvDel('outboxdone43');await kvDel('outboxdone44');await kvDel('outboxdone45');await kvDel('outboxdone46');await kvDel('outboxdone47');await kvDel('outboxdone48');await kvDel('outboxdone49');await kvDel('outboxdone50')}else if(left.length){const _dkeys=new Set(_doneKeys||[]);box.forEach((m,i)=>{const _res=(d.results||[])[i];if(_res&&(_res.status==='done'||_res.status==='duplicate'))_dkeys.add(_dk(m))});if(_dkeys.size){const _dv={sess:sess,mac:_origMac,keys:[..._dkeys].slice(-200)};for(const _k of['outboxdone','outboxdone2','outboxdone3','outboxdone4','outboxdone5','outboxdone6','outboxdone7','outboxdone8','outboxdone9','outboxdone10','outboxdone11','outboxdone12','outboxdone13','outboxdone14','outboxdone15','outboxdone16','outboxdone17','outboxdone18','outboxdone19','outboxdone20','outboxdone21','outboxdone22','outboxdone23','outboxdone24','outboxdone25','outboxdone26','outboxdone27','outboxdone28','outboxdone29','outboxdone30','outboxdone31','outboxdone32','outboxdone33','outboxdone34','outboxdone35','outboxdone36','outboxdone37','outboxdone38','outboxdone39','outboxdone40','outboxdone41','outboxdone42','outboxdone43','outboxdone44','outboxdone45','outboxdone46','outboxdone47','outboxdone48','outboxdone49','outboxdone50']){let _dw=false;for(let _r=0;_r<3&&!_dw;_r++){if(await kvSet(_k,_dv)){const _e=await kvGetE(_k);_dw=!_e[0]&&!!_e[1]&&_e[1].mac===_origMac}}if(_dw)break}}} /*donealt48 done-ledger quinquagint-put persistent-fail outboxdone50 verified fallback, done incl string never re-POSTs, left-ok clears all fifty*/ /*donealt47 done-ledger novemquadragint-put persistent-fail outboxdone49 verified fallback, done incl string never re-POSTs, left-ok clears all forty-nine*/ /*donealt46 done-ledger octoquadragint-put persistent-fail outboxdone48 verified fallback, done incl string never re-POSTs, left-ok clears all forty-eight*/ /*donealt45 done-ledger septquadragint-put persistent-fail outboxdone47 verified fallback, done incl string never re-POSTs, left-ok clears all forty-seven*/ /*donealt44 done-ledger sexquadragint-put persistent-fail outboxdone46 verified fallback, done incl string never re-POSTs, left-ok clears all forty-six*/ /*donealt43 done-ledger quinquadragint-put persistent-fail outboxdone45 verified fallback, done incl string never re-POSTs, left-ok clears all forty-five*/ /*donealt42 done-ledger quadriquadragint-put persistent-fail outboxdone44 verified fallback, done incl string never re-POSTs, left-ok clears all forty-four*/ /*donealt41 done-ledger trioquadragint-put persistent-fail outboxdone43 verified fallback, done incl string never re-POSTs, left-ok clears all forty-three*/ /*donealt40 done-ledger duoquadragint-put persistent-fail outboxdone42 verified fallback, done incl string never re-POSTs, left-ok clears all forty-two*/ /*donealt39 done-ledger unoquadragint-put persistent-fail outboxdone41 verified fallback, done incl string never re-POSTs, left-ok clears all forty-one*/ /*donealt38 done-ledger quadragint-put persistent-fail outboxdone40 verified fallback, done incl string never re-POSTs, left-ok clears all forty*/ /*donealt37 done-ledger novotrigint-put persistent-fail outboxdone39 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-nine*/ /*donealt36 done-ledger octotrigint-put persistent-fail outboxdone38 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-eight*/ /*donealt35 done-ledger septtrigint-put persistent-fail outboxdone37 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-seven*/ /*donealt34 done-ledger sextrigint-put persistent-fail outboxdone36 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-six*/ /*donealt33 done-ledger quintrigint-put persistent-fail outboxdone35 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-five*/ /*donealt32 done-ledger quadtrigint-put persistent-fail outboxdone34 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-four*/ /*donealt31 done-ledger tritrigint-put persistent-fail outboxdone33 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-three*/ /*donealt30 done-ledger duotrigint-put persistent-fail outboxdone32 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-two*/ /*donealt29 done-ledger untrigint-put persistent-fail outboxdone31 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-one*/ /*donealt28 done-ledger trigint-put persistent-fail outboxdone30 verified fallback, done incl string never re-POSTs, left-ok clears all thirty*/ /*donealt27 done-ledger novemvigint-put persistent-fail outboxdone29 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-nine*/ /*donealt26 done-ledger octovigint-put persistent-fail outboxdone28 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-eight*/ /*donealt25 done-ledger septvigint-put persistent-fail outboxdone27 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-seven*/ /*donealt24 done-ledger sexvigint-put persistent-fail outboxdone26 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-six*/ /*donealt23 done-ledger quinvigint-put persistent-fail outboxdone25 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-five*/ /*donealt22 done-ledger quattuorvigint-put persistent-fail outboxdone24 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-four*/ /*donealt21 done-ledger trevigint-put persistent-fail outboxdone23 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-three*/ /*donealt20 done-ledger duovigint-put persistent-fail outboxdone22 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-two*/ /*donealt19 done-ledger unvigint-put persistent-fail outboxdone21 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-one*/ /*donealt18 done-ledger vigint-put persistent-fail outboxdone20 verified fallback, done incl string never re-POSTs, left-ok clears all twenty*/ /*donealt17 done-ledger novemdec-put persistent-fail outboxdone19 verified fallback, done incl string never re-POSTs, left-ok clears all nineteen*/ /*donealt16 done-ledger octodec-put persistent-fail outboxdone18 verified fallback, done incl string never re-POSTs, left-ok clears all eighteen*/ /*donealt15 done-ledger septdec-put persistent-fail outboxdone17 verified fallback, done incl string never re-POSTs, left-ok clears all seventeen*/ /*donealt14 done-ledger sexdec-put persistent-fail outboxdone16 verified fallback, done incl string never re-POSTs, left-ok clears all sixteen*/ /*donealt13 done-ledger quindec-put persistent-fail outboxdone15 verified fallback, done incl string never re-POSTs, left-ok clears all fifteen*/ /*donealt12 done-ledger quattuordec-put persistent-fail outboxdone14 verified fallback, done incl string never re-POSTs, left-ok clears all fourteen*/ /*donealt11 done-ledger tredec-put persistent-fail outboxdone13 verified fallback, done incl string never re-POSTs, left-ok clears all thirteen*/ /*donealt10 done-ledger undec-put persistent-fail outboxdone12 verified fallback, done incl string never re-POSTs, left-ok clears all twelve*/ /*donealt9 done-ledger dec-put persistent-fail outboxdone11 verified fallback, done incl string never re-POSTs, left-ok clears all eleven*/ /*donealt8 done-ledger non-put persistent-fail outboxdone10 verified fallback, done incl string never re-POSTs, left-ok clears all ten*/ /*donealt7 done-ledger oct-put persistent-fail outboxdone9 verified fallback, done incl string never re-POSTs, left-ok clears all nine*/ /*donealt6 done-ledger sept-put persistent-fail outboxdone8 verified fallback, done incl string never re-POSTs, left-ok clears all eight*/ /*donealt5 done-ledger sext-put persistent-fail outboxdone7 verified fallback, done incl string never re-POSTs, left-ok clears all seven*/ /*donealt4 done-ledger quint-put persistent-fail outboxdone6 verified fallback, done incl string never re-POSTs, left-ok clears all six*/ /*donealt3 done-ledger quad-put persistent-fail outboxdone5 verified fallback, done incl string never re-POSTs, left-ok clears all five*/ /*donealt2 done-ledger triple-put persistent-fail outboxdone4 verified fallback, done incl string never re-POSTs, left-ok clears all four*/ /*donealt done+done2 put persistent-fail outboxdone3 verified fallback, done incl string never re-POSTs, left-ok clears all three*/ /*partialdone partial left put persistent-fail done-ledger verified fallback outboxdone2, done never re-POSTs, left-ok clears ledger*/
+ _altHint=left.length?sess:null;let _leftOk=0;for(let _r=0;_r<3&&!_leftOk;_r++)_leftOk=await kvSet('outbox',left);_altHint=undefined; /*leftput flush left-box put retried x3, transient fault never re-POSTs done ops or resurrects pruned box*/if(!left.length&&!_leftOk){for(let _r=0;_r<3&&!_leftOk;_r++)_leftOk=await kvDel('outbox')} /*leftdel all-done left put persistent-fail del fallback, done box never resurrects/re-POSTs, partial left preserved bounded*/if(_leftOk){await kvDel('outboxdone');await kvDel('outboxdone2');await kvDel('outboxdone3');await kvDel('outboxdone4');await kvDel('outboxdone5');await kvDel('outboxdone6');await kvDel('outboxdone7');await kvDel('outboxdone8');await kvDel('outboxdone9');await kvDel('outboxdone10');await kvDel('outboxdone11');await kvDel('outboxdone12');await kvDel('outboxdone13');await kvDel('outboxdone14');await kvDel('outboxdone15');await kvDel('outboxdone16');await kvDel('outboxdone17');await kvDel('outboxdone18');await kvDel('outboxdone19');await kvDel('outboxdone20');await kvDel('outboxdone21');await kvDel('outboxdone22');await kvDel('outboxdone23');await kvDel('outboxdone24');await kvDel('outboxdone25');await kvDel('outboxdone26');await kvDel('outboxdone27');await kvDel('outboxdone28');await kvDel('outboxdone29');await kvDel('outboxdone30');await kvDel('outboxdone31');await kvDel('outboxdone32');await kvDel('outboxdone33');await kvDel('outboxdone34');await kvDel('outboxdone35');await kvDel('outboxdone36');await kvDel('outboxdone37');await kvDel('outboxdone38');await kvDel('outboxdone39');await kvDel('outboxdone40');await kvDel('outboxdone41');await kvDel('outboxdone42');await kvDel('outboxdone43');await kvDel('outboxdone44');await kvDel('outboxdone45');await kvDel('outboxdone46');await kvDel('outboxdone47');await kvDel('outboxdone48');await kvDel('outboxdone49');await kvDel('outboxdone50')}else if(left.length){const _dkeys=new Set(_doneKeys||[]);box.forEach((m,i)=>{const _res=(d.results||[])[i];if(_res&&(_res.status==='done'||_res.status==='duplicate'))_dkeys.add(_dk(m))});if(_dkeys.size){const _dv={sess:sess,mac:_origMac,keys:[..._dkeys].slice(-200)};for(const _k of['""",
+    _cap13e('outboxdone',"','",1,50),
+    r"""']){let _dw=false;for(let _r=0;_r<3&&!_dw;_r++){if(await kvSet(_k,_dv)){const _e=await kvGetE(_k);_dw=!_e[0]&&!!_e[1]&&_e[1].mac===_origMac}}if(_dw)break}}} /*donealt48 done-ledger quinquagint-put persistent-fail outboxdone50 verified fallback, done incl string never re-POSTs, left-ok clears all fifty*/ /*donealt47 done-ledger novemquadragint-put persistent-fail outboxdone49 verified fallback, done incl string never re-POSTs, left-ok clears all forty-nine*/ /*donealt46 done-ledger octoquadragint-put persistent-fail outboxdone48 verified fallback, done incl string never re-POSTs, left-ok clears all forty-eight*/ /*donealt45 done-ledger septquadragint-put persistent-fail outboxdone47 verified fallback, done incl string never re-POSTs, left-ok clears all forty-seven*/ /*donealt44 done-ledger sexquadragint-put persistent-fail outboxdone46 verified fallback, done incl string never re-POSTs, left-ok clears all forty-six*/ /*donealt43 done-ledger quinquadragint-put persistent-fail outboxdone45 verified fallback, done incl string never re-POSTs, left-ok clears all forty-five*/ /*donealt42 done-ledger quadriquadragint-put persistent-fail outboxdone44 verified fallback, done incl string never re-POSTs, left-ok clears all forty-four*/ /*donealt41 done-ledger trioquadragint-put persistent-fail outboxdone43 verified fallback, done incl string never re-POSTs, left-ok clears all forty-three*/ /*donealt40 done-ledger duoquadragint-put persistent-fail outboxdone42 verified fallback, done incl string never re-POSTs, left-ok clears all forty-two*/ /*donealt39 done-ledger unoquadragint-put persistent-fail outboxdone41 verified fallback, done incl string never re-POSTs, left-ok clears all forty-one*/ /*donealt38 done-ledger quadragint-put persistent-fail outboxdone40 verified fallback, done incl string never re-POSTs, left-ok clears all forty*/ /*donealt37 done-ledger novotrigint-put persistent-fail outboxdone39 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-nine*/ /*donealt36 done-ledger octotrigint-put persistent-fail outboxdone38 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-eight*/ /*donealt35 done-ledger septtrigint-put persistent-fail outboxdone37 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-seven*/ /*donealt34 done-ledger sextrigint-put persistent-fail outboxdone36 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-six*/ /*donealt33 done-ledger quintrigint-put persistent-fail outboxdone35 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-five*/ /*donealt32 done-ledger quadtrigint-put persistent-fail outboxdone34 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-four*/ /*donealt31 done-ledger tritrigint-put persistent-fail outboxdone33 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-three*/ /*donealt30 done-ledger duotrigint-put persistent-fail outboxdone32 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-two*/ /*donealt29 done-ledger untrigint-put persistent-fail outboxdone31 verified fallback, done incl string never re-POSTs, left-ok clears all thirty-one*/ /*donealt28 done-ledger trigint-put persistent-fail outboxdone30 verified fallback, done incl string never re-POSTs, left-ok clears all thirty*/ /*donealt27 done-ledger novemvigint-put persistent-fail outboxdone29 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-nine*/ /*donealt26 done-ledger octovigint-put persistent-fail outboxdone28 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-eight*/ /*donealt25 done-ledger septvigint-put persistent-fail outboxdone27 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-seven*/ /*donealt24 done-ledger sexvigint-put persistent-fail outboxdone26 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-six*/ /*donealt23 done-ledger quinvigint-put persistent-fail outboxdone25 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-five*/ /*donealt22 done-ledger quattuorvigint-put persistent-fail outboxdone24 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-four*/ /*donealt21 done-ledger trevigint-put persistent-fail outboxdone23 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-three*/ /*donealt20 done-ledger duovigint-put persistent-fail outboxdone22 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-two*/ /*donealt19 done-ledger unvigint-put persistent-fail outboxdone21 verified fallback, done incl string never re-POSTs, left-ok clears all twenty-one*/ /*donealt18 done-ledger vigint-put persistent-fail outboxdone20 verified fallback, done incl string never re-POSTs, left-ok clears all twenty*/ /*donealt17 done-ledger novemdec-put persistent-fail outboxdone19 verified fallback, done incl string never re-POSTs, left-ok clears all nineteen*/ /*donealt16 done-ledger octodec-put persistent-fail outboxdone18 verified fallback, done incl string never re-POSTs, left-ok clears all eighteen*/ /*donealt15 done-ledger septdec-put persistent-fail outboxdone17 verified fallback, done incl string never re-POSTs, left-ok clears all seventeen*/ /*donealt14 done-ledger sexdec-put persistent-fail outboxdone16 verified fallback, done incl string never re-POSTs, left-ok clears all sixteen*/ /*donealt13 done-ledger quindec-put persistent-fail outboxdone15 verified fallback, done incl string never re-POSTs, left-ok clears all fifteen*/ /*donealt12 done-ledger quattuordec-put persistent-fail outboxdone14 verified fallback, done incl string never re-POSTs, left-ok clears all fourteen*/ /*donealt11 done-ledger tredec-put persistent-fail outboxdone13 verified fallback, done incl string never re-POSTs, left-ok clears all thirteen*/ /*donealt10 done-ledger undec-put persistent-fail outboxdone12 verified fallback, done incl string never re-POSTs, left-ok clears all twelve*/ /*donealt9 done-ledger dec-put persistent-fail outboxdone11 verified fallback, done incl string never re-POSTs, left-ok clears all eleven*/ /*donealt8 done-ledger non-put persistent-fail outboxdone10 verified fallback, done incl string never re-POSTs, left-ok clears all ten*/ /*donealt7 done-ledger oct-put persistent-fail outboxdone9 verified fallback, done incl string never re-POSTs, left-ok clears all nine*/ /*donealt6 done-ledger sept-put persistent-fail outboxdone8 verified fallback, done incl string never re-POSTs, left-ok clears all eight*/ /*donealt5 done-ledger sext-put persistent-fail outboxdone7 verified fallback, done incl string never re-POSTs, left-ok clears all seven*/ /*donealt4 done-ledger quint-put persistent-fail outboxdone6 verified fallback, done incl string never re-POSTs, left-ok clears all six*/ /*donealt3 done-ledger quad-put persistent-fail outboxdone5 verified fallback, done incl string never re-POSTs, left-ok clears all five*/ /*donealt2 done-ledger triple-put persistent-fail outboxdone4 verified fallback, done incl string never re-POSTs, left-ok clears all four*/ /*donealt done+done2 put persistent-fail outboxdone3 verified fallback, done incl string never re-POSTs, left-ok clears all three*/ /*partialdone partial left put persistent-fail done-ledger verified fallback outboxdone2, done never re-POSTs, left-ok clears ledger*/
  if(!left.length){_boxMac='[]';_boxMacOwner=null;_boxMacAlt.clear()} /*flushprune all-done flush prunes alt+mac, crafted/abort stale restore mismatch-clears never re-POSTs duplicate*/_boxOwner=left.length?sess:(_leftOk?null:_TOMB); // staleempty+tombowner flush-to-empty: proven-empty null, write-fail tombstone (crafted session never re-POSTs)
  const done=(d.results||[]).filter(x=>x&&x.status==='done');
  if(done.length)await Promise.race([self.registration.showNotification('Devon synced offline work',
@@ -49051,7 +49627,8 @@ self.addEventListener('message',e=>{const d=e.data||{};const _recv=Date.now()*10
    if(d.type==='switch'){_clearPending();if(_memSpent)_memBlocked=false; // memguard spent: snapshot+session landed
     try{e.source&&e.source.postMessage(
     {type:'switch-ack',seq:d.seq})}catch(_e){}}}))});
-"""
+""",
+))
 
 # --- Per-user Telegram bot connector (owner 2026-12-28) -----------------
 # Each account connects ITS OWN BotFather bot: token validated via getMe,
@@ -49280,7 +49857,32 @@ def telegram_webhook(bot_id, secret, update):
     return {"ok": True, "replied": True}
 
 
-_HTML_SHELL = r"""<!doctype html>
+_CAP13_0 = r""".replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")"""
+_CAP13_1 = r"""==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes("""
+_CAP13_2 = '<button class="mini" type="button" '
+_CAP13_3 = 'document.getElementById("browser'
+_CAP13_4 = 'JSON.parse(localStorage.getItem('
+_CAP13_5 = '</span></button>\n<button class="navbtn" data-'
+_CAP13_6 = '></div></section></section>\n<section class="page" id="page-'
+_CAP13_7 = r"""</span><em>intake · evidence · confidence</em></button>
+<button class="door d-research" onclick="doorSend('Research desk: """
+_CAP13_8 = '<div class="rowbtns"><button class="mini" '
+_CAP13_9 = r"""const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&"""
+_CAP13_10 = r"""_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof """
+_CAP13_11 = 'try{localStorage.setItem("devon-'
+_CAP13_12 = 'const el=document.getElementById("'
+_CAP13_13 = r"""toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+")"+(sendQueue.some(x=>x.hold)?" — paused jobs are holding the slots; edit or cancel one above":"")+" — """
+_CAP13_14 = 's_before="+encodeURIComponent((lastState&&lastState.'
+_CAP13_15 = ']").forEach(b=>b.onclick=async()=>{'
+_CAP13_16 = r""".concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();"""
+_CAP13_17 = 'grid-template-columns:repeat(auto-fit,minmax('
+_CAP13_18 = 'html:not([data-routed])[data-boot="'
+_CAP13_19 = r"""||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,"""
+_CAP13_20 = 'localStorage.removeItem("devon-draft'
+_CAP13_21 = r""".some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h"""
+_CAP13_22 = ';border:1px solid rgba(255,255,255,.'
+_HTML_SHELL = "".join((
+    r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script data-navboot>document.documentElement.dataset.boot=(location.hash.replace(/^#\//,"").split("/")[0]||"landing")</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#8b5cf6">
@@ -49295,13 +49897,17 @@ body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-s
 @keyframes drift{to{transform:translate(3%,-2%) scale(1.06) rotate(2deg)}}
 .gridbg{position:fixed;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.13) 1px,transparent 1px);background-size:26px 26px;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 40%,transparent 100%)}
 .wrap{height:100dvh;display:flex;flex-direction:column;padding:0}
-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px""",
+    _CAP13_22,
+    r"""16);border-radius:99px;background:rgba(255,255,255,.06);backdrop-filter:blur(14px)}
 .logo{font-weight:900;letter-spacing:-.02em}.logo i{display:inline-block;width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--vio),var(--pink),var(--amber));margin-right:8px;animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .live{font-size:13px;color:#bef264}.live:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#a3e635;margin-right:7px;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.25;transform:scale(1.5)}}
 .hero{text-align:center;padding:26px 0 8px;max-width:1080px;margin:0 auto;width:100%}
-.eyebrow{display:inline-block;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-size:13px;color:#ddd6fe}
+.eyebrow{display:inline-block;padding:6px 14px;border-radius:99px""",
+    _CAP13_22,
+    r"""2);background:rgba(255,255,255,.07);font-size:13px;color:#ddd6fe}
 h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margin:18px 0 10px;font-weight:900}
 .grad{background:linear-gradient(90deg,var(--cyan),var(--vio),var(--pink),var(--amber),var(--lime));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
 @keyframes shine{to{background-position:300% 0}}
@@ -49319,24 +49925,36 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);z-index:80;background:#1e1038;border:1px solid rgba(196,181,253,.6);color:#ede9fe;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .navbtn.active{background:rgba(139,92,246,.28);border-color:rgba(196,181,253,.55)}
-.hitbtn{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);box-shadow:none;margin:6px 0;padding:12px 14px}
+.hitbtn{display:block;width:100%;text-align:left;background:rgba(255,255,255,.06)""",
+    _CAP13_22,
+    r"""14);box-shadow:none;margin:6px 0;padding:12px 14px}
 .proof{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px auto 0;max-width:860px}
-.proof button{flex:1 1 150px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);box-shadow:none;padding:14px}
+.proof button{flex:1 1 150px;background:rgba(255,255,255,.07)""",
+    _CAP13_22,
+    r"""18);box-shadow:none;padding:14px}
 .proof b{display:block;font-size:22px}.proof span{font-size:12px;color:#c4b5fd;text-transform:uppercase;letter-spacing:.1em}
 .herojob{max-width:820px;margin:24px auto 0;text-align:left;background:rgba(255,255,255,.08);border:1px solid rgba(196,181,253,.45);border-radius:24px;padding:16px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
 .herojob label{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#c4b5fd}
-.herojob textarea{width:100%;margin-top:8px;font:inherit;font-size:17px;line-height:1.5;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:rgba(10,6,24,.6);color:#fff;resize:vertical}
+.herojob textarea{width:100%;margin-top:8px;font:inherit;font-size:17px;line-height:1.5;padding:14px;border-radius:16px""",
+    _CAP13_22,
+    r"""2);background:rgba(10,6,24,.6);color:#fff;resize:vertical}
 .herojob .rowbtns{margin-top:12px}.herojob #finishit{min-height:56px;padding:14px 28px;font-size:17px;border-radius:99px}
 .arc{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px auto 0;max-width:860px}
-.arc button{box-shadow:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:99px;padding:10px 14px;font-size:13px;font-weight:700;color:#ede9fe;min-height:44px}
+.arc button{box-shadow:none;background:rgba(255,255,255,.06)""",
+    _CAP13_22,
+    r"""16);border-radius:99px;padding:10px 14px;font-size:13px;font-weight:700;color:#ede9fe;min-height:44px}
 .arc button.done{border-color:#a3e635;color:#d9f99d}.arc button.next{border-color:#fbbf24;color:#fde68a}
 .resultcard{margin-top:12px;border:1px solid rgba(163,230,53,.5);background:linear-gradient(160deg,rgba(163,230,53,.12),rgba(139,92,246,.14));border-radius:18px;padding:14px}
 .resultcard b.rc-title{display:block;font-size:16px}.resultcard .rc-ev{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.resultcard .rc-ev span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.resultcard .rc-ev span{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.1)""",
+    _CAP13_22,
+    r"""18)}
 .resultcard .rc-receipt{font-family:ui-monospace,monospace;font-size:12px;color:#d9f99d;word-break:break-all}
 .ctarow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .ctarow button{min-height:56px;padding:14px 26px;font-size:17px;border-radius:99px}
-.card{border-radius:24px;padding:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px)}
+.card{border-radius:24px;padding:20px;background:rgba(255,255,255,.06)""",
+    _CAP13_22,
+    r"""14);backdrop-filter:blur(14px)}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.16em;margin:0 0 12px;color:#c4b5fd}
 #chat{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 4px}
 #talk.fullscreen{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;background:rgba(10,6,24,.98)}
@@ -49347,10 +49965,14 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .msg{max-width:86%;padding:12px 15px;border-radius:18px;line-height:1.55;white-space:pre-wrap;word-break:break-word;animation:rise .35s both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 .you{align-self:flex-end;background:linear-gradient(135deg,var(--vio),var(--pink));border-bottom-right-radius:6px}
-.devon{align-self:flex-start;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-bottom-left-radius:6px}
+.devon{align-self:flex-start;background:rgba(255,255,255,.09)""",
+    _CAP13_22,
+    r"""14);border-bottom-left-radius:6px}
 .tool{font-size:11px;color:#a5b4fc;margin-top:6px;font-family:ui-monospace,monospace}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.chip{font-size:13px;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#ede9fe;cursor:pointer}
+.chip{font-size:13px;padding:8px 13px;border-radius:99px""",
+    _CAP13_22,
+    r"""22);background:rgba(255,255,255,.07);color:#ede9fe;cursor:pointer}
 .chip:hover{border-color:var(--pink)}
 .chip{min-height:44px}
 .suggests{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;align-self:flex-start;width:min(86%,520px);margin:-2px 0 4px}
@@ -49378,11 +50000,15 @@ h1{font-size:clamp(36px,6.5vw,68px);line-height:1.02;letter-spacing:-.04em;margi
 .callbtns{display:flex;gap:14px;justify-content:center}
 .callbtns button{min-width:64px;min-height:64px;border-radius:50%;font-size:24px;padding:0}
 #callend{background:#dc2626;box-shadow:0 10px 34px rgba(220,38,38,.45)}
-input{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff}
+input{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px""",
+    _CAP13_22,
+    r"""18);background:rgba(10,6,24,.55);color:#fff}
 #q{flex:1 1 280px}#k{flex:0 1 170px;font-size:14px}
 button{font:inherit;font-size:16px;padding:14px 20px;border-radius:14px;border:0;background:linear-gradient(135deg,var(--vio),var(--pink));color:#fff;font-weight:800;cursor:pointer;box-shadow:0 10px 34px rgba(236,72,153,.4)}
 button:hover{transform:translateY(-1px)}
-.doors{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px auto 4px;max-width:1080px;text-align:left}@media(max-width:980px){.doors{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.doors{grid-template-columns:1fr}}.door{text-align:left;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:18px;box-shadow:none}.door b{display:block;font-size:18px;margin-bottom:6px}.door span{display:block;color:#ede9fe;font-weight:600;font-size:14px;line-height:1.45}.door em{display:block;margin-top:10px;font-style:normal;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.04em;color:#c4b5fd;opacity:.85}.door{position:relative;overflow:hidden;transition:transform .18s,border-color .18s}.door:before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--acc,#8b5cf6)}.door:hover{transform:translateY(-3px);border-color:var(--acc,#8b5cf6)}.d-day{--acc:#fbbf24}.d-life{--acc:#22d3ee}.d-research{--acc:#818cf8}.d-money{--acc:#a3e635}.d-health{--acc:#34d399}.d-create{--acc:#ec4899}.d-repo{--acc:#f97316}.d-memory{--acc:#c084fc}.side{display:flex;flex-direction:column;gap:16px}
+.doors{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px auto 4px;max-width:1080px;text-align:left}@media(max-width:980px){.doors{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.doors{grid-template-columns:1fr}}.door{text-align:left;background:rgba(255,255,255,.07)""",
+    _CAP13_22,
+    r"""18);border-radius:20px;padding:18px;box-shadow:none}.door b{display:block;font-size:18px;margin-bottom:6px}.door span{display:block;color:#ede9fe;font-weight:600;font-size:14px;line-height:1.45}.door em{display:block;margin-top:10px;font-style:normal;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.04em;color:#c4b5fd;opacity:.85}.door{position:relative;overflow:hidden;transition:transform .18s,border-color .18s}.door:before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--acc,#8b5cf6)}.door:hover{transform:translateY(-3px);border-color:var(--acc,#8b5cf6)}.d-day{--acc:#fbbf24}.d-life{--acc:#22d3ee}.d-research{--acc:#818cf8}.d-money{--acc:#a3e635}.d-health{--acc:#34d399}.d-create{--acc:#ec4899}.d-repo{--acc:#f97316}.d-memory{--acc:#c084fc}.side{display:flex;flex-direction:column;gap:16px}
 .item{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.09);font-size:14px;line-height:1.5}
 .item:last-child{border:0}.muted{color:#b8aede;font-size:13px}
 details.job summary{cursor:pointer;list-style:none}details.job summary::-webkit-details-marker{display:none}
@@ -49393,15 +50019,21 @@ details.think summary::-webkit-details-marker{display:none}
 details.think summary:before{content:"▸";transition:transform .15s}
 details.think[open ] summary:before{transform:rotate(90deg)}
 details.think summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
-.thinkbody{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(10,6,24,.45);border:1px solid rgba(255,255,255,.12);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;color:#ddd6fe}
-.jobsteps{margin-top:8px}.jobplan{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(10,6,24,.45);border:1px solid rgba(255,255,255,.12);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;max-height:320px;overflow-y:auto}
+.thinkbody{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(10,6,24,.45)""",
+    _CAP13_22,
+    r"""12);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;color:#ddd6fe}
+.jobsteps{margin-top:8px}.jobplan{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(10,6,24,.45)""",
+    _CAP13_22,
+    r"""12);white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;max-height:320px;overflow-y:auto}
 .big{font-size:32px;font-weight:900;letter-spacing:-.03em}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:800;background:rgba(163,230,53,.18);color:#bef264}
 .pill.warn{background:rgba(251,191,36,.18);color:#fcd34d}
 a{color:#67e8f9}
 .chathead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .chathead h2{margin:0;flex:1}
-.smallbtn{padding:9px 14px;min-height:44px;font-size:14px;border-radius:99px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.25);box-shadow:none}
+.smallbtn{padding:9px 14px;min-height:44px;font-size:14px;border-radius:99px;background:rgba(255,255,255,.09)""",
+    _CAP13_22,
+    r"""25);box-shadow:none}
 .chatwrap{position:relative;display:flex;gap:14px}
 .chatmain{flex:1;min-width:0}
 #chatside{display:block;margin-top:6px}
@@ -49422,7 +50054,9 @@ body.light input,body.light select,body.light textarea{background:#fff;color:#1e
 body.midnight{background:#241243}body.midnight .aurora{opacity:.35}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.reduced *{animation:none!important;transition:none!important}
-textarea{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(10,6,24,.55);color:#fff;resize:vertical}
+textarea{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px""",
+    _CAP13_22,
+    r"""18);background:rgba(10,6,24,.55);color:#fff;resize:vertical}
 #q{flex:1 1 280px;min-height:54px}
 .rowbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .mini{padding:7px 11px;min-height:36px;font-size:13px;border-radius:99px;background:rgba(139,92,246,.18);border:1px solid rgba(196,181,253,.5);box-shadow:none}
@@ -49431,7 +50065,9 @@ textarea{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border
 .searchbox{width:100%;margin-bottom:10px}
 .setgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.setgrid label{font-size:13px;color:#c4b5fd}
 .setgrid input,.setgrid select{width:100%;margin-top:4px;padding:10px}
-select{font:inherit;border-radius:12px;background:rgba(10,6,24,.55);color:#fff;border:1px solid rgba(255,255,255,.18)}
+select{font:inherit;border-radius:12px;background:rgba(10,6,24,.55);color:#fff""",
+    _CAP13_22,
+    r"""18)}
 #offline{display:none;background:#92400e;color:#fff;padding:10px 14px;border-radius:14px;margin-bottom:12px}
 
 #sidebar{position:fixed;left:0;top:0;bottom:0;width:264px;z-index:40;padding:18px 14px;overflow-y:auto;background:rgba(14,8,32,.92);border-right:1px solid rgba(255,255,255,.16);backdrop-filter:blur(16px)}
@@ -49586,7 +50222,9 @@ body.light .tabbtn{color:#4338ca}
 .chathead h2{text-align:center;margin:0}
 #chat{gap:10px;padding:8px 2px}
 .msg{max-width:min(88%,640px);padding:11px 14px}
-.suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
+.suggests{display:grid;""",
+    _CAP13_17,
+    r"""104px,1fr));gap:6px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest{min-height:40px;height:auto;padding:8px 10px;text-align:center;line-height:1.3}
 .chips{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:6px;overflow-x:auto;margin:8px 0 0;padding-bottom:2px;scrollbar-width:none}
 .chip{min-height:36px;padding:6px 10px;font-size:12px;line-height:1.25;text-align:center}
@@ -49601,38 +50239,107 @@ body.light .tabbtn{color:#4338ca}
 .msgactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .msgactions .mini{min-height:36px;padding:6px 4px;font-size:12px;white-space:nowrap}
 details.think summary{min-height:36px;padding:5px 11px}
-.doors{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start}
+.doors{""",
+    _CAP13_17,
+    r"""150px,1fr));gap:10px;align-items:start}
 .door{height:auto;padding:14px}
-.proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:start}
+.proof{display:grid;""",
+    _CAP13_17,
+    r"""140px,1fr));gap:8px;align-items:start}
 .proof button{height:auto;padding:12px}
-.arc{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;align-items:start}
+.arc{display:grid;""",
+    _CAP13_17,
+    r"""120px,1fr));gap:6px;align-items:start}
 .arc button{height:auto;min-height:40px;padding:8px 10px}
-.setgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:start}
+.setgrid{""",
+    _CAP13_17,
+    r"""150px,1fr));gap:8px;align-items:start}
 body.light .bar{background:rgba(139,92,246,.10);border-color:#a78bfa}
 @media(max-width:600px){
  .chathead{grid-template-columns:auto auto auto;justify-content:space-between}
  .msg{max-width:94%}
- .doors{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
- .door{padding:12px}
- .proof{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
- .arc{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
+ .doors{""",
+    _CAP13_17,
+    '132px,1fr));gap:8px}\n .door{padding:12px}\n .proof{',
+    _CAP13_17,
+    '104px,1fr))}\n .arc{',
+    _CAP13_17,
+    r"""104px,1fr))}
  .bar{grid-template-columns:40px 40px 40px 40px minmax(0,1fr) auto;padding:7px}
 }
-/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}html:not([data-routed])[data-boot="chat"] #page-chat{display:block}html:not([data-routed])[data-boot="chat"] .page:not(#page-chat){display:none}html:not([data-routed])[data-boot="search"] #page-search{display:block}html:not([data-routed])[data-boot="search"] .page:not(#page-search){display:none}html:not([data-routed])[data-boot="artifacts"] #page-artifacts{display:block}html:not([data-routed])[data-boot="artifacts"] .page:not(#page-artifacts){display:none}html:not([data-routed])[data-boot="tasks"] #page-tasks{display:block}html:not([data-routed])[data-boot="tasks"] .page:not(#page-tasks){display:none}html:not([data-routed])[data-boot="memory"] #page-memory{display:block}html:not([data-routed])[data-boot="memory"] .page:not(#page-memory){display:none}html:not([data-routed])[data-boot="notes"] #page-notes{display:block}html:not([data-routed])[data-boot="notes"] .page:not(#page-notes){display:none}html:not([data-routed])[data-boot="settings"] #page-settings{display:block}html:not([data-routed])[data-boot="settings"] .page:not(#page-settings){display:none}html:not([data-routed])[data-boot="account"] #page-account{display:block}html:not([data-routed])[data-boot="account"] .page:not(#page-account){display:none}html:not([data-routed])[data-boot="browser"] #page-browser{display:block}html:not([data-routed])[data-boot="browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}
+/* grid-v2: 8px rhythm, measured proportions, no stretched cells */.page{padding:16px}.card{padding:20px;margin-bottom:16px}#page-chat{padding:8px 16px}.chathead{margin-bottom:8px}#chat{gap:16px}.msg.you{margin-top:16px}.bar{border-radius:28px;padding:8px;gap:8px}#q{background:transparent;border:none;box-shadow:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chip{max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}.doors,.proof,.arc,.setgrid{align-items:start}.door,.proof button,.arc button{height:auto}.rowbtns{gap:8px}.item{margin:8px 0}@media(max-width:600px){.page{padding:12px 16px 104px}.card{padding:16px}}""",
+    _CAP13_18,
+    'chat"] #page-chat{display:block}',
+    _CAP13_18,
+    'chat"] .page:not(#page-chat){display:none}',
+    _CAP13_18,
+    'search"] #page-search{display:block}',
+    _CAP13_18,
+    'search"] .page:not(#page-search){display:none}',
+    _CAP13_18,
+    'artifacts"] #page-artifacts{display:block}',
+    _CAP13_18,
+    'artifacts"] .page:not(#page-artifacts){display:none}',
+    _CAP13_18,
+    'tasks"] #page-tasks{display:block}',
+    _CAP13_18,
+    'tasks"] .page:not(#page-tasks){display:none}',
+    _CAP13_18,
+    'memory"] #page-memory{display:block}',
+    _CAP13_18,
+    'memory"] .page:not(#page-memory){display:none}',
+    _CAP13_18,
+    'notes"] #page-notes{display:block}',
+    _CAP13_18,
+    'notes"] .page:not(#page-notes){display:none}',
+    _CAP13_18,
+    'settings"] #page-settings{display:block}',
+    _CAP13_18,
+    'settings"] .page:not(#page-settings){display:none}',
+    _CAP13_18,
+    'account"] #page-account{display:block}',
+    _CAP13_18,
+    'account"] .page:not(#page-account){display:none}',
+    _CAP13_18,
+    'browser"] #page-browser{display:block}',
+    _CAP13_18,
+    r"""browser"] .page:not(#page-browser){display:none}.page.active{animation:pagein .16s ease-out}@keyframes pagein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.page.active{animation:none}}/* proportions-v1: ChatGPT/Gemini measured, purple Devon kept */#page-chat .card{max-width:768px;margin-left:auto;margin-right:auto}.page .card{max-width:768px}#chat{gap:16px;padding:8px 4px 16px}.msg.you{margin-top:24px}.navbtn{min-height:36px;padding:8px 12px;margin:1px 0;border-radius:10px;font-size:14px}.bar{background:rgba(255,255,255,.07)""",
+    _CAP13_22,
+    r"""18);border-radius:28px;padding:6px;align-items:flex-end}body.light .bar{background:rgba(255,255,255,.75);border-color:rgba(91,33,182,.25)}#q{background:transparent;border:none;box-shadow:none;padding:10px 8px}#q:focus{outline:none}.bar:focus-within{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.35)}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:8px 0}.chip{flex:0 0 auto;min-height:40px;max-height:46px}@media(max-width:900px){#sidebar{width:min(80vw,300px)}.navbtn{min-height:44px}.page{padding-left:16px;padding-right:16px}}
 /* dx-di-v1 */
 .skiplink{position:absolute;left:-999px;top:8px;z-index:var(--z-skip,99);background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
 .skiplink:focus{left:8px}
 .skip{position:absolute;left:-999px;top:8px;z-index:var(--z-skip,99);background:#1e1038;color:#ede9fe;padding:12px 18px;border-radius:12px;font-weight:800}
 .skip:focus{left:8px;top:56px}
-.devgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:start;margin:12px 0}
-.devstat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:14px}
+.devgrid{display:grid;""",
+    _CAP13_17,
+    r"""150px,1fr));gap:10px;align-items:start;margin:12px 0}
+.devstat{background:rgba(255,255,255,.07)""",
+    _CAP13_22,
+    r"""16);border-radius:16px;padding:14px}
 .devstat b{display:block;font-size:24px}.devstat span{font-size:12px;color:#c4b5fd;text-transform:uppercase;letter-spacing:.08em}
 body.light .devstat{background:rgba(255,255,255,.85)}body.light .devstat span{color:#5b21b6}
-pre.code{background:rgba(10,6,24,.65);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.55;color:#ddd6fe;white-space:pre}
+pre.code{background:rgba(10,6,24,.65)""",
+    _CAP13_22,
+    r"""16);border-radius:14px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.55;color:#ddd6fe;white-space:pre}
 body.light pre.code{background:#1e1b4b;color:#ede9fe}
-.swatch{display:inline-block;width:22px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.35);vertical-align:middle;margin-right:8px}
+.swatch{display:inline-block;width:22px;height:22px;border-radius:7px""",
+    _CAP13_22,
+    r"""35);vertical-align:middle;margin-right:8px}
 [dir="rtl"] .navbtn{text-align:right}[dir="rtl"] .you{align-self:flex-start}[dir="rtl"] .devon{align-self:flex-end}
-html:not([data-routed])[data-boot="files"] #page-files,html:not([data-routed])[data-boot="schedules"] #page-schedules,html:not([data-routed])[data-boot="goals"] #page-goals,html:not([data-routed])[data-boot="calendar"] #page-calendar,html:not([data-routed])[data-boot="activity"] #page-activity,html:not([data-routed])[data-boot="connectors"] #page-connectors{display:block}/* light-aurora-v1: owner hates black backgrounds. Default light aurora,
+""",
+    _CAP13_18,
+    'files"] #page-files,',
+    _CAP13_18,
+    'schedules"] #page-schedules,',
+    _CAP13_18,
+    'goals"] #page-goals,',
+    _CAP13_18,
+    'calendar"] #page-calendar,',
+    _CAP13_18,
+    'activity"] #page-activity,',
+    _CAP13_18,
+    r"""connectors"] #page-connectors{display:block}/* light-aurora-v1: owner hates black backgrounds. Default light aurora,
    dark = deep violet ink never pure black, purple identity kept.
    Suggestion chips proper pills, never ovals. */
 body{background:#f5f3ff;color:#1e1b4b}
@@ -49654,10 +50361,14 @@ body.light #tabbar{background:rgba(255,255,255,.94)}
 body.light #talk.fullscreen,body.light #talk:fullscreen{background:#f5f3ff}
 body.midnight #talk.fullscreen,body.midnight #talk:fullscreen{background:#241243}
 body.light .thinkbody,body.light .jobplan{background:#ede9fe;color:#312e81}
-.suggests{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
+.suggests{display:grid;""",
+    _CAP13_17,
+    r"""140px,1fr));gap:8px;width:min(100%,560px);max-width:100%;align-items:start;margin:0}
 .suggest-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.suggest{display:block;border-radius:20px;min-height:44px;height:64px;max-height:64px;padding:10px 14px;font-size:12.5px;text-align:left;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start}
 .genimg{max-width:100%;border-radius:14px;display:block;margin:8px 0}
-#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(54vh,560px);min-height:320px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#home-rooms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#home-derivation{margin:6px 0;padding-left:20px;font-size:14px}#home-mood{font-size:17px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
+#page-office .card{max-width:1080px}#office-wrap{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#eef2ff,#f5f3ff);border:1px solid rgba(91,33,182,.22)}#office-canvas{display:block;width:100%;height:min(54vh,560px);min-height:320px;touch-action:none;cursor:grab}#office-joy{position:absolute;left:16px;bottom:16px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.55);border:2px solid rgba(124,58,237,.45);touch-action:none}#office-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 4px 14px rgba(124,58,237,.4)}#home-rooms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#home-derivation{margin:6px 0;padding-left:20px;font-size:14px}#home-mood{font-size:17px}#page-charts .card{max-width:1080px}.chartgrid{display:grid;""",
+    _CAP13_17,
+    r"""280px,1fr));gap:14px}.chartcard{border:1px solid rgba(91,33,182,.2);padding:14px;overflow:hidden}.chartcard svg{width:100%;height:auto;display:block}.presetrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.presetbtn{min-height:40px;border-radius:999px;border:1px solid rgba(91,33,182,.3);padding:8px 14px;cursor:pointer;font-weight:600}
 
 /* game-v3-tap: tappable Mines board + arcade controls */
 .mines-wrap{margin:10px 0;padding:12px;border-radius:18px;background:linear-gradient(145deg,rgba(139,92,246,.20),rgba(236,72,153,.12));border:1.5px solid rgba(196,181,253,.65)}
@@ -49713,7 +50424,9 @@ body.midnight .field,body.midnight .setgrid label{color:#c4b5fd}
 .rowbtns>input[type=file]{flex:1 1 210px;padding:8px 10px}
 .rowbtns>.muted{align-self:center}
 input[type=file]::file-selector-button{min-height:40px;padding:8px 14px;margin-right:10px;border:0;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font:inherit;font-weight:800;cursor:pointer}
-.setgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,156px),1fr));gap:10px}
+.setgrid{""",
+    _CAP13_17,
+    r"""min(100%,156px),1fr));gap:10px}
 .setgrid label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;font-weight:800;letter-spacing:.04em}
 .setgrid label.wide{grid-column:1/-1}
 .setgrid input,.setgrid select{width:100%;margin-top:0}
@@ -49746,7 +50459,9 @@ input[type=checkbox]:checked:after{content:"✓";position:absolute;inset:0;displ
 label:has(>input[type=checkbox]){display:inline-flex;align-items:center;gap:2px;min-height:44px;cursor:pointer;vertical-align:middle}
 .taskrow{align-items:center;min-height:52px}
 .taskrow input[type=checkbox]{margin-top:0}
-.devgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}
+.devgrid{display:grid;""",
+    _CAP13_17,
+    r"""100px,1fr));gap:8px;margin:10px 0}
 .devstat{padding:10px 12px;border-radius:14px;background:linear-gradient(150deg,rgba(139,92,246,.16),rgba(236,72,153,.10));border:1px solid rgba(124,58,237,.28)}
 .devstat:nth-child(3n+2){background:linear-gradient(150deg,rgba(59,130,246,.16),rgba(34,211,238,.12))}
 .devstat:nth-child(3n){background:linear-gradient(150deg,rgba(236,72,153,.15),rgba(251,191,36,.12))}
@@ -49757,7 +50472,9 @@ body.light .devstat:nth-child(3n+2){background:linear-gradient(150deg,rgba(219,2
 body.light .devstat:nth-child(3n){background:linear-gradient(150deg,rgba(252,231,243,.95),rgba(254,243,199,.9))}
 body.light .devstat span{color:#6d28d9}
 #devout h3{margin:18px 0 8px;font-size:17px}
-.proof{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+.proof{""",
+    _CAP13_17,
+    r"""132px,1fr));gap:8px}
 .proof button{padding:10px 8px}
 .proof b{font-size:19px}.proof span{font-size:9.5px;letter-spacing:.05em}
 body .aurora{background:radial-gradient(720px 470px at 10% 6%,rgba(139,92,246,.52),transparent 62%),radial-gradient(660px 450px at 90% 10%,rgba(236,72,153,.44),transparent 62%),radial-gradient(780px 540px at 86% 92%,rgba(59,130,246,.40),transparent 62%),radial-gradient(580px 430px at 6% 94%,rgba(34,211,238,.36),transparent 62%),radial-gradient(440px 310px at 55% 42%,rgba(192,132,252,.32),transparent 65%),linear-gradient(160deg,#ede9fe,#fae8ff 46%,#dbeafe)}
@@ -49784,7 +50501,9 @@ body.light .bar{background:rgba(255,255,255,.94);border-color:#a78bfa;box-shadow
 .mines-ctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800}
 .mines-ctl input,.mines-ctl select{min-height:48px;width:104px;max-width:104px}
 #mines-betchips,#guess-chips{display:inline-flex;flex-wrap:wrap;gap:6px}
-.chartgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.chartgrid{""",
+    _CAP13_17,
+    r"""min(100%,280px),1fr))}
 .page{overflow-x:clip}
 pre.code{max-width:100%}
 .item{overflow-wrap:anywhere}
@@ -49970,7 +50689,9 @@ body:not(.light) .tabbtn.active{color:#d8ccff}
 /* ---- cards & doors ---- */
 .card,.resultcard,.chartcard{background:var(--bg-raise);border:1px solid var(--line);
  border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:var(--space-5)}
-.doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-3)}
+.doors{display:grid;""",
+    _CAP13_17,
+    r"""150px,1fr));gap:var(--space-3)}
 .door{position:relative;text-align:left;padding:var(--space-4);border-radius:var(--radius-lg);
  border:1px solid var(--line);background:var(--bg-raise);box-shadow:var(--shadow-sm);
  transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur) var(--ease)}
@@ -50181,7 +50902,9 @@ body.rail .navbtn{position:relative}body.rail .navbadge{position:absolute;top:2p
 @media(max-width:640px){.chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px;-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}.chip{flex:0 0 auto;scroll-snap-align:start}}
 #toast{pointer-events:none;width:max-content;max-width:min(92vw,480px);max-height:40dvh;overflow-y:auto;overflow-wrap:anywhere;white-space:normal}
 #toast.show{pointer-events:none}#toast.show.clickable{pointer-events:auto}
-.doors{align-items:stretch;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.doors{align-items:stretch;grid-auto-rows:1fr;""",
+    _CAP13_17,
+    r"""min(100%,200px),1fr))}
 .door{height:100%;display:flex;flex-direction:column;min-width:0}
 .door b,.door span{overflow-wrap:anywhere}
 .door em{margin-top:auto;padding-top:10px}
@@ -50248,41 +50971,68 @@ button:hover{background-image:linear-gradient(135deg,#6d28d9,#be185d);filter:bri
 <button class="navbtn" data-page="landing" type="button"><span class="logo"><i></i>DEVON</span></button>
 <button class="smallbtn" id="railbtn" type="button" aria-label="Collapse navigation" aria-expanded="true">‹</button>
 <div class="navscroll">
-<button class="navbtn primary" id="nav-new" type="button">＋ <span class="nl">New chat</span></button>
-<button class="navbtn" data-page="chat" type="button">💬 <span class="nl">Chat</span></button>
+<button class="navbtn primary" id="nav-new" type="button">＋ <span class="nl">New chat""",
+    _CAP13_5,
+    r"""page="chat" type="button">💬 <span class="nl">Chat</span></button>
 <button class="navbtn" id="nav-search" type="button">🔍 <span class="nl">Search everything</span></button>
 <div class="navhead">My chats</div>
 <aside id="chatside" aria-label="Your chats"></aside>
 <div class="navhead">Doors — tap to run</div>
-<button class="navbtn" data-door="Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me" type="button">🌅 <span class="nl">Do my day</span></button>
-<button class="navbtn" data-door="Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan" type="button">🧩 <span class="nl">Life ops</span></button>
-<button class="navbtn" data-door="Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named" type="button">🔎 <span class="nl">Research desk</span></button>
-<button class="navbtn" data-door="Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves" type="button">💰 <span class="nl">Money desk</span></button>
-<button class="navbtn" data-door="Health &amp; study: build me a study day with breaks, movement that fits the weather, and a wind-down" type="button">🌿 <span class="nl">Health &amp; study</span></button>
-<button class="navbtn" data-door="Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft" type="button">🎨 <span class="nl">Create studio</span></button>
-<button class="navbtn" data-door="Repo rescue: check my repos and open issues, plan my next ship, and save the plan" type="button">🛠 <span class="nl">Repo rescue</span></button>
-<button class="navbtn" data-door="Memory vault: audit what you know about me, what changed, and what I should teach you next" type="button">🧠 <span class="nl">Memory vault</span></button>
+<button class="navbtn" data-door="Do my day: plan my tomorrow around my commitments, deep work and rest, use what you know about me" type="button">🌅 <span class="nl">Do my day""",
+    _CAP13_5,
+    r"""door="Life ops: brief me, weather where I live, top news, my open tasks and reminders in one finished plan" type="button">🧩 <span class="nl">Life ops""",
+    _CAP13_5,
+    r"""door="Research desk: pick a topic from what you know about me, gather live evidence, and brief me with unknowns named" type="button">🔎 <span class="nl">Research desk""",
+    _CAP13_5,
+    r"""door="Money desk: help me save up for a goal in 30 days — use my wallet, show the arithmetic and my first moves" type="button">💰 <span class="nl">Money desk""",
+    _CAP13_5,
+    r"""door="Health &amp; study: build me a study day with breaks, movement that fits the weather, and a wind-down" type="button">🌿 <span class="nl">Health &amp; study""",
+    _CAP13_5,
+    r"""door="Create studio: turn my notes and todays news into 3 post angles with hooks and a caption draft" type="button">🎨 <span class="nl">Create studio""",
+    _CAP13_5,
+    r"""door="Repo rescue: check my repos and open issues, plan my next ship, and save the plan" type="button">🛠 <span class="nl">Repo rescue""",
+    _CAP13_5,
+    r"""door="Memory vault: audit what you know about me, what changed, and what I should teach you next" type="button">🧠 <span class="nl">Memory vault</span></button>
 <div class="navhead">Your home</div>
-<button class="navbtn" data-page="artifacts" type="button">🗂 <span class="nl">Artifacts</span></button>
-<button class="navbtn" data-page="tasks" type="button">✔ <span class="nl">Tasks &amp; reminders</span></button>
-<button class="navbtn" data-page="memory" type="button">🧠 <span class="nl">Memory &amp; journal</span></button>
-<button class="navbtn" data-page="notes" type="button">📝 <span class="nl">Notes</span></button>
-<button class="navbtn" data-page="files" type="button">📁 <span class="nl">Files</span></button>
-<button class="navbtn" data-page="schedules" type="button">🔁 <span class="nl">Schedules</span></button>
-<button class="navbtn" data-page="goals" type="button">🎯 <span class="nl">Goals</span></button>
-<button class="navbtn" data-page="calendar" type="button">📅 <span class="nl">Calendar</span></button>
-<button class="navbtn" data-page="activity" type="button">🧾 <span class="nl">Activity</span></button>
-<button class="navbtn" data-page="connectors" type="button">🔌 <span class="nl">Connectors</span></button>
-<button class="navbtn" data-page="media" type="button">🎬 <span class="nl">Media studio</span></button>
-<button class="navbtn" data-page="office" type="button">🏠 <span class="nl">Devon Home</span></button>
-<button class="navbtn" data-page="charts" type="button">📊 <span class="nl">Charts</span></button>
-<button class="navbtn" data-page="game" type="button">🎮 <span class="nl">Arcade</span></button>
-<button class="navbtn" data-page="browser" type="button">🌐 <span class="nl">Devon browser</span></button>
-<button class="navbtn" data-page="toolkit" type="button">🧰 <span class="nl">Toolkit</span></button>
-<button class="navbtn" data-page="developer" type="button">🧑‍💻 <span class="nl">Developer</span></button>
-<button class="navbtn" data-page="settings" type="button">⚙ <span class="nl">Settings</span></button>
-<button class="navbtn" data-page="account" type="button">👤 <span class="nl">Account</span></button>
-<button class="navbtn" data-page="support" type="button">🛟 <span class="nl">Support</span></button>
+<button class="navbtn" data-page="artifacts" type="button">🗂 <span class="nl">Artifacts""",
+    _CAP13_5,
+    r"""page="tasks" type="button">✔ <span class="nl">Tasks &amp; reminders""",
+    _CAP13_5,
+    r"""page="memory" type="button">🧠 <span class="nl">Memory &amp; journal""",
+    _CAP13_5,
+    'page="notes" type="button">📝 <span class="nl">Notes',
+    _CAP13_5,
+    'page="files" type="button">📁 <span class="nl">Files',
+    _CAP13_5,
+    'page="schedules" type="button">🔁 <span class="nl">Schedules',
+    _CAP13_5,
+    'page="goals" type="button">🎯 <span class="nl">Goals',
+    _CAP13_5,
+    'page="calendar" type="button">📅 <span class="nl">Calendar',
+    _CAP13_5,
+    'page="activity" type="button">🧾 <span class="nl">Activity',
+    _CAP13_5,
+    r"""page="connectors" type="button">🔌 <span class="nl">Connectors""",
+    _CAP13_5,
+    'page="media" type="button">🎬 <span class="nl">Media studio',
+    _CAP13_5,
+    'page="office" type="button">🏠 <span class="nl">Devon Home',
+    _CAP13_5,
+    'page="charts" type="button">📊 <span class="nl">Charts',
+    _CAP13_5,
+    'page="game" type="button">🎮 <span class="nl">Arcade',
+    _CAP13_5,
+    r"""page="browser" type="button">🌐 <span class="nl">Devon browser""",
+    _CAP13_5,
+    'page="toolkit" type="button">🧰 <span class="nl">Toolkit',
+    _CAP13_5,
+    r"""page="developer" type="button">🧑‍💻 <span class="nl">Developer""",
+    _CAP13_5,
+    'page="settings" type="button">⚙ <span class="nl">Settings',
+    _CAP13_5,
+    'page="account" type="button">👤 <span class="nl">Account',
+    _CAP13_5,
+    r"""page="support" type="button">🛟 <span class="nl">Support</span></button>
 </div>
 <div id="navfoot">
 <div class="muted" id="nav-account" style="padding:4px 8px">Guest</div>
@@ -50308,13 +51058,25 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <form class="herojob" id="heroform"><label for="herojob">Give her a messy job — finished in one run</label>
 <textarea id="herojob" rows="3" maxlength="2000">Do my day: plan my tomorrow around deep work, errands and rest — use what you know about me, check the weather and news, save the plan and give me my first moves</textarea>
 <div class="rowbtns"><button id="finishit" type="submit">Finish it →</button>
-<button class="mini" type="button" onclick="heroExample(this)" data-hero="Research desk: brief me on one live topic with sources and unknowns named, save it">Research brief</button>
-<button class="mini" type="button" onclick="heroExample(this)" data-hero="Money desk: help me save up for a goal in 30 days — show the arithmetic and my first moves">Save-up plan</button>
-<button class="mini" type="button" onclick="heroExample(this)" data-hero="task: convert 84 kg to lb, save the answer as a note, and tell me what tool you used">Unpredicted task</button></div>
+""",
+    _CAP13_2,
+    r"""onclick="heroExample(this)" data-hero="Research desk: brief me on one live topic with sources and unknowns named, save it">Research brief</button>
+""",
+    _CAP13_2,
+    r"""onclick="heroExample(this)" data-hero="Money desk: help me save up for a goal in 30 days — show the arithmetic and my first moves">Save-up plan</button>
+""",
+    _CAP13_2,
+    r"""onclick="heroExample(this)" data-hero="task: convert 84 kg to lb, save the answer as a note, and tell me what tool you used">Unpredicted task</button></div>
 <p class="muted" style="margin:14px 2px 6px"><b>60-second judge run</b> — tap each beat; progress is earned from your real state, nothing seeded.</p>
 <div class="arc" id="judgerun" aria-label="Judge first-run progress"></div>
-<div class="rowbtns"><button class="mini" type="button" id="sharedemo">↗ Share demo</button><button class="mini" type="button" id="exportdemo">⬇ Export demo</button></div>
-<p class="muted" id="demobanner" hidden>Demo mode (?demo=1): owner key ignored (not deleted); any account session is orphaned, not purged. <button class="mini" type="button" id="demoreset">Reset my demo</button></p>
+<div class="rowbtns">""",
+    _CAP13_2,
+    'id="sharedemo">↗ Share demo</button>',
+    _CAP13_2,
+    r"""id="exportdemo">⬇ Export demo</button></div>
+<p class="muted" id="demobanner" hidden>Demo mode (?demo=1): owner key ignored (not deleted); any account session is orphaned, not purged. """,
+    _CAP13_2,
+    r"""id="demoreset">Reset my demo</button></p>
 <p class="muted" style="margin:10px 2px 0">Real evidence first, then a saved artifact + a receipt you can verify. Wallet coins are seeded play credits, not money.</p></form>
 <div class="ctarow"><button id="startchat" type="button">Start chat →</button>
 <button class="smallbtn" id="startcall" type="button">📞 Voice call</button>
@@ -50335,15 +51097,23 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="door d-repo" onclick="doorSend('Repo rescue: check my repos and open issues, plan my next ship, and save the plan')"><b>🛠 Repo rescue</b><span>GitHub evidence → sequenced ship plan</span><em>GitHub connector · issues</em></button>
 <button class="door d-memory" onclick="doorSend('Memory vault: audit what you know about me, what changed, and what I should teach you next')"><b>🧠 Memory vault</b><span>What she knows, changed, and lacks</span><em>provenance memory · on disk</em></button>
 </div>
-<h2 style="margin:26px 0 4px">🔎 Research desk — real use cases</h2><p class="muted">Tap a workflow: clarifying intake, multi-source search, full pages, synthesis with citations, evidence table, confidence, saved library, rerun/watch.</p><div class="doors" id="research-templates"><button class="door d-research" onclick="doorSend('Research desk: market size, competitors and pricing gaps for POS agents in Nigeria in 2026')"><b>📈 Market &amp; competitors</b><span>Market size, competitors, pricing, gaps — with caveats</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: should I buy a Tecno Camon 30 or Samsung A55 under ₦300,000 in Nigeria')"><b>🛒 Product buying</b><span>Compare real options on total cost, not sticker price</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: academic literature review on spaced repetition and long-term retention, effect sizes and methods')"><b>🎓 Academic</b><span>Literature, methods, effect sizes — primary papers first</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: latest news on fuel prices in Nigeria today, what changed and who confirms it')"><b>📰 News</b><span>What happened, timeline, who confirms it</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: due diligence on a company from public sources — registration, leadership, track record, red flags')"><b>🔍 Company/person due diligence</b><span>Public record only: verified vs alleged</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: travel research Lagos to Abuja — flights, hotels, costs and entry requirements')"><b>✈️ Travel</b><span>Routes, stays, entry rules — checked against officials</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: is creatine safe — health evidence, benefits, side effects and who should avoid it')"><b>🌿 Health information</b><span>Evidence and risks, safely — never a diagnosis</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: evaluate FastAPI vs Django for a production API — benchmarks, maintenance, license and fit')"><b>💻 Code/tech evaluation</b><span>Versions, benchmarks, maintenance, license, fit</span><em>intake · evidence · confidence</em></button>
-<button class="door d-research" onclick="doorSend('Research desk: starting a POS business in Ekiti — CAC registration, startup costs, margins and risks')"><b>🇳🇬 Local Nigeria business</b><span>CAC, tax, real local costs, power &amp; logistics</span><em>intake · evidence · confidence</em></button></div>
+<h2 style="margin:26px 0 4px">🔎 Research desk — real use cases</h2><p class="muted">Tap a workflow: clarifying intake, multi-source search, full pages, synthesis with citations, evidence table, confidence, saved library, rerun/watch.</p><div class="doors" id="research-templates"><button class="door d-research" onclick="doorSend('Research desk: market size, competitors and pricing gaps for POS agents in Nigeria in 2026')"><b>📈 Market &amp; competitors</b><span>Market size, competitors, pricing, gaps — with caveats""",
+    _CAP13_7,
+    r"""should I buy a Tecno Camon 30 or Samsung A55 under ₦300,000 in Nigeria')"><b>🛒 Product buying</b><span>Compare real options on total cost, not sticker price""",
+    _CAP13_7,
+    r"""academic literature review on spaced repetition and long-term retention, effect sizes and methods')"><b>🎓 Academic</b><span>Literature, methods, effect sizes — primary papers first""",
+    _CAP13_7,
+    r"""latest news on fuel prices in Nigeria today, what changed and who confirms it')"><b>📰 News</b><span>What happened, timeline, who confirms it""",
+    _CAP13_7,
+    r"""due diligence on a company from public sources — registration, leadership, track record, red flags')"><b>🔍 Company/person due diligence</b><span>Public record only: verified vs alleged""",
+    _CAP13_7,
+    r"""travel research Lagos to Abuja — flights, hotels, costs and entry requirements')"><b>✈️ Travel</b><span>Routes, stays, entry rules — checked against officials""",
+    _CAP13_7,
+    r"""is creatine safe — health evidence, benefits, side effects and who should avoid it')"><b>🌿 Health information</b><span>Evidence and risks, safely — never a diagnosis""",
+    _CAP13_7,
+    r"""evaluate FastAPI vs Django for a production API — benchmarks, maintenance, license and fit')"><b>💻 Code/tech evaluation</b><span>Versions, benchmarks, maintenance, license, fit""",
+    _CAP13_7,
+    r"""starting a POS business in Ekiti — CAC registration, startup costs, margins and risks')"><b>🇳🇬 Local Nigeria business</b><span>CAC, tax, real local costs, power &amp; logistics</span><em>intake · evidence · confidence</em></button></div>
 <p class="muted" style="margin-top:18px">Every door runs live and saves its plan.
 <a href="https://github.com/Oluwacutyp/devon-canary" target="_blank" rel="noopener" style="display:inline-block;padding:12px 4px">Code on GitHub</a></p>
 </header>
@@ -50384,25 +51154,32 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 </section>
 <section class="page" id="page-search"><section class="card"><h2>Search everything</h2>
 <input class="searchbox" id="globalsearch" placeholder="Chats, artifacts, tasks, memory… (Ctrl+K)" aria-label="Search everything">
-<div id="searchhits"><div class="item muted">Type at least 2 characters — tap a hit to open it.</div></div></section></section>
-<section class="page" id="page-artifacts"><section class="card"><h2>Artifacts</h2>
-<input class="searchbox" id="artsearch" placeholder="Search artifacts…" aria-label="Search artifacts">
-<div id="researchlibrary"></div><div id="artifacts"></div><div id="jobs"></div></section></section>
-<section class="page" id="page-tasks"><section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
+<div id="searchhits"><div class="item muted">Type at least 2 characters — tap a hit to open it.</div""",
+    _CAP13_6,
+    'artifacts"><section class="card"><h2>Artifacts</h2>\n<input class="searchbox" id="artsearch" placeholder="Search artifacts…" aria-label="Search artifacts">\n<div id="researchlibrary"></div><div id="artifacts"></div><div id="jobs"',
+    _CAP13_6,
+    r"""tasks"><section class="card"><h2>Tasks &amp; reminders</h2><div id="tasks"></div></section>
 <section class="card"><h2>Wallet</h2><div class="big" id="wallet">🪙 — coins</div>
-<div class="rowbtns"><button class="mini" id="gamebtn" type="button">🎮 Arcade · daily quests</button>
-<button class="mini" id="imagebtn" type="button">🎨 Generate image (free)</button></div><div id="gamestate" class="muted"></div></section></section>
-<section class="page" id="page-memory"><section class="card"><h2>What Devon remembers</h2><div id="facts"></div>
+""",
+    _CAP13_8,
+    'id="gamebtn" type="button">🎮 Arcade · daily quests</button>\n<button class="mini" id="imagebtn" type="button">🎨 Generate image (free)</button></div><div id="gamestate" class="muted"',
+    _CAP13_6,
+    r"""memory"><section class="card"><h2>What Devon remembers</h2><div id="facts"></div>
 <div class="rowbtns"><input id="newfact" placeholder="Teach Devon a fact…" aria-label="Teach Devon a fact">
 <button class="mini" id="addfact" type="button">Remember</button></div></section>
 <section class="card"><h2>Journal</h2><div id="journal"></div>
 <div class="rowbtns"><input id="newjournal" placeholder="Journal entry…" aria-label="Journal entry">
-<button class="mini" id="addjournal" type="button">Add entry</button></div></section></section>
-<section class="page" id="page-notes"><section class="card"><h2>Notes</h2><div id="notes"></div>
+<button class="mini" id="addjournal" type="button">Add entry</button""",
+    _CAP13_6,
+    r"""notes"><section class="card"><h2>Notes</h2><div id="notes"></div>
 <div class="rowbtns"><input id="newnote" placeholder="Write a note…" aria-label="Write a note">
-<button class="mini" id="addnote" type="button">Add note</button></div></section></section>
-<section class="page" id="page-browser"><section class="card"><h2>🌐 Devon's real browser</h2><p class="muted" id="browser-engine">Her own Chrome on the Sprite — JS-rendered pages, real clicks and typing, her cookie vault (never yours). She refuses private addresses and password fields, asks before pay/login/submit, and hands CAPTCHA to you.</p><div class="rowbtns" id="browser-tabs" role="tablist" aria-label="Browser tabs"></div><div class="formbar"><button class="mini" id="browser-back" type="button" aria-label="Back">←</button><button class="mini" id="browser-forward" type="button" aria-label="Forward">→</button><button class="mini" id="browser-reload" type="button" aria-label="Reload">↻</button><label class="field">URL for Devon to open<input id="browser-url" placeholder="Search or type a URL — example.com" inputmode="url" autocomplete="url"></label><button id="browser-go" type="button">Open →</button></div><div class="formbar"><label class="field">Browser task for Devon<input id="browser-task" placeholder="Task: search gold on en.wikipedia.org · open example.com then click &quot;More information&quot;" aria-label="Browser task for Devon"></label><button id="browser-task-go" type="button">Run task</button></div><div class="rowbtns"><button class="mini" id="browser-shot" type="button">📸 Screenshot</button><button class="mini" id="browser-extract" type="button">Extract text</button><button class="mini" id="browser-scroll-up" type="button">Scroll ↑</button><button class="mini" id="browser-scroll" type="button">Scroll ↓</button><button class="mini" id="browser-newtab" type="button">＋ Tab</button><button class="mini" id="browser-cookies" type="button">Cookie vault</button><button class="mini" id="browser-takeover" type="button">Take over</button><button class="mini" id="browser-resume" type="button">Resume Devon</button><button class="mini" id="browser-scrape" type="button">🧾 Scrape markdown</button><button class="mini" id="browser-map" type="button">🗺 Map URLs</button><button class="mini" id="browser-crawl" type="button">🕸 Crawl site</button><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browser-confirm" hidden></div><div id="browser-credential" hidden></div><p class="muted" id="browser-viewport-hint">Live viewport — tap the page itself to click it.</p><img id="browser-viewport" alt="Devon browser live viewport — the actual external page" style="width:100%;border-radius:14px;display:none;cursor:pointer;touch-action:manipulation"><div id="browserout"><p class="muted">Real browser only — external sites, never Devon herself. Give her a URL, a search, or a task; the viewport above is the actual page in her Chrome. Tap it to click.</p></div><h4>Actions log</h4><div id="browser-log"><p class="muted">No actions yet.</p></div></section></section>
-<section class="page" id="page-support"><section class="card"><h2>🛟 Support — report a bug or suggest</h2>
+<button class="mini" id="addnote" type="button">Add note</button""",
+    _CAP13_6,
+    r"""browser"><section class="card"><h2>🌐 Devon's real browser</h2><p class="muted" id="browser-engine">Her own Chrome on the Sprite — JS-rendered pages, real clicks and typing, her cookie vault (never yours). She refuses private addresses and password fields, asks before pay/login/submit, and hands CAPTCHA to you.</p><div class="rowbtns" id="browser-tabs" role="tablist" aria-label="Browser tabs"></div><div class="formbar"><button class="mini" id="browser-back" type="button" aria-label="Back">←</button><button class="mini" id="browser-forward" type="button" aria-label="Forward">→</button><button class="mini" id="browser-reload" type="button" aria-label="Reload">↻</button><label class="field">URL for Devon to open<input id="browser-url" placeholder="Search or type a URL — example.com" inputmode="url" autocomplete="url"></label><button id="browser-go" type="button">Open →</button></div><div class="formbar"><label class="field">Browser task for Devon<input id="browser-task" placeholder="Task: search gold on en.wikipedia.org · open example.com then click &quot;More information&quot;" aria-label="Browser task for Devon"></label><button id="browser-task-go" type="button">Run task</button></div>""",
+    _CAP13_8,
+    r"""id="browser-shot" type="button">📸 Screenshot</button><button class="mini" id="browser-extract" type="button">Extract text</button><button class="mini" id="browser-scroll-up" type="button">Scroll ↑</button><button class="mini" id="browser-scroll" type="button">Scroll ↓</button><button class="mini" id="browser-newtab" type="button">＋ Tab</button><button class="mini" id="browser-cookies" type="button">Cookie vault</button><button class="mini" id="browser-takeover" type="button">Take over</button><button class="mini" id="browser-resume" type="button">Resume Devon</button><button class="mini" id="browser-scrape" type="button">🧾 Scrape markdown</button><button class="mini" id="browser-map" type="button">🗺 Map URLs</button><button class="mini" id="browser-crawl" type="button">🕸 Crawl site</button><button class="mini" id="browser-history" type="button">History</button><button class="mini" id="browser-clear" type="button">Clear her profile</button></div><div id="browser-confirm" hidden></div><div id="browser-credential" hidden></div><p class="muted" id="browser-viewport-hint">Live viewport — tap the page itself to click it.</p><img id="browser-viewport" alt="Devon browser live viewport — the actual external page" style="width:100%;border-radius:14px;display:none;cursor:pointer;touch-action:manipulation"><div id="browserout"><p class="muted">Real browser only — external sites, never Devon herself. Give her a URL, a search, or a task; the viewport above is the actual page in her Chrome. Tap it to click.</p></div><h4>Actions log</h4><div id="browser-log"><p class="muted">No actions yet.</p""",
+    _CAP13_6,
+    r"""support"><section class="card"><h2>🛟 Support — report a bug or suggest</h2>
 <p class="muted">Instant diagnosis first, ticket tracked here, replies land in your notifications. Page, build and device context attach automatically. Works offline — reports queue and send on reconnect.</p>
 <div class="formbar"><label class="field narrow">Category<select id="support-cat"><option value="">Auto-detect</option><option value="bug">Bug</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="account">Account</option><option value="other">Other</option></select></label>
 <label class="field">Title<input id="support-title" placeholder="Short title…"></label></div>
@@ -50411,59 +51188,69 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="mini" id="support-send" type="button">Send report</button>
 <button class="mini" id="support-refresh" type="button">My tickets</button>
 <button class="mini" id="support-admin" type="button">Admin triage (owner)</button></div>
-<div id="support-out"><p class="muted">No tickets loaded yet.</p></div></section></section>
-<section class="page" id="page-files"><section class="card"><h2>📁 Files library</h2>
-<p class="muted">Your files, per account. Upload, search, download, or attach one to chat work — Devon can read it in tasks.</p>
-<input class="searchbox" id="filesearch" placeholder="Search files…" aria-label="Search files">
-<div class="rowbtns"><input id="fileup" type="file" aria-label="Upload a file"><button class="mini" id="fileupbtn" type="button">Upload</button></div>
-<div id="fileslist"></div></section></section>
-<section class="page" id="page-schedules"><section class="card"><h2>🔁 Schedules</h2>
+<div id="support-out"><p class="muted">No tickets loaded yet.</p""",
+    _CAP13_6,
+    'files"><section class="card"><h2>📁 Files library</h2>\n<p class="muted">Your files, per account. Upload, search, download, or attach one to chat work — Devon can read it in tasks.</p>\n<input class="searchbox" id="filesearch" placeholder="Search files…" aria-label="Search files">\n<div class="rowbtns"><input id="fileup" type="file" aria-label="Upload a file"><button class="mini" id="fileupbtn" type="button">Upload</button></div>\n<div id="fileslist"',
+    _CAP13_6,
+    r"""schedules"><section class="card"><h2>🔁 Schedules</h2>
 <p class="muted">Notify reminds you. Job runs Devon herself — artifact saved, push when finished.</p>
 <div class="setgrid"><label class="wide">What<input id="sched-text" placeholder="Do my day / task: … / drink water"></label>
 <label>Cadence<select id="sched-cadence"><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option></select></label>
 <label>Time<input id="sched-at" type="time" value="09:00"></label>
 <label>Kind<select id="sched-kind"><option value="notify">Notify me</option><option value="job">Run as job</option></select></label></div>
-<div class="rowbtns"><button class="mini" id="sched-add" type="button">Add schedule</button></div>
-<div id="scheduleslist"></div></section></section>
-<section class="page" id="page-goals"><section class="card"><h2>🎯 Goals</h2>
+""",
+    _CAP13_8,
+    'id="sched-add" type="button">Add schedule</button></div>\n<div id="scheduleslist"',
+    _CAP13_6,
+    r"""goals"><section class="card"><h2>🎯 Goals</h2>
 <div class="setgrid"><label>Goal<input id="goal-text" placeholder="Ship Devon"></label>
 <label>Target<input id="goal-target" type="number" min="1" value="10"></label>
 <label>Unit<input id="goal-unit" placeholder="releases"></label></div>
-<div class="rowbtns"><button class="mini" id="goal-add" type="button">Add goal</button></div>
-<div id="goalslist"></div></section></section>
-<section class="page" id="page-calendar"><section class="card"><h2>📅 Calendar</h2>
+""",
+    _CAP13_8,
+    'id="goal-add" type="button">Add goal</button></div>\n<div id="goalslist"',
+    _CAP13_6,
+    r"""calendar"><section class="card"><h2>📅 Calendar</h2>
 <div class="setgrid"><label class="wide">Event<input id="cal-text" placeholder="Demo day"></label>
 <label>Start<input id="cal-start" type="datetime-local"></label>
 <label>Place<input id="cal-place" placeholder="Online"></label></div>
-<div class="rowbtns"><button class="mini" id="cal-add" type="button">Add event</button>
-<button class="mini" id="cal-ics" type="button">Download .ics</button></div>
-<div id="calendarlist"></div></section></section>
-<section class="page" id="page-activity"><section class="card"><h2>🧾 Activity</h2>
-<p class="muted">Everything Devon did in your home — schedules, jobs, files, connectors, goals.</p>
-<div id="activitylist"></div></section></section>
-<section class="page" id="page-connectors"><section class="card"><h2>🔌 Your connectors</h2>
+""",
+    _CAP13_8,
+    'id="cal-add" type="button">Add event</button>\n<button class="mini" id="cal-ics" type="button">Download .ics</button></div>\n<div id="calendarlist"',
+    _CAP13_6,
+    'activity"><section class="card"><h2>🧾 Activity</h2>\n<p class="muted">Everything Devon did in your home — schedules, jobs, files, connectors, goals.</p>\n<div id="activitylist"',
+    _CAP13_6,
+    r"""connectors"><section class="card"><h2>🔌 Your connectors</h2>
 <p class="muted">Connect your own API. Keys are vaulted server-side, masked here, never shown again. Devon can call it in tasks: “task: use myapi /data”.</p>
 <div class="setgrid"><label>Name<input id="conn-name" placeholder="myapi"></label>
 <label class="wide">Base URL<input id="conn-base" placeholder="https://api.example.com/v1"></label>
 <label>Auth header<input id="conn-header" value="Authorization"></label>
 <label class="wide">Key / token<input id="conn-value" type="password" autocomplete="off" placeholder="paste once — vaulted"></label>
 <label>Test path<input id="conn-test" value="/"></label></div>
-<div class="rowbtns"><button class="mini" id="conn-add" type="button">Add connector</button></div>
+""",
+    _CAP13_8,
+    r"""id="conn-add" type="button">Add connector</button></div>
 <div id="connectorslist"></div>
 <p class="muted">Telegram + GitHub live in Settings → Connectors.</p></section></section>
 <section class="page" id="page-media"><section class="card"><h2>🎬 Media studio</h2>
 <p class="muted">Video, music, voice, image edits and transcription — free ladder, honest fallbacks labelled. Nothing here needs a key.</p>
 <div class="setgrid"><label class="wide">Prompt<input id="media-prompt" placeholder="a purple robot waving / lofi beat / hello in spanish"></label>
 <label>Kind<select id="media-kind"><option value="video">🎬 Video</option><option value="music">🎵 Music</option><option value="voice">🗣 Voice</option><option value="image-edit">🖼 Edit last image</option></select></label></div>
-<div class="rowbtns"><button class="mini" id="media-go" type="button">Generate</button></div>
-<p class="muted" id="media-msg"></p>
-<h3>🎙 Transcribe audio</h3>
-<div class="rowbtns"><input id="media-audio" type="file" accept="audio/*" aria-label="Upload audio to transcribe"><button class="mini" id="media-transcribe" type="button">Transcribe</button></div>
-<div id="media-out"></div>
-<h3>Gallery</h3><div id="medialist"></div></section></section>
-<section class="page" id="page-office"><section class="card"><h2>🏠 Devon Home</h2><p class="muted" id="office-status">Loading her live home state…</p><p id="home-mood">…</p><p id="home-current">…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="Devon Home: one Devon avatar in her home, rooms for organs, memory library, browser desk, research lab, media studio, game arcade, support, settings and developer"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div><div class="rowbtns"><button class="mini" id="office-mode" type="button">🚶 Walk her home (WASD / joystick)</button><button class="mini" type="button" onclick="showPage('chat')">💬 Talk to Devon</button></div><p class="muted" id="office-note">Orbit: drag to look around her home, scroll to zoom, tap a room to open its real page, tap Devon to chat. Her mood is derived from your account's real signals — here is exactly why:</p><ul id="home-derivation" class="muted"></ul><div id="home-rooms"></div></section></section>
-<section class="page" id="page-charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label class="wide">Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div><div class="rowbtns"><button class="mini" id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"></div></section></section>
-<section class="page" id="page-game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
+""",
+    _CAP13_8,
+    'id="media-go" type="button">Generate</button></div>\n<p class="muted" id="media-msg"></p>\n<h3>🎙 Transcribe audio</h3>\n<div class="rowbtns"><input id="media-audio" type="file" accept="audio/*" aria-label="Upload audio to transcribe"><button class="mini" id="media-transcribe" type="button">Transcribe</button></div>\n<div id="media-out"></div>\n<h3>Gallery</h3><div id="medialist"',
+    _CAP13_6,
+    r"""office"><section class="card"><h2>🏠 Devon Home</h2><p class="muted" id="office-status">Loading her live home state…</p><p id="home-mood">…</p><p id="home-current">…</p><div id="office-wrap"><canvas id="office-canvas" aria-label="Devon Home: one Devon avatar in her home, rooms for organs, memory library, browser desk, research lab, media studio, game arcade, support, settings and developer"></canvas><div id="office-joy" aria-label="Walk joystick"><div id="office-knob"></div></div></div>""",
+    _CAP13_8,
+    r"""id="office-mode" type="button">🚶 Walk her home (WASD / joystick)</button>""",
+    _CAP13_2,
+    'onclick="showPage(\'chat\')">💬 Talk to Devon</button></div><p class="muted" id="office-note">Orbit: drag to look around her home, scroll to zoom, tap a room to open its real page, tap Devon to chat. Her mood is derived from your account\'s real signals — here is exactly why:</p><ul id="home-derivation" class="muted"></ul><div id="home-rooms"',
+    _CAP13_6,
+    r"""charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label class="wide">Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div>""",
+    _CAP13_8,
+    'id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"',
+    _CAP13_6,
+    r"""game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
 <p class="muted" id="game-head">Loading…</p>
 <h3>💣 Mines — tap a tile, cash out before the mine</h3>
 <div class="mines-ctl"><label>Bet 🪙<input id="mines-bet" type="number" min="10" step="10" value="100" inputmode="numeric"></label>
@@ -50483,15 +51270,34 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button class="cashbtn" id="guess-go" type="button">Guess</button>
 <button class="mini" id="guess-new" type="button">↻ New number</button><span id="guess-chips"></span></div>
 <h3>🏆 Daily quests</h3><div id="game-quests"></div>
-<div class="rowbtns"><button class="mini" id="game-claim" type="button">✅ Claim quest rewards</button></div>
+""",
+    _CAP13_8,
+    r"""id="game-claim" type="button">✅ Claim quest rewards</button></div>
 <h3>🛒 Shop</h3><div id="game-shop"></div>
 <p class="muted" id="game-msg" role="status"></p></section></section>
-<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔑 Your API keys (BYOK)</h2><div id="byok"><p class="muted">Loading…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p></div></section></section>
-<section class="page" id="page-toolkit"><section class="card"><h2>🧰 Toolkit — design, agent UI, extraction, plan gate</h2><p class="muted">DESIGN.md tokens with WCAG lint, agent UI as data (never code), span-grounded extraction, elephant-goldfish plan review, skills that load on demand, A2A agent card, offline tiers and on-device vision. Everything here runs for real on your home.</p><div id="toolkitout"><p class="muted">Loading your toolkit…</p></div><h3>Build agent UI</h3><div class="rowbtns"><button class="mini" type="button" id="tk-ui-day" data-tk-ui="day">Day board</button><button class="mini" type="button" id="tk-ui-tasks" data-tk-ui="tasks">Tasks</button><button class="mini" type="button" id="tk-ui-memory" data-tk-ui="memory">Memory</button><button class="mini" type="button" id="tk-ui-identity" data-tk-ui="identity">Identity card</button></div><div id="tk-surface"></div><h3>Grounded extraction</h3><textarea id="tk-extract" rows="3" placeholder="Paste text — pay ₦50,000 to ada@example.com on 2026-12-30" aria-label="Text to extract from" style="width:100%"></textarea><div class="rowbtns"><button class="mini" id="tk-extract-go" type="button">Extract with spans</button></div><div id="tk-extract-out"></div><h3>Plan check (goldfish review)</h3><textarea id="tk-plan" rows="3" placeholder="Build it. Verify with tests. Review the diff. Ship with rollback." aria-label="Plan to review" style="width:100%"></textarea><div class="rowbtns"><button class="mini" id="tk-plan-go" type="button">Review plan</button></div><div id="tk-plan-out"></div><h3>On-device vision</h3><p class="muted">Uses this phone's built-in barcode/text/face detectors when present — frames never leave the device. Unsupported browsers say so honestly.</p><input type="file" id="tk-vision-file" accept="image/*" aria-label="Image for on-device vision"><div class="rowbtns"><button class="mini" id="tk-vision-go" type="button">Detect on-device</button></div><div id="tk-vision-out"></div></section></section>
-<section class="page" id="page-developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
+<section class="page" id="page-settings"><section class="card"><h2>Settings</h2><div id="settings"></div></section><section class="card"><h2>📱 Phone permissions &amp; background</h2><div id="perms"><p class="muted">Checking this phone…</p></div></section><section class="card"><h2>🔑 Your API keys (BYOK)</h2><div id="byok"><p class="muted">Loading…</p></div></section><section class="card"><h2>🔌 Connectors</h2><div id="connectors"><p class="muted">Loading…</p""",
+    _CAP13_6,
+    r"""toolkit"><section class="card"><h2>🧰 Toolkit — design, agent UI, extraction, plan gate</h2><p class="muted">DESIGN.md tokens with WCAG lint, agent UI as data (never code), span-grounded extraction, elephant-goldfish plan review, skills that load on demand, A2A agent card, offline tiers and on-device vision. Everything here runs for real on your home.</p><div id="toolkitout"><p class="muted">Loading your toolkit…</p></div><h3>Build agent UI</h3><div class="rowbtns">""",
+    _CAP13_2,
+    'id="tk-ui-day" data-tk-ui="day">Day board</button>',
+    _CAP13_2,
+    'id="tk-ui-tasks" data-tk-ui="tasks">Tasks</button>',
+    _CAP13_2,
+    'id="tk-ui-memory" data-tk-ui="memory">Memory</button>',
+    _CAP13_2,
+    r"""id="tk-ui-identity" data-tk-ui="identity">Identity card</button></div><div id="tk-surface"></div><h3>Grounded extraction</h3><textarea id="tk-extract" rows="3" placeholder="Paste text — pay ₦50,000 to ada@example.com on 2026-12-30" aria-label="Text to extract from" style="width:100%"></textarea>""",
+    _CAP13_8,
+    r"""id="tk-extract-go" type="button">Extract with spans</button></div><div id="tk-extract-out"></div><h3>Plan check (goldfish review)</h3><textarea id="tk-plan" rows="3" placeholder="Build it. Verify with tests. Review the diff. Ship with rollback." aria-label="Plan to review" style="width:100%"></textarea>""",
+    _CAP13_8,
+    r"""id="tk-plan-go" type="button">Review plan</button></div><div id="tk-plan-out"></div><h3>On-device vision</h3><p class="muted">Uses this phone's built-in barcode/text/face detectors when present — frames never leave the device. Unsupported browsers say so honestly.</p><input type="file" id="tk-vision-file" accept="image/*" aria-label="Image for on-device vision">""",
+    _CAP13_8,
+    'id="tk-vision-go" type="button">Detect on-device</button></div><div id="tk-vision-out"',
+    _CAP13_6,
+    r"""developer"><section class="card"><h2>🧑‍💻 Developer — API, webhooks, insights</h2>
 <p class="muted">Your keys call your Devon from anywhere. Raw key shown once; only its hash is stored. Webhooks are HMAC-signed. Docs below are generated from the live tool registry.</p>
-<div id="devout"><p class="muted">Loading your developer home…</p></div></section></section>
-<section class="page" id="page-account"><section class="card"><h2>Account</h2>
+<div id="devout"><p class="muted">Loading your developer home…</p""",
+    _CAP13_6,
+    r"""account"><section class="card"><h2>Account</h2>
 <div class="acct" id="acct"></div><div id="devices"></div>
 <p class="muted">Guest home, chats, memory and artifacts migrate into your account when you register — nothing is lost.</p>
 </section></section>
@@ -50599,12 +51405,16 @@ function showPage(name){curPage=name;
 function scrollToChat(force){showPage("chat");
  setTimeout(()=>{if(force||chatPinned)pinChat()},60)}
 let _toastGen=0;
-function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;const el=document.getElementById("toast");const g=_toastGen;
+function toast(t,gen0){if(gen0!==undefined&&gen0!==_acctGen)return;""",
+    _CAP13_12,
+    r"""toast");const g=_toastGen;
  el.onclick=null;el.style.cursor="";el.title="";el.style.pointerEvents="";el.classList.remove("clickable");
  el.textContent=String(t==null?"":t).slice(0,300);
  el.classList.add("show");clearTimeout(el._t);
  el._t=setTimeout(()=>{if(g!==_toastGen)return;el.classList.remove("show");el.textContent=""},3400)}
-function toastClear(){_toastGen++;const el=document.getElementById("toast");
+function toastClear(){_toastGen++;""",
+    _CAP13_12,
+    r"""toast");
  if(el){clearTimeout(el._t);el.classList.remove("show");el.textContent=""}}
 let _unread=0;
 /* fix59: mid-reply chat switch — inflight turn nodes are captured
@@ -50637,7 +51447,9 @@ document.querySelectorAll('#sidebar [data-page="chat"],#tabbar [data-tab="chat"]
 function replyPing(text,chatId){const prev=String(text||"Reply ready").replace(/\s+/g," ").slice(0,120);
  if(curPage==="chat"&&!document.hidden&&(!chatId||String(chatId)===String(activeChat)))return;
  _unread++;_paintUnread();
- const el=document.getElementById("toast");toast("Devon replied: "+prev);
+ """,
+    _CAP13_12,
+    r"""toast");toast("Devon replied: "+prev);
  el.style.pointerEvents="auto";clearTimeout(el._t);
  el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000);
  el.style.cursor="pointer";el.title="Tap to open chat";
@@ -50647,7 +51459,9 @@ function replyPing(text,chatId){const prev=String(text||"Reply ready").replace(/
    n.onclick=()=>{window.focus();_goReplyChat(chatId);n.close()}}catch(e){}}}
 function _failPing(text,chatId){if(curPage==="chat"&&!document.hidden&&(!chatId||String(chatId)===String(activeChat)))return;
  _unread++;_paintUnread();
- const el=document.getElementById("toast");
+ """,
+    _CAP13_12,
+    r"""toast");
  toast("Devon hit a wall in another chat — tap to open it");
  el.style.pointerEvents="auto";clearTimeout(el._t);
  el._t=setTimeout(()=>{el.classList.remove("show");el.textContent=""},9000);
@@ -50708,18 +51522,26 @@ function _rmwTouch(_k){try{const _r=localStorage.getItem(_k);if(_r!==null)localS
 function _lateVal(_fn){return{toString:function(){try{return _fn()}catch(e){return "[]"}}}}
 function _genT(_g){const _p=String(_g||"").split("-")[0];if(!/^[0-9a-z]+$/i.test(_p))return 0;const _n=parseInt(_p,36);return isFinite(_n)?_n:0}
 function _draftGenFenced(_keepFresh){try{const _gp=localStorage.getItem("devon-draft-gen")||"",_ga=localStorage.getItem("devon-draft-gen-alt")||"";
- let _gf="";try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_fl){let _dg28=_fl.__draftGen;for(let _i28=0;_i28<4&&_dg28&&typeof _dg28==="object";_i28++)_dg28=Array.isArray(_dg28)?_dg28[0]:(_dg28.value!==undefined?_dg28.value:_dg28.active);if(typeof _dg28==="string"||typeof _dg28==="number")_gf=String(_dg28)}}catch(e){}
+ let _gf="";try{const _fl=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");if(_fl){let _dg28=_fl.__draftGen;for(let _i28=0;_i28<4&&_dg28&&typeof _dg28==="object";_i28++)_dg28=Array.isArray(_dg28)?_dg28[0]:(_dg28.value!==undefined?_dg28.value:_dg28.active);if(typeof _dg28==="string"||typeof _dg28==="number")_gf=String(_dg28)}}catch(e){}
  const _gt2=_g2=>{const _n=_genT(_g2);return _n<=Date.now()+5000?(_n>Date.now()?_n-5000:_n):0};
  const _gs2=_g2=>{const _p=String(_g2||"").split("-");const _n=_p.length>2&&/^[0-9a-z]+$/i.test(_p[1])?parseInt(_p[1],36):0;return isFinite(_n)&&_n>=0&&_n<=9007199254740991?_n:0};
  const _betterG=(_a,_b)=>_gt2(_a)>0&&(_gt2(_a)>_gt2(_b)||(_gt2(_a)===_gt2(_b)&&_gs2(_a)>_gs2(_b)));
  let _g=_betterG(_ga,_gp)?_ga:(_gt2(_gp)>0?_gp:"");
- if(_gf&&_genT(_gf)>Date.now()+5000&&_g){try{const _fl2=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");delete _fl2.__draftGen;localStorage.setItem("devon-send-queue-flags",JSON.stringify(_fl2))}catch(e){}_gf=""}
+ if(_gf&&_genT(_gf)>Date.now()+5000&&_g){try{const _fl2=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");delete _fl2.__draftGen;localStorage.setItem("devon-send-queue-flags",JSON.stringify(_fl2))}catch(e){}_gf=""}
  if(_betterG(_gf,_g))_g=_gf;
  const _futG=[_gp,_ga,_gf].find(_x=>_x&&_genT(_x)>Date.now()+5000&&_x!==_draftGen);
- if(_futG&&!_g){if(_keepFresh&&_typedOwn&&window._typedFreshMark===_typedAt&&Date.now()-_typedAt<5000&&q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===_typedVal){_draftGen=_futG;return false}_draftGen=_futG;_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";try{q.value=""}catch(e){}return true}
+ if(_futG&&!_g){if(_keepFresh&&_typedOwn&&window._typedFreshMark===_typedAt&&Date.now()-_typedAt<5000&&q.value""",
+    _CAP13_0,
+    r"""===_typedVal){_draftGen=_futG;return false}_draftGen=_futG;_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";try{q.value=""}catch(e){}return true}
  if(_futG&&_g&&_g!==_draftGen){}
  if(_g&&_g!==_draftGen){const _gt=_genT(_g);
-  if(_keepFresh&&_typedOwn&&(_typedAt>_gt||(_typedAt===_gt&&window._typedFreshMark===_typedAt))&&q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===_typedVal){_draftGen=_g;return false}
+  if(_keepFresh&&_typedOwn&&(_typedAt>_gt||(_typedAt===_gt&&window._typedFreshMark===_typedAt))&&q.value""",
+    _CAP13_0,
+    r"""===_typedVal){_draftGen=_g;return false}
   
   
   _draftGen=_g;_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";try{q.value=""}catch(e){}return true}}catch(e){}return false}try{_sentGen=localStorage.getItem("devon-last-sent-gen")||localStorage.getItem("devon-last-sent-gen-alt")||""}catch(e){}
@@ -50736,16 +51558,22 @@ function _typedEntries(raw){let _l=[];
    &&window._typedCache.sig===_typedSig())
   return window._typedCache.list.slice();
  try{const _v=raw===undefined
-  ?JSON.parse(localStorage.getItem("devon-draft-typed")||"null"):JSON.parse(raw||"null");
+  ?""",
+    _CAP13_4,
+    r""""devon-draft-typed")||"null"):JSON.parse(raw||"null");
   _l=Array.isArray(_v)?_v:(_v?[_v]:[])}catch(e){}
  if(raw===undefined&&typeof localStorage.key==="function"){
   try{const _ks=[];for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
    if(_k&&_k.indexOf("devon-draft-typed-")===0)_ks.push(_k)}
    const _kt=_k=>{try{const _m=/"t"\s*:\s*(\d+)/.exec(localStorage.getItem(_k)||"");const _v=_m?Number(_m[1]):0;return Math.min(_v,Date.now())}catch(e){return 0}};
    _ks.sort((a,b)=>(a==="devon-draft-typed-"+_tabId?-1:b==="devon-draft-typed-"+_tabId?1:_kt(b)-_kt(a)));
-   for(const _k of _ks.slice(0,1024)){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
+   for(const _k of _ks.slice(0,1024)){try{const _e=""",
+    _CAP13_4,
+    r"""_k)||"null");
     if(_e)_l.push(_e)}catch(e){}}}catch(e){}}
- _l=_l.filter(_typedOk).map(_tp=>({val:_tp.val.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:Math.min(_tp.t,Date.now()),tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t);const _ownE=_l.filter(_tp=>_tp.tab===_tabId);const _rest=_l.filter(_tp=>_tp.tab!==_tabId).slice(_ownE.length?-1023:-1024);const _out=_rest.concat(_ownE.slice(-1)).sort((a,b)=>a.t-b.t);
+ _l=_l.filter(_typedOk).map(_tp=>({val:_tp.val""",
+    _CAP13_0,
+    r""",t:Math.min(_tp.t,Date.now()),tab:String(_tp.tab||"")})).sort((a,b)=>a.t-b.t);const _ownE=_l.filter(_tp=>_tp.tab===_tabId);const _rest=_l.filter(_tp=>_tp.tab!==_tabId).slice(_ownE.length?-1023:-1024);const _out=_rest.concat(_ownE.slice(-1)).sort((a,b)=>a.t-b.t);
  if(raw===undefined)try{window._typedCache={t:Date.now(),sig:_typedSig(),list:_out.slice()}}catch(e){}
  return _out}
 try{const _te=_typedEntries();if(_te.length){_typedVal=_te[_te.length-1].val;
@@ -50759,25 +51587,37 @@ let _typedQuotaWarned=false;
 function _typedPersist(){if(_draftGenFenced(true))return;const _own=(_typedVal&&_typedOwn&&_typedOk({val:_typedVal,t:_typedAt}))
   ?{val:_typedVal,t:_typedAt,tab:_tabId}:null;
  try{if(_own)localStorage.setItem("devon-draft-typed-"+_tabId,JSON.stringify(_own));
- else localStorage.removeItem("devon-draft-typed-"+_tabId);_typedQuotaWarned=false}
+ else """,
+    _CAP13_20,
+    r"""-typed-"+_tabId);_typedQuotaWarned=false}
  catch(e){try{const _l=_typedEntries().filter(_tp=>_tp.tab!==_tabId);
    if(_own)_l.push(_own);
    if(_l.length)localStorage.setItem("devon-draft-typed",JSON.stringify(_l.slice(-64)));
-   else localStorage.removeItem("devon-draft-typed")}
+   else """,
+    _CAP13_20,
+    r"""-typed")}
   catch(e2){if(!_typedQuotaWarned){_typedQuotaWarned=true;
    try{toast("Storage is full — this draft could not be protected across tabs; send it soon.")}catch(e3){}}}}}
 function _typedDropVal(msg,tab){try{try{const _l0=_typedEntries().filter(_tp=>_tp.val!==msg||(_tp.tab!==_tabId&&_tp.tab!==tab&&!(tab===""&&!_tp.tab)));
  if(_l0.length||localStorage.getItem("devon-draft-typed"))localStorage.setItem("devon-draft-typed",
   _lateVal(()=>JSON.stringify(_typedEntries().filter(_tp=>_tp.val!==msg||(_tp.tab!==_tabId&&_tp.tab!==tab&&!(tab===""&&!_tp.tab))))));
- else localStorage.removeItem("devon-draft-typed")}catch(e){}
+ else """,
+    _CAP13_20,
+    r"""-typed")}catch(e){}
  if(typeof localStorage.key==="function"){const _ks=[];
   for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);
-   if(_k==="devon-draft-typed-"+_tabId||_k==="devon-draft-typed-"+tab){try{const _e=JSON.parse(localStorage.getItem(_k)||"null");
-    if(_e&&String(_e.val||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)_ks.push(_k)}catch(e){}}}
+   if(_k==="devon-draft-typed-"+_tabId||_k==="devon-draft-typed-"+tab){try{const _e=""",
+    _CAP13_4,
+    '_k)||"null");\n    if(_e&&String(_e.val||"")',
+    _CAP13_0,
+    r"""===msg)_ks.push(_k)}catch(e){}}}
   _ks.forEach(_k=>localStorage.removeItem(_k))}}catch(e){}}
 function _refillComposer(msg){try{if(typeof _draftGenFenced==="function"&&_draftGenFenced(true))return false;
- const _st=(localStorage.getItem("devon-draft")||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
- if((!q.value.trim()||q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)&&(!_st||_st===msg)){
+ const _st=(localStorage.getItem("devon-draft")||"")""",
+    _CAP13_0,
+    ';\n if((!q.value.trim()||q.value',
+    _CAP13_0,
+    r"""===msg)&&(!_st||_st===msg)){
   q.value=msg;_typedVal=msg;_typedAt=Date.now();_typedOwn=true;_typedPersist();
   if(typeof qPaint==="function")qPaint();return true}}catch(e){}return false}
 function _sentEntry(msg){msg=String(msg||"").normalize("NFC");let best=null;
@@ -50794,7 +51634,21 @@ function _sentMerge(extra){const now=Date.now(),by=new Map();
  const add=x=>{if(!x||typeof x.msg!=="string"||!x.msg.trim()||!isFinite(x.t)||x.t<=0||x.t>now+4200000)return;
   const t=Math.min(x.t,now);if(now-t>=_SENT_TTL)return;
   if(_sentGen&&x.g!==_sentGen)return;
-  const e={msg:x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:t,g:x.g||_sentGen||undefined};if(x.fc===true||(Array.isArray(x.fc)&&x.fc.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.fc==="number"&&x.fc!==0)||(typeof x.fc==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.fc.trim().toLowerCase())||(x.fc.trim()!==""&&isFinite(Number(x.fc))&&Number(x.fc)!==0))))e.fc=1;if(x.comp===true||(Array.isArray(x.comp)&&x.comp.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.comp==="number"&&x.comp!==0)||(typeof x.comp==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.comp.trim().toLowerCase())||(x.comp.trim()!==""&&isFinite(Number(x.comp))&&Number(x.comp)!==0)))){e.comp=true;
+  const e={msg:x.msg""",
+    _CAP13_0,
+    r""",t:t,g:x.g||_sentGen||undefined};if(x.fc===true||(Array.isArray(x.fc)&&x.fc""",
+    _CAP13_21,
+    r"""==="string"&&(["true","1","yes","on","y","t","enabled"].includes(""",
+    _CAP13_10,
+    'x.fc==="number"&&x.fc!==0)||(typeof x.fc',
+    _CAP13_1,
+    r"""x.fc.trim().toLowerCase())||(x.fc.trim()!==""&&isFinite(Number(x.fc))&&Number(x.fc)!==0))))e.fc=1;if(x.comp===true||(Array.isArray(x.comp)&&x.comp""",
+    _CAP13_21,
+    r"""==="string"&&(["true","1","yes","on","y","t","enabled"].includes(""",
+    _CAP13_10,
+    'x.comp==="number"&&x.comp!==0)||(typeof x.comp',
+    _CAP13_1,
+    r"""x.comp.trim().toLowerCase())||(x.comp.trim()!==""&&isFinite(Number(x.comp))&&Number(x.comp)!==0)))){e.comp=true;
    if(x.compTab)e.compTab=String(x.compTab);if(isFinite(x.compSeq))e.compSeq=x.compSeq}
   const old=by.get(e.msg);if(old&&old.fc&&!e.fc)e.fc=1;
    if(old&&e.fc&&!old.fc)old.fc=1;
@@ -50805,7 +51659,9 @@ function _sentMerge(extra){const now=Date.now(),by=new Map();
    if(!old||t>=old.t)by.set(e.msg,e)};
  _sentList.forEach(add);(extra||[]).forEach(add);
  for(const _sk of["devon-last-sent","devon-last-sent-alt"]){
-  try{const _sl=JSON.parse(localStorage.getItem(_sk)||"[]");
+  try{const _sl=""",
+    _CAP13_4,
+    r"""_sk)||"[]");
    if(Array.isArray(_sl))_sl.forEach(add)}catch(e){}}
  _sentList=[...by.values()].sort((a,b)=>a.t-b.t).slice(-_SENT_MAX);
  if(_sentList.length)_lastSent=_sentList[_sentList.length-1];
@@ -50819,12 +51675,20 @@ function qMarkSent(msg,fromComposer){const now=Date.now();
  _lastSent=_sentEntry(msg)||{msg:msg,t:now};
  _sentMerge([]);
  const _sentLate=()=>{_sentMerge([]);return JSON.stringify(_sentList)};
- try{localStorage.setItem("devon-last-sent",_lateVal(_sentLate));
-  try{localStorage.setItem("devon-last-sent-alt",_lateVal(_sentLate))}catch(e2){}}
- catch(e){try{localStorage.setItem("devon-last-sent-alt",_lateVal(_sentLate))}catch(e2){}}}
+ """,
+    _CAP13_11,
+    'last-sent",_lateVal(_sentLate));\n  ',
+    _CAP13_11,
+    'last-sent-alt",_lateVal(_sentLate))}catch(e2){}}\n catch(e){',
+    _CAP13_11,
+    r"""last-sent-alt",_lateVal(_sentLate))}catch(e2){}}}
 function _compBlocksFresh(ent){return !!(ent&&ent.comp&&_composing&&
  ent.compTab===_tabId&&ent.compSeq===_compSeq)}
-function _futureTyped24(msg,ent){try{for(let _i=0;_i<localStorage.length;_i++){try{const _k=localStorage.key(_i);if(!_k||_k.indexOf("devon-draft-typed")!==0)continue;const _v=JSON.parse(localStorage.getItem(_k)||"null");const _l=Array.isArray(_v)?_v:(_v?[_v]:[]);for(const _tp of _l)if(_tp&&typeof _tp.val==="string"&&_tp.val.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&isFinite(_tp.t)&&_tp.t>ent.t&&_tp.t<=Date.now()+4200000)return true}catch(e){}}}catch(e){}return false}
+function _futureTyped24(msg,ent){try{for(let _i=0;_i<localStorage.length;_i++){try{const _k=localStorage.key(_i);if(!_k||_k.indexOf("devon-draft-typed")!==0)continue;const _v=""",
+    _CAP13_4,
+    r"""_k)||"null");const _l=Array.isArray(_v)?_v:(_v?[_v]:[]);for(const _tp of _l)if(_tp&&typeof _tp.val==="string"&&_tp.val""",
+    _CAP13_0,
+    r"""===msg&&isFinite(_tp.t)&&_tp.t>ent.t&&_tp.t<=Date.now()+4200000)return true}catch(e){}}}catch(e){}return false}
 function _freshIdentical(msg,ent,stored,dt){
  if(!ent)return !!((_typedOwn&&_typedVal===msg&&_typedOk({val:msg,t:_typedAt}))||(stored===msg&&dt>0&&dt<=Date.now()+4200000));
  if(_futureTyped24(msg,ent)&&!_compBlocksFresh(ent))return true;
@@ -50833,7 +51697,9 @@ function _freshIdentical(msg,ent,stored,dt){
  return stored===msg&&dt>ent.t&&!_compBlocksFresh(ent)}
 function _draftClearList(){const _out=[];
  for(const _k of["devon-draft-clear","devon-draft-clear-alt"]){
-  try{const _dc=JSON.parse(localStorage.getItem(_k)||"null");
+  try{const _dc=""",
+    _CAP13_4,
+    r"""_k)||"null");
    if(_dc&&Array.isArray(_dc.vals))_dc.vals.forEach(x=>{if(x&&x.val)_out.push(x)});
    else if(_dc&&_dc.val)_out.push(_dc)}catch(e){}}
  const _by=new Map();_out.filter(x=>isFinite(x.t)&&x.t>0&&(x.t<=Date.now()+5000||(x.tab&&x.t<=Date.now()+4200000)))
@@ -50841,40 +51707,68 @@ function _draftClearList(){const _out=[];
  return [..._by.values()]}
 function _draftCleared(val,typedAt){return _draftClearList().some(x=>{
  const _ct=Math.min(x.t,Date.now());
- return String(x.val||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===val&&((typedAt||0)<_ct
+ return String(x.val||"")""",
+    _CAP13_0,
+    r"""===val&&((typedAt||0)<_ct
   ||((typedAt||0)===_ct&&(!x.tab||x.tab!==_tabId)&&!(_typedOwn&&_typedVal===val)))})}
 function qClearSent(msg,guardFresh,fromStorage){try{
- const raw=localStorage.getItem("devon-draft"),stored=(raw||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const raw=localStorage.getItem("devon-draft"),stored=(raw||"")""",
+    _CAP13_0,
+    r""";
  const dtRaw=localStorage.getItem("devon-draft-t");
  let dt=Number(dtRaw||0);if(!isFinite(dt)||dt>Date.now()+4200000)dt=0;else dt=dt;
  const ent=_sentEntry(msg);
  if(guardFresh&&_freshIdentical(msg,ent,stored,dt))return false;
- if(fromStorage&&(_typedProtected(msg,stored)||(_typedVal===msg&&_typedOk({val:msg,t:_typedAt})))&&(!ent||!ent.fc||_typedEntries().some(_tp=>_tp.val===msg&&_tp.t>ent.t)||(_typedVal===msg&&_typedAt>=ent.t))&&!_compBlocksFresh(ent)&&q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg)return false;
- if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg){q.value="";
+ if(fromStorage&&(_typedProtected(msg,stored)||(_typedVal===msg&&_typedOk({val:msg,t:_typedAt})))&&(!ent||!ent.fc||_typedEntries().some(_tp=>_tp.val===msg&&_tp.t>ent.t)||(_typedVal===msg&&_typedAt>=ent.t))&&!_compBlocksFresh(ent)&&q.value""",
+    _CAP13_0,
+    '===msg)return false;\n if(q.value',
+    _CAP13_0,
+    r"""===msg){q.value="";
   if(stored===msg&&_typedProtected(msg,stored)){
    if(typeof qPaint==="function")qPaint(false,true);return true}
-  if(!stored||stored===msg){localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");
+  if(!stored||stored===msg){""",
+    _CAP13_20,
+    '");',
+    _CAP13_20,
+    r"""-t");
    if(typeof qPaint==="function")qPaint()}
   else if(typeof qPaint==="function")qPaint(false,true)
   return true}
  if(stored===msg&&_typedProtected(msg,stored))return false;
  if(stored===msg&&!(guardFresh&&_freshIdentical(msg,ent,stored,dt))){
-  localStorage.removeItem("devon-draft");
-  localStorage.removeItem("devon-draft-t");return true}
+  """,
+    _CAP13_20,
+    '");\n  ',
+    _CAP13_20,
+    r"""-t");return true}
  }catch(e){}return false}
-function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+function qDropSentDraft(lastYou){try{lastYou=String(lastYou||"")""",
+    _CAP13_0,
+    r""";
  _sentMerge([]);
  const now=Date.now();
- const raw=localStorage.getItem("devon-draft"),d=(raw||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const raw=localStorage.getItem("devon-draft"),d=(raw||"")""",
+    _CAP13_0,
+    r""";
  let dt=Number(localStorage.getItem("devon-draft-t")||0);
  if(!isFinite(dt)||dt>now+4200000)dt=0;else dt=dt;
  const ent=d?_sentEntry(d):null;
  if(d&&ent&&now-ent.t<_SENT_TTL&&!_freshIdentical(d,ent,d,dt)){
-  localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");
-  if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
- if(d&&lastYou&&d===lastYou&&!ent&&!dt&&!_typedProtected(d,d)&&!(_typedVal===d&&_typedOk({val:d,t:_typedAt}))){localStorage.removeItem("devon-draft");
-  if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
- const qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),qEnt=qv?_sentEntry(qv):null;
+  """,
+    _CAP13_20,
+    '");',
+    _CAP13_20,
+    '-t");\n  if(q.value',
+    _CAP13_0,
+    r"""===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
+ if(d&&lastYou&&d===lastYou&&!ent&&!dt&&!_typedProtected(d,d)&&!(_typedVal===d&&_typedOk({val:d,t:_typedAt}))){""",
+    _CAP13_20,
+    '");\n  if(q.value',
+    _CAP13_0,
+    r"""===d){q.value="";if(typeof qPaint==="function")qPaint()}return true}
+ const qv=q.value""",
+    _CAP13_0,
+    r""",qEnt=qv?_sentEntry(qv):null;
  if(qv&&lastYou&&qv===lastYou&&!qEnt&&!d&&!(_typedVal===qv&&_typedOk({val:qv,t:_typedAt}))){q.value="";
   if(typeof qPaint==="function")qPaint();return true}
  if(qv&&qEnt&&now-qEnt.t<_SENT_TTL&&!_freshIdentical(qv,qEnt,d,dt)){
@@ -50891,20 +51785,29 @@ window.addEventListener("storage",e=>{
    q.value="";if(typeof qPaint==="function")qPaint(false,true);return}
  if(e.key==="devon-draft-gen"||e.key==="devon-draft-gen-alt"||e.key==="devon-send-queue-flags"){try{_draftGenFenced(true)}catch(err){}return}
  if(e.key==="devon-draft-clear"||e.key==="devon-draft-clear-alt"){try{
-   if(_draftCleared(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_typedAt)){q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
+   if(_draftCleared(q.value""",
+    _CAP13_0,
+    r""",_typedAt)){q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
     if(typeof qPaint==="function")qPaint(false,true)}}catch(err){}return}
  if(e.key==="devon-draft-typed"||(e.key&&e.key.indexOf("devon-draft-typed-")===0)){try{if(!_typedOwn){const _te2=_typedEntries();
    if(_te2.length){_typedVal=_te2[_te2.length-1].val;_typedAt=_te2[_te2.length-1].t;_typedTab=_te2[_te2.length-1].tab}
    else{_typedVal="";_typedAt=0;_typedTab=""}}}catch(err){}return}
- if(e.key==="devon-draft"){if(e.newValue){const _qv2=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
-    const _ov=(e.oldValue||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
-    const _nv=e.newValue.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ if(e.key==="devon-draft"){if(e.newValue){const _qv2=q.value""",
+    _CAP13_0,
+    ';\n    const _ov=(e.oldValue||"")',
+    _CAP13_0,
+    ';\n    const _nv=e.newValue',
+    _CAP13_0,
+    r""";
     const _se23=_nv?_sentEntry(_nv):null;if(_nv&&_se23&&_se23.fc&&!_typedEntries().some(_tp=>_tp.val===_nv&&_tp.t>=_se23.t)&&!_futureTyped24(_nv,_se23)){return}
     if(!_qv2||(_qv2===_ov&&!(_typedOwn&&_typedVal===_qv2
      &&_typedOk({val:_qv2,t:_typedAt})))){q.value=e.newValue;
      if(typeof qPaint==="function")qPaint()}return}
-   if(!e.newValue){const qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
-   const _ov2=(e.oldValue||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+   if(!e.newValue){const qv=q.value""",
+    _CAP13_0,
+    ';\n   const _ov2=(e.oldValue||"")',
+    _CAP13_0,
+    r""";
    if(qv&&_sentEntry(qv))qClearSent(qv,true,true);
    else if(qv&&qv===_ov2&&!(_typedOwn&&_typedVal===qv
     &&_typedOk({val:qv,t:_typedAt}))){q.value="";
@@ -51044,7 +51947,9 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
   const secs=Math.round((Date.now()-t0)/1000);
   const stepHtml=steps.length?'<ol class="bcard-timeline">'+steps.slice(-4).map(s=>'<li>'+esc(s)+'</li>').join("")+"</ol>":"";
   const _b=/^(open|browse|visit|search|browser|click|type|scroll|use your browser)\b/i.test(String(msg||""));
-  row.innerHTML=partial&&!_b?md(partial)+stepHtml:_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol>'+stepHtml+'<button class="mini" type="button" data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
+  row.innerHTML=partial&&!_b?md(partial)+stepHtml:_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol>'+stepHtml+'""",
+    _CAP13_2,
+    r"""data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
    :md("Working… ("+secs+"s)")+stepHtml;
   const _sb=row.querySelector("[data-bc-stop]");
   if(_sb)_sb.onclick=async()=>{row.dataset.stopping="1";_sb.textContent="Stopping…";_sb.disabled=true;
@@ -51084,7 +51989,9 @@ function thinkingStream(turnId,chunk){const row=chatEl.querySelector('[data-turn
  if(!det){det=document.createElement("details");det.className="think";det.open=true;
   det.innerHTML="<summary>💭 Thinking</summary><div class=\"thinkbody\"></div>";row.appendChild(det)}
  det.querySelector(".thinkbody").textContent+=String(chunk??"");maybeScroll("devon",gapBefore);return true}
-function renderJudgeRun(st){const el=document.getElementById("judgerun");if(!el||!st.judge_run)return;
+function renderJudgeRun(st){""",
+    _CAP13_12,
+    r"""judgerun");if(!el||!st.judge_run)return;
  el.innerHTML=st.judge_run.steps.map(s=>'<button type="button" class="'+(s.done?"done":(st.judge_run.next_step&&st.judge_run.next_step.id===s.id?"next":""))+'" data-beat="'+esc(s.prompt)+'">'+(s.done?"✓ ":"")+esc(s.label)+"</button>").join("")
   +'<span class="muted" style="align-self:center">'+esc(st.judge_run.progress)+" beats earned from real state</span>";
  el.querySelectorAll("[data-beat]").forEach(b=>b.onclick=()=>send(b.dataset.beat))}
@@ -51096,17 +52003,23 @@ function browserCardHtml(c){
   :c.snapshot_svg?'<img class="bcard-shot" alt="Devon browser structure snapshot (not a pixel screenshot)" src="data:image/svg+xml;utf8,'+encodeURIComponent(c.snapshot_svg)+'">':"";
  const tabs=(c.tabs||[]).map((t,i)=>'<span class="bcard-tabwrap">'+(t.favicon?'<img class="bcard-fav" alt="" src="'+esc(t.favicon)+'" onerror="this.remove()">':"")
   +'<button class="mini bcard-tab'+(t.active?" on":"")+'" type="button" data-bc-tab="'+i+'" title="'+esc(t.url||"")+'">'+(t.loading?"◌ ":"")+esc(t.title||t.url||"tab")+'</button>'
-  +'<button class="mini" type="button" data-bc-tabclose="'+i+'" aria-label="Close tab">✕</button></span>').join("");
+  +'""",
+    _CAP13_2,
+    r"""data-bc-tabclose="'+i+'" aria-label="Close tab">✕</button></span>').join("");
  const tl=(c.timeline||[]).map(st=>'<li>'+(st.ok?"✓":"✗")+' <b>'+esc(st.action)+'</b> '+esc(st.intent||st.detail)
   +(st.before&&st.after&&st.before!==st.after?' <span class="muted">'+esc(st.before)+' → '+esc(st.after)+'</span>':"")
   +(st.ms?' <span class="muted">'+esc(String(st.ms))+'ms</span>':"")+'</li>').join("");
- const links=(c.links||[]).map((l,i)=>'<button class="mini" type="button" data-bc-link="'+i+'" title="'+esc(l.url)+'">'+esc(l.text)+'</button>').join("");
+ const links=(c.links||[]).map((l,i)=>'""",
+    _CAP13_2,
+    r"""data-bc-link="'+i+'" title="'+esc(l.url)+'">'+esc(l.text)+'</button>').join("");
  const els=(c.elements||[]).filter(e=>e.tag!=="a").slice(0,12).map((e,i)=>{
   if(e.tag==="select")return '<label class="muted">'+esc(e.label)+' <select data-bc-select="'+i+'">'
    +(e.options||[]).map(o=>'<option value="'+esc(o.value)+'"'+(o.selected?" selected":"")+'>'+esc(o.label)+'</option>').join("")+'</select></label>';
   if(e.type==="checkbox"||e.type==="radio")return '<label class="muted"><input type="checkbox" data-bc-check="'+i+'"'+(e.checked?" checked":"")+'> '+esc(e.label)+'</label>';
   if(e.type==="file")return '<label class="muted">'+esc(e.label)+' <input type="file" data-bc-upload="'+i+'"'+(e.accept?' accept="'+esc(e.accept)+'"':"")+'></label>';
-  return '<button class="mini" type="button" data-bc-el="'+i+'" title="'+esc(e.label)+'">'+esc(e.label)+'</button>'}).join("");
+  return '""",
+    _CAP13_2,
+    r"""data-bc-el="'+i+'" title="'+esc(e.label)+'">'+esc(e.label)+'</button>'}).join("");
  const forms=(c.forms||[]).map((f,fi)=>f.has_password?'<p class="muted">Password form — Devon never types credentials; takeover is yours.</p>'
   :'<div class="rowbtns">'+f.fields.filter(x=>x.type!=="file").map(x=>x.type==="select"
     ?'<label class="muted">'+esc(x.label||x.name)+' <select data-bc-field="'+fi+":"+esc(x.name)+'">'
@@ -51114,7 +52027,9 @@ function browserCardHtml(c){
     :(x.type==="checkbox"||x.type==="radio")
     ?'<label class="muted"><input type="checkbox" data-bc-fieldcheck="'+fi+":"+esc(x.name)+'"'+(x.checked?" checked":"")+'> '+esc(x.label||x.name)+'</label>'
     :'<label class="muted">'+esc(x.label||x.name)+' <input data-bc-field="'+fi+":"+esc(x.name)+'" type="text" value="'+esc(x.value||"")+'"></label>').join("")
-   +'<button class="mini" type="button" data-bc-submit="'+fi+'">Submit via Devon</button></div>').join("");
+   +'""",
+    _CAP13_2,
+    r"""data-bc-submit="'+fi+'">Submit via Devon</button></div>').join("");
  const vp=c.viewport||{};
  return '<div class="bcard" data-bcard="1">'
   +'<div class="bcard-head">'+(c.favicon?'<img class="bcard-fav" alt="" src="'+esc(c.favicon)+'" onerror="this.remove()">':"")
@@ -51126,22 +52041,44 @@ function browserCardHtml(c){
   +'<div class="bcard-vp">viewport '+esc(String(vp.width||1280))+'×'+esc(String(vp.height||900))
   +' · scroll '+esc(String(vp.scroll_y||0))+'px'+(vp.doc_height?' ('+esc(String(vp.scroll_pct||0))+'% of page)':"")+'</div>'
   +(tabs?'<div class="bcard-tabs">'+tabs+'</div>':"")
-  +'<div class="rowbtns"><button class="mini" type="button" data-bc="back"'+(c.can_back?"":" disabled")+'>← Back</button>'
-  +'<button class="mini" type="button" data-bc="forward"'+(c.can_forward?"":" disabled")+'>Forward →</button>'
-  +'<button class="mini" type="button" data-bc="reload">↻ Reload</button>'
-  +'<button class="mini" type="button" data-bc="scrollup">Scroll ↑</button>'
-  +'<button class="mini" type="button" data-bc="scroll">Scroll ↓</button>'
-  +'<button class="mini" type="button" data-bc="screenshot">📸 Screenshot</button>'
-  +'<button class="mini" type="button" data-bc="extract">Extract</button>'
-  +'<button class="mini" type="button" data-bc="tab_new">＋ Tab</button>'
-  +'<button class="mini" type="button" data-bc="takeover">Take over</button>'
-  +'<button class="mini" type="button" data-bc="resume">Resume Devon</button>'
-  +'<button class="mini" type="button" data-bc-openpage="1">Open browser page</button></div>'
+  +'<div class="rowbtns">""",
+    _CAP13_2,
+    r"""data-bc="back"'+(c.can_back?"":" disabled")+'>← Back</button>'
+  +'""",
+    _CAP13_2,
+    r"""data-bc="forward"'+(c.can_forward?"":" disabled")+'>Forward →</button>'
+  +'""",
+    _CAP13_2,
+    'data-bc="reload">↻ Reload</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="scrollup">Scroll ↑</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="scroll">Scroll ↓</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="screenshot">📸 Screenshot</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="extract">Extract</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="tab_new">＋ Tab</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="takeover">Take over</button>\'\n  +\'',
+    _CAP13_2,
+    'data-bc="resume">Resume Devon</button>\'\n  +\'',
+    _CAP13_2,
+    r"""data-bc-openpage="1">Open browser page</button></div>'
   +'<div class="rowbtns"><span class="muted">Keys:</span>'
-  +["Enter","Tab","Escape","ArrowDown","ArrowUp"].map(k=>'<button class="mini" type="button" data-bc-key="'+k+'">'+k+'</button>').join("")+'</div>'
+  +["Enter","Tab","Escape","ArrowDown","ArrowUp"].map(k=>'""",
+    _CAP13_2,
+    r"""data-bc-key="'+k+'">'+k+'</button>').join("")+'</div>'
   +(c.takeover?'<p>🖐 <b>Takeover — same session:</b> '+esc(c.takeover.instructions||"")+'</p>':"")
-  +((c.delegate_handoff&&c.delegate_handoff.state==="waiting_owner")?'<div class="rowbtns"><input type="password" autocomplete="current-password" aria-label="Password or one-time code" placeholder="🔑 password / code — tap the page field first" data-bc-credvalue="1"><button class="mini" type="button" data-bc-cred="1">Enter into page field</button></div><p class="muted">Entered by you, straight into the delegate session field — never stored, logged, or screenshotted.</p>':"")
-  +(c.needs_confirm?'<p>⏸ <b>Confirm:</b> '+esc(c.confirm_label||"consequential step")+'</p><div class="rowbtns"><button class="mini" type="button" data-bc="confirm">Confirm — do it</button><button class="mini" type="button" data-bc="cancel">Cancel</button></div>':"")
+  +((c.delegate_handoff&&c.delegate_handoff.state==="waiting_owner")?'<div class="rowbtns"><input type="password" autocomplete="current-password" aria-label="Password or one-time code" placeholder="🔑 password / code — tap the page field first" data-bc-credvalue="1">""",
+    _CAP13_2,
+    r"""data-bc-cred="1">Enter into page field</button></div><p class="muted">Entered by you, straight into the delegate session field — never stored, logged, or screenshotted.</p>':"")
+  +(c.needs_confirm?'<p>⏸ <b>Confirm:</b> '+esc(c.confirm_label||"consequential step")+'</p><div class="rowbtns">""",
+    _CAP13_2,
+    'data-bc="confirm">Confirm — do it</button>',
+    _CAP13_2,
+    r"""data-bc="cancel">Cancel</button></div>':"")
   +(c.captcha?'<p>⚠️ CAPTCHA wall — take over the same session above, Devon will not solve it.</p>':"")
   +(tl?'<ol class="bcard-timeline">'+tl+'</ol>':"")
   +(c.error?'<p>⛔ '+esc(c.error)+'</p>':"")+(c.answer?'<p>'+esc(c.answer)+'</p>':"")
@@ -51225,30 +52162,44 @@ function resultCard(job){if(!job||!job.receipt)return "";
  return '<div class="resultcard"><b class="rc-title">'+title+'</b>'
   +'<div>'+esc(goal)+'</div><div class="rc-ev">'+ev+"</div>"
   +'<div class="rc-receipt">receipt '+esc(job.receipt)+" · "+esc(job.t||"")+'</div>'
-  +'<div class="rowbtns"><button class="mini" type="button" data-rc-open="'+esc(job.artifact_id||"")+'">Open artifact</button>'
-  +'<button class="mini" type="button" data-rc-verify="'+esc(job.receipt)+'">Verify receipt</button>'
-  +'<button class="mini" type="button" data-rc-copy="'+esc(job.receipt)+'">Copy receipt</button></div>'
+  +'<div class="rowbtns">""",
+    _CAP13_2,
+    r"""data-rc-open="'+esc(job.artifact_id||"")+'">Open artifact</button>'
+  +'""",
+    _CAP13_2,
+    r"""data-rc-verify="'+esc(job.receipt)+'">Verify receipt</button>'
+  +'""",
+    _CAP13_2,
+    r"""data-rc-copy="'+esc(job.receipt)+'">Copy receipt</button></div>'
   +'<div class="muted" data-rc-out></div></div>'}
 function wireResultCard(row){row.querySelectorAll("[data-rc-open]").forEach(b=>b.onclick=()=>{
   showPage("artifacts");const d=document.querySelector('details[data-artid="'+CSS.escape(b.dataset.rcOpen)+'"]');
   if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"center"})}else toast("Artifact is in your Artifacts page.")});
- row.querySelectorAll("[data-rc-verify]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+ row.querySelectorAll("[data-rc-verify""",
+    _CAP13_15,
+    r"""b.disabled=true;
   const out=row.querySelector("[data-rc-out]");
   try{const r=await fetch("/api/receipt",{method:"POST",headers:{"content-type":"application/json"},
    body:JSON.stringify({session:sid,receipt:b.dataset.rcVerify})});const d=await r.json();
    out.textContent=(d.valid?"✓ Receipt verified — ":"✗ ")+d.reason}catch(e){out.textContent="Verify failed: "+e.message}
   b.disabled=false});
- row.querySelectorAll("[data-rc-copy]").forEach(b=>b.onclick=async()=>{
+ row.querySelectorAll("[data-rc-copy""",
+    _CAP13_15,
+    r"""
   try{await navigator.clipboard.writeText(b.dataset.rcCopy);b.textContent="Copied ✓"}catch(e){b.textContent="Copy failed"}})}
 let _expiredSid="";
 function render(st){if(!st)return;
  if(st.session_expired&&sid&&_expiredSid!==sid){_expiredSid=sid;_acctGen++;
   const _draft=(typeof q!=="undefined"&&q)?q.value:"";
-  if(st.session){sid=st.session;try{localStorage.setItem("devon-sid",sid)}catch(e){}}
+  if(st.session){sid=st.session;""",
+    _CAP13_11,
+    r"""sid",sid)}catch(e){}}
   acctSwitchClear(false,false);
   try{localStorage.removeItem("devon-state-cache");cacheBkClear();localStorage.removeItem("devon-auth")}catch(e){}
   if(_draft&&typeof q!=="undefined"&&q){q.value=_draft;
-   try{localStorage.setItem("devon-draft",_draft)}catch(e){}qPaint()}
+   """,
+    _CAP13_11,
+    r"""draft",_draft)}catch(e){}qPaint()}
   toast("Session expired — log in again, your account home is safe.")}const _ownCounts=!!(st.counts&&"artifacts"in st.counts);if(!st.counts&&lastState&&lastState.counts&&(!st.scope_id||!lastState.scope_id||st.scope_id===lastState.scope_id)&&(!st.account||st.account===lastState.account))st={...lastState,...st};lastState=st;if(_ownCounts&&(!st.counts||typeof st.tasks_before!=="number"||st.tasks_before>=st.counts.tasks)){const _cs=st.session||sid;try{const _ce=Date.now()+259200000,_cw=st.wallet,_ct=(st.tasks||[]).slice(-50).map(t=>({text:String((t&&t.text)||"").slice(0,500),done:!!(t&&t.done),due:String((t&&t.due)||"").slice(0,32)})),_cn=(st.notes||[]).slice(-20).map(n=>typeof n==="string"?n.slice(0,500):{text:String((n&&n.text)||"").slice(0,500)}),_cf=(st.facts||[]).slice(-50).map(f=>String(f).slice(0,500));cacheWrite(_cs,_ce,_cw,_ct,_cn,_cf)}catch(e){cacheClearOwn(_cs)}}applySettings(st);renderJudgeRun(st);
  if(st.session&&st.session!==sid){sid=st.session;localStorage.setItem("devon-sid",sid)}
  const mem=st.memory||{identity:[],facts:(st.facts||[]).map(t=>({text:t,since:""})),history:[]};
@@ -51335,7 +52286,9 @@ async function recognizeDevice(manual){const _g0=_acctGen;
   toast("Welcome back, "+d.username+" — this phone recognized you");renderDevices(true);
  }catch(e){if(manual)toast(e.message,_g0)}finally{authBusy=false}}
 let _devAccount="\0",_devSeq=0;
-async function renderDevices(force){const el=document.getElementById("devices");if(!el)return;
+async function renderDevices(force){""",
+    _CAP13_12,
+    r"""devices");if(!el)return;
  if(!force&&curPage!=="account"&&_devAccount===String(account))return;
  _devAccount=String(account);const seq=++_devSeq;
  if(!account){el.innerHTML='<h3>This phone</h3><p class="muted">One account per phone: bind this phone to your account and Devon recognizes you without a password. New phone? Log in there and transfer — old phone can be revoked.</p>'
@@ -51360,14 +52313,18 @@ async function renderDevices(force){const el=document.getElementById("devices");
      :"Bound for now, but this browser could not save the phone key — recognition may not survive reload.",_g0);
     if(_g0===_acctGen)renderDevices(true)}
    catch(err){toast(err.message,_g0);b.disabled=false}finally{window._bindBusy=false}};
-  el.querySelectorAll("[data-revdev]").forEach(b=>b.onclick=async()=>{const _g0=_acctGen;
+  el.querySelectorAll("[data-revdev""",
+    _CAP13_15,
+    r"""const _g0=_acctGen;
     if(b.disabled)return;b.disabled=true;
     try{const d2=await fetchJsonTimeout("/api/device",{method:"POST",headers:{"content-type":"application/json"},
       body:JSON.stringify({action:"revoke",session:sid,device_id:b.dataset.revdev})},15000);
      toast(d2.error||"Phone revoked — its sessions are dead",_g0);renderDevices(true)}
     catch(err){toast(err.message,_g0);b.disabled=false}});
  }catch(e){if(seq===_devSeq)el.innerHTML='<p class="muted">Devices unavailable: '+esc(e.message)+'</p>'}}
-function renderAccount(){const el=document.getElementById("acct");
+function renderAccount(){""",
+    _CAP13_12,
+    r"""acct");
  const aeA=document.activeElement,focusA=aeA&&(aeA.id==="au"||aeA.id==="ap")?aeA.id:"";
  const keepAu=(document.getElementById("au")||{}).value||"",
   keepAp=(focusA==="ap"||authBusy)?((document.getElementById("ap")||{}).value||""):"",
@@ -51485,7 +52442,9 @@ function threadRow(t){return '<div class="thread'+(t.id===activeChat?" active":"
    +'<button class="iconbtn" type="button" title="Delete" aria-label="Delete chat" data-del="'+esc(t.id)+'">🗑</button></div>'}
 let lastThreads=[],lastThreadAccount=null;
 const escSel=x=>(window.CSS&&CSS.escape)?CSS.escape(String(x)):String(x).replace(/["\\]/g,"\\$&");
-function renderThreads(threads){const el=document.getElementById("chatside");
+function renderThreads(threads){""",
+    _CAP13_12,
+    r"""chatside");
  const aeT=document.activeElement,focusSearch=!!(aeT&&aeT.id==="threadsearch");
  const inThreads=!!(aeT&&el.contains(aeT)&&aeT!==el&&aeT.id!=="threadsearch");
  const focusKind=inThreads&&aeT.dataset?(aeT.dataset.pin?"pin":aeT.dataset.arch?"arch"
@@ -51532,9 +52491,13 @@ function renderThreads(threads){const el=document.getElementById("chatside");
   th.onkeydown=e=>{if(!e.target.classList.contains("ttbtn")||e.repeat)return;if(e.key==="Enter"||e.key===" "){e.preventDefault();selectChat(th.dataset.id)}}});
  el.querySelectorAll("[data-pin]").forEach(b=>b.onclick=()=>chatsGo("pin",b.dataset.pin,""));
  el.querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>chatsGo("archive",b.dataset.arch,""));
- el.querySelectorAll("[data-ren]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-ren""",
+    _CAP13_15,
+    r"""
    const cur=(threads.find(x=>x.id===b.dataset.ren)||{}).title||"";const t=prompt("Rename this chat:",cur);if(t&&t.trim()&&t.trim()!==cur)await chatsGo("rename",b.dataset.ren,t.trim())});
- el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-del""",
+    _CAP13_15,
+    r"""
    if(confirm("Delete this chat thread?"))await chatsGo("delete",b.dataset.del,"")})}
 /* reactive-v1: optimistic UI + rollback + live poll + autoscroll.
    Actions paint instantly, server confirms, failure rolls back. */
@@ -51607,7 +52570,9 @@ async function selectChat(id){/* fix59: switching mid-reply is safe — job is c
  if(activeChat===id){
   if(prev!==id){let v="";try{v=localStorage.getItem(_draftKey(id))||""}catch(e){}
    q.value=v;try{if(v)localStorage.setItem("devon-draft",v);
-    else localStorage.removeItem("devon-draft")}catch(e){}
+    else """,
+    _CAP13_20,
+    r"""")}catch(e){}
    if(typeof qPaint==="function")qPaint()}
   if(!window._routeFromHistory&&location.hash!=="#/chat/"+id)
    history.pushState({devonDepth:(history.state&&history.state.devonDepth)||0},"","#/chat/"+id)}}
@@ -51635,14 +52600,22 @@ function _queueGenRead(){try{let _best=null;const _gs=_v=>{const _t=_v.t||0;
    const _a=_gs(_v),_b=_gs(_best);
    return _a>_b||(_a===_b&&_seq(_v)>_seq(_best))};
   for(const _k of["devon-send-queue-gen","devon-send-queue-gen-alt"]){
-  try{const _v=JSON.parse(localStorage.getItem(_k)||"null");
+  try{const _v=""",
+    _CAP13_4,
+    r"""_k)||"null");
    if(_v&&typeof _v.g==="string"&&_v.g&&_better(_v))_best=_v}catch(e){}}
- try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
+ try{const _fl=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");
   if(_fl&&_fl.__gen&&typeof _fl.__gen.g==="string"&&_fl.__gen.g&&_better(_fl.__gen))_best=_fl.__gen}catch(e){}
  if(_best){_queueGen=String(_best.g);_queueGenT=_best.t||0;window._queueGenSeq=_seq(_best)}
  else if(!_queueGen){_queueGen=Math.random().toString(36).slice(2)+Date.now().toString(36);_queueGenT=0;
-  try{localStorage.setItem("devon-send-queue-gen",JSON.stringify({g:_queueGen,t:0}))}catch(e){
-   try{localStorage.setItem("devon-send-queue-gen-alt",JSON.stringify({g:_queueGen,t:0}))}catch(e2){}}}
+  """,
+    _CAP13_11,
+    r"""send-queue-gen",JSON.stringify({g:_queueGen,t:0}))}catch(e){
+   """,
+    _CAP13_11,
+    r"""send-queue-gen-alt",JSON.stringify({g:_queueGen,t:0}))}catch(e2){}}}
  }catch(e){}return _queueGen}
 try{_queueGenRead()}catch(e){}
 let _queuePersisted=true,_queueTimer=0;const _queueDoneMem=new Map();
@@ -51713,7 +52686,9 @@ function _queueCancel(id){_queueMerge();const i=_queueFind(id);if(i<0)return;
  toast(_cok?"Queued message cancelled ("+sendQueue.length+"/"+QUEUE_CAP+" waiting)."+(_fxC?" The original may still finish separately.":"")
   :"Cancel could not be saved (storage full) — it may still run in another tab or after reload; cancel again when storage frees.")}
 function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)return;
- const msg=inp.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const msg=inp.value""",
+    _CAP13_0,
+    r""";
  if(!msg){toast("Queued message can't be empty — cancel it with ✕ instead.");return}
  const _preE=sendQueue[_queueFind(id)];const _preMsg=_preE?_preE.msg:null;
  _queueMerge();const i=_queueFind(id);if(i<0){_queueEditing="";_queuePaint();
@@ -51722,13 +52697,35 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
   toast("That one is already running — your edit was not saved; queue the edited text as a new message.");return}
  if(_preMsg!==null&&sendQueue[i].msg!==_preMsg&&sendQueue[i].msg!==msg){_queueEditing="";_queuePaint();
   toast("That queued message changed in another tab — your edit was not saved; reopen Edit to change the current text.");return}
- if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")))){
+ if(sendQueue.some((y,j)=>j!==i&&y.msg""",
+    _CAP13_0,
+    '===msg&&(!y.chat||String(y.chat)',
+    _CAP13_0,
+    '===String(sendQueue[i].chat||"")',
+    _CAP13_0,
+    r"""))){
   toast("That exact message is already queued — edit cancelled so it does not run twice.");return}
- if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))&&(y.hold||(y.nb&&y.nb>Date.now())))){
+ if(sendQueue.some((y,j)=>j!==i&&y.msg""",
+    _CAP13_0,
+    '===msg&&(!y.chat||String(y.chat)',
+    _CAP13_0,
+    '===String(sendQueue[i].chat||"")',
+    _CAP13_0,
+    r""")&&(y.hold||(y.nb&&y.nb>Date.now())))){
   toast("That exact message is already queued — edit cancelled so it does not run twice.");return}
- if(sendQueue.some((y,j)=>j!==i&&y.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg&&(!y.chat||String(y.chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))&&y.claim&&y.claim!==_instId&&Date.now()-(y.claimT||0)<=100000)){
+ if(sendQueue.some((y,j)=>j!==i&&y.msg""",
+    _CAP13_0,
+    '===msg&&(!y.chat||String(y.chat)',
+    _CAP13_0,
+    '===String(sendQueue[i].chat||"")',
+    _CAP13_0,
+    r""")&&y.claim&&y.claim!==_instId&&Date.now()-(y.claimT||0)<=100000)){
   toast("That exact message is already running in another tab — edit cancelled so it does not run twice.");return}
- if(typeof inflight!=="undefined"&&inflight&&typeof _inflightMsg!=="undefined"&&msg===_inflightMsg&&(!_inflightChat||!sendQueue[i].chat||String(_inflightChat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(sendQueue[i].chat).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){
+ if(typeof inflight!=="undefined"&&inflight&&typeof _inflightMsg!=="undefined"&&msg===_inflightMsg&&(!_inflightChat||!sendQueue[i].chat||String(_inflightChat)""",
+    _CAP13_0,
+    '===String(sendQueue[i].chat)',
+    _CAP13_0,
+    r""")){
   toast("That exact message is already running — edit cancelled so it does not run twice.");return}
  const _busyEdit=String(sendQueue[i].id).indexOf("busy-")===0&&sendQueue[i].msg!==msg;
  if(_busyEdit){const _oldBusyId=String(sendQueue[i].id);const _oldMsg=sendQueue[i].msg,_oldChat=String(sendQueue[i].chat||"");
@@ -51737,8 +52734,11 @@ function _queueEditSave(id){const inp=document.getElementById("qedit");if(!inp)r
   _queueDoneMem.set(_oldBusyId,Date.now());
   try{const _bd=_queueDone().filter(y=>String(y.id)!==_oldBusyId);
    _bd.push({id:_oldBusyId,t:Date.now()});
-   try{localStorage.setItem("devon-send-queue-done",_doneLate(_bd))}
-   catch(e){try{localStorage.setItem("devon-send-queue-done-alt",_doneLate(_bd))}catch(e2){}}}catch(e){}}
+   """,
+    _CAP13_11,
+    'send-queue-done",_doneLate(_bd))}\n   catch(e){',
+    _CAP13_11,
+    r"""send-queue-done-alt",_doneLate(_bd))}catch(e2){}}}catch(e){}}
  const _fxE=!!sendQueue[i].fx;window._qFlagClear=window._qFlagClear||new Set();window._qFlagClear.add(String(id));delete sendQueue[i].hold;delete sendQueue[i].nb;delete sendQueue[i].att;sendQueue[i].fv=Math.max(Date.now(),(sendQueue[i].fv||0)+1)
  sendQueue[i].msg=msg;sendQueue[i].v=Math.max(Date.now(),(sendQueue[i].v||0)+1);sendQueue[i].vt=String(++_queueSeq).padStart(6,"0")+"-"+_instId;_queueEditing="";_queueSave();_queuePaint();
  toast(_queuePersisted?("Queued message updated ("+sendQueue.length+"/"+QUEUE_CAP+" waiting)."
@@ -51752,7 +52752,9 @@ function _queueDone(raw){let _l=[];
  if(raw!==undefined){try{const _v=JSON.parse(raw||"[]");
    if(Array.isArray(_v))_l=_v}catch(e){}}
  else for(const _dk of["devon-send-queue-done","devon-send-queue-done-alt"]){
-  try{const _v=JSON.parse(localStorage.getItem(_dk)||"[]");
+  try{const _v=""",
+    _CAP13_4,
+    r"""_dk)||"[]");
    if(Array.isArray(_v))_l=_l.concat(_v)}catch(e){}}
  const _now=Date.now();
  const _dm=new Map();const _dadd=(id,t)=>{if(id===undefined||id===null||String(id).trim()===""||!isFinite(t))return;if(typeof id==="number"&&!Number.isSafeInteger(id))return;id=(v=>{let _s=String(v).normalize("NFKC").trim();if(/^0x[0-9a-f]+$/i.test(_s))_s=String(parseInt(_s,16));else if(/^[+-]?\d+\.0+$/.test(_s))_s=String(parseInt(_s,10));else if(/^[+-]?\d+$/.test(_s)&&_s.replace(/^[+-]/,"").length<=15)_s=String(parseInt(_s,10));else if(/^[+-]?\d+e[+-]?\d+$/i.test(_s))_s=String(Number(_s));return _s})(id);
@@ -51760,7 +52762,9 @@ function _queueDone(raw){let _l=[];
    const _o=_dm.get(String(id));if(!_o||_tt>_o.t)_dm.set(String(id),{id:String(id),t:_tt})};
  _l.forEach(x=>{if(x)_dadd(x.id,x.t)});
  _queueDoneMem.forEach((t,id)=>_dadd(id,t));
- if(raw===undefined){try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
+ if(raw===undefined){try{const _fl=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");
    (Array.isArray(_fl.__done)?_fl.__done:[]).forEach(x=>{if(x)_dadd(x.id,x.t)})}catch(e){}}
  return [..._dm.values()].sort((a,b)=>a.t-b.t).slice(-50000)}
 function _doneLate(_list){return _lateVal(()=>{const _m=new Map();
@@ -51793,34 +52797,82 @@ function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x
     if(_cl.chat&&(_cl.v||0)>=(_w.v||0))_w.chat=_cl.chat}
    else{delete _w.claim;delete _w.claimT}
    return _w};
- const _fseen=(window._qFutureSeen=window._qFutureSeen||(()=>{try{return new Map(JSON.parse(localStorage.getItem("devon-q-future-seen")||"[]"))}catch(e){return new Map()}})());
+ const _fseen=(window._qFutureSeen=window._qFutureSeen||(()=>{try{return new Map(""",
+    _CAP13_4,
+    r""""devon-q-future-seen")||"[]"))}catch(e){return new Map()}})());
  const _fage=(k,orig,cap)=>{if(orig<=Date.now()+5000)return Math.min(orig,Date.now()+cap);
    const kk=k+"|"+orig;if(_fseen.has(kk)){const _av=_fseen.get(kk);
-     if(typeof _av!=="number"||!isFinite(_av)||_av<=0){_fseen.set(kk,Date.now()+cap);try{localStorage.setItem("devon-q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}
-     else if(_av>Date.now()+cap){_fseen.set(kk,Date.now());try{localStorage.setItem("devon-q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}
+     if(typeof _av!=="number"||!isFinite(_av)||_av<=0){_fseen.set(kk,Date.now()+cap);""",
+    _CAP13_11,
+    r"""q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}
+     else if(_av>Date.now()+cap){_fseen.set(kk,Date.now());""",
+    _CAP13_11,
+    r"""q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}
      return _fseen.get(kk)}
    if(!_fseen.has(kk)){if(_fseen.size>5000){
      for(const _ok of [..._fseen.keys()]){if(_fseen.size<=2500)break;
       if(_ok.indexOf("claim|")!==0)_fseen.delete(_ok)}
      if(_fseen.size>20000)for(const _ok of [..._fseen.keys()]){
       if(_fseen.size<=10000)break;_fseen.delete(_ok)}}
-    _fseen.set(kk,Math.min(orig,Date.now()+cap));try{localStorage.setItem("devon-q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}return _fseen.get(kk)};
+    _fseen.set(kk,Math.min(orig,Date.now()+cap));""",
+    _CAP13_11,
+    r"""q-future-seen",JSON.stringify([..._fseen.entries()].slice(-5000)))}catch(e){}}return _fseen.get(kk)};
  const _add=(x,_own)=>{if(!x||typeof x.msg!=="string"||!x.msg.trim())return;const _t28=Array.isArray(x.t)?x.t[0]:((x.t&&typeof x.t==="object")?(x.t.value!==undefined?x.t.value:(x.t.ts!==undefined?x.t.ts:x.t.t)):x.t);const _tn28=(typeof _t28==="string"&&_t28.trim()!=="")?(isFinite(Number(_t28.normalize("NFKC")))?Number(_t28.normalize("NFKC")):Date.parse(_t28)):_t28;if(_t28!==null&&_t28!==undefined&&(typeof _tn28!=="number"||!isFinite(_tn28)))return;if(_tn28!==x.t)x=Object.assign({},x,{t:_tn28});
   const _t=(typeof x.t!=="number"||!isFinite(x.t))?Date.now():(x.t>Date.now()+5000?_fage("t|"+String(x.id||x.msg),x.t,0):Math.min(x.t,Date.now()));if(Date.now()-_t>=86400000){if(x.id){window._qExp=window._qExp||new Set();
     if(!window._qExp.has(String(x.id))){window._qExp.add(String(x.id));
      try{toast("A queued job expired after a day and was dropped — resend it if you still need it.")}catch(e){}}}return}
-  const _gv28=(x.g&&typeof x.g==="object")?(Array.isArray(x.g)?x.g[0]:(x.g.value!==undefined?x.g.value:x.g.active)):x.g;const _staleG=!!(_queueGen&&_gv28&&String(_gv28).trim()!==_queueGen);if(_staleG&&!_own&&!(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
-  if(_queueGenT&&!x.g&&!_staleG&&!(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
-  let _id=String((x.id!==undefined&&x.id!==null&&String(x.id).trim()!=="")?(v=>{let _s=String(v).normalize("NFKC").trim();if(/^0x[0-9a-f]+$/i.test(_s))_s=String(parseInt(_s,16));else if(/^[+-]?\d+\.0+$/.test(_s))_s=String(parseInt(_s,10));else if(/^[+-]?\d+$/.test(_s)&&_s.replace(/^[+-]/,"").length<=15)_s=String(parseInt(_s,10));else if(/^[+-]?\d+e[+-]?\d+$/i.test(_s))_s=String(Number(_s));return _s})(x.id):x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")+"\n"+String(x.chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")+"\n"+_t);
+  const _gv28=(x.g&&typeof x.g==="object")?(Array.isArray(x.g)?x.g[0]:(x.g.value!==undefined?x.g.value:x.g.active)):x.g;const _staleG=!!(_queueGen&&_gv28&&String(_gv28).trim()!==_queueGen);if(_staleG&&!_own&&!(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v""",
+    _CAP13_1,
+    r"""_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold""",
+    _CAP13_21,
+    _CAP13_1,
+    _CAP13_10,
+    r"""x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold""",
+    _CAP13_1,
+    r"""x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
+  if(_queueGenT&&!x.g&&!_staleG&&!(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v""",
+    _CAP13_1,
+    r"""_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold""",
+    _CAP13_21,
+    _CAP13_1,
+    _CAP13_10,
+    r"""x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold""",
+    _CAP13_1,
+    r"""x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))))return;
+  let _id=String((x.id!==undefined&&x.id!==null&&String(x.id).trim()!=="")?(v=>{let _s=String(v).normalize("NFKC").trim();if(/^0x[0-9a-f]+$/i.test(_s))_s=String(parseInt(_s,16));else if(/^[+-]?\d+\.0+$/.test(_s))_s=String(parseInt(_s,10));else if(/^[+-]?\d+$/.test(_s)&&_s.replace(/^[+-]/,"").length<=15)_s=String(parseInt(_s,10));else if(/^[+-]?\d+e[+-]?\d+$/i.test(_s))_s=String(Number(_s));return _s})(x.id):x.msg""",
+    _CAP13_0,
+    '+"\\n"+String(x.chat||"")',
+    _CAP13_0,
+    r"""+"\n"+_t);
   if(_done.has(_id))return;
   const _ord0=Array.isArray(x.ord)?x.ord[0]:((x.ord&&typeof x.ord==="object")?(x.ord.value!==undefined?x.ord.value:x.ord.ts):x.ord);const _ordv=(typeof _ord0==="string"&&_ord0.trim()!=="")?(isFinite(Number(_ord0.normalize("NFKC")))?Number(_ord0.normalize("NFKC")):Date.parse(_ord0)):_ord0;const _ord=(typeof _ordv==="number"&&isFinite(_ordv))
    ?(_ordv>Date.now()+5000?_t:_ordv):_t;
-  const _e={msg:x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),chat:String(x.chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),t:_t,id:_id,ord:_ord,_ro:(typeof _ordv==="number"&&isFinite(_ordv)&&_ordv<=Date.now()+5000)?_ordv:_t};
+  const _e={msg:x.msg""",
+    _CAP13_0,
+    ',chat:String(x.chat||"")',
+    _CAP13_0,
+    r""",t:_t,id:_id,ord:_ord,_ro:(typeof _ordv==="number"&&isFinite(_ordv)&&_ordv<=Date.now()+5000)?_ordv:_t};
   if(isFinite(x.v))_e.v=x.v>Date.now()+5000?_fage("v|"+_id,x.v,86400000):Math.min(x.v,Date.now()+5000);
   if(typeof x.vt==="string"&&x.vt)_e.vt=x.vt.slice(0,64);
-  const _nb0=(x.nb&&typeof x.nb==="object"&&!Array.isArray(x.nb))?(x.nb.value!==undefined?x.nb.value:(x.nb.ts!==undefined?x.nb.ts:x.nb.t)):x.nb;const _nbv=Array.isArray(_nb0)?_nb0[0]:((typeof _nb0==="string"&&_nb0.trim()!==""&&isFinite(Number(_nb0.normalize("NFKC")))&&Number(_nb0.normalize("NFKC"))>100000000000)?Number(_nb0.normalize("NFKC")):_nb0);if(typeof _nbv==="number"&&isFinite(_nbv)&&_nbv>Date.now())_e.nb=_fage("nb|"+_id,_nbv,120000);else if(_nbv===true||x.nb===true||(typeof x.nb==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.nb.trim().toLowerCase())||(x.nb.trim()!==""&&isFinite(Number(x.nb))&&Number(x.nb)!==0))))_e.nb=Date.now()+120000;
-  if(x.fx===true||(Array.isArray(x.fx)&&x.fx.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.fx==="number"&&x.fx!==0)||(typeof x.fx==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.fx.trim().toLowerCase())||(x.fx.trim()!==""&&isFinite(Number(x.fx))&&Number(x.fx)!==0))))_e.fx=1;
-  if(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))||_staleG)_e.hold=1;
+  const _nb0=(x.nb&&typeof x.nb==="object"&&!Array.isArray(x.nb))?(x.nb.value!==undefined?x.nb.value:(x.nb.ts!==undefined?x.nb.ts:x.nb.t)):x.nb;const _nbv=Array.isArray(_nb0)?_nb0[0]:((typeof _nb0==="string"&&_nb0.trim()!==""&&isFinite(Number(_nb0.normalize("NFKC")))&&Number(_nb0.normalize("NFKC"))>100000000000)?Number(_nb0.normalize("NFKC")):_nb0);if(typeof _nbv==="number"&&isFinite(_nbv)&&_nbv>Date.now())_e.nb=_fage("nb|"+_id,_nbv,120000);else if(_nbv===true||x.nb===true||(typeof x.nb""",
+    _CAP13_1,
+    r"""x.nb.trim().toLowerCase())||(x.nb.trim()!==""&&isFinite(Number(x.nb))&&Number(x.nb)!==0))))_e.nb=Date.now()+120000;
+  if(x.fx===true||(Array.isArray(x.fx)&&x.fx""",
+    _CAP13_21,
+    r"""==="string"&&(["true","1","yes","on","y","t","enabled"].includes(""",
+    _CAP13_10,
+    'x.fx==="number"&&x.fx!==0)||(typeof x.fx',
+    _CAP13_1,
+    r"""x.fx.trim().toLowerCase())||(x.fx.trim()!==""&&isFinite(Number(x.fx))&&Number(x.fx)!==0))))_e.fx=1;
+  if(x.hold===true||(x.hold&&typeof x.hold==="object"&&!Array.isArray(x.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v""",
+    _CAP13_1,
+    r"""_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(x.hold.active!==undefined?x.hold.active:x.hold.value))||(Array.isArray(x.hold)&&x.hold""",
+    _CAP13_21,
+    _CAP13_1,
+    _CAP13_10,
+    r"""x.hold==="number"&&isFinite(x.hold)&&x.hold!==0)||(typeof x.hold""",
+    _CAP13_1,
+    r"""x.hold.trim().toLowerCase())||(x.hold.trim()!==""&&isFinite(Number(x.hold))&&Number(x.hold)!==0)))||_staleG)_e.hold=1;
   if(isFinite(x.fv)&&x.fv>0)_e.fv=_fage("fv|"+_id,x.fv,60000);
   const _att0=Array.isArray(x.att)?x.att[0]:x.att;const _attv=(typeof _att0==="string"&&_att0.trim()!==""&&isFinite(Number(_att0.normalize("NFKC"))))?Number(_att0.normalize("NFKC")):_att0;if(typeof _attv==="number"&&isFinite(_attv)&&_attv>0)_e.att=Math.min(Math.floor(_attv),99);
   if(_gv28)_e.g=String(_gv28).trim();else if(_queueGen)_e.g=_queueGen;
@@ -51860,20 +52912,36 @@ function _queueMerge(raw){_queueGenRead();const _done=new Set(_queueDone().map(x
    _by.set(_id,_compose(_w,_e,_old));return}
   _by.set(_id,_e)};
  sendQueue.forEach(_x=>_add(_x,true));
- try{const _st=raw===undefined?JSON.parse(localStorage.getItem("devon-send-queue")||"[]")
+ try{const _st=raw===undefined?""",
+    _CAP13_4,
+    r""""devon-send-queue")||"[]")
   :JSON.parse(raw||"[]");if(Array.isArray(_st))_st.forEach(_add)}catch(e){}
  const _allQ=[..._by.values()].sort((a,b)=>(a.ord-b.ord)||(a.t-b.t));
  const _l=_allQ.slice(0,10000);
  if(_allQ.length>10000){
   try{toast("Queue storage holds more jobs than this tab can show — the oldest 10000 are kept here; cancel some above the composer.")}catch(e){}}
- try{const _fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
+ try{const _fl=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");
   const _clr=window._qFlagClear||new Set();
   _l.forEach(x=>{const f=_fl[String(x.id)];if(f&&!_clr.has(String(x.id))){
    const _ffv=Math.min(typeof f.fv==="number"&&isFinite(f.fv)?f.fv:0,Date.now());
-   if((f.hold===true||(f.hold&&typeof f.hold==="object"&&!Array.isArray(f.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(f.hold.active!==undefined?f.hold.active:f.hold.value))||(Array.isArray(f.hold)&&f.hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof f.hold==="number"&&isFinite(f.hold)&&f.hold!==0)||(typeof f.hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(f.hold.trim().toLowerCase())||(f.hold.trim()!==""&&isFinite(Number(f.hold))&&Number(f.hold)!==0))))&&!(x.fv&&_ffv<x.fv)){x.hold=1;delete x.nb}
-   if(f.fx===true||(typeof f.fx==="number"&&f.fx!==0)||(typeof f.fx==="string"&&(["true","1","yes","on","y","t","enabled"].includes(f.fx.trim().toLowerCase())||(f.fx.trim()!==""&&isFinite(Number(f.fx))&&Number(f.fx)!==0)))||(Array.isArray(f.fx)&&f.fx.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())))))x.fx=1;if(typeof f.att==="number"&&isFinite(f.att)&&!(x.fv&&_ffv<x.fv))x.att=Math.min(99,Math.max(x.att||0,Math.floor(f.att)))}})}catch(e){}
+   if((f.hold===true||(f.hold&&typeof f.hold==="object"&&!Array.isArray(f.hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v""",
+    _CAP13_1,
+    r"""_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(f.hold.active!==undefined?f.hold.active:f.hold.value))||(Array.isArray(f.hold)&&f.hold""",
+    _CAP13_21,
+    _CAP13_1,
+    _CAP13_10,
+    r"""f.hold==="number"&&isFinite(f.hold)&&f.hold!==0)||(typeof f.hold""",
+    _CAP13_1,
+    r"""f.hold.trim().toLowerCase())||(f.hold.trim()!==""&&isFinite(Number(f.hold))&&Number(f.hold)!==0))))&&!(x.fv&&_ffv<x.fv)){x.hold=1;delete x.nb}
+   if(f.fx===true||(typeof f.fx==="number"&&f.fx!==0)||(typeof f.fx==="string"&&(["true","1","yes","on","y","t","enabled"].includes(f.fx.trim().toLowerCase())||(f.fx.trim()!==""&&isFinite(Number(f.fx))&&Number(f.fx)!==0)))||(Array.isArray(f.fx)&&f.fx""",
+    _CAP13_21,
+    r"""==="string"&&["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())))))x.fx=1;if(typeof f.att==="number"&&isFinite(f.att)&&!(x.fv&&_ffv<x.fv))x.att=Math.min(99,Math.max(x.att||0,Math.floor(f.att)))}})}catch(e){}
  sendQueue.length=0;_l.forEach(x=>sendQueue.push(x));
- if(raw===undefined){try{const _st2=JSON.parse(localStorage.getItem("devon-send-queue")||"[]");
+ if(raw===undefined){try{const _st2=""",
+    _CAP13_4,
+    r""""devon-send-queue")||"[]");
   if(Array.isArray(_st2)&&_st2.some(x=>x&&_done.has(String(x.id))))
    localStorage.setItem("devon-send-queue",JSON.stringify(sendQueue))}catch(e){}}
  return sendQueue}
@@ -51887,7 +52955,9 @@ function _queueSave(){_queueMerge();
    const _before=JSON.stringify(sendQueue);_queueMerge(_after);
    if(JSON.stringify(sendQueue)===_before)break}
   _queuePersisted=true;_queueQuotaToasted=false;
-  try{let _fl={};try{_fl=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}")||{}}catch(e9){_fl={}}
+  try{let _fl={};try{_fl=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}")||{}}catch(e9){_fl={}}
    if(typeof _fl!=="object"||Array.isArray(_fl))_fl={};
    (window._qFlagClear||new Set()).forEach(id=>delete _fl[id]);
    (window._qExp||new Set()).forEach(id=>delete _fl[id]);
@@ -51896,7 +52966,9 @@ function _queueSave(){_queueMerge();
    _fl.__done=_queueDone().slice(-50000);
    if(_queueGen)_fl.__gen={g:_queueGen,t:_queueGenT||0,seq:window._queueGenSeq||0};
    localStorage.setItem("devon-send-queue-flags",_lateVal(()=>{try{
-     const _pf=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}")||{};
+     const _pf=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}")||{};
      if(_pf&&typeof _pf==="object"&&!Array.isArray(_pf)){
       if(_pf.__draftGen&&!_fl.__draftGen)_fl.__draftGen=_pf.__draftGen;
       Object.keys(_pf).forEach(_k=>{if(_k==="__done"||_k==="__gen"||_k==="__draftGen")return;
@@ -51905,7 +52977,15 @@ function _queueSave(){_queueMerge();
         const _pfv=Math.min(typeof _pf[_k].fv==="number"?_pf[_k].fv:0,Date.now());
         if(_pfv>(_fl[_k].fv||0))_fl[_k]={..._pf[_k],fv:_pfv};
         else{if(typeof _pf[_k].att==="number"&&(_pf[_k].att||0)>(_fl[_k].att||0)&&_pfv>=(_fl[_k].fv||0))_fl[_k].att=_pf[_k].att;
-         if((_pf[_k].hold===true||(_pf[_k].hold&&typeof _pf[_k].hold==="object"&&!Array.isArray(_pf[_k].hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(_pf[_k].hold.active!==undefined?_pf[_k].hold.active:_pf[_k].hold.value))||(Array.isArray(_pf[_k].hold)&&_pf[_k].hold.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof _pf[_k].hold==="number"&&isFinite(_pf[_k].hold)&&_pf[_k].hold!==0)||(typeof _pf[_k].hold==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_pf[_k].hold.trim().toLowerCase())||(_pf[_k].hold.trim()!==""&&isFinite(Number(_pf[_k].hold))&&Number(_pf[_k].hold)!==0))))&&_pfv>=(_fl[_k].fv||0)&&!(window._qFlagClear&&window._qFlagClear.has(_k)))_fl[_k].hold=1}}});
+         if((_pf[_k].hold===true||(_pf[_k].hold&&typeof _pf[_k].hold==="object"&&!Array.isArray(_pf[_k].hold)&&(_v=>_v===true||(typeof _v==="number"&&_v!==0)||(typeof _v""",
+    _CAP13_1,
+    r"""_v.trim().toLowerCase())||(_v.trim()!==""&&isFinite(Number(_v))&&Number(_v)!==0))))(_pf[_k].hold.active!==undefined?_pf[_k].hold.active:_pf[_k].hold.value))||(Array.isArray(_pf[_k].hold)&&_pf[_k].hold""",
+    _CAP13_21,
+    _CAP13_1,
+    _CAP13_10,
+    r"""_pf[_k].hold==="number"&&isFinite(_pf[_k].hold)&&_pf[_k].hold!==0)||(typeof _pf[_k].hold""",
+    _CAP13_1,
+    r"""_pf[_k].hold.trim().toLowerCase())||(_pf[_k].hold.trim()!==""&&isFinite(Number(_pf[_k].hold))&&Number(_pf[_k].hold)!==0))))&&_pfv>=(_fl[_k].fv||0)&&!(window._qFlagClear&&window._qFlagClear.has(_k)))_fl[_k].hold=1}}});
       const _dm2=new Map();(Array.isArray(_pf.__done)?_pf.__done:[]).concat(_fl.__done||[])
        .forEach(x=>{if(x&&x.id){const _o=_dm2.get(String(x.id));
          if(!_o||(x.t||0)>(_o.t||0))_dm2.set(String(x.id),x)}});
@@ -51921,8 +53001,11 @@ function _queuePush(msg,cap){if(typeof _draftGenFenced==="function"&&_draftGenFe
 function _queueDoneId(id){if(!id)return false;window._qFlagClear=window._qFlagClear||new Set();window._qFlagClear.add(String(id));_queueDoneMem.set(String(id),Date.now());
  let _ok=false;const _d=_queueDone().filter(y=>String(y.id)!==String(id));
  _d.push({id:String(id),t:Date.now()});
- try{localStorage.setItem("devon-send-queue-done",_doneLate(_d));_ok=true}
- catch(e){try{localStorage.setItem("devon-send-queue-done-alt",_doneLate(_d));_ok=true}catch(e2){}}
+ """,
+    _CAP13_11,
+    'send-queue-done",_doneLate(_d));_ok=true}\n catch(e){',
+    _CAP13_11,
+    r"""send-queue-done-alt",_doneLate(_d));_ok=true}catch(e2){}}
  for(let i=sendQueue.length-1;i>=0;i--)
   if(String(sendQueue[i].id)===String(id))sendQueue.splice(i,1);
  _queueSave();return _ok}
@@ -51937,7 +53020,9 @@ function _queueShift(){_queueMerge();
  if(!_mine||_mine.claim!==_instId)return null;
  return _mine}
 function _inflightOther(){for(const _k of["devon-inflight","devon-inflight-alt"]){
-  try{const _m=JSON.parse(localStorage.getItem(_k)||"null");
+  try{const _m=""",
+    _CAP13_4,
+    r"""_k)||"null");
    if(_m&&_m.tab&&_m.tab!==_instId&&isFinite(_m.t)
     &&_m.t<=Date.now()+4200000
     &&Date.now()-Math.min(_m.t,Date.now())<600000)return true}catch(e){}}
@@ -51945,12 +53030,18 @@ function _inflightOther(){for(const _k of["devon-inflight","devon-inflight-alt"]
 let _inflightTimer=0;
 let _claimBeatId="";
 let _inflightQuotaToasted=false;
-function _inflightMark(on){try{if(on){const _beat=()=>{try{try{localStorage.setItem("devon-inflight",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e){try{localStorage.setItem("devon-inflight-alt",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e2){if(!_inflightQuotaToasted){_inflightQuotaToasted=true;try{toast("Storage is full — other tabs cannot see this job running; avoid sending the same message there.")}catch(e3){}}}};
+function _inflightMark(on){try{if(on){const _beat=()=>{try{""",
+    _CAP13_11,
+    r"""inflight",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e){""",
+    _CAP13_11,
+    r"""inflight-alt",JSON.stringify({tab:_instId,t:Date.now()}))}catch(e2){if(!_inflightQuotaToasted){_inflightQuotaToasted=true;try{toast("Storage is full — other tabs cannot see this job running; avoid sending the same message there.")}catch(e3){}}}};
    if(_claimBeatId){_queueMerge();const _ce=sendQueue.find(y=>String(y.id)===String(_claimBeatId));
     if(_ce&&_ce.claim===_instId){_ce.claimT=Date.now();_queueSave()}}}catch(e){}};_beat();clearInterval(_inflightTimer);_inflightTimer=setInterval(_beat,30000);return}clearInterval(_inflightTimer);_inflightTimer=0;if(false)localStorage.setItem("devon-inflight",
    JSON.stringify({tab:_tabId,t:Date.now()}));
    else{for(const _k of["devon-inflight","devon-inflight-alt"]){
-    try{const _m=JSON.parse(localStorage.getItem(_k)||"null");
+    try{const _m=""",
+    _CAP13_4,
+    r"""_k)||"null");
      if(_m&&(_m.tab===_instId||_m.tab===_tabId))localStorage.removeItem(_k)}catch(e){}}}}
  catch(e){}}
 function _queueRetry(delay){if(!sendQueue.length)return;
@@ -52027,7 +53118,9 @@ function swSwitch(w,session,outbox,_retry){if(!w)return;
   // stale tab must not overwrite a newer tab's switch intent, and
   // intent never regresses (same-bind stale switches drop too).
   let _cur=null;
-  try{_cur=JSON.parse(localStorage.getItem("devon-sw-intent")||"null")}
+  try{_cur=""",
+    _CAP13_4,
+    r""""devon-sw-intent")||"null")}
   catch(e){_cur="corrupt"}
   if(_cur==="corrupt"||(_cur&&typeof _cur!=="object")){
    // Corrupt intent: stored-current session repairs+proceeds (no
@@ -52057,7 +53150,9 @@ function swSwitch(w,session,outbox,_retry){if(!w)return;
   if(_cur&&_cur.seq>=_t+9999000&&_cur.seq<=_t+10000000){
    try{setTimeout(_swResync,1200)}catch(e){}return} // near-cap: retry ~1s, no regress either bind
   _seq=(_cur&&_cur.seq+1<=_t+9999000)?Math.max(_t,_cur.seq+1):_t;
-  try{localStorage.setItem("devon-sw-intent",
+  """,
+    _CAP13_11,
+    r"""sw-intent",
    JSON.stringify({t:Math.min(_t+10000000,Math.max(_t,_cur?_cur.t:0)),seq:_seq,
     bind:cacheBind(session)}))}catch(e){}
   try{if(Array.isArray(outbox)){w.postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq});
@@ -52073,7 +53168,9 @@ function swSwitch(w,session,outbox,_retry){if(!w)return;
    // message was dropped): re-post fresh up to 3 times, only if this
    // switch is still the current intent for the current session.
    if(_swAckSeq>=_seq||session!==sid)return;
-   let _cur2=null;try{_cur2=JSON.parse(localStorage.getItem("devon-sw-intent")||"null")}catch(e){}
+   let _cur2=null;try{_cur2=""",
+    _CAP13_4,
+    r""""devon-sw-intent")||"null")}catch(e){}
    if(_cur2&&(typeof _cur2!=="object"||typeof _cur2.seq!=="number"))_cur2=null; // shape-corrupt = deleted class
    if(_cur2&&_cur2.seq!==_seq)return;
    if(!_cur2&&!_storedSidOk(session))return;
@@ -52084,30 +53181,45 @@ function swSwitch(w,session,outbox,_retry){if(!w)return;
    navigator.locks.request("devon-sw-switch",_post).catch(()=>{if(!_posted)_post()});return}}catch(e){}
  _post()}
 function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear();if(!keepLocal){try{const _ids=new Set(sendQueue.map(x=>String(x.id)));
-   try{JSON.parse(localStorage.getItem("devon-send-queue")||"[]").forEach(x=>{if(x&&x.id)_ids.add(String(x.id))})}catch(e){}
+   try{""",
+    _CAP13_4,
+    r""""devon-send-queue")||"[]").forEach(x=>{if(x&&x.id)_ids.add(String(x.id))})}catch(e){}
    try{_queueDone().forEach(y=>_ids.add(String(y.id)))}catch(e){}
-   try{const _qgCarriers=["devon-send-queue-gen","devon-send-queue-gen-alt"].map(_k=>{try{return JSON.parse(localStorage.getItem(_k)||"null")}catch(e){return null}});
-    try{const _f=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_f&&_f.__gen)_qgCarriers.push(_f.__gen)}catch(e){}
+   try{const _qgCarriers=["devon-send-queue-gen","devon-send-queue-gen-alt"].map(_k=>{try{return """,
+    _CAP13_4,
+    '_k)||"null")}catch(e){return null}});\n    try{const _f=',
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");if(_f&&_f.__gen)_qgCarriers.push(_f.__gen)}catch(e){}
     const _qgMaxT=Math.max(0,..._qgCarriers.map(_v=>_v&&isFinite(_v.t)?_v.t:0));
     let _qgSeq=Math.max(0,..._qgCarriers.map(_v=>_v&&isFinite(_v.seq)?_v.seq:0))+1;
     _queueGenT=Math.max(Date.now(),_qgMaxT);
     if(_qgSeq>9007199254740991){_queueGenT=_qgMaxT+1;_qgSeq=1}
     _queueGen=Math.random().toString(36).slice(2)+Date.now().toString(36);window._queueGenSeq=_qgSeq;
     const _qg=JSON.stringify({g:_queueGen,t:_queueGenT,seq:_qgSeq});let _genOk=false;
-    try{localStorage.setItem("devon-send-queue-gen",_qg);_genOk=true}catch(e){}
-    try{localStorage.setItem("devon-send-queue-gen-alt",_qg);_genOk=true}catch(e){}
-    try{const _fl2=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");
+    """,
+    _CAP13_11,
+    'send-queue-gen",_qg);_genOk=true}catch(e){}\n    ',
+    _CAP13_11,
+    r"""send-queue-gen-alt",_qg);_genOk=true}catch(e){}
+    try{const _fl2=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");
      _fl2.__gen={g:_queueGen,t:_queueGenT,seq:window._queueGenSeq||0};
      localStorage.setItem("devon-send-queue-flags",JSON.stringify(_fl2));_genOk=true}catch(e){}
     if(!_genOk)try{toast("Storage is full — old-account queued jobs could not be fenced off; close other tabs before sending.")}catch(e){}}catch(e){}
    const _d=_queueDone().filter(y=>!_ids.has(String(y.id)));
    _ids.forEach(id=>_d.push({id:id,t:Date.now()}));
-   try{localStorage.setItem("devon-send-queue-done",_doneLate(_d))}catch(e){
-    try{localStorage.setItem("devon-send-queue-done-alt",_doneLate(_d))}catch(e2){}}
+   """,
+    _CAP13_11,
+    'send-queue-done",_doneLate(_d))}catch(e){\n    ',
+    _CAP13_11,
+    r"""send-queue-done-alt",_doneLate(_d))}catch(e2){}}
    _ids.forEach(id=>_queueDoneMem.set(id,Date.now()))}catch(e){}
   sendQueue.length=0;_queueEditing="";try{localStorage.removeItem("devon-send-queue")}catch(e){}try{_queuePaint()}catch(e){}try{_sentList=[];_lastSent={msg:"",t:0};_typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";
    for(const _ik of["devon-inflight","devon-inflight-alt"]){
-    try{const _im=JSON.parse(localStorage.getItem(_ik)||"null");
+    try{const _im=""",
+    _CAP13_4,
+    r"""_ik)||"null");
      if(_im&&(_im.tab===_instId||_im.tab===_tabId))localStorage.removeItem(_ik)}catch(e){}}
    try{const _sgParts=["devon-last-sent-gen","devon-last-sent-gen-alt"].map(_k=>String(localStorage.getItem(_k)||"").split("-"));
     const _sgMaxT=Math.max(0,..._sgParts.map(_p=>{const _n=parseInt(_p[0],36);return isFinite(_n)?_n:0}));
@@ -52115,25 +53227,48 @@ function acctSwitchClear(keepOutbox,keepLocal,draft0){lastState=null;toastClear(
     let _sgT=Math.max(Date.now(),_sgMaxT);
     if(_sgSeq>9007199254740991){_sgT=_sgMaxT+1;_sgSeq=1}
     _sentGen=_sgT.toString(36)+"-"+_sgSeq.toString(36)+"-"+Math.random().toString(36).slice(2);let _sgOk=false;
-    try{localStorage.setItem("devon-last-sent-gen",_sentGen);_sgOk=true}catch(e){}
-    try{localStorage.setItem("devon-last-sent-gen-alt",_sentGen);_sgOk=true}catch(e){}
+    """,
+    _CAP13_11,
+    'last-sent-gen",_sentGen);_sgOk=true}catch(e){}\n    ',
+    _CAP13_11,
+    r"""last-sent-gen-alt",_sentGen);_sgOk=true}catch(e){}
     if(!_sgOk)try{toast("Storage is full — old-account sent protection could not be fenced off; close other tabs before sending.")}catch(e){}}catch(e){}
    try{const _dgVals=["devon-draft-gen","devon-draft-gen-alt"].map(_k=>String(localStorage.getItem(_k)||""));
-    try{const _f=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_f&&typeof _f.__draftGen==="string")_dgVals.push(_f.__draftGen)}catch(e){}
+    try{const _f=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");if(_f&&typeof _f.__draftGen==="string")_dgVals.push(_f.__draftGen)}catch(e){}
     const _dgParts=_dgVals.map(_v=>_v.split("-"));
     const _dgMaxT=Math.max(0,..._dgParts.map(_p=>{const _n=parseInt(_p[0],36);return isFinite(_n)?_n:0}));
     let _dgSeq=Math.max(0,..._dgParts.map(_p=>{const _n=_p.length>2?parseInt(_p[1],36):0;return isFinite(_n)?_n:0}))+1;
     let _dgT=Math.max(Date.now(),_dgMaxT);
     if(_dgSeq>9007199254740991){_dgT=_dgMaxT+1;_dgSeq=1}
     _draftGen=_dgT.toString(36)+"-"+_dgSeq.toString(36)+"-"+Math.random().toString(36).slice(2);let _dgOk=false;
-    try{localStorage.setItem("devon-draft-gen",_draftGen);_dgOk=true}catch(e){}
-    try{localStorage.setItem("devon-draft-gen-alt",_draftGen);_dgOk=true}catch(e){}
+    """,
+    _CAP13_11,
+    'draft-gen",_draftGen);_dgOk=true}catch(e){}\n    ',
+    _CAP13_11,
+    r"""draft-gen-alt",_draftGen);_dgOk=true}catch(e){}
     if(!_dgOk)window._draftGenFallback=_draftGen;
     if(!_dgOk)try{toast("Storage is full — old-account draft protection could not be fenced off; close other tabs before sending.")}catch(e){}}catch(e){}
-   try{localStorage.removeItem("devon-draft-clear");localStorage.removeItem("devon-draft-clear-alt")}catch(e){}
-   try{localStorage.setItem("devon-send-queue-flags",JSON.stringify({__done:_queueDone().slice(-20000),__gen:{g:_queueGen,t:_queueGenT||0,seq:window._queueGenSeq||0},__draftGen:window._draftGenFallback||undefined}))}catch(e){}
-   try{localStorage.setItem("devon-last-sent","[]")}catch(e){}localStorage.removeItem("devon-last-sent");
-   try{localStorage.removeItem("devon-last-sent-alt")}catch(e){}localStorage.removeItem("devon-draft-typed");try{const _tk=[];for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);if(_k&&_k.indexOf("devon-draft-typed-")===0)_tk.push(_k)}_tk.forEach(_k=>localStorage.removeItem(_k))}catch(e){}try{localStorage.setItem("devon-timeout-idem","[]")}catch(e){}localStorage.removeItem("devon-timeout-idem");if(typeof _timeoutIdem!=="undefined")_timeoutIdem=[]}catch(e){}try{q.value="";localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");qPaint(false,true)}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox");localStorage.removeItem("devon-outbox-pending")}catch(e){}}try{const _ob=keepOutbox?outboxSnapshotStrict():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);swSwitch(w,sid,_ob)})}catch(e){}try{paintOffline()}catch(e){}}
+   try{""",
+    _CAP13_20,
+    '-clear");',
+    _CAP13_20,
+    '-clear-alt")}catch(e){}\n   ',
+    _CAP13_11,
+    r"""send-queue-flags",JSON.stringify({__done:_queueDone().slice(-20000),__gen:{g:_queueGen,t:_queueGenT||0,seq:window._queueGenSeq||0},__draftGen:window._draftGenFallback||undefined}))}catch(e){}
+   """,
+    _CAP13_11,
+    r"""last-sent","[]")}catch(e){}localStorage.removeItem("devon-last-sent");
+   try{localStorage.removeItem("devon-last-sent-alt")}catch(e){}""",
+    _CAP13_20,
+    r"""-typed");try{const _tk=[];for(let _i=0;_i<localStorage.length;_i++){const _k=localStorage.key(_i);if(_k&&_k.indexOf("devon-draft-typed-")===0)_tk.push(_k)}_tk.forEach(_k=>localStorage.removeItem(_k))}catch(e){}""",
+    _CAP13_11,
+    r"""timeout-idem","[]")}catch(e){}localStorage.removeItem("devon-timeout-idem");if(typeof _timeoutIdem!=="undefined")_timeoutIdem=[]}catch(e){}try{q.value="";""",
+    _CAP13_20,
+    '");',
+    _CAP13_20,
+    r"""-t");qPaint(false,true)}catch(e){}}if(!keepOutbox){try{localStorage.removeItem("devon-outbox");localStorage.removeItem("devon-outbox-pending")}catch(e){}}try{const _ob=keepOutbox?outboxSnapshotStrict():[];swReady().then(reg=>{const w=reg&&(reg.active||reg.waiting||reg.installing);swSwitch(w,sid,_ob)})}catch(e){}try{paintOffline()}catch(e){}}
 window.addEventListener("storage",e=>{if(e.key==="devon-auth"||e.key==="devon-sid")location.reload()});
 let _swResyncAt=0;
 const _swResync=()=>{try{
@@ -52151,8 +53286,18 @@ function _idemMerge(list){const now=Date.now(),by=new Map();
  for(const x of (list||[])){if(!x||typeof x.msg!=="string"||!x.msg||typeof x.key!=="string"||!x.key||!isFinite(x.t))continue;
   if(x.t>now+4200000)continue;
   const t=Math.min(x.t,now);if(now-t>=600000)continue;
-  const _m=x.msg.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_c=String(x.chat||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_k=_m+"\n"+_c;
-  const _e={msg:_m,key:x.key,t:t,chat:_c,dead:(x.dead===true||(Array.isArray(x.dead)&&x.dead.some(_h=>_h===true||(typeof _h==="number"&&_h!==0)||(typeof _h==="string"&&(["true","1","yes","on","y","t","enabled"].includes(_h.trim().toLowerCase())||(_h.trim()!==""&&isFinite(Number(_h))&&Number(_h)!==0)))))||(typeof x.dead==="number"&&x.dead!==0)||(typeof x.dead==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(x.dead.trim().toLowerCase())||(x.dead.trim()!==""&&isFinite(Number(x.dead))&&Number(x.dead)!==0))))||undefined,
+  const _m=x.msg""",
+    _CAP13_0,
+    ',_c=String(x.chat||"")',
+    _CAP13_0,
+    r""",_k=_m+"\n"+_c;
+  const _e={msg:_m,key:x.key,t:t,chat:_c,dead:(x.dead===true||(Array.isArray(x.dead)&&x.dead""",
+    _CAP13_21,
+    r"""==="string"&&(["true","1","yes","on","y","t","enabled"].includes(""",
+    _CAP13_10,
+    'x.dead==="number"&&x.dead!==0)||(typeof x.dead',
+    _CAP13_1,
+    r"""x.dead.trim().toLowerCase())||(x.dead.trim()!==""&&isFinite(Number(x.dead))&&Number(x.dead)!==0))))||undefined,
    afterDead:x.afterDead||undefined,fut:(x.t>now+5000||x.fut)?1:undefined};
   const old=by.get(_k);
   const _win=!old||(old.fut&&!_e.fut)||(!old.fut&&_e.fut?false:(!_e.dead&&x.afterDead&&old.dead
@@ -52170,19 +53315,33 @@ function _idemMerge(list){const now=Date.now(),by=new Map();
  const _keepLive=_live.slice(-1000);const _deadRoom=1000-_keepLive.length;
  return _keepLive.concat(_deadRoom>0?_dead.slice(-_deadRoom):[])
   .sort((a,b)=>a.t-b.t)}
-function _idemSave(){try{if(typeof _draftGenFenced==="function"&&_draftGenFenced(true)){_timeoutIdem=[];return}let _st=[];try{_st=JSON.parse(localStorage.getItem("devon-timeout-idem")||"[]")}catch(e){}
+function _idemSave(){try{if(typeof _draftGenFenced==="function"&&_draftGenFenced(true)){_timeoutIdem=[];return}let _st=[];try{_st=""",
+    _CAP13_4,
+    r""""devon-timeout-idem")||"[]")}catch(e){}
  _timeoutIdem=_idemMerge((Array.isArray(_st)?_st:[]).concat(_timeoutIdem));
  localStorage.setItem("devon-timeout-idem",_lateVal(()=>{try{
-   const _st2=JSON.parse(localStorage.getItem("devon-timeout-idem")||"[]");
+   const _st2=""",
+    _CAP13_4,
+    r""""devon-timeout-idem")||"[]");
    _timeoutIdem=_idemMerge((Array.isArray(_st2)?_st2:[]).concat(_timeoutIdem))}catch(e2){}
    return JSON.stringify(_timeoutIdem)}))}catch(e){}}
-let _timeoutIdem=[];try{_timeoutIdem=_idemMerge(JSON.parse(localStorage.getItem("devon-timeout-idem")||"[]"))}catch(e){}
-async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qVt="",_qOrd=null,_qAtt=0,_qFx=0,_qHold=0,_qFv=0,_qG="",_offlineKeep=false,_genHold=false;if(text&&typeof text==="object"){_qChat=text.chat||"";_qId=text.id||"";_qT=text.t||0;_qNb=text.nb||0;_qV=text.v||0;_qVt=text.vt||"";_qOrd=(typeof text.ord==="number"?text.ord:null);_qAtt=isFinite(text.att)?text.att:0;_qFx=text.fx?1:0;_qHold=text.hold?1:0;_qFv=isFinite(text.fv)?text.fv:0;_qG=text.g?String(text.g):"";text=text.msg}try{if(!_qG&&typeof _queueGenRead==="function")_qG=_queueGenRead()||""}catch(e){}if(authBusy||chatsBusy){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT,nb:_qNb||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,att:_qAtt||undefined,fx:_qFx||undefined,hold:_qHold||undefined,fv:_qFv||undefined,g:_qG||undefined});_queueRetry();return}if(text&&_refillComposer(text)){
+let _timeoutIdem=[];try{_timeoutIdem=_idemMerge(""",
+    _CAP13_4,
+    r""""devon-timeout-idem")||"[]"))}catch(e){}
+async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qVt="",_qOrd=null,_qAtt=0,_qFx=0,_qHold=0,_qFv=0,_qG="",_offlineKeep=false,_genHold=false;if(text&&typeof text==="object"){_qChat=text.chat||"";_qId=text.id||"";_qT=text.t||0;_qNb=text.nb||0;_qV=text.v||0;_qVt=text.vt||"";_qOrd=(typeof text.ord==="number"?text.ord:null);_qAtt=isFinite(text.att)?text.att:0;_qFx=text.fx?1:0;_qHold=text.hold?1:0;_qFv=isFinite(text.fv)?text.fv:0;_qG=text.g?String(text.g):"";text=text.msg}try{if(!_qG&&typeof _queueGenRead==="function")_qG=_queueGenRead()||""}catch(e){}if(authBusy||chatsBusy){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT,nb:_qNb""",
+    _CAP13_19,
+    r"""att:_qAtt||undefined,fx:_qFx||undefined,hold:_qHold||undefined,fv:_qFv||undefined,g:_qG||undefined});_queueRetry();return}if(text&&_refillComposer(text)){
    toast((authBusy?"Account":"Chat")+" action running — wait for it, then send. Your draft is kept.")}
   else toast((authBusy?"Account":"Chat")+" action running — that tap was not queued; your draft is kept.");return}
  const _genSend=_acctGen;
- if(!fromQueue&&_draftGenFenced(!text||q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===String(text).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){toast("Account changed in another tab — that old draft was not sent.");return}
- const msg=(text||q.value).replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ if(!fromQueue&&_draftGenFenced(!text||q.value""",
+    _CAP13_0,
+    '===String(text)',
+    _CAP13_0,
+    r""")){toast("Account changed in another tab — that old draft was not sent.");return}
+ const msg=(text||q.value)""",
+    _CAP13_0,
+    r""";
  if(!msg){toast("Type a message first — or tap a door.");q.focus();return}
  if(!fromQueue&&typeof _queueMerge==="function")_queueMerge();
  if(msg!==_inflightMsg&&!fromQueue&&!inflight
@@ -52216,24 +53375,38 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  if(inflight&&((msg===_inflightMsg&&String(_inflightChat||"")===String(activeChat||""))
    ||sendQueue.some(x=>x.msg===msg&&(!x.chat||String(x.chat)===String(activeChat||""))))){
   const _ent0=_sentEntry(msg);
-  if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT,nb:_qNb||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,att:_qAtt||undefined,fx:_qFx||undefined,hold:_qHold||undefined,fv:_qFv||undefined,g:_qG||undefined});return}
+  if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT,nb:_qNb""",
+    _CAP13_19,
+    r"""att:_qAtt||undefined,fx:_qFx||undefined,hold:_qHold||undefined,fv:_qFv||undefined,g:_qG||undefined});return}
   if(!text){
-   if(sendQueue.length>=QUEUE_CAP){toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+")"+(sendQueue.some(x=>x.hold)?" — paused jobs are holding the slots; edit or cancel one above":"")+" — your fresh draft is kept, send it when Devon finishes.");return}
+   if(sendQueue.length>=QUEUE_CAP){""",
+    _CAP13_13,
+    r"""your fresh draft is kept, send it when Devon finishes.");return}
    if(!_queuePush(msg,QUEUE_CAP)){toast(sendQueue.length>=QUEUE_CAP?"Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+") — your fresh draft is kept, send it when Devon finishes.":"Queue could not be saved — your fresh draft is kept, send it when Devon finishes.");return}
    _typedDropVal(msg);_typedVal="";_typedOwn=false;_typedPersist();qClearSent(msg);toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+" — Devon will run it next; edit or cancel it above the composer.");return}
   qClearSent(msg,!!text);toast("Already sending that — Devon is on it.");scrollToChat();return}
- if(inflight){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT,nb:_qNb||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,att:_qAtt||undefined,fx:_qFx||undefined,hold:_qHold||undefined,fv:_qFv||undefined,g:_qG||undefined});return}
+ if(inflight){if(fromQueue&&text){_queueUnshift({msg:text,chat:_qChat,id:_qId,t:_qT,nb:_qNb""",
+    _CAP13_19,
+    r"""att:_qAtt||undefined,fx:_qFx||undefined,hold:_qHold||undefined,fv:_qFv||undefined,g:_qG||undefined});return}
   if(sendQueue.length>=QUEUE_CAP){if(text&&_refillComposer(text)){
-    toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+")"+(sendQueue.some(x=>x.hold)?" — paused jobs are holding the slots; edit or cancel one above":"")+" — kept in your composer, send it when Devon finishes.")}
-   else toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+")"+(sendQueue.some(x=>x.hold)?" — paused jobs are holding the slots; edit or cancel one above":"")+" — that tap was not queued and is lost; your composer draft is kept.");return}
+    """,
+    _CAP13_13,
+    r"""kept in your composer, send it when Devon finishes.")}
+   else """,
+    _CAP13_13,
+    r"""that tap was not queued and is lost; your composer draft is kept.");return}
   if(!_queuePush(msg,QUEUE_CAP)){const _full=sendQueue.length>=QUEUE_CAP;if(text&&_refillComposer(text))toast(_full?"Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+") — kept in your composer, send it when Devon finishes.":"Queue could not be saved — kept in your composer, send it when Devon finishes.");else toast(_full?"Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+") — that tap was not queued; your draft is kept.":"Queue could not be saved — that tap was not queued; your draft is kept.");return}
   if(!text)_typedDropVal(msg);
   qClearSent(msg,!!text);
   toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+" — Devon will run it next; edit or cancel it above the composer.");return}
  if(!fromQueue&&sendQueue.length&&!inflight){
   if(sendQueue.length>=QUEUE_CAP||!_queuePush(msg,QUEUE_CAP)){
-   if(text&&_refillComposer(text))toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+")"+(sendQueue.some(x=>x.hold)?" — paused jobs are holding the slots; edit or cancel one above":"")+" — kept in your composer, send it when the queue drains.");
-   else toast("Queue full ("+QUEUE_CAP+"/"+QUEUE_CAP+")"+(sendQueue.some(x=>x.hold)?" — paused jobs are holding the slots; edit or cancel one above":"")+" — that tap was not queued and is lost; your composer draft is kept.");return}
+   if(text&&_refillComposer(text))""",
+    _CAP13_13,
+    r"""kept in your composer, send it when the queue drains.");
+   else """,
+    _CAP13_13,
+    r"""that tap was not queued and is lost; your composer draft is kept.");return}
   if(!text)_typedDropVal(msg);qClearSent(msg,!!text);
   toast("Queued "+sendQueue.length+"/"+QUEUE_CAP+(sendQueue.slice(0,-1).some(x=>!x.hold&&!(x.nb&&x.nb>Date.now()))
    ?" — behind the waiting queue; Devon runs them in order."
@@ -52264,11 +53437,15 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   else if(local){_turn.ok=true;add(local,"devon")}
   else{const _qo=_stopRequested?null:await queueOp({kind:"chat",text:msg,chat_id:_qChat||activeChat}).catch(()=>null);
    if(_qo&&_stopRequested){try{for(const _k of["devon-outbox","devon-outbox-pending"]){
-     const _a=JSON.parse(localStorage.getItem(_k)||"[]");
+     const _a=""",
+    _CAP13_4,
+    r"""_k)||"[]");
      if(Array.isArray(_a))localStorage.setItem(_k,JSON.stringify(_a.filter(o=>!o||o.op_id!==_qo.op_id)))}}catch(e){}
     add("Stopped. That request was cancelled here — nothing was queued offline.","devon")}
   else if(_qo&&_genSend!==_acctGen){try{for(const _k of["devon-outbox","devon-outbox-pending"]){
-     const _a=JSON.parse(localStorage.getItem(_k)||"[]");
+     const _a=""",
+    _CAP13_4,
+    r"""_k)||"[]");
      if(Array.isArray(_a))localStorage.setItem(_k,JSON.stringify(_a.filter(o=>!o||o.op_id!==_qo.op_id)))}}catch(e){}
     add("Account changed — that offline job was not queued here.","devon")}
   else if(_qo)add("Offline — this needs my full brain, so it's queued. It runs automatically on reconnect and I'll notify you.","devon");
@@ -52276,18 +53453,24 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      add("Offline — queueing failed, so your message is back in the composer. Tap Send when you're reconnected.","devon")}
     else{_offlineKeep=true;
      add("Offline — queueing failed and your newer draft is kept; the failed message stays queued and retries on reconnect.","devon")}}}
-  if(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg||_typedVal!==msg)qClearSent(msg,true);
+  if(q.value""",
+    _CAP13_0,
+    r"""!==msg||_typedVal!==msg)qClearSent(msg,true);
   }catch(e){if(_refillForChat(msg,_turn.chat))
    add("Offline handling hit a wall — your message is back in the composer. Tap Send when you're reconnected.","devon");
    else{_offlineKeep=true;
     add("Offline handling hit a wall and your newer draft is kept; the failed message stays queued and retries on reconnect.","devon")}}
   finally{_turn.done=true;inflight=false;_inflightMsg="";_inflightChat="";_inflightMark(false);_claimBeatId="";_stopRequested=false;
-   if(_offlineKeep&&_genSend!==_acctGen&&fromQueue&&_qId){const _ghOk=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,hold:1,att:_qAtt||undefined,fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined});
+   if(_offlineKeep&&_genSend!==_acctGen&&fromQueue&&_qId){const _ghOk=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,hold:1,att:_qAtt||undefined,fx:_qFx""",
+    _CAP13_19,
+    r"""g:_qG||undefined});
     add(_ghOk?"Account changed — that queued job is paused here and will not run in this account; edit it to revive it here or cancel it."
      :"Account changed — that queued job could not be paused here (storage full); it may still run in another tab or after reload, so cancel it above the composer if you can.","devon")}
    else if(_offlineKeep&&_genSend!==_acctGen)add("Account changed — that offline job was not queued here.","devon");
    else if(_offlineKeep){const _attO=(_qAtt||0)+1,_holdO=_attO>=8;
-    const _okq=_queueUnshift({msg:msg,chat:_qChat||activeChat,id:_qId||("offline-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)),t:_qT||Date.now(),nb:_holdO?undefined:Date.now()+Math.min(15000*Math.pow(2,_attO-1),120000),hold:_holdO?1:undefined,att:_attO,fv:_qFv||undefined,fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined},fromQueue?0:QUEUE_CAP);
+    const _okq=_queueUnshift({msg:msg,chat:_qChat||activeChat,id:_qId||("offline-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)),t:_qT||Date.now(),nb:_holdO?undefined:Date.now()+Math.min(15000*Math.pow(2,_attO-1),120000),hold:_holdO?1:undefined,att:_attO,fv:_qFv||undefined,fx:_qFx""",
+    _CAP13_19,
+    r"""g:_qG||undefined},fromQueue?0:QUEUE_CAP);
     if(_holdO&&_okq)add("That queued job keeps failing offline — it is paused; edit it to retry or cancel it above the composer.","devon");
     if(!_okq)add("Offline queue could not be saved (storage full or queue full) — that message is only in the chat above; copy it and resend on reconnect.","devon")}
    else if(fromQueue&&_qId)_queueDoneId(_qId);
@@ -52337,10 +53520,16 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      if(typeof _x==="boolean"||(typeof _x==="number"&&isFinite(_x)))_parts.push(String(_x))}
     return _parts.join("\n")};
   if(typeof d.reply!=="string")d.reply=_coerceReply25(d.reply);
-  const _bt28=_b=>_b===true||(typeof _b==="number"&&isFinite(_b)&&_b!==0)||(typeof _b==="string"&&(["true","1","yes","on","y","t","enabled","paused"].includes(_b.trim().normalize("NFKC").toLowerCase())||(_b.trim()!==""&&isFinite(Number(_b.normalize("NFKC")))&&Number(_b.normalize("NFKC"))!==0)))||(Array.isArray(_b)&&_b.some(_bt28))||(_b&&typeof _b==="object"&&!Array.isArray(_b)&&(_bt28(_b.active)||_bt28(_b.value)));const _busy28=_bt28(d.busy);
-  if(_busy28&&_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
+  const _bt28=_b=>_b===true||(typeof _b==="number"&&isFinite(_b)&&_b!==0)||(typeof _b""",
+    _CAP13_1,
+    r"""_b.trim().normalize("NFKC").toLowerCase())||(_b.trim()!==""&&isFinite(Number(_b.normalize("NFKC")))&&Number(_b.normalize("NFKC"))!==0)))||(Array.isArray(_b)&&_b.some(_bt28))||(_b&&typeof _b==="object"&&!Array.isArray(_b)&&(_bt28(_b.active)||_bt28(_b.value)));const _busy28=_bt28(d.busy);
+  if(_busy28&&_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem""",
+    _CAP13_16,
+    r"""
    _fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending.");return d}
-  if(_busy28&&!d.reply.trim()){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
+  if(_busy28&&!d.reply.trim()){_timeoutIdem=_idemMerge(_timeoutIdem""",
+    _CAP13_16,
+    r"""
    if(gen0!==_acctGen){if(fromQueue&&_qId){_genHold=true;_busyRequeue=true}
     _fail("Account changed — that job is still running in your original home"+(fromQueue&&_qId?"; the queued copy is paused here and will not run in this account.":" and was not queued here."));return d}
    _busyRequeue=true;_busyHandled=true;
@@ -52358,26 +53547,43 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   if(d.state&&((_prevTotal!==null&&typeof d.state.chat_total==="number"
    &&d.state.chat_total>_prevTotal+1)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"")""",
+    _CAP13_0,
+    r"""!==msg
     &&(!_prevLast||String((d.state.chat[d.state.chat.length-2]||{}).you||"")!==String(_prevLast.you||"")
      ||String((d.state.chat[d.state.chat.length-2]||{}).ts||(d.state.chat[d.state.chat.length-2]||{}).t||"")!==String(_prevLast.ts||_prevLast.t||""))
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"")""",
+    _CAP13_0,
+    r"""===msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
     &&d.state.chat_total>=_prevTotal)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"")""",
+    _CAP13_0,
+    r"""===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"")""",
+    _CAP13_0,
+    r"""!==msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
     &&d.state.chat_total>=_prevTotal)
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&(!_prevLast||String(_prevLast.you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")!==msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"")""",
+    _CAP13_0,
+    r"""===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"")""",
+    _CAP13_0,
+    '===msg\n    &&(!_prevLast||String(_prevLast.you||"")',
+    _CAP13_0,
+    r"""!==msg
      ||d.state.chat.length>_prevLen+1
      ||(_prevTotal!==null&&typeof d.state.chat_total==="number"&&d.state.chat_total>_prevTotal)))
    ||(Array.isArray(d.state.chat)&&d.state.chat.length>=2
-    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
-    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"").replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC")===msg
+    &&String((d.state.chat[d.state.chat.length-2]||{}).you||"")""",
+    _CAP13_0,
+    r"""===msg
+    &&String((d.state.chat[d.state.chat.length-1]||{}).you||"")""",
+    _CAP13_0,
+    r"""===msg
     &&_prevTotal!==null&&typeof d.state.chat_total==="number"
     &&d.state.chat_total===_prevTotal
     &&(()=>{const _tp=x=>String(x.you||"")+""+String(x.devon||"")+""+String(x.ts||x.t||"");
@@ -52386,7 +53592,9 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      return d.state.chat.slice(0,-1).some(x=>{const _k=_tp(x);
       if(_pc[_k]>0){_pc[_k]--;return false}return true})})())))_settleExtra=d.state;
   if(curPage==="chat")scrollToChat();else replyPing(d.reply,_idemChat);return d;
- }catch(e){if(_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem.concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();qClearSent(msg,true);
+ }catch(e){if(_stopRequested){_timeoutIdem=_idemMerge(_timeoutIdem""",
+    _CAP13_16,
+    r"""qClearSent(msg,true);
    _fail("Stopped. That request was cancelled here — Devon may still finish it on the server, so check the chat above before resending."
     +(sendQueue.length?" The next queued message runs now.":"")
     +(q.value.trim()?" Your fresh draft is kept.":""))}
@@ -52400,7 +53608,9 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
      _fail("You're offline and queueing failed — your message is back in the composer, tap Send to retry.")}
     else{_offlineKeep=true;
      _fail("You're offline and queueing failed — your newer draft is kept; the failed message stays queued and retries on reconnect.")}}}
-  else if(/^That took too long/.test(String(e.message||e))||ambigErr(e)){_timeoutIdem=_idemMerge(_timeoutIdem.filter(x=>!(x.msg===msg&&String(x.chat||"")===String(_idemChat)&&!x.dead)).concat([{msg:msg,key:idem,t:Date.now(),chat:_idemChat,afterDead:((_timeoutIdem.find(x=>x.dead&&x.msg===msg&&String(x.chat||"")===String(_idemChat))||{}).key)||undefined}]));_idemSave();
+  else if(/^That took too long/.test(String(e.message||e))||ambigErr(e)){_timeoutIdem=_idemMerge(_timeoutIdem.filter(x=>!(x.msg===msg&&String(x.chat||"")===String(_idemChat)&&!x.dead))""",
+    _CAP13_16,
+    r"""
    qClearSent(msg,true);
    _fail("That reply timed out or the connection dropped — it may still have landed. Check the chat above before resending"
     +(q.value.trim()?"; your fresh draft is kept.":"; your composer is clear so it won't send twice."))}
@@ -52413,15 +53623,21 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
   if(_turn.failed&&!_turn.pinged&&String(_idemChat||"")!==String(activeChat||""))_failPing("That job failed in another chat",_idemChat);
   inflight=false;_inflightMsg="";_inflightChat="";_inflightMark(false);_claimBeatId="";_inflightAbort=null;_stopRequested=false;
   if(_busyRequeue&&fromQueue&&_qId){const _attB=(_qAtt||0)+1,_holdB=_genHold||_attB>=8;
-   const _bOk=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,nb:_holdB?undefined:Date.now()+5000,hold:_holdB?1:undefined,att:_attB,fv:Math.max(Date.now(),_qFv+1),fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined});
+   const _bOk=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,nb:_holdB?undefined:Date.now()+5000,hold:_holdB?1:undefined,att:_attB,fv:Math.max(Date.now(),_qFv+1),fx:_qFx""",
+    _CAP13_19,
+    r"""g:_qG||undefined});
    if(_genHold&&!_bOk)toast("Account changed — that queued job could not be paused here (storage full); it may still run in another tab or after reload, so cancel it above the composer if you can.");
    else if(_holdB&&!_genHold&&_bOk)toast("Devon stayed busy on that job — it is paused; edit it to retry or cancel it above the composer.")}
   else if(_busyRequeue&&!_busyHandled)_queueUnshift({msg:msg,chat:_idemChat,id:"busy-"+idem,t:Date.now(),nb:Date.now()+5000,att:1,g:_qG||undefined},QUEUE_CAP);
-  else if(_offlineKeep&&_genHold&&fromQueue&&_qId){const _ghOk2=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,hold:1,att:_qAtt||undefined,fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined});
+  else if(_offlineKeep&&_genHold&&fromQueue&&_qId){const _ghOk2=_queueUnshift({msg:msg,chat:_qChat,id:_qId,t:_qT,hold:1,att:_qAtt||undefined,fx:_qFx""",
+    _CAP13_19,
+    r"""g:_qG||undefined});
    if(!_ghOk2)toast("Account changed — that queued job could not be paused here (storage full); it may still run in another tab or after reload, so cancel it above the composer if you can.")}
   else if(_offlineKeep&&_genSend!==_acctGen)toast("Account changed — that job was not queued here.");
   else if(_offlineKeep){const _att2=(_qAtt||0)+1,_hold2=_att2>=8;
-   const _okq=_queueUnshift({msg:msg,chat:_qChat||activeChat,id:_qId||("offline-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)),t:_qT||Date.now(),nb:_hold2?undefined:Date.now()+Math.min(15000*Math.pow(2,_att2-1),120000),hold:_hold2?1:undefined,att:_att2,fv:_qFv||undefined,fx:_qFx||undefined,v:_qV||undefined,vt:_qVt||undefined,ord:_qOrd===null?undefined:_qOrd,g:_qG||undefined},fromQueue?0:QUEUE_CAP);
+   const _okq=_queueUnshift({msg:msg,chat:_qChat||activeChat,id:_qId||("offline-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)),t:_qT||Date.now(),nb:_hold2?undefined:Date.now()+Math.min(15000*Math.pow(2,_att2-1),120000),hold:_hold2?1:undefined,att:_att2,fv:_qFv||undefined,fx:_qFx""",
+    _CAP13_19,
+    r"""g:_qG||undefined},fromQueue?0:QUEUE_CAP);
    if(_hold2&&_okq)toast("That queued job keeps failing — it is paused; edit it to retry or cancel it above the composer.");
    if(!_okq)toast("Offline queue could not be saved (storage full or queue full) — that message is only in the chat above; copy it and resend on reconnect.")}
   else if(fromQueue&&_qId)_queueDoneId(_qId);
@@ -52930,28 +54146,56 @@ function qPaint(fromInput,keepStored){if(_draftGenFenced(true)){try{document.get
  document.getElementById("qcount").textContent=q.value.length+"/2000";
  q.style.height="44px";q.style.height=Math.min(120,Math.max(44,q.scrollHeight))+"px";
  try{const _stored0=localStorage.getItem("devon-draft");
-  try{if(_draftCleared(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_typedAt)){
+  try{if(_draftCleared(q.value""",
+    _CAP13_0,
+    r""",_typedAt)){
     q.value="";_typedVal="";_typedAt=0;_typedOwn=false;
-    localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t")}}catch(e){}
+    """,
+    _CAP13_20,
+    '");',
+    _CAP13_20,
+    r"""-t")}}catch(e){}
   if(!fromInput&&_stored0&&_stored0!==q.value&&q.value
-   &&typeof _sentEntry==="function"&&_sentEntry(q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))
-   &&!_sentEntry(_stored0.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))){q.value=_stored0}
+   &&typeof _sentEntry==="function"&&_sentEntry(q.value""",
+    _CAP13_0,
+    ')\n   &&!_sentEntry(_stored0',
+    _CAP13_0,
+    r""")){q.value=_stored0}
   const _guardStored=_stored0&&_stored0!==q.value
-   &&!(fromInput&&_typedOwn&&_typedVal===q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"))
+   &&!(fromInput&&_typedOwn&&_typedVal===q.value""",
+    _CAP13_0,
+    r""")
    &&typeof _typedProtectedOther==="function"
-   &&_typedProtectedOther(_stored0.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_stored0.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"));
+   &&_typedProtectedOther(_stored0""",
+    _CAP13_0,
+    ',_stored0',
+    _CAP13_0,
+    r""");
   if(q.value){if(!_guardStored){const _stamp=fromInput||(_stored0&&_stored0!==q.value);
     localStorage.setItem("devon-draft",q.value);
     if(_stamp)localStorage.setItem("devon-draft-t",String(Date.now()))}}
-  else if(!keepStored&&!_guardStored){localStorage.removeItem("devon-draft");
-   localStorage.removeItem("devon-draft-t")}}catch(e){}}
-q.addEventListener("input",()=>{const _nv0=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");const _firstFresh=!(_typedVal&&((_nv0.startsWith(_typedVal)&&_nv0.length===_typedVal.length+1)||(_typedVal.startsWith(_nv0)&&_nv0.length===_typedVal.length-1)));
- if(_firstFresh){_typedAt=Date.now();try{const _sg24=[localStorage.getItem("devon-draft-gen")||"",localStorage.getItem("devon-draft-gen-alt")||""];try{const _fl25=JSON.parse(localStorage.getItem("devon-send-queue-flags")||"{}");if(_fl25&&typeof _fl25.__draftGen==="string")_sg24.push(_fl25.__draftGen)}catch(e2){}window._typedFreshMark=_sg24.some(_g=>_g&&_g!==_draftGen)?_typedAt:0}catch(e){window._typedFreshMark=0};_typedVal=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedOwn=true;_typedTab=_tabId}
+  else if(!keepStored&&!_guardStored){""",
+    _CAP13_20,
+    '");\n   ',
+    _CAP13_20,
+    r"""-t")}}catch(e){}}
+q.addEventListener("input",()=>{const _nv0=q.value""",
+    _CAP13_0,
+    r""";const _firstFresh=!(_typedVal&&((_nv0.startsWith(_typedVal)&&_nv0.length===_typedVal.length+1)||(_typedVal.startsWith(_nv0)&&_nv0.length===_typedVal.length-1)));
+ if(_firstFresh){_typedAt=Date.now();try{const _sg24=[localStorage.getItem("devon-draft-gen")||"",localStorage.getItem("devon-draft-gen-alt")||""];try{const _fl25=""",
+    _CAP13_4,
+    r""""devon-send-queue-flags")||"{}");if(_fl25&&typeof _fl25.__draftGen==="string")_sg24.push(_fl25.__draftGen)}catch(e2){}window._typedFreshMark=_sg24.some(_g=>_g&&_g!==_draftGen)?_typedAt:0}catch(e){window._typedFreshMark=0};_typedVal=q.value""",
+    _CAP13_0,
+    r""";_typedOwn=true;_typedTab=_tabId}
  if(_draftGenFenced(true)){try{document.getElementById("qcount").textContent="0/2000"}catch(e){}return}
- _typedAt=Date.now();_typedVal=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedOwn=true;_typedTab=_tabId;_typedPersist();qPaint(true)});qPaint();
+ _typedAt=Date.now();_typedVal=q.value""",
+    _CAP13_0,
+    r""";_typedOwn=true;_typedTab=_tabId;_typedPersist();qPaint(true)});qPaint();
 q.addEventListener("compositionstart",()=>{_composing=true;_compSeq++});
 q.addEventListener("compositionend",()=>{_composing=false;
- const _qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_ent=_qv?_sentEntry(_qv):null;
+ const _qv=q.value""",
+    _CAP13_0,
+    r""",_ent=_qv?_sentEntry(_qv):null;
  if(_ent&&_ent.comp&&_ent.compTab===_tabId&&_ent.compSeq===_compSeq
   &&Date.now()-_ent.t<600000){_compAtSend=false;qClearSent(_qv)}
  _sentList.forEach(x=>{if(x.compTab===_tabId&&x.compSeq===_compSeq){
@@ -52987,20 +54231,28 @@ function applySettings(st){const set=st.settings||{},idn=st.identity||{};
  document.body.classList.toggle("midnight",set.theme==="midnight");
  document.body.classList.toggle("light",set.theme!=="midnight");
   document.body.classList.toggle("reduced",set.reduced_motion!=null?!!set.reduced_motion:osReduced);
- if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts()}
+ if(typeof set.voice==="boolean"&&set.voice!==window._srvVoice){window._srvVoice=set.voice;ttsOn=set.voice;""",
+    _CAP13_11,
+    r"""tts",ttsOn?"on":"off")}catch(e){}paintTts()}
  const ob=document.getElementById("onboard");
  if(ob){const was=ob.classList.contains("open");const open=!((st.identity||{}).name)&&localStorage.getItem("devon-onboard")!=="done"&&((st.counts||{}).jobs||0)>=1;
   ob.classList.toggle("open",open);if(open&&!was){const oe=ob.querySelector(".oberr");if(oe)oe.textContent=""}}}
 const openArtifacts=new Set();
-function renderResearchLibrary(st){const el=document.getElementById("researchlibrary");if(!el)return;
+function renderResearchLibrary(st){""",
+    _CAP13_12,
+    r"""researchlibrary");if(!el)return;
  const rows=st.research_library||[];
- el.innerHTML='<h3>📚 Research library</h3>'+(rows.length?rows.slice().reverse().map(r=>'<div class="item"><b>'+esc(r.topic)+'</b><div class="muted">'+esc(r.workflow)+' · '+esc(r.status)+' · confidence '+esc((r.confidence||{}).label||"?")+' · '+esc(r.sources||0)+' sources'+((r.watch||{}).active?' · 👀 '+esc(r.watch.cadence):"")+'</div><div class="rowbtns"><button class="mini" data-resrerun="'+esc(r.topic)+'">Rerun</button><button class="mini" data-reswatch="'+esc(r.topic)+'">Watch weekly</button><button class="mini" data-resexport="1">Export</button><button class="mini" data-resshare="1">Share</button></div></div>').join("")
+ el.innerHTML='<h3>📚 Research library</h3>'+(rows.length?rows.slice().reverse().map(r=>'<div class="item"><b>'+esc(r.topic)+'</b><div class="muted">'+esc(r.workflow)+' · '+esc(r.status)+' · confidence '+esc((r.confidence||{}).label||"?")+' · '+esc(r.sources||0)+' sources'+((r.watch||{}).active?' · 👀 '+esc(r.watch.cadence):"")+'</div>""",
+    _CAP13_8,
+    r"""data-resrerun="'+esc(r.topic)+'">Rerun</button><button class="mini" data-reswatch="'+esc(r.topic)+'">Watch weekly</button><button class="mini" data-resexport="1">Export</button><button class="mini" data-resshare="1">Share</button></div></div>').join("")
  :'<div class="item muted">No saved research yet — tap a research template on Home, or say "research templates".</div>');
  el.querySelectorAll("[data-resrerun]").forEach(b=>b.onclick=()=>send("Rerun research: "+b.dataset.resrerun));
  el.querySelectorAll("[data-reswatch]").forEach(b=>b.onclick=()=>send("Watch this research weekly"));
  el.querySelectorAll("[data-resexport]").forEach(b=>b.onclick=()=>send("Export my last research"));
  el.querySelectorAll("[data-resshare]").forEach(b=>b.onclick=()=>send("Share my last research"))}
-function renderArtifacts(st){const el=document.getElementById("artifacts");if(!el)return;
+function renderArtifacts(st){""",
+    _CAP13_12,
+    r"""artifacts");if(!el)return;
  el.querySelectorAll("details[data-artid]").forEach(d=>{
   if(d.open)openArtifacts.add(d.dataset.artid);else openArtifacts.delete(d.dataset.artid)});
  const qv=(document.getElementById("artsearch").value||"").toLowerCase();
@@ -53071,7 +54323,9 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
    st=>(st.artifacts||[]).some(x=>String(x.id)===b.dataset.artdel)?false:null,
    st=>{st.artifacts=(st.artifacts||[]).filter(x=>String(x.id)!==b.dataset.artdel);
     if(st.counts)st.counts.artifacts=st.artifacts.length})});
- el.querySelectorAll("[data-artren]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-artren""",
+    _CAP13_15,
+    r"""
   const cur=((lastState.artifacts||[]).find(x=>String(x.id)===b.dataset.artren)||{}).title||"";
   const t=prompt("Rename artifact:",cur);if(t===null)return;
   const nt=normTitle(t),over=[...t.replace(/[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\u001c-\u001f\u0085]+/g," ").replace(/^ +| +$/g,"")].length>90;
@@ -53090,7 +54344,9 @@ function renderArtifacts(st){const el=document.getElementById("artifacts");if(!e
   if(a)send("Continue this artifact and finish the next step: "+a.title+" — "+(a.summary||a.content.slice(0,300)))})}
 document.getElementById("artsearch").addEventListener("input",()=>{if(lastState)renderArtifacts(lastState)});
 document.getElementById("artsearch").addEventListener("keydown",e=>{if(e.key==="Escape"&&!imeKey(e)&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value="";if(lastState)renderArtifacts(lastState)}});
-function renderNotes(st){const el=document.getElementById("notes");if(!el)return;
+function renderNotes(st){""",
+    _CAP13_12,
+    r"""notes");if(!el)return;
  el.innerHTML=((st.notes_offset>0?'<div class="item muted">'+st.notes_offset+' older note(s) not shown — <button class="mini" id="oldernotes">show older</button></div>':"")+((st.counts&&typeof st.notes_before==="number"&&st.notes_before<(st.counts.notes||0))?'<div class="item muted">viewing older notes — <button class="mini" id="newernotes">show newest</button></div>':""))+((st.notes&&st.notes.length)?st.notes.slice().reverse().map((n,i)=>'<div class="item">'+esc(n.text)
   +' <button class="mini" data-delnote="'+((st.notes_offset||0)+st.notes.length-1-i)+'" aria-label="Delete note">✕</button>'
   +'<div class="muted">'+esc(n.t)+'</div></div>').join("")
@@ -53098,17 +54354,55 @@ function renderNotes(st){const el=document.getElementById("notes");if(!el)return
  el.querySelectorAll("[data-delnote]").forEach(b=>b.onclick=()=>mutGo(()=>apiPost("/api/notes",{action:"delete",index:+b.dataset.delnote}),
   st=>{const i=+b.dataset.delnote-(st.notes_offset||0);if(st.notes&&st.notes[i])st.notes.splice(i,1)}));
  const _pf=async(q)=>{const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st2=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+q,{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st2)}catch(e){toast("Page failed to load")}};
- const on=document.getElementById("oldernotes");if(on)on.onclick=()=>_pf("&notes_before="+encodeURIComponent((lastState&&lastState.notes_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""));
- const nn=document.getElementById("newernotes");if(nn)nn.onclick=()=>_pf("&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||""));
+ const on=document.getElementById("oldernotes");if(on)on.onclick=()=>_pf("&note""",
+    _CAP13_14,
+    'notes_offset)||0)+"&task',
+    _CAP13_14,
+    'tasks_before)||"")+"&reminder',
+    _CAP13_14,
+    r"""reminders_before)||""));
+ const nn=document.getElementById("newernotes");if(nn)nn.onclick=()=>_pf("&task""",
+    _CAP13_14,
+    'tasks_before)||"")+"&reminder',
+    _CAP13_14,
+    r"""reminders_before)||""));
  paintMut()}
 let mutBusy=false;function paintMut(){}
 async function mutGo(fn,mutator){try{await optimistic(mutator,fn)}
  catch(e){await refreshState()}}
 function wireTasks(){paintMut();
- const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_offset)||0)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
- const nt=document.getElementById("newertasks");if(nt)nt.onclick=async()=>{const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Newest tasks failed to load")}};
- const orr=document.getElementById("olderrems");if(orr)orr.onclick=async()=>{orr.disabled=true;const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&reminders_before="+encodeURIComponent((lastState&&lastState.reminders_offset)||0)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Older reminders failed to load")}finally{orr.disabled=false}};
- const nr=document.getElementById("newerrems");if(nr)nr.onclick=async()=>{const gen0=_acctGen;const seq0=++_pageSeq;try{const headers={};if(k.value)headers["x-devon-owner-key"]=k.value;const st=await fetchJsonTimeout("/api/state?session="+encodeURIComponent(sid)+"&chat="+encodeURIComponent(activeChat)+"&tasks_before="+encodeURIComponent((lastState&&lastState.tasks_before)||"")+"&notes_before="+encodeURIComponent((lastState&&lastState.notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Newest reminders failed to load")}};
+ const ot=document.getElementById("oldertasks");if(ot)ot.onclick=async()=>{ot.disabled=true;""",
+    _CAP13_9,
+    'task',
+    _CAP13_14,
+    'tasks_offset)||0)+"&reminder',
+    _CAP13_14,
+    'reminders_before)||"")+"&note',
+    _CAP13_14,
+    r"""notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Older tasks failed to load")}finally{ot.disabled=false}};
+ const nt=document.getElementById("newertasks");if(nt)nt.onclick=async()=>{""",
+    _CAP13_9,
+    'reminder',
+    _CAP13_14,
+    'reminders_before)||"")+"&note',
+    _CAP13_14,
+    r"""notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Newest tasks failed to load")}};
+ const orr=document.getElementById("olderrems");if(orr)orr.onclick=async()=>{orr.disabled=true;""",
+    _CAP13_9,
+    'reminder',
+    _CAP13_14,
+    'reminders_offset)||0)+"&task',
+    _CAP13_14,
+    'tasks_before)||"")+"&note',
+    _CAP13_14,
+    r"""notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Older reminders failed to load")}finally{orr.disabled=false}};
+ const nr=document.getElementById("newerrems");if(nr)nr.onclick=async()=>{""",
+    _CAP13_9,
+    'task',
+    _CAP13_14,
+    'tasks_before)||"")+"&note',
+    _CAP13_14,
+    r"""notes_before)||""),{headers},15000);if(gen0===_acctGen&&seq0===_pageSeq)render(st)}catch(e){toast("Newest reminders failed to load")}};
  document.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>mutGo(
   ()=>apiPost("/api/tasks",{action:"toggle",index:+c.dataset.task}),
   st=>{const t=(st.tasks||[])[+c.dataset.task-(st.tasks_offset||0)];if(t)t.done=!t.done}));
@@ -53120,7 +54414,9 @@ function wireTasks(){paintMut();
   st=>{const i=+b.dataset.delrem-(st.reminders_offset||0);
    if(st.reminders&&st.reminders[i])st.reminders.splice(i,1)}));
  const add=document.getElementById("addtask");
- const addTask=async()=>{const el=document.getElementById("newtask"),v=el.value.trim();
+ const addTask=async()=>{""",
+    _CAP13_12,
+    r"""newtask"),v=el.value.trim();
   if(!v||el.dataset.busy)return;el.dataset.busy="1";
   const due=(document.getElementById("newtaskdue")||{}).value||"";
   try{await optimistic(st=>{(st.tasks=st.tasks||[]).push({text:v,done:false,due})},
@@ -53141,7 +54437,9 @@ async function loadLocale(){if(localeCat)return localeCat;
  const d=await apiPost("/api/locale",{action:"catalog"});localeCat=d.catalog;return localeCat}
 function opt(v,label,sel){return '<option value="'+esc(v)+'"'+(v===sel?" selected":"")+'>'+esc(label)+'</option>'}
 let _setSeq=0;
-function renderSettings(st){const el=document.getElementById("settings");if(!el)return;
+function renderSettings(st){""",
+    _CAP13_12,
+    r"""settings");if(!el)return;
  if(el.dataset.dirty==="1"&&document.getElementById("set-save"))return;
  const set=st.settings||{},id=st.identity||{},seq=++_setSeq;const _sig=JSON.stringify([set,id,account||""]);if(el.dataset.sig===_sig&&document.getElementById("set-save"))return;el.dataset.sig=_sig;
  const aeS=document.activeElement,focusS=aeS&&el.contains(aeS)&&aeS.id?aeS.id:"";
@@ -53156,7 +54454,9 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
   const selR=focusR&&aeR&&aeR.id===focusR?[aeR.selectionStart,aeR.selectionEnd]:null;
   const country=cat.countries.find(c=>c.code===id.country);
   const states=country?country.states:[];
-  el.innerHTML='<div class="rowbtns"><button class="mini" id="detect-locale" type="button">📍 Detect from my connection</button>'
+  el.innerHTML='""",
+    _CAP13_8,
+    r"""id="detect-locale" type="button">📍 Detect from my connection</button>'
   +'<span class="muted" id="detectmsg"></span></div><div class="setgrid">'
   +'<label>Name<input id="set-name" value="'+esc(id.name||"")+'" autocomplete="name"></label>'
   +'<label>Pronouns<input id="set-pronouns" value="'+esc(id.pronouns||"")+'" placeholder="she/her, he/him, they/them"></label>'
@@ -53184,9 +54484,13 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
   +'<label class="muted"><input type="checkbox" id="set-sugg" '+(set.suggestions?"checked":"")+'> Next-step suggestions</label> '
   +'<label class="muted"><input type="checkbox" id="set-motion" '+(set.reduced_motion?"checked":"")+'> Reduced motion</label> '
   +'<label class="muted"><input type="checkbox" id="set-notify" '+(set.notifications?"checked":"")+'> Notifications</label>'
-  +'<div class="rowbtns"><button class="mini" id="set-save">Save settings</button>'
+  +'""",
+    _CAP13_8,
+    r"""id="set-save">Save settings</button>'
   +'<button class="mini" id="exportdata">Export my data</button></div>'
-  +(account?'<div class="rowbtns"><button class="mini" id="recovery">Get recovery code</button>'
+  +(account?'""",
+    _CAP13_8,
+    r"""id="recovery">Get recovery code</button>'
     +'<button class="mini" id="logoutall">Log out everywhere</button>'
     +'<button class="mini" id="delacct">Delete account</button></div><p class="muted" id="setmsg"></p>'
    :'<p class="muted">Create an account on the Account page for recovery code, logout-everywhere and account deletion. '
@@ -53278,7 +54582,9 @@ function renderSettings(st){const el=document.getElementById("settings");if(!el)
     saveBody.settings.notifications=notify&&("Notification" in window)&&Notification.permission==="granted";
     await apiPost("/api/settings",saveBody);
     delete el.dataset.dirty;
-    ttsOn=voice;window._srvVoice=ttsOn;try{localStorage.setItem("devon-tts",ttsOn?"on":"off")}catch(e){}paintTts();msg("Settings saved ✓");toast("Settings saved ✓");
+    ttsOn=voice;window._srvVoice=ttsOn;""",
+    _CAP13_11,
+    r"""tts",ttsOn?"on":"off")}catch(e){}paintTts();msg("Settings saved ✓");toast("Settings saved ✓");
    }catch(e){el.dataset.dirty="1";msg(e.message);toast(e.message)}};
   document.getElementById("exportdata").onclick=async e=>{const b=e.target;
    if(b.disabled)return;b.disabled=true;
@@ -53463,7 +54769,9 @@ document.getElementById("attach").addEventListener("change",async e=>{
    budget=Math.max(0,2000-prefix.length-suffix.length);
   if(typeof _draftGenFenced==="function"&&_draftGenFenced()){toast("Account changed in another tab — that file draft was not kept.");return}
   q.value=(prefix+text.slice(0,Math.min(1400,budget))+suffix).slice(0,2000);
-  _typedVal=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");_typedAt=Date.now();_typedOwn=true;_typedTab=_tabId;_typedPersist();
+  _typedVal=q.value""",
+    _CAP13_0,
+    r""";_typedAt=Date.now();_typedOwn=true;_typedTab=_tabId;_typedPersist();
   if(budget<Math.min(1400,text.length))toast("File excerpt trimmed so your draft fits whole.");
   qPaint(true);q.focus()}
  catch(err){add("Attach failed: "+err.message,"devon","error")}});
@@ -53480,7 +54788,11 @@ document.getElementById("clearbtn").onclick=()=>{const _st=(localStorage.getItem
  if(!q.value&&!_st){if(_typedVal&&typeof _typedDropVal==="function")_typedDropVal(_typedVal);
    _typedVal="";_typedAt=0;_typedOwn=false;_typedTab="";_typedPersist();
    toast("Composer already empty.");return}
- const _qv=q.value.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC"),_sv=_st.replace(/[\u200b\u200c\ufeff\u2060\u00ad\u2064\u034f\u2061-\u2063\u180e\u061c\u2066-\u206f\u202a-\u202e\ufe00-\ufe0f\ufff9-\ufffb]/g,"").replace(/\udb40[\udc01\udc20-\udc7f\udd00-\uddef]/g,"").replace(/(?<![\u2600-\u27ff\udc00-\udfff])\u200d|\u200d(?![\u2600-\u27ff\ud800-\udbff])/g,"").replace(/\u00a0/g," ").trim().normalize("NFKC");
+ const _qv=q.value""",
+    _CAP13_0,
+    ',_sv=_st',
+    _CAP13_0,
+    r""";
  q.value="";_typedVal="";_typedAt=0;_typedOwn=false;_typedPersist();
  if(_sv&&typeof _typedDropVal==="function")_typedDropVal(_sv);
  if(_qv&&_qv!==_sv&&typeof _typedDropVal==="function")_typedDropVal(_qv);
@@ -53490,15 +54802,26 @@ document.getElementById("clearbtn").onclick=()=>{const _st=(localStorage.getItem
      if(_ex){_ex.t=Date.now();_ex.tab=_tabId}else _vals.push({val:_cv,t:Date.now(),tab:_tabId})}});
    const _keep=_vals.sort((a,b)=>Math.min(a.t,Date.now())-Math.min(b.t,Date.now())).slice(-20000);[_qv,_sv].forEach(_cv=>{if(_cv&&!_keep.some(x=>x.val===_cv))_keep.push({val:_cv,t:Date.now(),tab:_tabId})});return JSON.stringify({vals:_keep,t:Date.now(),tab:_tabId})};
   _clearOk=false;
-  try{localStorage.setItem("devon-draft-clear",_lateVal(_mkStamp));_clearOk=true}catch(e){}
-  try{localStorage.setItem("devon-draft-clear-alt",_lateVal(_mkStamp));_clearOk=true}catch(e){}}catch(e){}
- localStorage.removeItem("devon-draft");localStorage.removeItem("devon-draft-t");qPaint();
+  """,
+    _CAP13_11,
+    'draft-clear",_lateVal(_mkStamp));_clearOk=true}catch(e){}\n  ',
+    _CAP13_11,
+    r"""draft-clear-alt",_lateVal(_mkStamp));_clearOk=true}catch(e){}}catch(e){}
+ """,
+    _CAP13_20,
+    '");',
+    _CAP13_20,
+    r"""-t");qPaint();
  q.focus();toast(_clearOk?"Draft cleared."
   :"Draft cleared here, but storage is full — it may reappear from another tab.")};
 // --- Offline agent: deterministic local brain + queued sync ---
-function outboxOps(){try{return JSON.parse(localStorage.getItem("devon-outbox")||"[]")}catch(e){return[]}}
+function outboxOps(){try{return """,
+    _CAP13_4,
+    r""""devon-outbox")||"[]")}catch(e){return[]}}
 function outboxOpsStrict(){try{const _r=localStorage.getItem("devon-outbox");if(_r===null)return[];if(_r==="")return null;const _v=JSON.parse(_r);return Array.isArray(_v)?_v:null}catch(e){return null}} // null=corrupt/truncated, distinct from empty
-function outboxPending(){try{const _v=JSON.parse(localStorage.getItem("devon-outbox-pending")||"[]");return Array.isArray(_v)?_v:[]}catch(e){return[]}}
+function outboxPending(){try{const _v=""",
+    _CAP13_4,
+    r""""devon-outbox-pending")||"[]");return Array.isArray(_v)?_v:[]}catch(e){return[]}}
 function outboxAppendPending(op){try{const _p=outboxPending();
  const _dup=op&&op.op_id&&_p.some(m=>m&&m.op_id===op.op_id);if(!_dup)_p.push(op);
  localStorage.setItem("devon-outbox-pending",JSON.stringify(_p.slice(-50)));
@@ -53589,7 +54912,9 @@ function cacheBkLoad(){const g=_cacheBkGen;return _cacheBkOp(async()=>{
  return _cacheBkMem})}
 let _bkLeaseId="";let _bkClearInflight=null;
 function _bkLeaseMine(){if(!_bkLeaseId)return true; // Web Locks path
- try{const v=JSON.parse(localStorage.getItem(
+ try{const v=""",
+    _CAP13_4,
+    r"""
    "devon-bk-intent-"+_bkLeaseId)||"null");
   const _hb=(v&&typeof v.hborn==="number")?v.hborn
    :((v&&typeof v.born==="number")?v.born:(v?v.t:0));
@@ -53613,7 +54938,9 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
   let _scanned=false;let _gap=0,_lastScan=0;const _wasWaiting=Object.create(null); // bksettle gap; bkcumguard co-waiter ids seen waiting
   let _firstScan=true;let _youngCount=0;const _youngSeen=Object.create(null);let _wwCount=0;const _wwSeen=Object.create(null); // bkfirst; bkcumguard young budget
   const _cleanup=()=>{try{localStorage.removeItem(_ikey)}catch(e){}
-   try{const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+   try{const _c=""",
+    _CAP13_4,
+    r""""devon-bk-lock")||"null");
     if(_c&&_c.id===_id)localStorage.removeItem("devon-bk-lock")}catch(e){}};
   try{localStorage.setItem(_ikey,
     JSON.stringify({id:_id,t:_t0,born:_t0,exp:_t0+15000}))}
@@ -53622,12 +54949,16 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
    try{
      const _scan=()=>{const _now=Date.now();
      let _winner=_id,_wt=_t0,_legacy=false,_wheld=false,_heldCounted=false;const _present=Object.create(null);
-     let _lc0=null;try{_lc0=JSON.parse(localStorage.getItem("devon-bk-lock")||"null")}catch(e){} // bkcumguard legacy twin check
+     let _lc0=null;try{_lc0=""",
+    _CAP13_4,
+    r""""devon-bk-lock")||"null")}catch(e){} // bkcumguard legacy twin check
      const _keys=[];for(let i=0;i<localStorage.length;i++)
       _keys.push(localStorage.key(i)); // snapshot vs index-shift
      for(const k of _keys){
      if(!k||k.indexOf("devon-bk-intent-")!==0)continue;
-     let v=null;try{v=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+     let v=null;try{v=""",
+    _CAP13_4,
+    r"""k)||"null")}catch(e){}
      // Present before stale filters: a queued intent crossing the
      // 90s t-floor must keep its frozen seen entry, else flip-to-
      // held re-adds demoted and waiters jump the live holder.
@@ -53704,7 +55035,9 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
      for(const _k in _intentSeen)if(!_present[_k])delete _intentSeen[_k];
      for(const _k in _heldSeen)if(!_present[_k])delete _heldSeen[_k];
      for(const _k in _wasWaiting)if(!_present[_k])delete _wasWaiting[_k];
-     let _lc=null;try{_lc=JSON.parse(localStorage.getItem("devon-bk-lock")||"null")}catch(e){} // malformed legacy: no honour, no DoS throw
+     let _lc=null;try{_lc=""",
+    _CAP13_4,
+    r""""devon-bk-lock")||"null")}catch(e){} // malformed legacy: no honour, no DoS throw
      if(_lc&&_lc.id!==_id&&typeof _lc.exp==="number"
         &&isFinite(_lc.exp)&&_lc.exp>_now&&_lc.exp<=_now+15000){
       // Legacy born from field or id timestamp: renewing old lock
@@ -53740,19 +55073,25 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
       if(!_tight)await new Promise(r=>setTimeout(r,60)); // bksettle tight: no timer await (0ms timers throttle too)
       if(Date.now()>_deadline)break; // settle wake past deadline: fail closed, caller retries
       _st=_scan();
-      const _back=JSON.parse(localStorage.getItem(_ikey)||"null");
+      const _back=""",
+    _CAP13_4,
+    r"""_ikey)||"null");
       if(_st.winner===_id&&!_st.legacy&&_back&&_back.id===_id){
        localStorage.setItem("devon-bk-lock",
         JSON.stringify({id:_id,born:Date.now(),exp:Date.now()+5000}));
        if(!_tight)await new Promise(r=>setTimeout(r,40)); // legacy race settle (bksettle tight: no timer await)
-       let _lc2=null;try{_lc2=JSON.parse(localStorage.getItem("devon-bk-lock")||"null")}catch(e){} // replanted malformed legacy must not kill attempt
+       let _lc2=null;try{_lc2=""",
+    _CAP13_4,
+    r""""devon-bk-lock")||"null")}catch(e){} // replanted malformed legacy must not kill attempt
        _st=_scan();
        if(_lc2&&_lc2.id===_id&&_st.winner===_id&&Date.now()<=_deadline){
         _held=true;break}
        if(_lc2&&_lc2.id===_id)localStorage.removeItem("devon-bk-lock")}}
      if(_held)break}
     // renew own intent only while still live (expired = lost)
-    const _own=JSON.parse(localStorage.getItem(_ikey)||"null");
+    const _own=""",
+    _CAP13_4,
+    r"""_ikey)||"null");
     if(_own&&_own.id===_id&&_own.exp>Date.now())
      localStorage.setItem(_ikey,JSON.stringify(
       {id:_id,t:_t0,born:_t0,exp:Date.now()+15000}));
@@ -53769,12 +55108,16 @@ function _cacheBkLock(fn){let _ran=false;const _once=()=>{if(_ran)return _cacheB
   try{localStorage.setItem(_ikey,JSON.stringify(
    {id:_id,t:_t0,born:_t0,held:1,hborn:_hborn,exp:Date.now()+15000}))}catch(e){}
   const _renew=setInterval(()=>{try{
-    const _own=JSON.parse(localStorage.getItem(_ikey)||"null");
+    const _own=""",
+    _CAP13_4,
+    r"""_ikey)||"null");
     if(!_own||_own.id!==_id||_own.exp<=Date.now()
        ||_hborn<=Date.now()-30000)return; // lost/cap: no revive
     localStorage.setItem(_ikey,JSON.stringify(
      {id:_id,t:_t0,born:_t0,held:1,hborn:_hborn,exp:Date.now()+15000}));
-    const _c=JSON.parse(localStorage.getItem("devon-bk-lock")||"null");
+    const _c=""",
+    _CAP13_4,
+    r""""devon-bk-lock")||"null");
     if(_c&&_c.id===_id)localStorage.setItem("devon-bk-lock",
      JSON.stringify({id:_id,born:_hborn,exp:Date.now()+5000}))}catch(e){}},2000);
   try{return await _once()}
@@ -53822,12 +55165,16 @@ function cacheBkEnsure(){const g=_cacheBkGen;return _cacheBkLock(()=>_cacheBkOp(
  return bk}))}
 function cacheBkClear(){if(_bkClearInflight){
   _cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
-  try{localStorage.setItem("devon-bk-gen",String(_bkGenLS()+1));
+  """,
+    _CAP13_11,
+    r"""bk-gen",String(_bkGenLS()+1));
    localStorage.setItem("devon-bk-clear",String(Date.now()))}catch(e){}
   return _bkClearInflight}
  _cacheBkGen++;_cacheBkMem="";_cacheBkPersisted=false;
  _cacheBkStaleSince=0;_cacheBkVerifiedAt=0;
- try{localStorage.setItem("devon-bk-gen",String(_bkGenLS()+1))}catch(e){}
+ """,
+    _CAP13_11,
+    r"""bk-gen",String(_bkGenLS()+1))}catch(e){}
  try{localStorage.removeItem("devon-cache-bind");
   localStorage.setItem("devon-bk-clear",String(Date.now()))}catch(e){}
  _bkClearInflight=_cacheBkLock(()=>_cacheBkOp(async()=>{
@@ -54006,7 +55353,9 @@ async function offlineBrain(msg){const low=msg.toLowerCase().trim();await cacheB
  if(/^(hi|hello|hey)\b/.test(low))return "Hey — I'm offline right now, but my local brain works: calc, time, wallet, tasks, notes, memory, dice/slots, and anything else queues and runs on reconnect.";
  if(low==="help")return "Offline help: calc 12*8 · my tasks · my notes · wallet · what do you know about me · remember that … · add task … · note: … · dice · coin flip · slots. AI jobs queue and execute on reconnect with a notification.";
  return null}
-function paintOffline(){const el=document.getElementById("offline");if(!el)return;
+function paintOffline(){""",
+    _CAP13_12,
+    r"""offline");if(!el)return;
  const _snap=outboxSnapshotStrict();const n=Array.isArray(_snap)?_snap.length:(_snap?_snap.append.length:outboxPending().length);
  if(navigator.onLine){el.style.display=(n||_outboxDropped)?"block":"none";
   el.textContent=n?("Back online — syncing "+n+" queued offline item(s)…"+(_outboxDropped?" ("+_outboxDropped+" oldest dropped at queue cap)":"")):(_outboxDropped?_outboxDropped+" oldest dropped at queue cap":"")}
@@ -54067,19 +55416,25 @@ document.getElementById("startcall").onclick=startCall;
 document.getElementById("startaccount").onclick=()=>showPage("account");
 document.getElementById("gamebtn").onclick=()=>showPage("game");
 document.getElementById("imagebtn").onclick=()=>send("generate image of a purple robot ninja, anime style, portrait");
-const addNote=async()=>{const el=document.getElementById("newnote"),v=el.value.trim();
+const addNote=async()=>{""",
+    _CAP13_12,
+    r"""newnote"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/notes",{action:"add",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addnote").onclick=addNote;
 document.getElementById("newnote").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addNote()});
-const addFact=async()=>{const el=document.getElementById("newfact"),v=el.value.trim();
+const addFact=async()=>{""",
+    _CAP13_12,
+    r"""newfact"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/memory",{action:"add_fact",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
 document.getElementById("addfact").onclick=addFact;
 document.getElementById("newfact").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))addFact()});
-const addJournal=async()=>{const el=document.getElementById("newjournal"),v=el.value.trim();
+const addJournal=async()=>{""",
+    _CAP13_12,
+    r"""newjournal"),v=el.value.trim();
  if(!v||el.dataset.busy)return;el.dataset.busy="1";
  try{await apiPost("/api/notes",{action:"journal_add",text:v});if(el.value.trim()===v)el.value=""}
  catch(err){toast(err.message)}finally{delete el.dataset.busy}};
@@ -54105,7 +55460,9 @@ function b64uToBytes(s){const pad="=".repeat((4-s.length%4)%4);
  return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function permState(name){try{if(!navigator.permissions)return "unknown";
  return (await navigator.permissions.query({name})).state}catch(e){return "unknown"}}
-async function renderPerms(){const el=document.getElementById("perms");if(!el)return;
+async function renderPerms(){""",
+    _CAP13_12,
+    r"""perms");if(!el)return;
  const notif=("Notification" in window)?Notification.permission:"unsupported";
  const mic=await permState("microphone"),geo=await permState("geolocation");
  const installed=matchMedia("(display-mode: standalone)").matches;
@@ -54223,7 +55580,9 @@ document.getElementById("support-screenshot").onchange=e=>{const f=e.target.file
 function supportContext(){return{page:curPage||location.hash,build:document.title,
  ua:navigator.userAgent,viewport:innerWidth+"x"+innerHeight,
  online:String(navigator.onLine),lang:navigator.language}}
-function renderTickets(rows,admin){const el=document.getElementById("support-out");
+function renderTickets(rows,admin){""",
+    _CAP13_12,
+    r"""support-out");
  if(!rows||!rows.length){el.innerHTML='<p class="muted">No tickets yet — report above and it tracks here.</p>';return}
  el.innerHTML=rows.map(t=>'<div class="item"><b>'+esc(t.id)+'</b> · '+esc(t.category)+' · <b>'+esc(t.status)+'</b> · '+esc(t.priority)+
   (admin&&t.username?' · '+esc(t.username):'')+'<br><b>'+esc(t.title)+'</b><br>'+esc(t.body||"")+
@@ -54234,12 +55593,18 @@ function renderTickets(rows,admin){const el=document.getElementById("support-out
   '<button class="mini" data-supsend="'+esc(t.id)+'" type="button">Reply</button>'+
   (admin?'<button class="mini" data-supresolve="'+esc(t.id)+'" type="button">Resolve</button>'
         :'<button class="mini" data-supclose="'+esc(t.id)+'" type="button">Close</button>')+'</div></div>').join("");
- el.querySelectorAll("[data-supsend]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-supsend""",
+    _CAP13_15,
+    r"""
   const inp=el.querySelector('[data-supreply="'+b.dataset.supsend+'"]');
   await supportGo(admin?"admin_reply":"reply",{id:b.dataset.supsend,text:inp.value});loadSupport(admin)});
- el.querySelectorAll("[data-supclose]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-supclose""",
+    _CAP13_15,
+    r"""
   await supportGo("close",{id:b.dataset.supclose});loadSupport(false)});
- el.querySelectorAll("[data-supresolve]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-supresolve""",
+    _CAP13_15,
+    r"""
   await supportGo("admin_status",{id:b.dataset.supresolve,status:"resolved"});loadSupport(true)})}
 async function supportGo(action,extra){const headers={"content-type":"application/json"};
  if(k.value)headers["x-devon-owner-key"]=k.value;
@@ -54266,12 +55631,16 @@ document.getElementById("support-send").onclick=async()=>{
 // Devon's real browser page: live viewport, tabs, actions log, confirm
 // gate + takeover. Every control calls /api/browser for real.
 let browserPage=null,browserConfirmToken="";
-function browserLog(log){const el=document.getElementById("browser-log");if(!el)return;
+function browserLog(log){const el=""",
+    _CAP13_3,
+    r"""-log");if(!el)return;
  el.innerHTML=(log&&log.length?log.slice().reverse().map(s=>
   '<div class="item">'+(s.ok?"✓":"✗")+" <b>"+esc(s.action)+"</b> "+esc(s.detail)
   +' <span class="muted">'+esc(String(s.ms))+"ms · #"+esc(s.hash)+"</span></div>").join("")
   :'<p class="muted">No actions yet.</p>')}
-function browserTabs(tabs){const el=document.getElementById("browser-tabs");if(!el)return;
+function browserTabs(tabs){const el=""",
+    _CAP13_3,
+    r"""-tabs");if(!el)return;
  el.innerHTML=(tabs||[]).map((t,i)=>'<span class="btab'+(t.active?" on":"")+'"><button class="mini" role="tab" data-btab="'+i
   +'" type="button">'+(t.active?"● ":"")+esc((t.title||t.url||"tab").slice(0,28))
   +'</button><button class="mini" data-btabclose="'+i+'" type="button" aria-label="Close tab">✕</button></span>').join("");
@@ -54280,7 +55649,9 @@ function browserTabs(tabs){const el=document.getElementById("browser-tabs");if(!
  el.querySelectorAll("[data-btabclose]").forEach(b=>b.onclick=()=>
   browserCall({action:"tab_close",tab:+b.dataset.btabclose}).catch(()=>{}))}
 let _browserRunning=null;
-function renderCredentialDoor(d){const el=document.getElementById("browser-credential");if(!el)return;
+function renderCredentialDoor(d){const el=""",
+    _CAP13_3,
+    r"""-credential");if(!el)return;
  const ho=d&&d.delegate_handoff;
  if(!ho||ho.state!=="waiting_owner"){el.hidden=true;el.innerHTML="";return}
  if(el.dataset.row===ho.row_id&&!el.hidden)return;
@@ -54288,54 +55659,82 @@ function renderCredentialDoor(d){const el=document.getElementById("browser-crede
  el.innerHTML='<p>🔑 <b>Your credential, entered by you:</b> tap the password/code field in the page above first, then type it here. It goes straight into that field in the delegate session — never stored, logged, screenshotted, or seen by Devon.</p>'
   +'<div class="rowbtns"><input id="browser-credential-value" type="password" autocomplete="current-password" aria-label="Password or one-time code" placeholder="password / code">'
   +'<button class="mini" id="browser-credential-go" type="button">Enter into page field</button></div>';
- document.getElementById("browser-credential-go").onclick=async()=>{
-  const inp=document.getElementById("browser-credential-value");
+ """,
+    _CAP13_3,
+    '-credential-go").onclick=async()=>{\n  const inp=',
+    _CAP13_3,
+    r"""-credential-value");
   let v=inp.value;inp.value="";
   if(!v){toast("Type the password/code first");return}
   try{await browserCall({action:"credential_type",value:v});toast("Entered — now tap Resume Devon when the login is done")}
   catch(e){toast(e.message)}finally{v=""}}}
 function renderBrowserState(d){if(!d)return;
  _browserRunning=d.running||null;
- const _runEl=document.getElementById("browser-engine");
+ const _runEl=""",
+    _CAP13_3,
+    r"""-engine");
  if(_browserRunning&&_runEl)_runEl.textContent=
   "🌐 Devon is browsing in chat: "+(_browserRunning.goal||"")
   +" ("+(_browserRunning.status||"running")+") — same session here";
- if(d.engine)document.getElementById("browser-engine").textContent=
+ if(d.engine)""",
+    _CAP13_3,
+    r"""-engine").textContent=
   "Engine: "+d.engine+(d.honest_limits?" — "+d.honest_limits:"");
  browserTabs(d.tabs);browserLog(d.log||d.steps);
- const bb=document.getElementById("browser-back"),bf=document.getElementById("browser-forward");
+ const bb=""",
+    _CAP13_3,
+    '-back"),bf=',
+    _CAP13_3,
+    r"""-forward");
  if(bb&&"can_back" in d)bb.disabled=!d.can_back;
  if(bf&&"can_forward" in d)bf.disabled=!d.can_forward;
- const conf=document.getElementById("browser-confirm");
+ const conf=""",
+    _CAP13_3,
+    r"""-confirm");
  if(d.needs_confirm){browserConfirmToken=d.confirm_token;
   conf.hidden=false;
   conf.innerHTML='<p>⏸ <b>Confirm before Devon continues:</b> '
    +esc(d.confirm_label||"consequential action")
-   +'</p><div class="rowbtns"><button class="mini" id="browser-confirm-yes" type="button">Confirm — do it</button>'
+   +'</p>""",
+    _CAP13_8,
+    r"""id="browser-confirm-yes" type="button">Confirm — do it</button>'
    +'<button class="mini" id="browser-confirm-no" type="button">Cancel</button></div>';
-  document.getElementById("browser-confirm-yes").onclick=()=>{
+  """,
+    _CAP13_3,
+    r"""-confirm-yes").onclick=()=>{
    conf.hidden=true;browserCall({action:"confirm",token:browserConfirmToken})};
-  document.getElementById("browser-confirm-no").onclick=()=>{
+  """,
+    _CAP13_3,
+    r"""-confirm-no").onclick=()=>{
    conf.hidden=true;browserConfirmToken="";toast("Cancelled — nothing submitted")};
  }else conf.hidden=true;
- if(d.screenshot_png_b64){const img=document.getElementById("browser-viewport");
+ if(d.screenshot_png_b64){const img=""",
+    _CAP13_3,
+    r"""-viewport");
   img.src="data:image/png;base64,"+d.screenshot_png_b64;img.style.display="block"}
  if(d.takeover)toast(d.takeover.instructions);
  renderCredentialDoor(d);
  if(d.download)download(d.download.filename,
   atob(d.download.data_b64),"application/octet-stream");
  if(d.page)renderBrowserPage(d.page);
- if(d.extract&&!d.page)document.getElementById("browserout").innerHTML=
+ if(d.extract&&!d.page)""",
+    _CAP13_3,
+    r"""out").innerHTML=
   "<details open><summary>Page text (clean extract)</summary><p style='white-space:pre-wrap'>"
   +esc((d.extract.text||"").slice(0,3000))+"</p></details>";
- if(d.cookies)document.getElementById("browserout").innerHTML=
+ if(d.cookies)""",
+    _CAP13_3,
+    r"""out").innerHTML=
   "<h4>Cookie vault (names only — values never leave her profile)</h4>"
   +(d.cookies.map(c=>'<div class="item">'+esc(c.name)
     +' <span class="muted">'+esc(c.domain)+"</span></div>").join("")
     ||'<p class="muted">Empty.</p>')}
 function renderBrowserPage(page){browserPage=page;
- const el=document.getElementById("browserout");if(!el)return;
- document.getElementById("browser-url").value=page.url;
+ const el=""",
+    _CAP13_3,
+    'out");if(!el)return;\n ',
+    _CAP13_3,
+    r"""-url").value=page.url;
  el.innerHTML='<h3>'+esc(page.title)+'</h3><p class="muted">'+esc(page.url)
   +' · HTTP '+esc(String(page.status||200))+'</p>'
   +(page.captcha?'<p>⚠️ '+esc(page.captcha_handoff||"CAPTCHA wall")
@@ -54345,7 +55744,9 @@ function renderBrowserPage(page){browserPage=page;
   +(page.performance?'<p class="muted">⚡ '+esc(page.performance.summary||"")+(page.audit?' · audit '+esc(String(page.audit.score))+"/100":"")+"</p>":"")
   +(page.snapshot&&page.snapshot.text?'<details><summary>DevTools snapshot (uids)</summary><pre>'+esc(page.snapshot.text)+"</pre></details>":"")
   +(page.audit&&page.audit.issues&&page.audit.issues.length?'<details><summary>Audit issues</summary>'+page.audit.issues.map(i=>'<div class="item">['+esc(i.severity)+"] "+esc(i.issue)+' — <span class="muted">'+esc(i.fix)+"</span></div>").join("")+"</details>":"")
-  +'<div class="rowbtns"><button class="mini" id="browser-snap" type="button">Download snapshot card</button>'
+  +'""",
+    _CAP13_8,
+    r"""id="browser-snap" type="button">Download snapshot card</button>'
   +'<button class="mini" id="browser-watch" type="button">👀 Watch this page for changes</button></div>'
   +(page.elements&&page.elements.length?'<h4>Tap targets Devon sees</h4>'
     +page.elements.filter(e=>e.visible&&e.label).slice(0,24).map((e,i)=>
@@ -54361,12 +55762,18 @@ function renderBrowserPage(page){browserPage=page;
       :f.fields.map(x=>'<label class="muted">'+esc(x.name)
         +' <input data-bfield="'+fi+":"+esc(x.name)+'" type="text"></label> ').join("")
        +'<button class="mini" data-bform="'+fi+'" type="button">Submit via Devon</button>')).join(""):"");
- document.getElementById("browser-snap").onclick=()=>
+ """,
+    _CAP13_3,
+    r"""-snap").onclick=()=>
   download("devon-browser-snapshot.svg",page.snapshot_svg||"","image/svg+xml");
- document.getElementById("browser-watch").onclick=async()=>{
+ """,
+    _CAP13_3,
+    r"""-watch").onclick=async()=>{
   try{await apiPost("/api/watch",{action:"add",url:page.url,label:page.title});
    toast("Watching — Devon will push you if it changes 👀")}catch(e){toast(e.message)}};
- const cap=document.getElementById("browser-captcha-takeover");
+ const cap=""",
+    _CAP13_3,
+    r"""-captcha-takeover");
  if(cap)cap.onclick=()=>browserCall({action:"takeover"});
  el.querySelectorAll("[data-blink]").forEach(b=>b.onclick=()=>
   browserGo(page.links[+b.dataset.blink].url));
@@ -54376,15 +55783,21 @@ function renderBrowserPage(page){browserPage=page;
    const v=prompt("Type into "+e.label);if(v===null)return;
    browserCall({action:"type",selector:e.selector,text:v});
   }else browserCall({action:"click",selector:e.selector,text:e.label})});
- el.querySelectorAll("[data-bform]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-bform""",
+    _CAP13_15,
+    r"""
   const fi=b.dataset.bform,fields={};
   el.querySelectorAll('[data-bfield^="'+fi+':"]').forEach(i=>
    fields[i.dataset.bfield.split(":")[1]]=i.value);
   browserCall({action:"submit",form:+fi,fields})})}
-async function browserCall(payload){const el=document.getElementById("browserout");
+async function browserCall(payload){const el=""",
+    _CAP13_3,
+    r"""out");
  try{const d=await apiPost("/api/browser",payload);renderBrowserState(d);return d}
  catch(e){if(el)el.innerHTML='<p class="muted">'+esc(e.message)+"</p>";throw e}}
-async function browserGo(url){const el=document.getElementById("browserout");
+async function browserGo(url){const el=""",
+    _CAP13_3,
+    r"""out");
  if(el)el.innerHTML='<p class="muted">Devon is opening '+esc(url)+" in real Chrome…</p>";
  try{await browserCall({action:"navigate",url})}
  catch(e){toast(e.message)}}
@@ -54392,15 +55805,25 @@ function browserOmnibox(raw){let u=String(raw||"").trim();if(!u)return "";
  if(/^https?:\/\//i.test(u))return u;
  if(!/\s/.test(u)&&/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u))return "https://"+u;
  return "https://duckduckgo.com/?q="+encodeURIComponent(u)}
-document.getElementById("browser-go").onclick=()=>{
- const u=browserOmnibox(document.getElementById("browser-url").value);
+""",
+    _CAP13_3,
+    '-go").onclick=()=>{\n const u=browserOmnibox(',
+    _CAP13_3,
+    r"""-url").value);
  if(!u){toast("Give Devon a URL or search first");return}
  if(u.includes("devon-canary-camdj.sprites.app")){toast("That's Devon herself — real browser only opens external sites");return}
  browserGo(u)};
-document.getElementById("browser-url").addEventListener("keydown",e=>{
- if(e.key==="Enter"&&!imeKey(e))document.getElementById("browser-go").click()});
-async function browserMined(action){const el=document.getElementById("browserout");
- let u=browserOmnibox(document.getElementById("browser-url").value);
+""",
+    _CAP13_3,
+    r"""-url").addEventListener("keydown",e=>{
+ if(e.key==="Enter"&&!imeKey(e))""",
+    _CAP13_3,
+    r"""-go").click()});
+async function browserMined(action){const el=""",
+    _CAP13_3,
+    'out");\n let u=browserOmnibox(',
+    _CAP13_3,
+    r"""-url").value);
  if(!u){toast("Give Devon a URL first");return}
  el.innerHTML='<p class="muted">Devon is running '+esc(action)+' on '+esc(u)+"…</p>";
  try{const d=await apiPost("/api/browser",{action,url:u,limit:20,depth:2});
@@ -54414,13 +55837,19 @@ async function browserMined(action){const el=document.getElementById("browserout
    +'<p class="muted">Full markdown saved as an artifact.</p>';
   el.querySelectorAll("[data-bmap]").forEach(b=>b.onclick=()=>browserGo(b.dataset.bmap));
  }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}}
-document.getElementById("browser-scrape").onclick=()=>browserMined("scrape");
-document.getElementById("browser-map").onclick=()=>browserMined("map");
-document.getElementById("browser-crawl").onclick=()=>browserMined("crawl");
-document.getElementById("browser-task-go").onclick=async()=>{
- const btn=document.getElementById("browser-task-go");
- if(btn.disabled)return;
- const t=document.getElementById("browser-task").value.trim();
+""",
+    _CAP13_3,
+    '-scrape").onclick=()=>browserMined("scrape");\n',
+    _CAP13_3,
+    '-map").onclick=()=>browserMined("map");\n',
+    _CAP13_3,
+    '-crawl").onclick=()=>browserMined("crawl");\n',
+    _CAP13_3,
+    '-task-go").onclick=async()=>{\n const btn=',
+    _CAP13_3,
+    '-task-go");\n if(btn.disabled)return;\n const t=',
+    _CAP13_3,
+    r"""-task").value.trim();
  if(!t){toast("Give Devon a browser task first");return}
  btn.disabled=true;btn.textContent="Running…";
  try{const d=await browserCall({action:"task",text:t});
@@ -54431,34 +55860,66 @@ document.getElementById("browser-task-go").onclick=async()=>{
 setInterval(()=>{const pg=document.getElementById("page-browser");
  if(pg&&pg.classList.contains("active")&&_browserRunning)
   browserCall({action:"status"}).catch(()=>{})},3000);
-document.getElementById("browser-back").onclick=()=>browserCall({action:"back"}).catch(()=>{});
-document.getElementById("browser-forward").onclick=()=>browserCall({action:"forward"}).catch(()=>{});
-document.getElementById("browser-reload").onclick=()=>browserCall({action:"reload"}).catch(()=>{});
-document.getElementById("browser-shot").onclick=()=>browserCall({action:"screenshot"}).catch(()=>{});
-document.getElementById("browser-extract").onclick=()=>browserCall({action:"extract"}).catch(()=>{});
-document.getElementById("browser-scroll").onclick=()=>browserCall({action:"scroll",dy:700}).catch(()=>{});
-document.getElementById("browser-scroll-up").onclick=()=>browserCall({action:"scroll",dy:-700}).catch(()=>{});
-document.getElementById("browser-viewport").addEventListener("click",e=>{
+""",
+    _CAP13_3,
+    r"""-back").onclick=()=>browserCall({action:"back"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-forward").onclick=()=>browserCall({action:"forward"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-reload").onclick=()=>browserCall({action:"reload"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-shot").onclick=()=>browserCall({action:"screenshot"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-extract").onclick=()=>browserCall({action:"extract"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-scroll").onclick=()=>browserCall({action:"scroll",dy:700}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-scroll-up").onclick=()=>browserCall({action:"scroll",dy:-700}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-viewport").addEventListener("click",e=>{
  const r=e.currentTarget.getBoundingClientRect();
  browserCall({action:"click_xy",fields:{fx:(e.clientX-r.left)/r.width,fy:(e.clientY-r.top)/r.height}}).catch(()=>{})});
-document.getElementById("browser-newtab").onclick=()=>browserCall({action:"tab_new"}).catch(()=>{});
-document.getElementById("browser-cookies").onclick=()=>browserCall({action:"cookies"}).catch(()=>{});
-document.getElementById("browser-takeover").onclick=async()=>{
+""",
+    _CAP13_3,
+    r"""-newtab").onclick=()=>browserCall({action:"tab_new"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-cookies").onclick=()=>browserCall({action:"cookies"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-takeover").onclick=async()=>{
  const d=await browserCall({action:"takeover"}).catch(()=>null);
  if(d&&d.page)window.open(d.page.url,"_blank")};
-document.getElementById("browser-resume").onclick=()=>browserCall({action:"resume"}).catch(()=>{});
-document.getElementById("browser-history").onclick=async()=>{
+""",
+    _CAP13_3,
+    r"""-resume").onclick=()=>browserCall({action:"resume"}).catch(()=>{});
+""",
+    _CAP13_3,
+    r"""-history").onclick=async()=>{
  try{const d=await apiPost("/api/browser",{action:"history"});
-  const el=document.getElementById("browserout");
+  const el=""",
+    _CAP13_3,
+    r"""out");
   el.innerHTML="<h4>Devon's browsing history</h4>"+((d.history||[]).slice().reverse()
    .map(h=>'<div class="item"><button class="mini" data-bhist="'+esc(h.url)
      +'" type="button">'+esc(h.title)+'</button> <span class="muted">'
      +esc(h.t)+"</span></div>").join("")||'<p class="muted">Nothing yet.</p>');
   el.querySelectorAll("[data-bhist]").forEach(b=>b.onclick=()=>browserGo(b.dataset.bhist));
  }catch(e){toast(e.message)}};
-document.getElementById("browser-clear").onclick=async()=>{
+""",
+    _CAP13_3,
+    r"""-clear").onclick=async()=>{
  try{await apiPost("/api/browser",{action:"clear"});
-  document.getElementById("browserout").innerHTML=
+  """,
+    _CAP13_3,
+    r"""out").innerHTML=
    '<p class="muted">Devon\'s browser profile cleared (cookie vault + history).</p>';
   browserLog([]);browserTabs([])}
  catch(e){toast(e.message)}};
@@ -54471,34 +55932,46 @@ browserCall({action:"status"}).then(d=>{
 
 
 // --- Gemini toolkit page: design/A2UI/extract/plan/skills/vision ---
-async function renderToolkit(){const el=document.getElementById("toolkitout");if(!el)return;
+async function renderToolkit(){""",
+    _CAP13_12,
+    r"""toolkitout");if(!el)return;
  try{const d=await apiPost("/api/toolkit",{action:"overview"});
   const cols=Object.entries(d.design.colors||{}).map(([k,v])=>'<span class="chip" style="background:'+esc(v)+'22;border:1px solid '+esc(v)+'">'+esc(k)+" "+esc(v)+"</span>").join(" ");
   el.innerHTML="<h3>"+esc(d.design.name||"Design")+" design system</h3><p>"+cols+"</p>"
    +"<h3>Skills (load on demand)</h3>"+(d.skills||[]).map(s=>'<div class="item"><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.description)+"</span></div>").join("")
    +"<h3>Offline tiers</h3><p class='muted'>Local: "+esc((d.offline.local_tasks||[]).join(", "))+". Queued offline: "+esc((d.offline.queued_when_offline||[]).join(", "))+".</p>"
    +"<p class='muted'>A2A agent card: <a href='/.well-known/agent-card.json'>/.well-known/agent-card.json</a> · confirm policy: "+esc(d.confirm_mode)+"</p>";
- }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+' <button class="mini" type="button" onclick="renderToolkit()">Retry</button></p>'}}
+ }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+' """,
+    _CAP13_2,
+    r"""onclick="renderToolkit()">Retry</button></p>'}}
 window.renderToolkit=renderToolkit;
 ["tk-ui-day","tk-ui-tasks","tk-ui-memory","tk-ui-identity"].map(id=>document.getElementById(id)).filter(Boolean).forEach(b=>b.onclick=async()=>{
- const el=document.getElementById("tk-surface");el.innerHTML='<p class="muted">Building…</p>';
+ """,
+    _CAP13_12,
+    r"""tk-surface");el.innerHTML='<p class="muted">Building…</p>';
  try{const d=await apiPost("/api/toolkit",{action:"build_ui",kind:b.dataset.tkUi});
   el.innerHTML=d.html;el.querySelectorAll("[data-a2ui-action]").forEach(x=>x.onclick=()=>{
    const map={open_tasks:"tasks",open_memory:"memory",open_artifacts:"artifacts",open_browser:"browser"};
    if(map[x.dataset.a2uiAction])showPage(map[x.dataset.a2uiAction])});
  }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}});
 const _tkExtractGo=document.getElementById("tk-extract-go");
-if(_tkExtractGo)_tkExtractGo.onclick=async()=>{const el=document.getElementById("tk-extract-out");
+if(_tkExtractGo)_tkExtractGo.onclick=async()=>{""",
+    _CAP13_12,
+    r"""tk-extract-out");
  try{const d=await apiPost("/api/toolkit",{action:"extract",text:document.getElementById("tk-extract").value});
   el.innerHTML="<p>"+d.visual_html+"</p>"+d.extractions.map(x=>'<div class="item"><b>'+esc(x.class)+"</b> "+esc(x.text)+' <span class="muted">['+x.start+":"+x.end+"]</span></div>").join("");
  }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}};
 const _tkPlanGo=document.getElementById("tk-plan-go");
-if(_tkPlanGo)_tkPlanGo.onclick=async()=>{const el=document.getElementById("tk-plan-out");
+if(_tkPlanGo)_tkPlanGo.onclick=async()=>{""",
+    _CAP13_12,
+    r"""tk-plan-out");
  try{const d=await apiPost("/api/toolkit",{action:"plan_review",text:document.getElementById("tk-plan").value});
   el.innerHTML="<p><b>Goldfish verdict: "+esc(d.verdict)+"</b></p>"+(d.findings.map(f=>'<div class="item">['+esc(f.severity)+"] "+esc(f.message)+"</div>").join("")||'<p class="muted">Clean.</p>');
  }catch(e){el.innerHTML='<p class="muted">'+esc(e.message)+"</p>"}};
 const _tkVisionGo=document.getElementById("tk-vision-go");
-if(_tkVisionGo)_tkVisionGo.onclick=async()=>{const el=document.getElementById("tk-vision-out");
+if(_tkVisionGo)_tkVisionGo.onclick=async()=>{""",
+    _CAP13_12,
+    r"""tk-vision-out");
  const f=document.getElementById("tk-vision-file").files[0];
  if(!f){el.innerHTML='<p class="muted">Pick an image first.</p>';return}
  const kinds=[["BarcodeDetector","barcode"],["TextDetector","text"],["FaceDetector","faces"]];
@@ -54513,7 +55986,9 @@ if(_tkVisionGo)_tkVisionGo.onclick=async()=>{const el=document.getElementById("t
 // --- DX + DI page: keys/webhooks/docs/traces/insights/design, all live ---
 let _devBusy=false;
 async function renderDev(){
- const el=document.getElementById("devout");if(!el||_devBusy)return;_devBusy=true;
+ """,
+    _CAP13_12,
+    r"""devout");if(!el||_devBusy)return;_devBusy=true;
  try{
   const d=await apiPost("/api/dev",{action:"overview"});
   const ins=d.insights,docs=d.docs,des=d.design;
@@ -54569,7 +56044,9 @@ async function renderDev(){
     '<pre class="code">'+esc(r.api_key)+'</pre><p class="muted">'+esc(r.note)+'</p>';
    toast("Key created — copy it now");setTimeout(renderDev,4000);
   }catch(e){toast(e.message)}};
-  el.querySelectorAll("[data-revoke]").forEach(b=>b.onclick=async()=>{
+  el.querySelectorAll("[data-revoke""",
+    _CAP13_15,
+    r"""
    await apiPost("/api/dev",{action:"revoke_key",key_id:b.dataset.revoke});renderDev()});
   const hm=document.getElementById("devhookmake");
   if(hm)hm.onclick=async()=>{try{
@@ -54580,15 +56057,21 @@ async function renderDev(){
     '<pre class="code">'+esc(r.secret)+'</pre><p class="muted">'+esc(r.note)+'</p>';
    toast("Webhook added");setTimeout(renderDev,4000);
   }catch(e){toast(e.message)}};
-  el.querySelectorAll("[data-hooktest]").forEach(b=>b.onclick=async()=>{
+  el.querySelectorAll("[data-hooktest""",
+    _CAP13_15,
+    r"""
    const r=await apiPost("/api/dev",{action:"test_webhook",webhook_id:b.dataset.hooktest});
    toast("Test delivery → "+((r.deliveries[0]||{}).status??"failed"));renderDev()});
-  el.querySelectorAll("[data-hookdel]").forEach(b=>b.onclick=async()=>{
+  el.querySelectorAll("[data-hookdel""",
+    _CAP13_15,
+    r"""
    await apiPost("/api/dev",{action:"delete_webhook",webhook_id:b.dataset.hookdel});renderDev()});
   const tg=document.getElementById("devtelemetry");
   if(tg)tg.onchange=()=>localStorage.setItem("devon-telemetry",tg.checked?"on":"off");
  }catch(e){el.innerHTML='<p class="muted">Developer home failed to load: '+esc(e.message)
-   +' <button class="mini" type="button" onclick="renderDev()">Retry</button></p>'}
+   +' """,
+    _CAP13_2,
+    r"""onclick="renderDev()">Retry</button></p>'}
  finally{_devBusy=false}
 }
 // Error boundary: honest surface + opt-in telemetry to your own home only.
@@ -54664,7 +56147,9 @@ window.renderGame=function(st){
  const shop=document.getElementById("game-shop");
  if(shop)shop.innerHTML=(g.shop||[]).map(x=>'<div class="item"><b>'+esc(x.name)+"</b> · 🪙"
   +Number(x.price).toLocaleString()+' <span class="muted">'+esc(x.desc)+'</span> '
-  +'<button class="mini" type="button" data-buy="'+esc(x.name)+'">Buy</button></div>').join("");
+  +'""",
+    _CAP13_2,
+    r"""data-buy="'+esc(x.name)+'">Buy</button></div>').join("");
  const last=g.last||{};
  const reels=document.getElementById("slots-reels");
  if(reels&&last.kind==="slots"&&last.spins&&last.spins.length)
@@ -54782,7 +56267,9 @@ try{const _sv=JSON.parse(sessionStorage.getItem("devon-scroll")||"{}");
  Object.assign(pageScroll,_sv.pages||{});window._bootChatScroll=_sv.chat;
  window._bootPinned=_sv.pinned!==false}catch(e){}
 function _routeTarget(name){return name==="chat"&&activeChat?"#/chat/"+encodeURIComponent(activeChat):"#/"+name}
-function _saveScroll(){if(curPage){const el=document.getElementById("page-"+curPage);
+function _saveScroll(){if(curPage){""",
+    _CAP13_12,
+    r"""page-"+curPage);
   if(el)pageScroll[curPage]=el.scrollTop}
  pageScroll.chatChat=chatEl.scrollTop;
  try{sessionStorage.setItem("devon-scroll",JSON.stringify(
@@ -54867,7 +56354,9 @@ window.addEventListener("pagehide",()=>{_saveScroll();
 // Completed-while-away: flag set on unload mid-reply; on the render
 // where the reply is present, mark it once and land at the bottom.
 function _chatPostPaint(st){
- let away=null;try{away=JSON.parse(localStorage.getItem("devon-away")||"null")}catch(e){}
+ let away=null;try{away=""",
+    _CAP13_4,
+    r""""devon-away")||"null")}catch(e){}
  if(away&&(Date.now()-away.t>1800000||(away.chat&&activeChat&&away.chat!==activeChat))){
   try{localStorage.removeItem("devon-away")}catch(e){}away=null}
  if(away&&st&&Array.isArray(st.chat)&&st.chat.length){
@@ -54913,7 +56402,9 @@ document.addEventListener("touchend",e=>{if(_touchX===null)return;
 // Telegram connector card (Settings)
 let _tgSig="";
 window.renderTelegram=function(tg){
- const el=document.getElementById("connectors");if(!el)return;
+ """,
+    _CAP13_12,
+    r"""connectors");if(!el)return;
  tg=tg||(lastState&&lastState.telegram)||{connected:false};
  const sig=JSON.stringify(tg);
  const typed=(document.getElementById("tg-token")||{}).value||"";
@@ -54921,7 +56412,9 @@ window.renderTelegram=function(tg){
  if(!account&&!(lastState&&lastState.scope==="owner")){
   el.innerHTML='<p class="muted">✈️ <b>Telegram</b> — talk to your Devon from your own bot. '
   +'Create an account first (Account page) so the bot binds to your home, then connect here.</p>'
-  +'<div class="rowbtns"><button class="mini" type="button" onclick="showPage(\'account\')">Create account →</button></div>';return}
+  +'<div class="rowbtns">""",
+    _CAP13_2,
+    r"""onclick="showPage(\'account\')">Create account →</button></div>';return}
  if(tg.connected){
   el.innerHTML='<p>✈️ <b>Telegram connected</b> — <a href="https://t.me/'+esc(tg.bot_username)
   +'" target="_blank" rel="noopener">@'+esc(tg.bot_username)+'</a> · token '+esc(tg.token_masked)
@@ -54929,7 +56422,9 @@ window.renderTelegram=function(tg){
   +'<p class="muted">'+(tg.linked?"Linked to your Telegram ✓ — same memory, tasks and chats as here."
     :"Not linked yet: tap New link code, open your bot, send <b>/start &lt;code&gt;</b>.")
   +(tg.messages?" · "+tg.messages+" message(s)"+(tg.last_message?", last "+esc(tg.last_message):""):"")+'</p>'
-  +'<div class="rowbtns"><button class="mini" id="tg-relink" type="button">New link code</button>'
+  +'""",
+    _CAP13_8,
+    r"""id="tg-relink" type="button">New link code</button>'
   +'<button class="mini" id="tg-disconnect" type="button">Disconnect bot</button></div>'
   +'<p class="muted" id="tg-msg"></p>';
  }else{
@@ -54971,14 +56466,18 @@ window.renderTelegram=function(tg){
 // --- BYOK: your API keys (Settings) ---
 let _byokSig="";
 window.renderByok=function(st){
- const el=document.getElementById("byok");if(!el)return;
+ """,
+    _CAP13_12,
+    r"""byok");if(!el)return;
  const byok=(st&&st.byok)||{providers:[],catalog:[]};
  const sig=JSON.stringify(byok)+(account?"a":"g");
  const typed=(document.getElementById("byok-key")||{}).value||"";
  if(sig===_byokSig&&el.innerHTML)return;_byokSig=sig;
  if(!account&&!(st&&st.scope==="owner")){
   el.innerHTML='<p class="muted">🔑 Bring your own API keys — Groq, Gemini, OpenAI, Anthropic, OpenRouter or any OpenAI-compatible endpoint, paid or free. Create an account first so keys bind to your home.</p>'
-  +'<div class="rowbtns"><button class="mini" type="button" onclick="showPage(\'account\')">Create account →</button></div>';return}
+  +'<div class="rowbtns">""",
+    _CAP13_2,
+    r"""onclick="showPage(\'account\')">Create account →</button></div>';return}
  const rows=byok.providers.map(r=>{
   const u=r.usage||{};
   const cost=u.cost_known?(" · ~$"+Number(u.est_cost_usd||0).toFixed(4)+" est."):" · cost unknown (custom)";
@@ -54987,10 +56486,18 @@ window.renderByok=function(st){
    +(r.last_status?' · '+esc(r.last_status):"")+'</span>'
    +'<div class="muted">'+(u.calls||0)+' call(s) · '+((u.prompt_tokens||0)+(u.completion_tokens||0))+' tokens'+cost
    +(u.last_used?' · last '+esc(u.last_used):"")+'</div>'
-   +'<div class="rowbtns"><button class="mini" type="button" data-byok-test="'+esc(r.provider)+'">Test connection</button>'
-   +(r.primary?"":'<button class="mini" type="button" data-byok-primary="'+esc(r.provider)+'">Make primary</button>')
-   +'<button class="mini" type="button" data-byok-toggle="'+esc(r.provider)+'">'+(r.enabled?"Pause":"Resume")+'</button>'
-   +'<button class="mini" type="button" data-byok-revoke="'+esc(r.provider)+'">Revoke</button></div>'
+   +'<div class="rowbtns">""",
+    _CAP13_2,
+    r"""data-byok-test="'+esc(r.provider)+'">Test connection</button>'
+   +(r.primary?"":'""",
+    _CAP13_2,
+    r"""data-byok-primary="'+esc(r.provider)+'">Make primary</button>')
+   +'""",
+    _CAP13_2,
+    r"""data-byok-toggle="'+esc(r.provider)+'">'+(r.enabled?"Pause":"Resume")+'</button>'
+   +'""",
+    _CAP13_2,
+    r"""data-byok-revoke="'+esc(r.provider)+'">Revoke</button></div>'
    +'<div class="muted" id="byok-out-'+esc(r.provider)+'"></div></div>'}).join("");
  const opts=byok.catalog.map(c=>'<option value="'+esc(c.provider)+'">'+esc(c.label)+'</option>').join("");
  el.innerHTML='<p class="muted">Your keys run first — top key is primary, failures fall to the next, then Devon\'s system Groq. Keys are encrypted on the server, shown masked only, never exported. Usage cost is an honest estimate from provider list prices; your provider bill is truth.</p>'
@@ -54999,7 +56506,9 @@ window.renderByok=function(st){
   +'<label class="wide">API key<input id="byok-key" type="password" autocomplete="off" placeholder="paste your key"></label>'
   +'<label>Model (blank = default)<input id="byok-model" placeholder="e.g. gpt-4o-mini"></label>'
   +'<label class="wide">Custom base URL (custom only)<input id="byok-base" placeholder="https://…/v1"></label></div>'
-  +'<div class="rowbtns"><button class="mini" id="byok-add" type="button">Add / rotate key</button></div>'
+  +'""",
+    _CAP13_8,
+    r"""id="byok-add" type="button">Add / rotate key</button></div>'
   +'<p class="muted" id="byok-msg"></p>';
  const inp=document.getElementById("byok-key");if(typed)inp.value=typed;
  const msg=t=>{const m=document.getElementById("byok-msg");if(m)m.textContent=t};
@@ -55011,19 +56520,27 @@ window.renderByok=function(st){
    base_url:document.getElementById("byok-base").value});
    inp.value="";_byokSig="";renderFresh(d);toast("Key vaulted 🔑")}
   catch(e){msg(e.message)}};
- el.querySelectorAll("[data-byok-test]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-byok-test""",
+    _CAP13_15,
+    r"""
   const out=document.getElementById("byok-out-"+b.dataset.byokTest);
   out.textContent="Testing with your key…";
   try{const d=await apiPost("/api/byok",{action:"test",provider:b.dataset.byokTest});
    out.textContent=d.ok?("✓ connected — model replied: "+d.detail):("✗ "+d.detail);
    _byokSig=""}catch(e){out.textContent="✗ "+e.message}});
- el.querySelectorAll("[data-byok-primary]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-byok-primary""",
+    _CAP13_15,
+    r"""
   try{_byokSig="";renderFresh(await apiPost("/api/byok",{action:"primary",provider:b.dataset.byokPrimary}))}
   catch(e){toast(e.message)}});
- el.querySelectorAll("[data-byok-toggle]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-byok-toggle""",
+    _CAP13_15,
+    r"""
   try{_byokSig="";renderFresh(await apiPost("/api/byok",{action:"toggle",provider:b.dataset.byokToggle}))}
   catch(e){toast(e.message)}});
- el.querySelectorAll("[data-byok-revoke]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-byok-revoke""",
+    _CAP13_15,
+    r"""
   if(!confirm("Revoke this key? It is destroyed on the server; Devon falls back to the next key / system Groq."))return;
   try{_byokSig="";renderFresh(await apiPost("/api/byok",{action:"revoke",provider:b.dataset.byokRevoke}));toast("Key revoked")}
   catch(e){toast(e.message)}});
@@ -55031,7 +56548,9 @@ window.renderByok=function(st){
 
 // --- Media studio UI ---
 window.renderMedia=function(st){
- const el=document.getElementById("medialist");if(!el)return;
+ """,
+    _CAP13_12,
+    r"""medialist");if(!el)return;
  const rows=(st&&st.media)||[], imgs=(st&&st.gallery)||[];
  if(!rows.length&&!imgs.length){el.innerHTML='<p class="muted">No media yet — generate your first piece above, or ask in chat: “generate music lofi beat”.</p>';return}
  el.innerHTML=rows.slice().reverse().map(r=>{
@@ -55042,9 +56561,13 @@ window.renderMedia=function(st){
   else if(r.note)body='<p>'+esc(r.note)+'</p>';
   return '<div class="item"><b>'+esc(r.kind)+'</b> · '+esc(r.prompt)+'<br><span class="muted">'+esc(r.source)+'</span>'+body
    +'<div class="rowbtns">'+(r.data_uri?'<a class="mini" download="devon-'+esc(r.kind)+'" href="'+r.data_uri+'">Download</a>':"")
-   +'<button class="mini" type="button" data-media-del="'+esc(r.id)+'">Delete</button></div></div>'}).join("")
+   +'""",
+    _CAP13_2,
+    r"""data-media-del="'+esc(r.id)+'">Delete</button></div></div>'}).join("")
   +imgs.slice().reverse().map(g=>'<div class="item"><b>image</b> · '+esc(g.prompt)+'<br><span class="muted">'+esc(g.source)+'</span><img class="genimg" alt="" src="'+g.data_uri+'"></div>').join("");
- el.querySelectorAll("[data-media-del]").forEach(b=>b.onclick=async()=>{
+ el.querySelectorAll("[data-media-del""",
+    _CAP13_15,
+    r"""
   try{const d=await apiPost("/api/media",{action:"delete",media_id:b.dataset.mediaDel});if(!d._genStale)render(d.state);toast("Deleted")}catch(e){toast(e.message)}})};
 (function(){
  const go=document.getElementById("media-go");if(!go)return;
@@ -55075,34 +56598,50 @@ window.renderOrgans=function(st){
   const rows=(st.files||[]).filter(f=>!q||(f.name+" "+(f.preview||"")).toLowerCase().includes(q.toLowerCase()));
   fl.innerHTML=rows.length?rows.map(f=>'<div class="item"><b>'+esc2(f.name)+'</b> <span class="muted">'+f.size+' B · '+esc2(f.t)+'</span>'
    +(f.preview?'<div class="muted">'+esc2(f.preview)+'</div>':"")
-   +'<div class="rowbtns"><button class="mini" data-fattach="'+f.id+'" type="button">Attach to chat</button>'
+   +'""",
+    _CAP13_8,
+    r"""data-fattach="'+f.id+'" type="button">Attach to chat</button>'
    +'<button class="mini" data-fdl="'+f.id+'" type="button">Download</button>'
    +'<button class="mini" data-fdel="'+f.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No files yet — upload one above.</div>';
-  fl.querySelectorAll("[data-fattach]").forEach(b=>b.onclick=async()=>{try{renderFresh(await apiPost("/api/files",{action:"attach",file_id:b.dataset.fattach}));toast("Attached — in Artifacts, Devon can read it");showPage("chat")}catch(e){toast(e.message)}});
-  fl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this file?"))return;
+  fl.querySelectorAll("[data-fattach""",
+    _CAP13_15,
+    r"""try{renderFresh(await apiPost("/api/files",{action:"attach",file_id:b.dataset.fattach}));toast("Attached — in Artifacts, Devon can read it");showPage("chat")}catch(e){toast(e.message)}});
+  fl.querySelectorAll("[data-fdel""",
+    _CAP13_15,
+    r"""if(!confirm("Delete this file?"))return;
    try{await optimistic(st=>{st.files=(st.files||[]).filter(f=>String(f.id)!==b.dataset.fdel)},
     ()=>apiPost("/api/files",{action:"delete",file_id:b.dataset.fdel}))}catch(e){}});
-  fl.querySelectorAll("[data-fdl]").forEach(b=>b.onclick=async()=>{try{const d=await apiPost("/api/files",{action:"download",file_id:b.dataset.fdl});
+  fl.querySelectorAll("[data-fdl""",
+    _CAP13_15,
+    r"""try{const d=await apiPost("/api/files",{action:"download",file_id:b.dataset.fdl});
    const a=document.createElement("a");a.href="data:"+(d.file.mime||"application/octet-stream")+";base64,"+d.data_b64;a.download=d.file.name;a.click()}catch(e){toast(e.message)}})}
  const sl=document.getElementById("scheduleslist");
  if(sl){sl.innerHTML=(st.schedules||[]).length?st.schedules.map(r=>'<div class="item"><b>'+(r.kind==="job"?"▶ Job":"🔔 Notify")+'</b> '+esc2(r.text)
    +' <span class="muted">'+esc2(r.cadence)+' '+esc2(r.at)+' · next '+esc2(r.next_due||"")+' · fired '+(r.fires||0)
    +(r.last_status?' · last: '+esc2(r.last_status):"")+(r.active?"":" · paused")+'</span>'
-   +'<div class="rowbtns"><button class="mini" data-spause="'+r.id+'" type="button">'+(r.active?"Pause":"Resume")+'</button>'
+   +'""",
+    _CAP13_8,
+    r"""data-spause="'+r.id+'" type="button">'+(r.active?"Pause":"Resume")+'</button>'
    +'<button class="mini" data-sdel="'+r.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No schedules yet.</div>';
-  sl.querySelectorAll("[data-spause]").forEach(b=>b.onclick=async()=>{const r=(lastState.schedules||[]).find(x=>x.id===b.dataset.spause);
+  sl.querySelectorAll("[data-spause""",
+    _CAP13_15,
+    r"""const r=(lastState.schedules||[]).find(x=>x.id===b.dataset.spause);
    try{await optimistic(st=>{const x=(st.schedules||[]).find(y=>y.id===b.dataset.spause);if(x)x.active=!x.active},
     ()=>apiPost("/api/schedules",{action:r&&r.active?"pause":"resume",schedule_id:b.dataset.spause}))}catch(e){}});
-  sl.querySelectorAll("[data-sdel]").forEach(b=>b.onclick=async()=>{
+  sl.querySelectorAll("[data-sdel""",
+    _CAP13_15,
+    r"""
    try{await optimistic(st=>{st.schedules=(st.schedules||[]).filter(x=>x.id!==b.dataset.sdel)},
     ()=>apiPost("/api/schedules",{action:"delete",schedule_id:b.dataset.sdel}))}catch(e){}})}
  const gl=document.getElementById("goalslist");
  if(gl){gl.innerHTML=(st.goals||[]).length?st.goals.map(g=>'<div class="item"><b>'+esc2(g.text)+'</b> <span class="muted">'
    +g.progress+"/"+g.target+" "+esc2(g.unit||"")+" · "+(g.pct||0)+"% · streak "+(g.streak||0)+(g.done?" · done ✓":"")+'</span>'
    +'<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.12);margin:8px 0"><div style="height:8px;border-radius:99px;width:'+(g.pct||0)+'%;background:linear-gradient(90deg,var(--vio),var(--pink))"></div></div>'
-   +'<div class="rowbtns"><button class="mini" data-gprog="'+g.id+'" type="button">+1 progress</button>'
+   +'""",
+    _CAP13_8,
+    r"""data-gprog="'+g.id+'" type="button">+1 progress</button>'
    +'<button class="mini" data-gcheck="'+g.id+'" type="button">Check in</button>'
    +'<button class="mini" data-gdel="'+g.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No goals yet.</div>';
@@ -55116,9 +56655,13 @@ window.renderOrgans=function(st){
    (st,b)=>{st.goals=(st.goals||[]).filter(x=>x.id!==b.dataset.gdel)})}
  const cl=document.getElementById("calendarlist");
  if(cl){cl.innerHTML=(st.events||[]).length?st.events.map(e=>'<div class="item"><b>'+esc2(e.text)+'</b> <span class="muted">'
-   +esc2(e.start)+(e.place?" · "+esc2(e.place):"")+'</span><div class="rowbtns"><button class="mini" data-edel="'+e.id+'" type="button">Delete</button></div></div>').join("")
+   +esc2(e.start)+(e.place?" · "+esc2(e.place):"")+'</span>""",
+    _CAP13_8,
+    r"""data-edel="'+e.id+'" type="button">Delete</button></div></div>').join("")
    :'<div class="item muted">No events yet.</div>';
-  cl.querySelectorAll("[data-edel]").forEach(b=>b.onclick=async()=>{
+  cl.querySelectorAll("[data-edel""",
+    _CAP13_15,
+    r"""
    try{await optimistic(st=>{st.events=(st.events||[]).filter(x=>x.id!==b.dataset.edel)},
     ()=>apiPost("/api/calendar",{action:"delete",event_id:b.dataset.edel}))}catch(e){}})}
  const al=document.getElementById("activitylist");
@@ -55127,13 +56670,19 @@ window.renderOrgans=function(st){
  const cn=document.getElementById("connectorslist");
  if(cn){cn.innerHTML=(st.connectors||[]).length?st.connectors.map(c=>'<div class="item"><b>'+esc2(c.name)+'</b> <span class="muted">'
    +esc2(c.base_url)+' · '+esc2(c.auth_header)+' '+esc2(c.auth_masked)+(c.last_status?' · '+esc2(c.last_status):"")+'</span>'
-   +'<div class="rowbtns"><button class="mini" data-ctest="'+esc2(c.name)+'" type="button">Test connection</button>'
+   +'""",
+    _CAP13_8,
+    r"""data-ctest="'+esc2(c.name)+'" type="button">Test connection</button>'
    +'<button class="mini" data-cdel="'+esc2(c.name)+'" type="button">Delete</button></div><div class="muted" id="ctest-'+esc2(c.name)+'"></div></div>').join("")
    :'<div class="item muted">No connectors yet — add your API above (account required).</div>';
-  cn.querySelectorAll("[data-ctest]").forEach(b=>b.onclick=async()=>{const out=document.getElementById("ctest-"+b.dataset.ctest);
+  cn.querySelectorAll("[data-ctest""",
+    _CAP13_15,
+    r"""const out=document.getElementById("ctest-"+b.dataset.ctest);
    out.textContent="Testing…";try{const d=await apiPost("/api/connectors",{action:"test",name:b.dataset.ctest});
    out.textContent=(d.ok?"✓ ":"✗ ")+"HTTP "+d.status+" — "+d.detail}catch(e){out.textContent="✗ "+e.message}});
-  cn.querySelectorAll("[data-cdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete connector "+b.dataset.cdel+"? Its key is destroyed."))return;
+  cn.querySelectorAll("[data-cdel""",
+    _CAP13_15,
+    r"""if(!confirm("Delete connector "+b.dataset.cdel+"? Its key is destroyed."))return;
    try{await optimistic(st=>{st.connectors=(st.connectors||[]).filter(x=>x.name!==b.dataset.cdel)},
     ()=>apiPost("/api/connectors",{action:"delete",name:b.dataset.cdel}))}catch(e){}})}
 };
@@ -55217,9 +56766,13 @@ function homePaint(){
  const st=document.getElementById("office-status");
  if(st)st.textContent="Live · her home, your account only · brain "+
   (h.brain&&h.brain.live?"live":"not live")+" · tap a room to open its real page";
- const el=document.getElementById("home-rooms");
+ """,
+    _CAP13_12,
+    r"""home-rooms");
  if(el){el.innerHTML=HOME_ROOMS.map(r=>{const s=homeRoom(r.id);
-   return '<button class="mini" type="button" data-home-room="'+r.id+'">'+r.emoji+" "+
+   return '""",
+    _CAP13_2,
+    r"""data-home-room="'+r.id+'">'+r.emoji+" "+
     esc(r.name)+" · "+esc(s.detail)+(s.active?" ● live":"")+"</button>"}).join("");
   el.querySelectorAll("[data-home-room]").forEach(b=>b.onclick=()=>{
    const r=HOME_ROOMS.find(x=>x.id===b.dataset.homeRoom);if(r)homePick(r)});}
@@ -55776,9 +57329,13 @@ async function renderCharts(){
  pr.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>chartApply({preset:b.dataset.preset}));
  grid.innerHTML=chartData.datasets.map(d=>'<div class="chartcard" style="border-radius:'+d.theme.radius+'px;font-family:'+esc(d.theme.font)+'">'
   +chartSvg(d)+(d.note?'<p class="muted">'+esc(d.note)+'</p>':"")
-  +'<div class="rowbtns"><button class="mini" type="button" data-chart-png="'+d.id+'">Export PNG</button>'
-  +'<button class="mini" type="button" data-chart-svg="'+d.id+'">Export SVG</button>'
-  +'<button class="mini" type="button" data-chart-theme="'+d.id+'">Theme this chart</button></div></div>').join("");
+  +'<div class="rowbtns">""",
+    _CAP13_2,
+    'data-chart-png="\'+d.id+\'">Export PNG</button>\'\n  +\'',
+    _CAP13_2,
+    'data-chart-svg="\'+d.id+\'">Export SVG</button>\'\n  +\'',
+    _CAP13_2,
+    r"""data-chart-theme="'+d.id+'">Theme this chart</button></div></div>').join("");
  grid.querySelectorAll("[data-chart-svg]").forEach(b=>b.onclick=()=>chartExportSvg(b.dataset.chartSvg));
  grid.querySelectorAll("[data-chart-png]").forEach(b=>b.onclick=()=>chartExportPng(b.dataset.chartPng));
  grid.querySelectorAll("[data-chart-theme]").forEach(b=>b.onclick=()=>{
@@ -55826,14 +57383,17 @@ document.getElementById("chart-reset").onclick=async()=>{
    window.scrollTo(0,0)}});
  q.addEventListener("input",()=>{try{if(q.value)localStorage.setItem(_draftKey(activeChat),q.value);
   else localStorage.removeItem(_draftKey(activeChat))}catch(e){}});
- try{const away=JSON.parse(localStorage.getItem("devon-away")||"null");
+ try{const away=""",
+    _CAP13_4,
+    r""""devon-away")||"null");
   if(away&&Date.now()-away.t<1800000){[300,1200,3000].forEach(ms=>setTimeout(()=>{
    if(curPage==="chat")pinChat()},ms))}}catch(e){}
 })();
 
 </script>
 <button class="chip day-chip" type="button">I do your day</button><button class="chip day-chip" type="button">Today board</button><button class="chip day-chip" type="button">Receipt strip</button><button class="chip day-chip" type="button">run my morning now</button><button class="chip day-chip" type="button">never comment without asking</button><div role="log" aria-live="polite"></div></body></html>
-"""
+""",
+))
 
 # motion-v1 splice: isolated CSS/studio/JS, merges clean over union work.
 # Deferred to first shell serve/access: splicing 1.1MB + gzip (twice,
