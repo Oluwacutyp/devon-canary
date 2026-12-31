@@ -2230,3 +2230,16 @@ their multi-row behaviour; narrowing is opt-in per call.
 `verify_only` and the exact ran ids; health keeps
 `approval-checkpoints-v3` and adds `verify_only_single_row`,
 `live: false`. Landed ≠ live.
+
+## merlin-challenge21 — delete _CORE61/_MULTI62 phrase tables
+
+Next delete-bytes generation after merlin-challenge20: the `_CORE61`
+and `_MULTI62` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive shore/plain/coast/valley/delta/reef/strait/plateau/estuary/bend/harbour/taiga/steppe/lagoon/archipelago/island/foothills places
+resolve through `anchor_zone`/`qualified_zone`, two-segment
+descriptive phrases through `multi_anchor_zones` (whatever connector
+joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty21.py`. Landed != live;
+billing_blocked, no card.
