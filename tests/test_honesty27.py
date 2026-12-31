@@ -1,4 +1,4 @@
-"""merlin-challenge27: _CORE55/_MULTI56 deleted; honesty-v35.
+"""merlin-challenge27: _CORE55/_MULTI56 deleted; honesty-v36.
 
 Generic fix (first parity 191/215 -> 215/215, no entries
 re-added): southcentral/province/range and the administrative
@@ -31,7 +31,7 @@ class Boundaries27(unittest.TestCase):
             self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v35")
+        self.assertEqual(honesty.VERSION, "honesty-v36")
 
     def test_southcentral_province_pair(self):
         self.assertEqual(

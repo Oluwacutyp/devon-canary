@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v35"  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v36"  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -304,14 +304,33 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # splits, a bare ambiguous segment ('london and paris')
     # never resolves here, and any unresolved segment falls
     # through to the shore/exact-span mechanisms below.
+    # merlin-challenge39: '<place> <participle> beside <place>'
+    # ('piedra plat oranjestad situated beside choiseul
+    # castries') -- a participle + 'beside' is a generic
+    # connector; the participle is scenery, not place name.
+    # Plain 'beside' splits too. Both segments must still
+    # resolve and whole-phrase exact places never split, so
+    # eating a participle-shaped place word can only fall
+    # through to the mechanisms below, never misresolve.
     _conn = re.split(
         r"\b(?:in addition to|paired with|compared with|"
         r"together with|next to|and also|alongside|versus|"
-        r"against|plus|and)\b", fold(place))
+        r"against|plus|(?:[a-z]+(?:ed|ing) )?beside|and)\b",
+        fold(place))
     if len(_conn) >= 2 and not exact_zone(place, anchors, qualified):
         _zones = []
         for _seg in _conn:
             _seg = _seg.strip(" ,")
+            # merlin-challenge39: bare city/district/county
+            # endings are not multi-split boundaries
+            # (challenge26/27), even via a connector; capital/
+            # federal district/city phrases still resolve.
+            if _seg.endswith((" city", " district", " county")) \
+                    and not _seg.endswith(
+                        ("capital district", "federal district",
+                         "capital city")):
+                _zones = []
+                break
             if not _seg or _seg in (ambig or {}):
                 _zones = []
                 break
