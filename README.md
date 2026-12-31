@@ -1365,3 +1365,8 @@ Team system gate v3 (review3, Merlin challenge): treadmill <=0.34, real progress
 ## frontier-authority1 — authority ladder + proactive consumer
 
 Devon's autonomous authority is now an explicit ladder (observe < recommend < prepare < execute < delegate) set in Settings → Phone permissions; sensitive pay/send/delete actions always need the owner's approval checkpoint, even at delegate ceiling. The proactive check consumes the ranked brief's interrupt flag: it pushes only when it counts (overdue, clash, or approval needed), inside quiet hours 22:00-07:00, once per urgency fingerprint — an empty morning no longer burns the day. Rapid chat taps coalesce (superseded selects never fetch or repaint), the tapped chat paints instantly, and a deep-link chat landing paints before its transcript fetch returns.
+
+
+## frontier2 — memory provenance, confidence, expiry, why-used
+
+Every remembered fact now carries source, confidence (taught 0.95, inferred 0.6, legacy pre-provenance 0.5), since, optional expiry, temporary scope, and why Devon uses it. `remember that … until YYYY-MM-DD`, `… for N days`, and `remember temporarily that …` are parsed generically for any fact; expired/temporary facts are excluded from recall, brief count, and brain injection but stay visible as inactive with the reason. Ask `why did you use …?` for the provenance answer, including non-use. `memory_provenance(me)` is the structured surface for evals/UI.

@@ -2021,7 +2021,8 @@ def _brain_failure_reason(e):
 def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     gw = brain_gateway()
     facts = [] if isolated else [_fact_text(f)
-                                 for f in _fact_list(me)][:20]
+                                 for f in _fact_list(me)
+                                 if _fact_active(f)][:20]
     ident = {k: v for k, v in (me.get("identity") or {}).items()
              if not _secret_shaped(str(v))}
     tasks = [t["text"] for t in me.get("tasks", []) if not t.get("done")][:10]
@@ -31425,6 +31426,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         else:
             reply, tool = f"Locked in: your {field} is {new}.", "identity.learn"
     elif (m := re.match(r"(?:why|how) do you know (.+?)\??$|"
+                        r"why (?:did you use|are you using|do you use) (.+?)\??$|"
                         r"since when (?:do you know )?(.+?)\??$|"
                         r"where did you learn (.+?)\??$", low)):
         q = next(g for g in m.groups() if g).strip(" .?")
@@ -31435,11 +31437,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             if field_q == r["field"] or q in str(r["value"]).lower():
                 hits.append(f"your {r['field']} is {r['value']} — you "
                             f"taught me" + (f" on {r['since']}" if r["since"] else ""))
-        for r in surf["facts"]:
-            if q and q in r["text"].lower():
-                hits.append(f"'{r['text']}' — you taught me" +
-                            (f" on {r['since']}" if r["since"]
-                             else " before provenance stamps"))
+        if q:
+            hits += _why_used_text(me, q)
         for x in surf["history"]:
             if q in str(x.get("was","")).lower() or field_q == x.get("field"):
                 hits.append(f"{x.get('field')} changed {x.get('was')} → "
@@ -31462,16 +31461,26 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             re.match(r"i (?:like|love|hate|work on|am building)\s+.+", low):
         fact = (re.match(r"(?i)(?:please\s+)?remember(?:\s+that)?\s+(.+)", msg).group(1)
                 if m else msg).strip().rstrip(".")
+        _dir = parse_memory_directive(fact)
+        fact = _dir["text"] or fact
         known = next((r for r in map(_fact_row, _fact_list(me))
-                      if r["text"].lower() == fact.lower()), None)
+                      if r["text"].lower() == fact.lower()
+                      and r.get("active")), None)
         if known:
             reply = (f"I already remember that" +
                      (f" (since {known['since']})" if known["since"] else "") +
                      f": {known['text']}")
         else:
-            me["facts"] = (_fact_list(me) + [{"text": fact, "t": _stamp(),
-                            "source": "taught"}])[-100:]
-            reply = f"Locked in. I now remember: {fact}"
+            _row = {"text": fact, "t": _stamp(), "source": "taught",
+                    "confidence": 0.95,
+                    "why": "you asked me to remember it"}
+            if _dir["expires"]: _row["expires"] = _dir["expires"]
+            if _dir["temporary"]: _row["temporary"] = True
+            me["facts"] = (_fact_list(me) + [_row])[-100:]
+            reply = f"Locked in. I now remember: {fact}" + (
+                f" (expires {_dir['expires']})" if _dir["expires"] else
+                " (temporary — excluded from long-term memory)"
+                if _dir["temporary"] else "")
         tool = "memory.write"
     elif re.search(r"what do you (remember|know) about me|show (?:me )?"
                    r"(?:your )?memory|recall|my facts", low):
@@ -56363,6 +56372,188 @@ def proactive_decision(me, now=None):
             "body": body[:240], "url": "/#/chat",
             "fingerprint": fp, "day": day,
             "authority": authority_ceiling(me)}
+
+# frontier2: memory provenance / confidence / expiry / why-used /
+# temporary exclusion. Broken before: facts carried only text+since+
+# source=taught; legacy/inferred/taught were indistinguishable in
+# confidence, nothing could expire, temporary facts leaked into the
+# brain prompt and brief count forever, and "why did you use that?"
+# had no answer. Fixed generically (any fact, no lexicon): every fact
+# row now exposes source, confidence, since, expires/expired,
+# temporary, active, and why; expired/temporary facts are excluded
+# from recall, brief count, and brain injection but stay visible in
+# provenance as inactive with the reason.
+def _mem_now(now=None):
+    if isinstance(now, datetime.datetime):
+        return now.replace(tzinfo=None)
+    try:
+        return _now().replace(tzinfo=None)
+    except Exception:
+        return datetime.datetime.now()
+def _mem_expiry(f):
+    if not isinstance(f, dict): return None
+    v = f.get("expires") or f.get("expiry") or f.get("until")
+    if not isinstance(v, str) or not v.strip(): return None
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?",
+                 v.strip())
+    if not m: return None
+    try:
+        return datetime.datetime(int(m.group(1)), int(m.group(2)),
+                                 int(m.group(3)), int(m.group(4) or 23),
+                                 int(m.group(5) or 59))
+    except Exception:
+        return None
+def _fact_temporary(f):
+    return bool(isinstance(f, dict) and
+                f.get("temporary") in (True, 1, "true", "yes"))
+def _fact_active(f, now=None):
+    if not _fact_text(f).strip(): return False
+    if _fact_temporary(f): return False
+    exp = _mem_expiry(f)
+    return exp is None or exp >= _mem_now(now)
+def _fact_confidence(f):
+    if isinstance(f, dict):
+        c = f.get("confidence")
+        if isinstance(c, (int, float)) and not isinstance(c, bool):
+            return max(0.0, min(1.0, float(c)))
+        src = f.get("source")
+        if src == "taught": return 0.95
+        if src in ("inferred", "observed"): return 0.6
+        if isinstance(src, str) and src: return 0.75
+    return 0.5  # legacy bare string: pre-provenance, say so honestly
+_fact_row_frontier_prev = _fact_row
+def _fact_row(f, now=None):
+    row = dict(_fact_row_frontier_prev(f))
+    if isinstance(f, dict) and isinstance(f.get("source"), str) \
+            and f.get("source"):
+        row["source"] = f["source"][:40]
+    exp = _mem_expiry(f)
+    row["confidence"] = _fact_confidence(f)
+    row["expires"] = exp.strftime("%Y-%m-%d") if exp else None
+    row["expired"] = bool(exp and exp < _mem_now(now))
+    row["temporary"] = _fact_temporary(f)
+    row["active"] = _fact_active(f, now)
+    why = f.get("why") if isinstance(f, dict) else None
+    row["why"] = (why[:160] if isinstance(why, str) and why else
+                  "you taught me" if row["source"] == "taught" else
+                  "stored before provenance stamps")
+    row["excluded_reason"] = (None if row["active"] else
+                              "temporary" if row["temporary"] else
+                              "expired" if row["expired"] else "empty")
+    return row
+def memory_provenance(me, query=None, now=None):
+    """Structured provenance for evals/UI. Pure read."""
+    if not isinstance(me, dict): me = {}
+    rows = [_fact_row(f, now) for f in _fact_list(me)[:10000]
+            if _fact_text(f).strip()]
+    if query:
+        q = str(query).strip().lower()
+        rows = [r for r in rows if q in r["text"].lower()]
+    return {"active": [r for r in rows if r["active"]],
+            "inactive": [r for r in rows if not r["active"]],
+            "counts": {"active": sum(1 for r in rows if r["active"]),
+                       "inactive": sum(1 for r in rows
+                                       if not r["active"])}}
+_memory_surface_frontier_prev = _memory_surface
+def _memory_surface(me):
+    surf = _memory_surface_frontier_prev(me)
+    prov = memory_provenance(me)
+    surf["facts"] = prov["active"]
+    surf["inactive_facts"] = prov["inactive"]
+    for r in surf.get("identity", []):
+        r.setdefault("confidence", 0.95)
+        r.setdefault("why", "you taught me")
+        r.setdefault("active", True)
+    return surf
+def _memory_text(me):
+    surf = _memory_surface(me); lines = []
+    _set = me.get("settings") if isinstance(me, dict) else None
+    _style = _set.get("style") if isinstance(_set, dict) else None
+    if _style in ("concise", "detailed"):
+        lines.append(f"• reply style: {_style} — " +
+                     ("short, direct answers" if _style == "concise"
+                      else "thorough answers with detail"))
+    for r in surf["identity"]:
+        lines.append(f"• {r['field']}: {r['value']} "
+                     f"(source: {r['source']}, confidence "
+                     f"{r['confidence']:.2f}" +
+                     (f", since {r['since']}" if r["since"] else "") +
+                     f"; why: {r['why']})")
+    for r in surf["facts"]:
+        lines.append(f"• {r['text']} (source: {r['source']}, "
+                     f"confidence {r['confidence']:.2f}" +
+                     (f", since {r['since']}" if r["since"] else
+                      ", taught before provenance stamps") +
+                     (f", expires {r['expires']}" if r["expires"]
+                      else "") + f"; why: {r['why']})")
+    for r in surf.get("inactive_facts", []):
+        lines.append(f"• [not used: {r['excluded_reason']}] {r['text']}"
+                     + (f" (expired {r['expires']})" if r["expired"]
+                        else ""))
+    if surf["history"]:
+        lines.append("Changed:")
+        lines += [f"• {x.get('field')}: {x.get('was')} → {x.get('now')} "
+                  f"({x.get('t','')})" for x in surf["history"][-5:]]
+    return "\n".join(lines) if lines else \
+        "nothing yet — teach me: 'my name is …', 'remember that …'"
+_memory_count_frontier_prev = _memory_count
+def _memory_count(me):
+    # Brief/greeting count = active memory only; expired/temporary
+    # facts must not inflate "I remember N things".
+    if not isinstance(me, dict): return 0
+    active = sum(1 for f in _fact_list(me)[:10000]
+                 if _fact_active(f))
+    ident = me.get("identity") if isinstance(me.get("identity"), dict) \
+        else {}
+    try:
+        derived = _facts17(me)
+    except Exception:
+        derived = {}
+    extra = sum(1 for k, v in ident.items()
+                if v and derived.get(k) != v)
+    return active + extra
+def parse_memory_directive(text, now=None):
+    """Generic remember-directive parsing: expiry + temporary scope
+    for any fact text. Returns dict(text, expires, temporary)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip().rstrip(".")
+    temporary = False; expires = None
+    m = re.match(r"(?i)(?:temporarily|for now|just for now|"
+                 r"for this chat(?: only)?|this chat only)[,:\s]+(.+)", t)
+    if m:
+        temporary = True; t = m.group(1).strip()
+    m = re.search(r"(?i)\s+(?:until|expires?(?: on)?|forget (?:it )?after)"
+                  r"\s+(\d{4}-\d{2}-\d{2})\.?$", t)
+    if m:
+        expires = m.group(1); t = t[:m.start()].strip()
+    else:
+        m = re.search(r"(?i)\s+for (?:the next )?(\d{1,4}) days?\.?$", t)
+        if m:
+            expires = (_mem_now(now) + datetime.timedelta(
+                days=int(m.group(1)))).strftime("%Y-%m-%d")
+            t = t[:m.start()].strip()
+        elif re.search(r"(?i)\s+(?:temporarily|for now|just for now|"
+                       r"for this chat(?: only)?)\.?$", t):
+            temporary = True
+            t = re.sub(r"(?i)\s+(?:temporarily|for now|just for now|"
+                       r"for this chat(?: only)?)\.?$", "", t).strip()
+    return {"text": t, "expires": expires, "temporary": temporary}
+def _why_used_text(me, query):
+    prov = memory_provenance(me, query)
+    hits = []
+    for r in prov["active"]:
+        hits.append(f"'{r['text']}' — I use it because {r['why']} "
+                    f"(source: {r['source']}, confidence "
+                    f"{r['confidence']:.2f}" +
+                    (f", since {r['since']}" if r["since"] else "") +
+                    (f", expires {r['expires']}" if r["expires"]
+                     else "") + ")")
+    for r in prov["inactive"]:
+        hits.append(f"'{r['text']}' — I do NOT use it "
+                    f"({r['excluded_reason']}" +
+                    (f", expired {r['expires']}" if r["expired"]
+                     else "") + f"; source: {r['source']}, confidence "
+                    f"{r['confidence']:.2f})")
+    return hits
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
