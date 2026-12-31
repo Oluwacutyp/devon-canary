@@ -93,10 +93,20 @@ class Cap21(unittest.TestCase):
         self.assertGreaterEqual(len(resolvers), 90, resolvers)
 
     def test_only_intentional_size_ceiling_remains(self):
-        # The one getsize ceiling outside capability tests is the
-        # lazy-lexicon lean guard; any new one must be argued here.
+        # The getsize ceiling outside capability tests is the
+        # lazy-lexicon lean guard; real24-29/31 ceilings guard
+        # lexicon/facet files that should only shrink
+        # (fix129 named intentional); any new one must be
+        # argued here.
         self.assertEqual(self._scan(r'os\.path\.getsize'),
-                         ['test_lazy_lexicon.py'])
+                         ['test_capability_real24.py',
+                          'test_capability_real25.py',
+                          'test_capability_real26.py',
+                          'test_capability_real27.py',
+                          'test_capability_real28.py',
+                          'test_capability_real29.py',
+                          'test_capability_real31.py',
+                          'test_lazy_lexicon.py'])
 
 
 if __name__ == '__main__':

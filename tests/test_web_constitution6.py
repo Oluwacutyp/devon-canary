@@ -35,7 +35,7 @@ class Web6(unittest.TestCase):
  def test_breaker_p1_serialization_timeouts(self):
   h=app.HTML
   for x in ("_recSeq","Account action running — wait for it, then retry",
-            "fetchJsonTimeout(\"/api/chats\"","fetchJsonTimeout(\"/api/chat\"",
+            "fetchJsonTimeout(\"/api/chats\"","fetchChatStream","fetch(\"/api/chat\"",
             "_devKeyP","_devPersisted","escSel"): self.assertIn(x,h)
  def test_breaker_p2_filter_ime(self):
   h=app.HTML

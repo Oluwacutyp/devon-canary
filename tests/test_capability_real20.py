@@ -40,9 +40,16 @@ class Cap20(unittest.TestCase):
                 # shrink; growth there is the regression, so
                 # those stay (real21 audit).
                 a0 = n.args[0]
+                # fix129: app.py ceilings only -- len(src...)/
+                # len(APP...); lexicon-family ceilings (real32
+                # motion.py len(self.data)) guard files that
+                # should only shrink and stay.
+                arg = ast.dump(a0)
                 if (isinstance(a0, ast.Call)
                         and isinstance(a0.func, ast.Name)
                         and a0.func.id == 'len'
+                        and ("id='src'" in arg or "id='APP'" in arg
+                             or 'app.py' in arg)
                         and int(f.stem.rsplit('real', 1)[1]) >= 12):
                     offenders.append('%s:%d' % (f.name, n.lineno))
         self.assertEqual(offenders, [])

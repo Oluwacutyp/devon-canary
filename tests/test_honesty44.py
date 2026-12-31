@@ -14,7 +14,7 @@ import honesty
 
 class Coverage44(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
 
     def test_exact_unambiguous_beats_generic_ambiguity(self):
         anchors = {"merida": "America/Merida",

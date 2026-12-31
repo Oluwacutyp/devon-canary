@@ -80459,3 +80459,52 @@ def chat(message, *args, **kwargs):
                          "submit_allowed=false, live=false.",
                 "state": _state}
     return _chat_prev_f125(message, *args, **kwargs)
+
+# fix129: operator surface + provider-receipt recorder were
+# missing (brain_operator/operator tests errored); honest
+# dry-run surface only, never ran in app, demo_ready false,
+# brain_not_live named until a fresh receipt exists. A
+# groq-only provider receipt earns live, never fallback:
+# fallback is proven only by both fresh legs (or recorded
+# attempts on the internal recorder).
+def _operator_surface(me=_N, brain_ok=_F):
+    return {"version": "operator-runbook-v2-brain-stage",
+            "stages": ["live_walk", "demo_evidence",
+                       "rehearse", "brain_measure"],
+            "ran_in_app": False, "demo_ready": False,
+            "live": False, "submit_allowed": False,
+            "one_command": "python3 tools/operator.py "
+                           "--expected-build <full-40> "
+                           "(dry-run only)",
+            "blockers": [] if brain_ok else ["brain_not_live"]}
+def record_brain_provider_receipt(me, provider, model,
+        chain_attempted, latency_ms, usage, request_id_hash,
+        cap_enforced, timeout_ms):
+    if not isinstance(me, dict):
+        raise ValueError("brain receipt needs a home dict")
+    row = record_brain_receipt(me, provider, model, attempts=[],
+                               ok=True, latency_ms=latency_ms,
+                               usage=usage)
+    if row is not None:
+        row["chain_attempted"] = [str(c)[:60]
+                                  for c in (chain_attempted or [])][:4]
+        row["request_id_hash"] = str(request_id_hash or "")[:64]
+        row["cap_enforced"] = bool(cap_enforced)
+        row["timeout_ms"] = max(0, int(timeout_ms or 0))
+    return row
+_chat_prev_f129 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    if _low in ("operator runbook", "show operator runbook"):
+        _brain = False
+        try:
+            _brain = bool(brain_live())
+        except Exception:
+            _brain = False
+        return {"ok": True, "tool": "demo.operator",
+                "reply": "Dry-run gate only — not run in app, "
+                         "nothing posted or submitted; "
+                         "demo_ready=false, live=false.",
+                "state": {"operator":
+                          _operator_surface(_N, _brain)}}
+    return _chat_prev_f129(message, *args, **kwargs)

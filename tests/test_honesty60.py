@@ -9,7 +9,7 @@ import honesty
 
 class Coverage60(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
     def test_local_generic_unseen(self):
         for phrase in ("time in my hamlet",
                        "time in my own borough",

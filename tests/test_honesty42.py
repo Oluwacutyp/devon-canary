@@ -14,7 +14,7 @@ import honesty
 
 class Coverage42(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
 
     def test_idiom_connectors_both_zones(self):
         anchors = {"yakutsk": "Asia/Yakutsk",

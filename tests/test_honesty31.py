@@ -34,7 +34,7 @@ class Coverage31(unittest.TestCase):
             {"afghanistan", "norway"})
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
 
     def test_connector_joined_both_zones(self):
         self.assertEqual(

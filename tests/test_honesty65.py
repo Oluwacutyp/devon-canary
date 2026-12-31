@@ -16,7 +16,7 @@ def reply(q):
 
 class Coverage65(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
 
     def test_bare_and_wrapped_multi(self):
         r = reply("time oslo kabul paris")

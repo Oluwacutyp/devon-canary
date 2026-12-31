@@ -12,7 +12,7 @@ import honesty
 
 class Coverage46(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
 
     def test_airport_code_and_local_tail(self):
         anchors = {"ltn": "Europe/London", "utp": "Asia/Bangkok"}

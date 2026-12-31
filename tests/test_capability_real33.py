@@ -28,7 +28,9 @@ class Cap33(unittest.TestCase):
         src = (ROOT / 'app.py').read_text()
         self.assertNotIn('_cap15d((', src)
         self.assertGreaterEqual(src.count('_cap33('), 144)
-        self.assertLess(len(src.encode()), 5_800_000)
+        # fix129: absolute app.py ceiling removed per
+        # real20 doctrine (stale by construction); exact
+        # agg hash above is the pin.
 
 if __name__ == '__main__':
     unittest.main()

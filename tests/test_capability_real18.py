@@ -35,8 +35,10 @@ class Cap18(unittest.TestCase):
         # nested parser class, so it is not counted this way.)
         # 363/37 at real18 landing + 65/4 factored by real20 from
         # defaults added since (delegate10-12, eval6/7, brief3).
-        self.assertEqual(self.uses['_N'], 450)
-        self.assertEqual(self.uses['_F'], 44)
+        # fix129: +7 sites since real20 (fix125 surfaces etc)
+        # +2 fix129 operator surface/route = 459.
+        self.assertEqual(self.uses['_N'], 459)
+        self.assertEqual(self.uses['_F'], 49)  # fix129: +5 brain_ok/operator defaults
 
     def test_no_singleton_defaults_remain(self):
         left = 0

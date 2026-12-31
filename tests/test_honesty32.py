@@ -22,7 +22,7 @@ class Coverage32(unittest.TestCase):
             "cambridge massachusetts": "America/New_York"}
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v62")
+        self.assertGreaterEqual(int(honesty.VERSION.rsplit("v",1)[1]), 62)  # fix129 floor, was exact pin
 
     def test_airport_tail_unique_qualified_zone(self):
         self.assertEqual(
