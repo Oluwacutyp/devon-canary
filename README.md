@@ -1393,3 +1393,15 @@ Parity-proven shrink: 18,536 duplicate string entries deleted from avatar.py (-2
 ## frontier-memory3 — chat-delete purge + corroboration/decay confidence
 
 Deleting a chat now purges exactly its thread-scoped (`this chat only`) facts from home storage, surfacing `purged_thread_facts` in state; long-term facts and other chats' thread facts survive. Effective confidence is no longer source-derived only: each corroboration moves it toward 1 with diminishing returns, each contradiction multiplies it down, and age since last confirmation decays it with a source-dependent half-life (taught slowest, inferred fastest, 30-day grace). Duplicate `remember that X` corroborates; `confirm that X` / `that's wrong: X` corroborate/contradict explicitly. Rows expose `base_confidence`, `corroborations`, `contradictions`, `age_days`, `decayed`; ranking, bands, policy, brief and brain injection consume the effective value.
+
+## merlin-challenge1 — delete bytes, ambiguity question, cold honesty
+
+Merlin's conditional challenges on capability1/ux-real3/ux-real2: the
+`_CORE81` greeting phrase table (~33KB) is deleted and descriptive
+places resolve through `honesty.anchor_zone` with home qualifiers
+derived from the qualified registry; an ambiguous anchor in a
+descriptive phrase now asks which candidate instead of refusing;
+greeting never fakes a part-of-day from the UTC fallback when the
+timezone is unknown, and health reports an honest `cold_start`
+state (landed/warm is never live). Tests: `tests/test_honesty.py`.
+Landed != live; billing_blocked, no card.
