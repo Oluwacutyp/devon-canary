@@ -840,8 +840,8 @@ class _LazyReserved:
     any shared _alt_set — same words, no deck import, no union
     copy. __len__/__iter__ still fall back to the deck (unused
     on hot paths)."""
-    __slots__ = ("_val", "_cache", "_union")
-    def __init__(self): self._val = None; self._cache = {}; self._union = None
+    __slots__ = ("_val", "_cache", "_union", "_mcache")
+    def __init__(self): self._val = None; self._cache = {}; self._union = None; self._mcache = {}
     def _literal(self):
         if self._val is None:
             tail = _deck_index().get("_reserved_tail")
@@ -859,6 +859,18 @@ class _LazyReserved:
                         base64.b64decode(_deck_slice(_blob)))))
         return self._val
     def _member(self, item):
+        # fix121: exact-result cache, separate from __contains__
+        # (derived/common-purpose semantics differ there). Stem
+        # rechecks from the derived-form path used to rescan
+        # ~218MB of alternation strings (~0.13-0.27s) per repeat.
+        if isinstance(item, str):
+            hit = self._mcache.get(item)
+            if hit is not None: return hit
+            out = self._member_scan(item)
+            if len(self._mcache) >= 8192: self._mcache.clear()
+            self._mcache[item] = out; return out
+        return self._member_scan(item)
+    def _member_scan(self, item):
         # fix120: reserved words are pure [a-z]+ (literal tail,
         # cap29 blob, D67-D80 ALT_A; charset pinned in
         # test_census_fix120), so a non-[a-z] label is never
@@ -866,6 +878,12 @@ class _LazyReserved:
         # miss built the literal set and decompressed all 14
         # alt blobs (~3.7s) to answer False.
         if isinstance(item, str) and not re.fullmatch(r"[a-z]+", item):
+            return False
+        # fix121: reserved lengths are 3..161 (literal 3..28,
+        # D67-D80 ALT_A 3..161; bounds pinned in
+        # test_census_fix121), so shorter/longer labels exit
+        # before building the literal set/decompressing blobs.
+        if isinstance(item, str) and not 3 <= len(item) <= 161:
             return False
         if item in self._literal():
             return True
@@ -1181,8 +1199,8 @@ class _LazyReserved:
     any shared _alt_set — same words, no deck import, no union
     copy. __len__/__iter__ still fall back to the deck (unused
     on hot paths)."""
-    __slots__ = ("_val", "_cache", "_union")
-    def __init__(self): self._val = None; self._cache = {}; self._union = None
+    __slots__ = ("_val", "_cache", "_union", "_mcache")
+    def __init__(self): self._val = None; self._cache = {}; self._union = None; self._mcache = {}
     def _literal(self):
         if self._val is None:
             tail = _deck_index().get("_reserved_tail")
@@ -1200,6 +1218,18 @@ class _LazyReserved:
                         base64.b64decode(_deck_slice(_blob)))))
         return self._val
     def _member(self, item):
+        # fix121: exact-result cache, separate from __contains__
+        # (derived/common-purpose semantics differ there). Stem
+        # rechecks from the derived-form path used to rescan
+        # ~218MB of alternation strings (~0.13-0.27s) per repeat.
+        if isinstance(item, str):
+            hit = self._mcache.get(item)
+            if hit is not None: return hit
+            out = self._member_scan(item)
+            if len(self._mcache) >= 8192: self._mcache.clear()
+            self._mcache[item] = out; return out
+        return self._member_scan(item)
+    def _member_scan(self, item):
         # fix120: reserved words are pure [a-z]+ (literal tail,
         # cap29 blob, D67-D80 ALT_A; charset pinned in
         # test_census_fix120), so a non-[a-z] label is never
@@ -1207,6 +1237,12 @@ class _LazyReserved:
         # miss built the literal set and decompressed all 14
         # alt blobs (~3.7s) to answer False.
         if isinstance(item, str) and not re.fullmatch(r"[a-z]+", item):
+            return False
+        # fix121: reserved lengths are 3..161 (literal 3..28,
+        # D67-D80 ALT_A 3..161; bounds pinned in
+        # test_census_fix121), so shorter/longer labels exit
+        # before building the literal set/decompressing blobs.
+        if isinstance(item, str) and not 3 <= len(item) <= 161:
             return False
         if item in self._literal():
             return True
