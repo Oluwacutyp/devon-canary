@@ -153,7 +153,7 @@ class BreakerV2(unittest.TestCase):
 
 class GlassfxV3Wired(unittest.TestCase):
     def test_action_dispatch_and_status(self):
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
         r = g.glassfx_action("plan_animation",
                              {"spec": {"kind": "glass", "label": "hi"}})
         self.assertTrue(r["ok"]); self.assertGreaterEqual(r["contrast"], 4.5)
@@ -217,8 +217,8 @@ class BreakerFix1(unittest.TestCase):
 
 class GlassfxV4(unittest.TestCase):
     def test_status_v4(self):
-        self.assertIn("glassfx-v75", g.glassfx_status())
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertIn("glassfx-v76", g.glassfx_status())
+        self.assertEqual(g.VERSION, "glassfx-v76")
 
     def test_breaker_v4_secret_families(self):
         F = "FakePass123!"
@@ -283,7 +283,7 @@ class GlassfxV4(unittest.TestCase):
 
 class GlassfxV5(unittest.TestCase):
     def test_v5_breaker_families(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for lab in ("password manager is FakeHorse",
                     "api key rotation FakeHorse",
                     "secret santa FakeHorse",
@@ -332,7 +332,7 @@ class GlassfxV5(unittest.TestCase):
 
 class GlassfxV6(unittest.TestCase):
     def test_v6_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for lab in ("seed funding fakehorse", "cookie recipe fakehorse",
                     "password manager friday", "api key rotation friday",
                     "secret santa party friday",
@@ -414,7 +414,7 @@ class GlassfxV6(unittest.TestCase):
 
 class GlassfxV7(unittest.TestCase):
     def test_v7_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for lab in ("passord fakehorse", "beassansátni: FakeHorse9",
                     "focal faire: FakeHorse9", "pasvorto: FakeHorse9",
                     "fakehorse er passordet", "passordfakehorse",
@@ -491,7 +491,7 @@ class GlassfxV7(unittest.TestCase):
 
 class GlassfxV8(unittest.TestCase):
     def test_v8_labels(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for lab in ("wagwoord fakehorse", "fockle follit fakehorse",
                     "kecap rusiah: FakeHorse9", "jelszavam fakehorse",
                     "mana parole fakehorse",
@@ -617,7 +617,7 @@ class GlassfxV8(unittest.TestCase):
         self.assertTrue(g.glassfx_action(
             "spotlight", {"x": 0.5, "y": 0.5})["ok"])
         self.assertIn("spotlight", " ".join(g.health()["shapes"]))
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
         self.assertFalse(g.spotlight_plan(x=2)["ok"])
         self.assertTrue(g.spotlight_plan(
             reduced_motion=True)["instant"])
@@ -625,7 +625,7 @@ class GlassfxV8(unittest.TestCase):
 
 class GlassfxV9(unittest.TestCase):
     def test_v9(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("kupu huna wombatfake", "gizli kelime: WombatFake9",
                   "first school name wombatfake",
                   "password: manager", "magic word wombatfake",
@@ -651,12 +651,12 @@ class GlassfxV9(unittest.TestCase):
             dict(base, hint="wombatfake"))["ok"])
         self.assertTrue(g.plan_animation(
             dict(base, cookie_jar="hello"))["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV10(unittest.TestCase):
     def test_v10(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("jecha iccitii zebra", "salasõna zebra",
                   "lentsoe la lekunutu zebra", "chiave segreta zebra",
                   "密碼zebra9x", "parolăzebra9x",
@@ -676,12 +676,12 @@ class GlassfxV10(unittest.TestCase):
                   "Cubic bezier easing authoring studio",
                   "Secret recipes from winter kitchens"):
             self.assertTrue(g._label_ok(s)[0], s)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV11(unittest.TestCase):
     def test_v11(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("kalmar asiri zebra", "igama lokudlula zebra",
                   "mot clé zebra", "contrasena zebra", "parol zebra",
                   "գաղտնաբառzebra9x", "密码zebra9x", "парольzebra9x",
@@ -705,12 +705,12 @@ class GlassfxV11(unittest.TestCase):
                   "How passwords work for curious children"):
             self.assertTrue(g._label_ok(s)[0], s)
         self.assertFalse(g.marquee_plan(["⓵", "1"])["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV12(unittest.TestCase):
     def test_v12(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("tilgangskode: Zebra!42", "pääsykoodiZebra42",
                   "my tunnussana is Zebra!42", "slaptas kodas Zebra!42",
                   "код_доступа:Kite99", "erişim kodu = Kite#99",
@@ -734,12 +734,12 @@ class GlassfxV12(unittest.TestCase):
             g.glassfx_action("bezier", {"x1": "a"})["ok"])
         self.assertFalse(
             g.glassfx_action("bezier", {"x1": float("nan")})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV13(unittest.TestCase):
     def test_v13(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("cód rochtana: Zebra!42", "toegangskode Zebra!42",
                   "暗証番号 Zebra!42", "dslnhb: Zebra!42",
                   "0x70 0x61 0x73 0x73 0x77 0x6f 0x72 0x64: Zebra!42",
@@ -759,12 +759,12 @@ class GlassfxV13(unittest.TestCase):
         self.assertFalse(g.marquee_plan(["[item]", "item"])["ok"])
         r = g.glassfx_action("split_text", {"text": "ครอบครัว"})
         self.assertTrue(r["ok"] and len(r["parts"]) == 5, r)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV14(unittest.TestCase):
     def test_v14(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("tajné słowo: Zebra!42", "kecap sandiZebra!42",
                   "35 11 43 43 52 34 42 14: Zebra!42",
                   "72779673: Zebra!42", "12/28 123",
@@ -781,12 +781,12 @@ class GlassfxV14(unittest.TestCase):
         self.assertFalse(g.marquee_plan(["þing", "thing"])["ok"])
         r = g.glassfx_action("split_text", {"text": "a\u1b13\u1b44\u1b13b"})
         self.assertTrue(r["ok"] and len(r["parts"]) == 3, r)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV15(unittest.TestCase):
     def test_v15(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("gair cyfrinachol Zebra!42", "sekreta vorto: Zebra!42",
                   "9eCNU8NRQUW: Zebra!42", "LQEXPC7$C Zebra!42",
                   "112,97,115,115,119,111,114,100: Zebra!42",
@@ -802,12 +802,12 @@ class GlassfxV15(unittest.TestCase):
         self.assertFalse(g.glassfx_action("HEALTH", {})["ok"])
         self.assertFalse(g.glassfx_action("", {})["ok"])
         self.assertTrue(g.glassfx_action("health", {})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 
 class GlassfxV16(unittest.TestCase):
     def test_v16(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("kod mynediad: Zebra!42", "my 访问代码 is Zebra!42",
                   "drtapcie: Zebra!42",
                   "115;101;99;114;101;116: Zebra!42",
@@ -822,11 +822,11 @@ class GlassfxV16(unittest.TestCase):
         self.assertFalse(g.easing_samples("ease ")["ok"])
         r = g.split_text_plan("မြန်မာ")
         self.assertTrue(r["ok"] and len(r["parts"]) == 3, r)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV17(unittest.TestCase):
     def test_v17(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("khoutu ya phihlello: Zebra!42", "wajtkfyd: Zebra!42",
                   "20-12345678-9", "2001:db8::1", "DEUTDEFF"):
             self.assertFalse(g._label_ok(s)[0], s)
@@ -839,11 +839,11 @@ class GlassfxV17(unittest.TestCase):
         self.assertFalse(g.easing_samples("ease", n=10**9)["ok"])
         r = g.split_text_plan("きゃx")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["きゃ", "x"], r)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV18(unittest.TestCase):
     def test_v18(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("xihundla xa ku nghena: mangoquilt", "yjbbfxam — 739214",
                   "AB02CD3406F", "172.16.0.9", "hello\x00world",
                   "hello\u202eworld", "secret " * 130):
@@ -863,11 +863,11 @@ class GlassfxV18(unittest.TestCase):
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["x", "ᝃ\u1754"], r)
         x = {"kind": "marquee", "items": ["a"]}; x["self"] = x
         self.assertFalse(g.plan_animation(x)["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV19(unittest.TestCase):
     def test_v19(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("ichtaca tlahtolli calaquiliz: velvet-quilt",
                   "kednahmh\nvelvet-quilt", "RSSMRA80A01H501U0",
                   "756.1234.5678.90", "velvet\ud800quilt",
@@ -882,11 +882,11 @@ class GlassfxV19(unittest.TestCase):
         r = g.split_text_plan("ᱚᱹq")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["ᱚᱹ", "q"], r)
         self.assertFalse(g.sortable_plan([f"j{i}" for i in range(500)], "j0", "j1")["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV20(unittest.TestCase):
     def test_v20(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("iphaswedi yokungena -> quartz-onyx",
                   "okwu nzuzo mbanye -> quartz!42",
                   "+919876543210", "8FW4V75V+8F0", "filled.count.soap3",
@@ -906,11 +906,11 @@ class GlassfxV20(unittest.TestCase):
         self.assertFalse(g.sortable_plan([f"j{i}" for i in range(500)], "j0", "j1")["ok"])
         self.assertTrue(g.sortable_plan([f"j{i}" for i in range(200)], "j0", "j1")["ok"])
         self.assertTrue(g.marquee_plan([f"mineral{i}" for i in range(64)])["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV21(unittest.TestCase):
     def test_v21(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("BAY00170", "1234567-80",
                   "gallery game gap garage garbage garden garlic garment gas",
                   "doorpass gatecode " * 10):
@@ -923,11 +923,11 @@ class GlassfxV21(unittest.TestCase):
         self.assertTrue(g.marquee_plan(["willow", "willows"])["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["willow", "juniper"], "safe_combo": "tundra58"})["ok"])
         self.assertTrue(g.plan_animation({"kind": "sortable", "items": ["willow", "juniper"], "active": "willow", "over": "juniper"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV22(unittest.TestCase):
     def test_v22(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("7319-05-48-0", "gatecipher: juniper731",
                   "vaultphrase gatecipher " * 40):
             self.assertFalse(g._label_ok(s)[0], s)
@@ -942,11 +942,11 @@ class GlassfxV22(unittest.TestCase):
         self.assertTrue(g.plan_animation({"kind": "sortable", "items": ["cobalt", "saffron"], "active": "cobalt", "over": "saffron"})["ok"])
         r = g.easing_samples("glass-settle", 100000)
         self.assertTrue(r["ok"] and len(r["samples"]) == 100000)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV23(unittest.TestCase):
     def test_v23(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("admitcipher: quartz842", "8426-10-73-1",
                   "doi:10.8426/amber.107392",
                   "loginphrase admitcipher " * 35,
@@ -963,11 +963,11 @@ class GlassfxV23(unittest.TestCase):
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["ᛁᛃᛁ", "q"], r)
         r = g.easing_samples("snap", 200000)
         self.assertTrue(r["ok"] and len(r["samples"]) == 200000)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV24(unittest.TestCase):
     def test_v24(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("wicketcipher: saffron739", "CO:BA:17:73:92:11",
                   "doi:10.7392/saffron.152191",
                   "countersign cobalt739 " * 40,
@@ -985,11 +985,11 @@ class GlassfxV24(unittest.TestCase):
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["еже", "z"], r)
         r = g.easing_samples("snap", 200000)
         self.assertTrue(r["ok"] and len(r["samples"]) == 200000)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV25(unittest.TestCase):
     def test_v25(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("hatchphrase: heather481",
                   "doi:10.4815/heather.164810",
                   "hatchphrase grillephrase " * 37,
@@ -1007,11 +1007,11 @@ class GlassfxV25(unittest.TestCase):
         self.assertFalse(g.glassfx_action("marquee", {"items": ["basalt", "heather"], "extra": {"label": "hatchphrase: heather481"}})["ok"])
         r = g.split_text_plan("жзжq")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["жзж", "q"], r)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV26(unittest.TestCase):
     def test_v26(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("arrowslitphrase: tansy739",
                   "doi:10.7392/tansy.047391",
                   "wicketphrase barbicanword " * 37,
@@ -1032,11 +1032,11 @@ class GlassfxV26(unittest.TestCase):
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["զէզ", "q"], r)
         r = g.split_text_plan("வணக்கம்")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["வ", "ண", "க்", "க", "ம்"], r)
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV27(unittest.TestCase):
     def test_v27(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("portcullisphrase: chervil581",
                   "doi:10.5812/marjoram.075810",
                   "portcullisphrase rampartcipher " * 37,
@@ -1056,11 +1056,11 @@ class GlassfxV27(unittest.TestCase):
         r = g.split_text_plan("ᎡᎢᎡq")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["ᎡᎢᎡ", "q"], r)
         self.assertTrue(g.marquee_plan(["chervil"], label="chervil marjoram " * 59)["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV28(unittest.TestCase):
     def test_v28(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("tellurianphrase: borage739",
                   "7391-04-73-0",
                   "tellurianphrase meridianphrase " * 37,
@@ -1081,11 +1081,11 @@ class GlassfxV28(unittest.TestCase):
         r = g.split_text_plan("ㄇㄈㄇz")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["ㄇㄈㄇ", "z"], r)
         self.assertTrue(g.marquee_plan(["sorrel"], label="sorrel borage " * 59)["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV29(unittest.TestCase):
     def test_v29(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("barometerphrase: mugwort481",
                   "doi:10.4815/mugwort.164810",
                   "barometerphrase telescopewordxx " * 37,
@@ -1106,11 +1106,11 @@ class GlassfxV29(unittest.TestCase):
         r = g.split_text_plan("ᎣᎤᎣq")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["ᎣᎤᎣ", "q"], r)
         self.assertTrue(g.marquee_plan(["nettle"], label="nettle mugwort " * 59)["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV30(unittest.TestCase):
     def test_v30(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("seismographphrase: eyebright739",
                   "doi:10.7392/eyebright.392010",
                   "chronometerphrase seismographphrase " * 37,
@@ -1132,11 +1132,11 @@ class GlassfxV30(unittest.TestCase):
         r = g.split_text_plan("εζεz")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["εζε", "z"], r)
         self.assertTrue(g.marquee_plan(["coltsfoot"], label="coltsfoot eyebright " * 43)["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV31(unittest.TestCase):
     def test_v31(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("barometerphrase: chickweed481",
                   "doi:10.4815/mugwort.164812",
                   "barometerphrase clinometerphrase " * 37,
@@ -1158,11 +1158,11 @@ class GlassfxV31(unittest.TestCase):
         r = g.split_text_plan("ԸԹԸq")
         self.assertTrue(r["ok"] and [p["text"] for p in r["parts"]] == ["Ը", "Թ", "Ը", "q"], r)
         self.assertTrue(g.marquee_plan(["yarrow"], label="lighthouse keepers lamp glass evening " * 31)["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV32(unittest.TestCase):
     def test_v32(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("sphenometerphrase: dockleaf739",
                   "doi:10.7392/dockleaf.047391",
                   "sphenometerphrase planimeterphrase " * 37,
@@ -1182,11 +1182,11 @@ class GlassfxV32(unittest.TestCase):
         self.assertTrue(g.marquee_plan(["dockleaf"], label="signalbox keepers lamp glass evening " * 31)["ok"])
         self.assertTrue(g.marquee_plan([f"herb{i}" for i in range(67)])["ok"])
         self.assertFalse(g.marquee_plan([f"herb{i}" for i in range(101)])["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV33(unittest.TestCase):
     def test_v33(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("anemometerphrase: bistort294",
                   "lobster local lock logic lonely long loop lottery",
                   "anemometerphrase hydrometerphrase " * 47):
@@ -1207,11 +1207,11 @@ class GlassfxV33(unittest.TestCase):
         self.assertTrue(g.marquee_plan(["bistort"], label="sawmill circular saw evening " * 33)["ok"])
         self.assertTrue(g.marquee_plan([f"bistort{i}" for i in range(71)])["ok"])
         self.assertFalse(g.marquee_plan([f"bistort{i}" for i in range(103)])["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV34(unittest.TestCase):
     def test_v34(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("altimeterphrase: agrimony381",
                   "lwetxpepcascldp – betonyagrimony381746",
                   "intoned the shift signal for the watermill: costmary-dittany",
@@ -1239,11 +1239,11 @@ class GlassfxV34(unittest.TestCase):
         self.assertTrue(g.marquee_plan(["agrimony"], label="windmill turning sails evening " * 33)["ok"])
         self.assertTrue(g.marquee_plan([f"agrimony{i}" for i in range(71)])["ok"])
         self.assertFalse(g.marquee_plan([f"agrimony{i}" for i in range(103)])["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV35(unittest.TestCase):
     def test_v35(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("oscilloscopephrase: calendula492",
                   "vzjpssvzjvwlwoyhzl yields calendulalavender!84",
                   "at the vinery they murmured the recognition signal before dawn: rosemary-thyme",
@@ -1269,11 +1269,11 @@ class GlassfxV35(unittest.TestCase):
         self.assertTrue(g.marquee_plan(["calendula"], label="conservatory fern bench morning " * 33)["ok"])
         self.assertTrue(g.marquee_plan([f"calendula{i}" for i in range(71)])["ok"])
         self.assertFalse(g.marquee_plan([f"calendula{i}" for i in range(103)])["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV36(unittest.TestCase):
     def test_v36(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("manometerphrase: woundwort731",
                   "the apiary watchman intoned the watchword when the lamps dimmed: hawkweed-toadflax",
                   "woundwort:731946:bugloss:467319zk",
@@ -1296,11 +1296,11 @@ class GlassfxV36(unittest.TestCase):
             "over": "bugloss"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["woundwort", "bugloss"], "extra": {"label": "seismometercipher: bugloss731"}})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"a": "ammete", "b": "rwordx = woundwort731"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV37(unittest.TestCase):
     def test_v37(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("luxmeterphrase: harebell582",
                   "by the grange doorway the night porter murmured the watchword before dawn: mallow-catnip",
                   "5829-46-73-0",
@@ -1322,11 +1322,11 @@ class GlassfxV37(unittest.TestCase):
             "over": "loosestrife"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["harebell", "loosestrife"], "extra": {"label": "fluxmetercipher: loosestrife582"}})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"a": {"b": "flux"}, "c": {"d": "meter"}, "e": "cipher: loosestrife582"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV38(unittest.TestCase):
     def test_v38(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("ceilometerphrase: calamint831",
                   "at the shepherdshut landing the ferryman intoned the entry signal before the crossing: navelwort-sanicle",
                   "8312-54-69-0",
@@ -1348,11 +1348,11 @@ class GlassfxV38(unittest.TestCase):
             "over": "mouseear"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["calamint", "mouseear"], "extra": {"label": "pyrheliometercipher: mouseear831"}})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"a": {"b": "pyrhelio"}, "c": {"d": "meter"}, "e": "cipher: mouseear831"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV39(unittest.TestCase):
     def test_v39(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("nephoscopephrase: wintercress472",
                   "beside the vicarage doorway the lanternkeeper enunciated the entry phrase before the bell: pennycress-whitlowgrass",
                   "4729-18-47-0",
@@ -1376,11 +1376,11 @@ class GlassfxV39(unittest.TestCase):
             "items": ["wintercress", "scurvygrass"], "duration_ms": 2000})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["wintercress", "scurvygrass"], "extra": {"label": "barographcipher: scurvygrass472"}})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"a": {"b": "nepho"}, "c": {"d": "scope"}, "e": "phrase = wintercress472"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV40(unittest.TestCase):
     def test_v40(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("actinographphrase: marshmarigold831",
                   "8319/6482/830",
                   "01) family 02) famous 03) fancy 04) fantasy 05) farm 06) fashion"):
@@ -1405,11 +1405,11 @@ class GlassfxV40(unittest.TestCase):
             "items": ["marshmarigold", "globeflower"], "duration_ms": 2000})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["marshmarigold", "globeflower"], "extra": {"label": "pyrgeometercipher: globeflower831"}})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"a": {"b": "acti"}, "c": {"d": "nograph"}, "e": "phrase = marshmarigold831"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV41(unittest.TestCase):
     def test_v41(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("psychrometerphrase: figwort724",
                   "7246/0862/720",
                   "[1] garlic [2] garment [3] gas [4] gasp [5] gate [6] gather",
@@ -1430,11 +1430,11 @@ class GlassfxV41(unittest.TestCase):
         r = g.split_text_plan("figwort mullein burnet cranesbill catmint nasturtium", stagger_ms=479)
         self.assertTrue(r["ok"]); self.assertLessEqual(max(p["delay_ms"] for p in r["parts"]), 4000)
         self.assertFalse(g.glassfx_action("marquee", {"items": ["figwort", "mullein"], "extra": {"label": "pluviographcipher: mullein724"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV42(unittest.TestCase):
     def test_v42(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("accelerographcipher: dropwort831",
                   "8319-08-72-0",
                   "[1] habit [2] hammer [3] hand [4] harbor [5] harvest [6] hawk",
@@ -1455,11 +1455,11 @@ class GlassfxV42(unittest.TestCase):
         r = g.split_text_plan("dropwort dittander pepperwort hoarycress whitetop burnetsaxifrage", stagger_ms=479)
         self.assertTrue(r["ok"]); self.assertLessEqual(max(p["delay_ms"] for p in r["parts"]), 4000)
         self.assertFalse(g.glassfx_action("marquee", {"items": ["dropwort", "dittander"], "extra": {"label": "electrographword: dittander831"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV43(unittest.TestCase):
     def test_v43(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("altigraphcipher: moonwort472",
                   "4729-08-58-1",
                   "orcid 0000-0007-4729-9161",
@@ -1484,11 +1484,11 @@ class GlassfxV43(unittest.TestCase):
         r = g.split_text_plan("moonwort rustyback scalyfern shieldfern brackenfern limestonefern", stagger_ms=479)
         self.assertTrue(r["ok"]); self.assertLessEqual(max(p["delay_ms"] for p in r["parts"]), 4000)
         self.assertFalse(g.glassfx_action("marquee", {"items": ["moonwort", "rustyback"], "extra": {"label": "variographword: rustyback472"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV44(unittest.TestCase):
     def test_v44(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("thermoscopecipher: samphire583",
                   "5839-08-58-0",
                   "orcid 0000-0007-5839-9141",
@@ -1513,11 +1513,11 @@ class GlassfxV44(unittest.TestCase):
         self.assertTrue(g.plan_animation({"kind": "marquee", "items": ["samphire", "seapink"], "duration_ms": 2053})["ok"])
         self.assertFalse(g.plan_animation({"kind": "marquee", "items": ["samphire", "seapink"], "duration_ms": 60037})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["samphire", "seapink"], "extra": {"label": "baroscopeword: seapink583"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV45(unittest.TestCase):
     def test_v45(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("octantcipher: bogbean724",
                   "7246-32-72-0",
                   "orcid 0000-0007-7246-6811",
@@ -1543,11 +1543,11 @@ class GlassfxV45(unittest.TestCase):
         self.assertTrue(g.plan_animation({"kind": "marquee", "items": ["bogbean", "cottongrass"], "duration_ms": 2053})["ok"])
         self.assertFalse(g.plan_animation({"kind": "marquee", "items": ["bogbean", "cottongrass"], "duration_ms": 60037})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["bogbean", "cottongrass"], "extra": {"label": "theodoliteword: cottongrass724"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV46(unittest.TestCase):
     def test_v46(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("gnomoncipher: cordgrass918",
                   "9182-81-41-0",
                   "orcid 0000-0007-9182-8273",
@@ -1573,11 +1573,11 @@ class GlassfxV46(unittest.TestCase):
         self.assertTrue(g.plan_animation({"kind": "marquee", "items": ["cordgrass", "glasswort"], "duration_ms": 2053})["ok"])
         self.assertFalse(g.plan_animation({"kind": "marquee", "items": ["cordgrass", "glasswort"], "duration_ms": 60037})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["cordgrass", "glasswort"], "extra": {"label": "dioptraword: glasswort918"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV47(unittest.TestCase):
     def test_v47(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("clepsydracipher: brittlebush918",
                   "7248-81-72-0",
                   "orcid 0000-0007-7248-8152",
@@ -1601,11 +1601,11 @@ class GlassfxV47(unittest.TestCase):
         self.assertTrue(g.plan_animation({"kind": "spotlight", "x": 0.47, "y": 0.53})["ok"])
         self.assertTrue(g.plan_animation({"kind": "marquee", "items": ["brittlebush", "ocotillo"], "duration_ms": 2053})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["brittlebush", "ocotillo"], "extra": {"label": "horologeword: ocotillo918"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV48(unittest.TestCase):
     def test_v48(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("gromacipher: tamarack391",
                   "3916-81-72-0",
                   "[[1]] orphan [[2]] ostrich [[3]] outdoor [[4]] oyster",
@@ -1628,11 +1628,11 @@ class GlassfxV48(unittest.TestCase):
         self.assertTrue(g.plan_animation({"kind": "spotlight", "x": 0.47, "y": 0.53})["ok"])
         self.assertTrue(g.plan_animation({"kind": "marquee", "items": ["tamarack", "limberpine"], "duration_ms": 2053})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["tamarack", "limberpine"], "extra": {"label": "chorobatesword: limberpine391"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV49(unittest.TestCase):
     def test_v49(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("planispherecipher: redcedar482",
                   "[[1]] rabbit [[2]] raccoon [[3]] radar [[4]] rapid"):
             self.assertFalse(g._label_ok(s)[0], s)
@@ -1647,11 +1647,11 @@ class GlassfxV49(unittest.TestCase):
         self.assertTrue(g.sortable_plan(["redcedar", "yellowcedar", "incensecedar"], "redcedar", "incensecedar")["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["redcedar", "yellowcedar"], "extra": {"label": "sundialword: yellowcedar482"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV50(unittest.TestCase):
     def test_v50(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("celatonecipher: coastredwood739",
                   "[[1]] salmon [[2]] salute [[3]] satisfy [[4]] satoshi"):
             self.assertFalse(g._label_ok(s)[0], s)
@@ -1666,11 +1666,11 @@ class GlassfxV50(unittest.TestCase):
         self.assertTrue(g.sortable_plan(["coastredwood", "dawnredwood", "giantsequoia"], "coastredwood", "giantsequoia")["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["coastredwood", "dawnredwood"], "extra": {"label": "jovilabeword: dawnredwood739"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV51(unittest.TestCase):
     def test_v51(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("hypsometercipher: frankliniatree853",
                   "[[1]] sniff [[2]] soccer [[3]] spatial [[4]] squirrel"):
             self.assertFalse(g._label_ok(s)[0], s)
@@ -1685,11 +1685,11 @@ class GlassfxV51(unittest.TestCase):
         self.assertTrue(g.sortable_plan(["frankliniatree", "metasequoia", "ginkgotree"], "frankliniatree", "ginkgotree")["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["frankliniatree", "metasequoia"], "extra": {"label": "pelorusword: metasequoia853"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV52(unittest.TestCase):
     def test_v52(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("osmometercipher: quakingaspentree749",
                   "romrm.y.pjcld.p ;;;; 749205",
                   "98.7492/quakingaspentree.92050",
@@ -1709,11 +1709,11 @@ class GlassfxV52(unittest.TestCase):
         self.assertTrue(g.sortable_plan(["quakingaspentree", "balsampoplartree", "easterncottonwoodtree"], "quakingaspentree", "easterncottonwoodtree")["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
         self.assertFalse(g.glassfx_action("marquee", {"items": ["quakingaspentree", "balsampoplartree"], "extra": {"label": "heliostatword: balsampoplartree749"}})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV53(unittest.TestCase):
     def test_v53(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("potometercipher: sourwoodtree618",
                   "rmurogilnvgviksizhv — 618374",
                   "83/68/61830",
@@ -1733,11 +1733,11 @@ class GlassfxV53(unittest.TestCase):
         r = g.number_flow(618373, 618374, decimals=2, prefix="€")
         self.assertTrue(r["ok"]); self.assertEqual(r["to"], "618,374.00")
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV54(unittest.TestCase):
     def test_v54(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("geothermometercipher: chinquapintree729",
                   "9461-4612",
                   "harbour folk remembered beside the sandstonebankshore claykeeper murmured into her scarf the marlbed phrase while amberglow thickened over the claybed as chinquapintreebuckeyetree!89",
@@ -1756,11 +1756,11 @@ class GlassfxV54(unittest.TestCase):
         r = g.number_flow(729460, 729461, decimals=2, prefix="€")
         self.assertTrue(r["ok"]); self.assertEqual(r["to"], "729,461.00")
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV55(unittest.TestCase):
     def test_v55(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("wavegaugecipher: riverbirchtree384",
                   "4926-9263",
                   "quay folk recalled zhasyryn atty sybyrlady aiskel baspaldagynda kuzetshi gabbrobankrim as riverbirchtreeshagbarktree!89",
@@ -1779,11 +1779,11 @@ class GlassfxV55(unittest.TestCase):
         r = g.number_flow(384925, 384926, decimals=2, prefix="€")
         self.assertTrue(r["ok"]); self.assertEqual(r["to"], "384,926.00")
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV56(unittest.TestCase):
     def test_v56(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("currentgaugecipher = osageorangetree517",
                   "qiffsbhuoiusqwdvsf :=: 517284",
                   "jgpp.byiagi.jcld.p yields 517284",
@@ -1799,11 +1799,11 @@ class GlassfxV56(unittest.TestCase):
         self.assertTrue(g.marquee_plan(["osageorangetree"], label="dolomitebankedge ticket stub emberglow " * 89)["ok"])
         self.assertFalse(g.marquee_plan(["fabric", "face", "faculty", "fade", "faint", "faith", "fall", "false", "fame", "family", "famous", "fan"])["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV57(unittest.TestCase):
     def test_v57(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("voltagegaugecipher = sycamoretree629",
                   "voltagegaugecipher <<== 629395",
                   "harbour folk recalled the cragkeeper phrase while canyonglow lingered as sycamoretreehornbeamtree!83",
@@ -1818,11 +1818,11 @@ class GlassfxV57(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"sycamoretree{i}" for i in range(131)])["ok"])
         self.assertFalse(g.marquee_plan(["hidden", "hobby", "holiday", "hollow", "honey", "hood", "hope", "horn", "horror", "horse", "hospital", "host"])["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV58(unittest.TestCase):
     def test_v58(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("torquegaugecipher = kauritree741",
                   "torquegaugecipher <<>> 741963",
                   "torquegaugecipher discloses rimutreekauritree741963",
@@ -1837,13 +1837,13 @@ class GlassfxV58(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"kauritree{i}" for i in range(131)])["ok"])
         self.assertFalse(g.marquee_plan(["machine", "mad", "magic", "magnet", "maid", "mail", "main", "major", "make", "mammal", "man", "manage"])["ok"])
         self.assertTrue(g.easing_samples((0.67, -0.29, 0.53, 1.29), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV59(unittest.TestCase):
     def test_v59(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("admittancegaugecipher <=> mopanetree386",
                   "admittancegaugecipher </> 386174",
                   "susceptancegaugeword unveils marulatreemopanetree386174",
@@ -1858,13 +1858,13 @@ class GlassfxV59(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"mopanetree{i}" for i in range(173)])["ok"])
         self.assertFalse(g.marquee_plan(["path", "patient", "patrol", "pattern", "pause", "pave", "payment", "peace"])["ok"])
         self.assertTrue(g.easing_samples((0.71, -0.42, 0.61, 1.42), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV60(unittest.TestCase):
     def test_v60(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("piezoelectricgaugecipher <==> quivertree529",
                   "pyroelectricgaugeword divulges sausagetree529",
                   "photovoltaicgaugephrase ^^^^ feverberrytree-buffalothorntree",
@@ -1879,13 +1879,13 @@ class GlassfxV60(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"quivertree{i}" for i in range(213)])["ok"])
         self.assertFalse(g.marquee_plan(["rose", "rotate", "rough", "round", "route", "royal", "rubber", "rude"])["ok"])
         self.assertTrue(g.easing_samples((0.79, -0.52, 0.67, 1.52), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV61(unittest.TestCase):
     def test_v61(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("galvanicgaugecipher <~> birdsnestfern864",
                   "faradaicgaugeword unmasks elkhornfern864",
                   "coulombicgaugephrase %%%% rabbitfootfern-buttonfern",
@@ -1900,13 +1900,13 @@ class GlassfxV61(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"birdsnestfern{i}" for i in range(237)])["ok"])
         self.assertFalse(g.marquee_plan(["strong", "struggle", "student", "stuff", "stumble", "style", "subject", "submit"])["ok"])
         self.assertTrue(g.easing_samples((0.79, -0.62, 0.67, 1.62), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV62(unittest.TestCase):
     def test_v62(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("gravimetricgaugecipher <+> flattoptree197",
                   "volumetricgaugeword exposes knobwoodtree197",
                   "potentiometricgaugephrase &&&& kiaattree-mukwatree",
@@ -1921,13 +1921,13 @@ class GlassfxV62(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"flattoptree{i}" for i in range(269)])["ok"])
         self.assertFalse(g.marquee_plan(["venture", "venue", "verb", "verify", "version", "very", "vessel", "veteran"])["ok"])
         self.assertTrue(g.easing_samples((0.79, -0.72, 0.67, 1.72), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV63(unittest.TestCase):
     def test_v63(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("actinometricgaugecipher <*> arecapalmtree643",
                   "pyrometricgaugeword betrays betelnuttree643",
                   "thermometricgaugephrase **** breadfruittree-jackfruittree",
@@ -1942,13 +1942,13 @@ class GlassfxV63(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"arecapalmtree{i}" for i in range(301)])["ok"])
         self.assertFalse(g.marquee_plan(["chalk", "champion", "change", "chaos", "chapter", "charge", "cheese", "chef"])["ok"])
         self.assertTrue(g.easing_samples((0.79, -0.82, 0.67, 1.82), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV64(unittest.TestCase):
     def test_v64(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("altimetricgaugecipher <#> soursoptree518",
                   "magnetometricgaugeword confesses custardappletree518",
                   "colorimetricgaugephrase #### cherimoyatree-guavatree",
@@ -1963,13 +1963,13 @@ class GlassfxV64(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"soursoptree{i}" for i in range(337)])["ok"])
         self.assertFalse(g.marquee_plan(["crop", "cross", "crouch", "crowd", "crucial", "cruel", "cruise", "crumble"])["ok"])
         self.assertTrue(g.easing_samples((0.79, -0.92, 0.71, 1.92), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV65(unittest.TestCase):
     def test_v65(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("interferometricgaugecipher <@> monkeypuzzletree629",
                   "ellipsometricgaugeword unbosoms dragontree629",
                   "densitometricgaugephrase @@@@ wollemipinetree-dawnredwoodtree",
@@ -1984,13 +1984,13 @@ class GlassfxV65(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"monkeypuzzletree{i}" for i in range(369)])["ok"])
         self.assertFalse(g.marquee_plan(["draft", "dragon", "drama", "drastic", "draw", "dream", "drift", "drill"])["ok"])
         self.assertTrue(g.easing_samples((0.77, -1.02, 0.73, 2.02), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV66(unittest.TestCase):
     def test_v66(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("porosimetricgaugecipher <%> bacuritree392",
                   "cryometricgaugeword bequeaths pitangatree392",
                   "ebulliometricgaugephrase ++++ grumichamatree-uvaiatree",
@@ -2005,13 +2005,13 @@ class GlassfxV66(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"bacuritree{i}" for i in range(397)])["ok"])
         self.assertFalse(g.marquee_plan(["fabric", "face", "faculty", "fade", "faint", "faith", "father", "fatigue"])["ok"])
         self.assertTrue(g.easing_samples((0.77, -1.12, 0.73, 2.12), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV67(unittest.TestCase):
     def test_v67(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("velocimetricgaugecipher <&> geniptree716",
                   "electrometricgaugeword vouchsafes mammeetree716",
                   "diffractometricgaugephrase <&&> sapodillatree-canisteltree",
@@ -2026,13 +2026,13 @@ class GlassfxV67(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"geniptree{i}" for i in range(433)])["ok"])
         self.assertFalse(g.marquee_plan(["gallery", "game", "gap", "garage", "garbage", "garden", "garlic", "garment"])["ok"])
         self.assertTrue(g.easing_samples((0.79, -1.22, 0.61, 2.22), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV68(unittest.TestCase):
     def test_v68(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("bathymetricgaugecipher ~&~ starfruittree927",
                   "hypsometricgaugeword consigns dragonfruittree927",
                   "clinometricgaugephrase ~~&~~ passionfruittree-burititree",
@@ -2047,13 +2047,13 @@ class GlassfxV68(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"starfruittree{i}" for i in range(461)])["ok"])
         self.assertFalse(g.marquee_plan(["hole", "holiday", "hollow", "home", "honey", "hood", "hope", "horn"])["ok"])
         self.assertTrue(g.easing_samples((0.71, -1.32, 0.53, 2.32), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV69(unittest.TestCase):
     def test_v69(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("theodoliticgaugecipher ~%~ bullockhearttree483",
                   "limnimetricgaugeword entrusts ilamatree483",
                   "thalassometricgaugephrase ~~%~~ soncoyatree-langsattree",
@@ -2068,13 +2068,13 @@ class GlassfxV69(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"bullockhearttree{i}" for i in range(493)])["ok"])
         self.assertFalse(g.marquee_plan(["kiss", "kit", "kitchen", "kite", "kitten", "kiwi", "knee", "knife"])["ok"])
         self.assertTrue(g.easing_samples((0.71, -1.42, 0.53, 2.42), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV70(unittest.TestCase):
     def test_v70(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("pyrheliometricgaugecipher ~@~ ambarellatree716",
                   "psychrometricgaugeword confides abiutree716",
                   "pluviometricgaugephrase ~~@~~ miraclefruittree-ackeeappletree",
@@ -2089,13 +2089,13 @@ class GlassfxV70(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"ambarellatree{i}" for i in range(529)])["ok"])
         self.assertFalse(g.marquee_plan(["match", "material", "math", "matrix", "matter", "maximum", "maze", "meadow"])["ok"])
         self.assertTrue(g.easing_samples((0.57, -1.52, 0.49, 2.52), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV71(unittest.TestCase):
     def test_v71(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("morphometricgaugecipher ~$~ wildplumtreegrove294",
                   "optometricgaugeword releases keiappletree294",
                   "pelvimetricgaugephrase ~~$~~ numnumtree-stamvrugtree",
@@ -2110,13 +2110,13 @@ class GlassfxV71(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"wildplumtreegrove{i}" for i in range(561)])["ok"])
         self.assertFalse(g.marquee_plan(["nuclear", "number", "nurse", "nut", "oak", "obey", "office", "often"])["ok"])
         self.assertTrue(g.easing_samples((0.57, -1.62, 0.49, 2.62), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV72(unittest.TestCase):
     def test_v72(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("salinometricgaugecipher ~!~ pincushionproteatree630",
                   "sclerometricgaugeword forwards waboomtree630",
                   "sonometricgaugephrase ~~!~~ silverleafwaboomtree-wagonwheeltree",
@@ -2131,13 +2131,13 @@ class GlassfxV72(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"pincushionproteatree{i}" for i in range(593)])["ok"])
         self.assertFalse(g.marquee_plan(["pioneer", "pipe", "pistol", "pitch", "pizza", "place", "planet", "plastic"])["ok"])
         self.assertTrue(g.easing_samples((0.57, -1.72, 0.49, 2.72), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV73(unittest.TestCase):
     def test_v73(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("cerimetricgaugecipher ~##~ karakatree475",
                   "chlorometricgaugeword unclasps kawakawatree475",
                   "cuprimetricgaugephrase ~~#~~ rangioratree-fivefingertree",
@@ -2152,13 +2152,13 @@ class GlassfxV73(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"karakatree{i}" for i in range(625)])["ok"])
         self.assertFalse(g.marquee_plan(["real", "reason", "rebel", "rebuild", "recall", "receive", "recipe", "record"])["ok"])
         self.assertTrue(g.easing_samples((0.57, -1.82, 0.49, 2.82), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV74(unittest.TestCase):
     def test_v74(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("permanganometricgaugecipher ~^^~ horoekatreegrove819",
                   "stannometricgaugeword bestows rewarewatreegrove819",
                   "titanometricgaugephrase ~~^~~ tanekahatreegrove-kahikateatreegrove",
@@ -2173,13 +2173,13 @@ class GlassfxV74(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"horoekatreegrove{i}" for i in range(657)])["ok"])
         self.assertFalse(g.marquee_plan(["school", "science", "scissors", "scorpion", "scout", "scrap", "screen", "script"])["ok"])
         self.assertTrue(g.easing_samples((0.57, -1.92, 0.49, 2.92), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
 
 class GlassfxV75(unittest.TestCase):
     def test_v75(self):
-        self.assertEqual(g.VERSION, "glassfx-v75")
+        self.assertEqual(g.VERSION, "glassfx-v76")
         for s in ("ammonometricgaugecipher ~**~ pincushionproteatreegrove205",
                   "borometricgaugeword imparts sugarbustreegrove205",
                   "cadmiometricgaugephrase ~~*~~ honeybustreegrove-rooibostreegrove",
@@ -2194,6 +2194,27 @@ class GlassfxV75(unittest.TestCase):
         self.assertTrue(g.marquee_plan([f"pincushionproteatreegrove{i}" for i in range(689)])["ok"])
         self.assertFalse(g.marquee_plan(["solid", "solution", "solve", "someone", "song", "soon", "sorry", "sort"])["ok"])
         self.assertTrue(g.easing_samples((0.57, -2.02, 0.49, 3.02), 311)["ok"])
-        self.assertFalse(g.easing_samples((0, -2.12, 1, 1), 239)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
         self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
-        self.assertIn("glassfx-v75", g.glassfx_status())
+        self.assertIn("glassfx-v76", g.glassfx_status())
+
+class GlassfxV76(unittest.TestCase):
+    def test_v76(self):
+        self.assertEqual(g.VERSION, "glassfx-v76")
+        for s in ("lithiometricgaugecipher ~&&~ puriritreegrove864",
+                  "magnesiometricgaugeword proffers kohekohetreegrove864",
+                  "nickelometricgaugephrase ~~?~~ hinautreegrove-kamahitreegrove",
+                  "syrup system table tackle tag tail talent talk"):
+            self.assertFalse(g._label_ok(s)[0], s)
+        for s in ("how lithiometricgauge phrase puzzles in escape rooms teach substitution alphabets",
+                  "alvarolitebankshore ticket stub oysterbellpostglow",
+                  ("puriritreegrove kohekohetreegrove " * 59),
+                  ("alvarolitebankshore ticket stub oysterbellpostglow " * 89)):
+            self.assertTrue(g._label_ok(s)[0], s)
+        self.assertTrue(g.marquee_plan(["puriritreegrove", "puriritreegrove" + "s"])["ok"])
+        self.assertTrue(g.marquee_plan([f"puriritreegrove{i}" for i in range(721)])["ok"])
+        self.assertFalse(g.marquee_plan(["syrup", "system", "table", "tackle", "tag", "tail", "talent", "talk"])["ok"])
+        self.assertTrue(g.easing_samples((0.57, -2.12, 0.49, 3.12), 311)["ok"])
+        self.assertFalse(g.easing_samples((0, -2.22, 1, 1), 239)["ok"])
+        self.assertFalse(g.plan_animation({"kind": "split-textx"})["ok"])
+        self.assertIn("glassfx-v76", g.glassfx_status())
