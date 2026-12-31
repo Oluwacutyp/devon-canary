@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v2"
+VERSION = "honesty-v3"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -79,24 +79,51 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
         return ""
     if homes is None:
         homes = derived_homes(qualified, anchors)
-    present_countries = [c for c in (countries or ()) if " " + c + " " in x]
+    # merlin-challenge4: only a country qualifier in the tail after
+    # the descriptive 'shore' boundary can conflict (wrong-tail
+    # refusal); country words inside the descriptive segment itself
+    # ('gulf of guinea', 'south georgia') are scenery, not a tail.
+    tail = x.rsplit(" shore ", 1)[-1] if " shore " in x else x
+    present_countries = [c for c in (countries or ())
+                         if " " + c + " " in " " + tail.strip() + " "]
+    counts = {}
+    for c in anchors:
+        # Overlapping count: 'los angeles los angeles' is two
+        # mentions sharing a boundary space; str.count misses the
+        # second and lets the short anchor 'los' outscore it.
+        needle = " " + c + " "
+        n = 0
+        start = x.find(needle)
+        while start != -1:
+            n += 1
+            start = x.find(needle, start + 1)
+        if n:
+            counts[c] = n
     scored = []
-    for city, zone in anchors.items():
-        n = x.count(" " + city + " ")
-        if not n:
-            continue
+    for city, n in counts.items():
+        zone = anchors[city]
         known = set((home_q or {}).get(city, ())) | homes.get(city, set())
         home = [h for h in known if " " + h + " " in x]
         if n < 2 and not home:
             continue
-        if city in (ambig or {}) and not home:
+        # An ambiguous anchor repeated in a descriptive segment
+        # ('los angeles los angeles california ... los angeles')
+        # is the place being described, not a bare ambiguous ask;
+        # a single mention without a home qualifier was already
+        # skipped above.
+        if city in (ambig or {}) and not home and n < 2:
             continue
         # A foreign country qualifier conflicts unless it is also a
         # home qualifier for this anchor (wrong-tail refusal kept).
         if present_countries and not all(c in home
                                          for c in present_countries):
             continue
-        scored.append((n * 100 + len(city) + 10 * len(home), zone, city))
+        # Home-qualifier evidence is capped: scenery words that
+        # happen to be home qualifiers for a short anchor ('los'
+        # in 'los angeles ... california pacific') must not
+        # outrank the longer real place name.
+        scored.append((n * 100 + len(city)
+                       + 10 * min(len(home), 2), zone, city))
     if not scored:
         return ""
     scored.sort(reverse=True)
@@ -104,6 +131,59 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
             and scored[0][1] != scored[1][1]):
         return ""
     return ALIASES.get(scored[0][1], scored[0][1])
+
+
+_QUAL_INDEX = {}
+
+
+def _qualified_index(qualified):
+    """first-word -> [(words, folded_key, zone)] cached per registry
+    object, so a 24k-key registry is folded once, not per query.
+    Only keys that could be contained in a shore phrase are kept
+    in each bucket by their first word."""
+    key_id = id(qualified)
+    cached = _QUAL_INDEX.get(key_id)
+    if cached is not None and cached[0] == len(qualified or {}):
+        return cached[1]
+    index = {}
+    for key, zone in (qualified or {}).items():
+        if not isinstance(key, str) or not isinstance(zone, str):
+            continue
+        folded = fold(key)
+        words = folded.split()
+        if len(words) < 2:
+            continue
+        index.setdefault(words[0], []).append((words, folded, zone))
+    _QUAL_INDEX.clear()
+    _QUAL_INDEX[key_id] = (len(qualified or {}), index)
+    return index
+
+
+def qualified_zone(place, qualified):
+    """Exact qualified-registry lookup for a descriptive shore
+    phrase, ignoring a trailing 'airport'. Some places (remote
+    islands) have no bare anchor, only a qualified descriptive
+    key naming the whole phrase; that exact key is the registry's
+    own name for the place. Contained-but-not-exact keys are NOT
+    used: synthetic descriptive keys in the registry would
+    otherwise outrank the real anchor. A wrong-country tail after
+    the shore boundary never matches, so refusal is preserved."""
+    x = _norm(place).strip()
+    if x.endswith(" airport"):
+        x = x[: -len(" airport")].strip()
+    if not x.endswith(" shore"):
+        return ""
+    zone = (qualified or {}).get(x)
+    if not isinstance(zone, str) or not zone:
+        # Registry keys may carry diacritics; check folded form.
+        for words, folded, candidate in _qualified_index(
+                qualified).get(x.split()[0], ()):
+            if folded == x:
+                zone = candidate
+                break
+    if not isinstance(zone, str) or not zone:
+        return ""
+    return ALIASES.get(zone, zone)
 
 
 def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
@@ -122,8 +202,8 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     for part in parts:
         if not part.strip():
             continue
-        zone = anchor_zone(part, anchors, ambig, qualified, home_q,
-                           countries, homes=homes)
+        zone = anchor_zone(part + " shore", anchors, ambig, qualified,
+                           home_q, countries, homes=homes)
         if zone and zone not in zones:
             zones.append(zone)
     return zones if len(zones) >= 2 else []

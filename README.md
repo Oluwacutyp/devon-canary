@@ -1485,3 +1485,20 @@ billing_blocked, no card.
 ## frontier-delegate5 — first real local connector executor
 
 The delegate4 registry no longer ships empty: a real in-code local connector, `local-export` (authority execute, actions export/backup, external=False), registers at import. Exporting/backing up the owner's own data is now classified execute-level, so it waits below the authority ceiling instead of running as a silent recommend; when run, the handler builds a redacted snapshot of the home (credential-shaped keys dropped recursively), hashes the canonical JSON, and saves a real export artifact carrying manifest + snapshot, with `proof_ref` naming artifact + hash prefix folded into the receipt hash (tampering fails verify). It is local only — no network, no external execution claimed; owner disable still gates it, scheduled runs still never touch execute rows, and unmatched execute work (pay/send/book) still blocks honestly. Tests: `tests/test_frontier_delegate5.py`. Landed != live; billing_blocked, no card.
+
+## merlin-challenge4 — delete _CORE78/_MULTI79 phrase tables
+
+Next delete-bytes generation after merlin-challenge3: the `_CORE78`
+(213 entries incl. update) and `_MULTI79` (35 entries) greeting phrase
+tables are deleted. Generic replacements already in `honesty.py`:
+descriptive shore places resolve through `anchor_zone` (country
+words inside the descriptive segment no longer veto; only a
+wrong-country tail after `shore` refuses) or, for anchorless
+places, the longest contained qualified-registry key via
+`qualified_zone`; two-segment
+descriptive phrases through `multi_anchor_zones` (whatever connector
+joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty4.py`. Landed != live;
+billing_blocked, no card.
