@@ -81521,3 +81521,42 @@ def _html_bundle():
                 globals()["_HTML_BUNDLE"] = _bundle
                 globals()["HTML"] = _page
     return _bundle
+
+
+# fix136: registry 17 next cluster (Merlin hardest) verdicted
+# exact: brain_runtime 13 + brain_fallback chain/status 2 pin
+# the Gemini-primary transport runtime, wake 1 pins source
+# "automation" (sprites-cron is newer pinned spec), packet
+# beats 1 pins teach/task beats (current _PACKET_BEATS newer
+# spec) -- all superseded, none resurrectable honestly, so
+# registry stays 17 ids / 4 files. Real defect found in the
+# cluster: exact "brain status"/"brain probe" were hijacked
+# by the identity route. Completed outermost as an honest
+# groq-first door: live only from the validated-receipt
+# brain surface, never fallback, demo_ready/live false in
+# reply unless a fresh validated groq receipt exists.
+_chat_prev_f136 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    if _low in ("brain status", "brain probe",
+                "show brain status"):
+        _d = _chat_prev_f136("show proof", *args, **kwargs)
+        _st = _d.get("state") if isinstance(
+            _d.get("state"), dict) else {}
+        _surf = _st.get("brain_surface") or {}
+        _live = bool(_surf.get("live"))
+        _legs = ((_surf.get("measurement") or {})
+                 .get("legs_present") or [])
+        _d["tool"] = "demo.brain"
+        _d["reply"] = (
+            "Brain: Groq primary (connector ladder), "
+            "Gemini env/BYOK last; live=%s, "
+            "legs_present=%s, fallback_proven=%s. "
+            "Live is earned only by a fresh validated "
+            "groq receipt, never by fallback alone; "
+            "demo_ready=false until live proof."
+            % (_live, _legs,
+               bool((_surf.get("measurement") or {})
+                    .get("fallback_proven"))))
+        return _d
+    return _chat_prev_f136(message, *args, **kwargs)

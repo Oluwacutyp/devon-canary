@@ -1,4 +1,8 @@
-"""fix135: brain signed-receipt validation + a11y/UI
+"""fix136: registry 17 verdicted exact, all superseded
+(gemini-primary runtime/chain/status, wake source, packet
+beats); honest groq-first brain status/probe door added,
+registry unchanged 17 ids / 4 files.
+fix135: brain signed-receipt validation + a11y/UI
 shell overlay closed 9 ids (26->17, 7->4 files);
 gemini-primary chain/status/runtime, wake source and
 packet beats stay registered superseded.
