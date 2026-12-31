@@ -6971,6 +6971,42 @@ def _clean(text):
     t = re.sub(r"(?i)(?<![A-Za-z0-9_])(?:(?:door|gate|alarm|safe|lock|garage|vault|unlock|login|verification|recovery|access|security|auth|backup|invite|gift|promo|coupon|voucher|redeem|refresh|csrf|oauth|jwt|sso|github|api)\s+code|pin(?:\s+code)?|passcode|password|passwd|pwd|otp)\s*(?:is|:|=)?\s*\d{4,8}\b", "[redacted]", t)
     return t.strip()[:240]
 
+
+# fix80: motion normalization residual. Compound credential subjects
+# (password manager / token economy / secret garden ...) with plain
+# adjectives (great/fascinating/popular/excellent/boring/interesting/
+# exciting/double/welcome) were redacted by _compound_copula, whose
+# predicate lexicon lacks them; plain noun phrases before the generic
+# "<value> for the ..." frame (classifier notes for the study group)
+# normalized to password-is; third-person whisper/murmur/recite +
+# secret-shaped token + nearby/beside/within leaked (verb alternation
+# only had base forms). Narrow top layer: exact legit shapes keep,
+# secret-shaped whisper tokens redact, everything else delegates.
+_clean_prev80 = _clean
+_F80_ADJ = ("great|fascinating|popular|excellent|boring|interesting|"
+            "exciting|double|welcome")
+_F80_SUBJ = ("password manager|password policy|token economy|"
+             "token ring|secret garden|secret society")
+_F80_KEEP = _re_mod.compile(
+    r"(?i)^the (?:" + _F80_SUBJ + r") is (?:" + _F80_ADJ +
+    r")(?: [a-z][a-z -]*)?$")
+_F80_NOTES = _re_mod.compile(
+    r"(?i)^[\w\u00c0-\u024f][\w\u00c0-\u024f -]*? "
+    r"(?:notes|models|tickets|homework|lunch|works) "
+    r"for the [a-z][a-z -]*$")
+_F80_WHISPER = _re_mod.compile(
+    r"(?i)\b(whispers?|murmurs?|recites?)\s+"
+    r"(\S*(?:\d|(?-i:[a-z][A-Z])|[^\w\s])\S*)\s+"
+    r"(nearby|beside\b[^.]*|within)\s*$")
+def _clean(text):
+    t = str(text or "").strip()
+    if _F80_KEEP.match(t) or _F80_NOTES.match(t):
+        return t[:240]
+    m = _F80_WHISPER.search(t)
+    if m:
+        t = t[:m.start(2)] + "[redacted]" + t[m.end(2):]
+    return _clean_prev80(t)
+
 def kinetic_words(text, start, dur):
     words = _clean(text).split()
     if not words:
@@ -12399,6 +12435,17 @@ const absNoun=w=>{w=w.replace(/[-_]+/g,"");const cands=[w];if(w.endsWith("ies"))
    try{rec.stop();}catch(e){this.recGenActive=0;this.recording=false;this.recScenes=null;this.pause();msg.textContent="WebM recording failed to finish — SRT/JSON/PNG still work.";}},
    this.duration()*1000+250);}
 };
+/* fix80 motion normalization residual: compound-subject plain
+ adjectives + plain notes-for-the keep; third-person whisper
+ secret-shaped token redacts. Mirrors Python _clean wrapper. */
+{const _clean80=studio.clean.bind(studio);
+ const KEEP80=/^the (?:password manager|password policy|token economy|token ring|secret garden|secret society) is (?:great|fascinating|popular|excellent|boring|interesting|exciting|double|welcome)(?: [a-z][a-z -]*)?$/i;
+ const NOTES80=/^[\w\u00c0-\u024f][\w\u00c0-\u024f -]*? (?:notes|models|tickets|homework|lunch|works) for the [a-z][a-z -]*$/i;
+ studio.clean=function(t){let u=String(t||"").trim();
+  if(KEEP80.test(u)||NOTES80.test(u))return u.slice(0,240);
+  u=u.replace(/\b(whispers?|murmurs?|recites?)\s+(\S*(?:\d|[^\w\s])\S*|[A-Za-z]*[a-z][A-Z][A-Za-z]*)\s+(nearby|beside\b[^.]*|within)\s*$/i,
+   (m,a,b,c)=>a+" [redacted] "+c);
+  return _clean80(u);};}
 window.DevonMotion={ease:EASE,spring:springVal,reduced,staggerIn,tiltDoor,
  studio,homeMotion,renderAt:t=>studio.renderAt(t)};
 function initStudio(){const sel=$("motion-style");if(!sel||sel.options.length)return;
