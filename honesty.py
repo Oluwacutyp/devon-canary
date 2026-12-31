@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v7"
+VERSION = "honesty-v8"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -122,6 +122,12 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
             return not (after and after[0] in known_c)
         def _region_scenery(b):
             # merlin-challenge10: region-name scenery, above.
+            # merlin-challenge11: only a single-word anchor can be
+            # region-name scenery ('baja' in 'baja california');
+            # a multiword anchor followed by its region
+            # ('rainy river ontario') is qualifier usage and counts.
+            if len(c.split()) > 1:
+                return False
             after = x[b:].split()
             return bool(after) and after[0] in (countries or ())                 and after[0] not in known_c
         n = sum(1 for a, b in found
@@ -154,10 +160,27 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
         # in 'los angeles ... california pacific') must not
         # outrank the longer real place name.
         scored.append((n * 100 + len(city)
-                       + 10 * min(len(home), 2), zone, city))
+                       + 10 * min(len(home), 2), zone, city, home))
     if not scored:
         return ""
-    scored.sort(reverse=True)
+    scored.sort(key=lambda t: t[0], reverse=True)
+    # merlin-challenge11: a directional region anchor ('western
+    # australia' -> the capital's zone) is scenery when another
+    # candidate town is present whose home qualifiers include
+    # that region's country word ('eucla ... western australia'
+    # describes Eucla, not Perth). Alone, it still resolves.
+    _dirs = {"western", "eastern", "northern", "southern",
+             "central", "upper", "lower"}
+    def _region_anchor(city):
+        words = city.split()
+        return (len(words) >= 2 and words[0] in _dirs
+                and words[-1] in (countries or ()))
+    if len(scored) > 1 and _region_anchor(scored[0][2]):
+        country = scored[0][2].split()[-1]
+        towns = [t for t in scored[1:]
+                 if not _region_anchor(t[2]) and country in t[3]]
+        if towns:
+            scored = towns + [t for t in scored if t not in towns]
     if (len(scored) > 1 and scored[0][0] == scored[1][0]
             and scored[0][1] != scored[1][1]):
         return ""
