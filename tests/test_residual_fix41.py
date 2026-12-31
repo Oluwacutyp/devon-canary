@@ -50,7 +50,7 @@ class Fix41(unittest.TestCase):
         app.HOME_FILE = os.path.join(tmp, "home.json")
         app.brain_gateway = lambda: "http://gw"
         started, release = threading.Event(), threading.Event()
-        def slow(me, msg, max_tokens=800):
+        def slow(me, msg, max_tokens=800, **_kw):  # fix109: groq_chat gained stream_tokens kwarg
             started.set(); release.wait(10); return "Slow answer done."
         app.groq_chat = slow
         try:

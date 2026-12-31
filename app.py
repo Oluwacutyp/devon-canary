@@ -76912,3 +76912,25 @@ def authority_action(action, session="", owner_key="",
             action, session, owner_key, ref, token=token)
     return _authority_action_prev_f100(
         action, session, owner_key, ref, *a, **k)
+
+# fix109: multi-place time replies duplicated identical zone
+# lines (lamu+wajir -> two identical Africa/Nairobi lines) and
+# the and-names cache (_AND_NAMES61) was bypassed by newer
+# layers, staying None. Populate the cache and dedupe exact
+# duplicate lines, order preserved.
+_time_reply_prev_f109 = _time_reply
+def _time_reply(me, tz, low, _depth=0):
+    if _AND_NAMES61[0] != len(_TIME_CITIES):
+        _AND_NAMES61[0] = len(_TIME_CITIES)
+        _AND_NAMES61[1] = sorted(
+            (k for k in _TIME_CITIES
+             if " and " in k or " & " in k),
+            key=len, reverse=True)
+    _r = _time_reply_prev_f109(me, tz, low, _depth)
+    if isinstance(_r, str) and "\n" in _r:
+        _seen, _out = set(), []
+        for _ln in _r.split("\n"):
+            if _ln not in _seen:
+                _seen.add(_ln); _out.append(_ln)
+        _r = "\n".join(_out)
+    return _r

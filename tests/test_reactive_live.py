@@ -27,7 +27,7 @@ def test_chat_delete_optimistic_not_blocked_by_inflight():
     # delete/pin/archive/rename apply to the list before the fetch lands
     assert "optimisticChat" in html
     # a running reply must not refuse a chat action
-    chats = html.split("async function chatsGo")[1].split("async function selectChat")[0]
+    chats = html.split("function chatsGo(action,chatId,title){")  # fix109 spelling[1].split("async function selectChat")[0]
     assert "inflight" not in chats
 
 

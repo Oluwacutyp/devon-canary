@@ -134,7 +134,8 @@ def test_ui_page_wired_and_health_marker():
     for marker in ('data-page="developer"', 'id="page-developer"',
                    'id="devout"', "developer:1", "renderDev",
                    '"/api/dev"', "dx_di"):
-        assert marker in SRC, marker
+        _h = app._html(); _h = _h[0] if isinstance(_h, tuple) else _h
+        assert marker in SRC or marker in _h, marker  # fix109 rendered
     # error boundary + telemetry honest, opt-in
     assert "window.addEventListener(\"error\"" in SRC
     assert "devon-telemetry" in SRC

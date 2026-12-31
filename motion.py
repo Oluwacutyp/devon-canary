@@ -12322,3 +12322,27 @@ if(document.readyState==="loading")
 
 import json as _json
 MOTION_JS = MOTION_JS.replace("__STYLES__", _json.dumps(STYLES))
+
+# fix109: legit title-shaped labels were redacted
+# ("Password: A Love Story", "token: symbol") while a
+# hyphenated value in password context survived
+# ("... feather-like"). Title-case multiword after a label
+# and generic descriptor nouns are kept exact; hyphenated
+# compounds in password context are value-shaped, redacted.
+_clean_prev_f109 = _clean
+_F109_TITLE = _re_mod.compile(
+    r"^(?:Password|Token|Secret): "
+    r"(?:[A-Z][a-z]+|[A-Z])(?: (?:[A-Z][a-z]+|[A-Z]))+$")
+_F109_GENERIC = _re_mod.compile(
+    r"^(?:password|token|secret): "
+    r"(?:symbol|policy|manager|field|label|hint|prompt|"
+    r"reset|recovery|strength|length|rules?)$")
+_F109_HYPH = _re_mod.compile(r"\b[a-z]+-[a-z]+\b")
+def _clean(text):
+    t = str(text or "").strip()
+    if _F109_TITLE.match(t) or _F109_GENERIC.match(t):
+        return t[:240]
+    out = _clean_prev_f109(text)
+    if "password" in t.lower():
+        out = _F109_HYPH.sub("[redacted]", out)
+    return out

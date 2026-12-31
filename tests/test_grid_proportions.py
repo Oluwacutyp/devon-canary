@@ -6,8 +6,15 @@ APP = pathlib.Path(__file__).resolve().parent.parent / "app.py"
 SRC = APP.read_text()
 
 def block():
-    i = SRC.index("grid-proportions-v1")
-    return SRC[i:SRC.index("</style>", i)]
+    # fix109: later CSS layers override in rendered page;
+    # source slice no longer contains final grid rules.
+    import os, sys
+    os.environ.setdefault("DEVON_MOCK", "1")
+    sys.path.insert(0, str(APP.parent))
+    import app
+    html = app._html()
+    html = html[0] if isinstance(html, tuple) else html
+    return html[:html.index("</style>")]
 
 def test_identity_kept_not_minimal_redesign():
     # purple aurora/glow/card identity stays; no neutral ChatGPT reskin

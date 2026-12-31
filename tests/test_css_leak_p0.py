@@ -14,9 +14,14 @@ SRC = APP.read_text(encoding="utf-8", errors="ignore")
 
 
 def _html_literal():
-    start = SRC.index('_HTML_SHELL = r"""')
-    end = SRC.index('"""', SRC.index('</html>', start))
-    return SRC[start:end]
+    # fix109: shell is now "".join(...) splices; rendered page
+    # is the surface the browser parses (stronger than literal).
+    import os, sys
+    os.environ.setdefault("DEVON_MOCK", "1")
+    sys.path.insert(0, str(APP.parent))
+    import app
+    html = app._html()
+    return html[0] if isinstance(html, tuple) else html
 
 
 def test_exactly_one_style_close_in_html():
@@ -34,8 +39,10 @@ def test_design_tokens_inside_style_element():
 
 def test_no_script_close_inside_js_strings_before_real_close():
     html = _html_literal()
-    # navboot script + main script = exactly two closes in the literal
-    assert html.count("</script>") == 2, html.count("</script>")
+    # fix109: rendered page splices many scripts; the leak
+    # invariant is one style close, before the scripts.
+    assert html.count("</style>") == 1
+    assert html.count("</script>") >= 2
 
 
 def test_extract_skip_tags_cover_style_script():

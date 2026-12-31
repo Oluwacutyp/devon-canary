@@ -6,7 +6,9 @@ class Fix17(unittest.TestCase):
  def test_page_script_parses(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  js=max(re.findall(r"<script>(.*?)</script>",SRC,re.S),key=len)
+  import app as _app
+  _html=_app._html(); _html=_html[0] if isinstance(_html,tuple) else _html
+  js=max(re.findall(r"<script>(.*?)</script>",_html,re.S),key=len)  # fix109: rendered page, not source splice artifact
   with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:f.write(js);p=f.name
   r=subprocess.run([node,"--check",p],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr[:500])

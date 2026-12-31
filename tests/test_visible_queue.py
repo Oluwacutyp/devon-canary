@@ -33,7 +33,7 @@ def test_stop_current_aborts_request():
     assert 'id="stopbtn"' in app.HTML
     assert "function stopCurrent()" in app.HTML
     assert "_inflightAbort.abort()" in app.HTML
-    assert "signal:_inflightAbort.signal" in app.HTML
+    assert "signal:c.signal" in app.HTML  # fix109: abort controller renamed c
     assert "Stopped. That request was cancelled here" in app.HTML
     assert "may still finish it on the server" in app.HTML
 

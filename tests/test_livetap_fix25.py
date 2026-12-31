@@ -41,9 +41,10 @@ class Fix25(unittest.TestCase):
         self.assertIn("replyPing", seg)
 
     def test_delete_active_chat_mid_reply_guarded_js(self):
+        # fix109: chatsGo no longer async (serialized chain);
         # fix26 superseded pin: delete is optimistic (reactive spec);
         # server merge guard above keeps it deleted mid-reply.
-        seg = HTML[HTML.index("async function chatsGo"):]
+        seg = HTML[HTML.index("function chatsGo(action,chatId,title){"):]
         seg = seg[:seg.index("async function selectChat")]
         self.assertNotIn("inflight", seg)
         self.assertIn("optimisticChat", seg)
