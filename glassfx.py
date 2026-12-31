@@ -31,6 +31,50 @@ try:
 except Exception:  # standalone load without sibling module
     _shape_guard = None
 
+# --- fix105: lazy regex compile -------------------------------------
+# Module level below compiles many patterns (huge glued alternations,
+# some chained via .pattern + ...); eager compile dominated import
+# (avery ~71s, glassfx ~2.3s). Patterns compile on first use via a
+# delegating proxy; semantics identical (pattern, flags, search/match/
+# fullmatch/finditer/findall/sub/split/groups...). re.compile is
+# restored at end of module so no other module sees it.
+_f105_real_compile = re.compile
+
+
+class _LazyRe:
+    __slots__ = ("_pat", "_flags", "_compiled")
+
+    def __init__(self, pattern, flags=0):
+        self._pat = pattern
+        self._flags = flags
+        self._compiled = None
+
+    def _get(self):
+        c = self._compiled
+        if c is None:
+            c = _f105_real_compile(self._pat, self._flags)
+            self._compiled = c
+        return c
+
+    @property
+    def pattern(self):
+        return self._pat
+
+    def __getattr__(self, name):
+        return getattr(self._get(), name)
+
+    def __repr__(self):
+        return repr(self._get())
+
+
+def _f105_lazy_compile(pattern, flags=0):
+    if isinstance(pattern, _LazyRe):
+        return pattern
+    return _LazyRe(pattern, flags)
+
+
+re.compile = _f105_lazy_compile
+
 VERSION = "glassfx-v82"
 
 # ---------------------------------------------------------------- guards
@@ -19300,3 +19344,6 @@ def _label_ok(label, max_len=1000):
         if _verdict == "redact":
             return False, "secret-shaped-label"
     return _cap2_prev_label_ok(label, max_len)
+
+# fix105: restore eager re.compile for every other module.
+re.compile = _f105_real_compile

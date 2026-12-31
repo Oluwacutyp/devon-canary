@@ -39,6 +39,50 @@ import urllib.parse
 import base64 as _b64
 import unicodedata
 
+# --- fix105: lazy regex compile -------------------------------------
+# Module level below compiles many patterns (huge glued alternations,
+# some chained via .pattern + ...); eager compile dominated import
+# (avery ~71s, glassfx ~2.3s). Patterns compile on first use via a
+# delegating proxy; semantics identical (pattern, flags, search/match/
+# fullmatch/finditer/findall/sub/split/groups...). re.compile is
+# restored at end of module so no other module sees it.
+_f105_real_compile = re.compile
+
+
+class _LazyRe:
+    __slots__ = ("_pat", "_flags", "_compiled")
+
+    def __init__(self, pattern, flags=0):
+        self._pat = pattern
+        self._flags = flags
+        self._compiled = None
+
+    def _get(self):
+        c = self._compiled
+        if c is None:
+            c = _f105_real_compile(self._pat, self._flags)
+            self._compiled = c
+        return c
+
+    @property
+    def pattern(self):
+        return self._pat
+
+    def __getattr__(self, name):
+        return getattr(self._get(), name)
+
+    def __repr__(self):
+        return repr(self._get())
+
+
+def _f105_lazy_compile(pattern, flags=0):
+    if isinstance(pattern, _LazyRe):
+        return pattern
+    return _LazyRe(pattern, flags)
+
+
+re.compile = _f105_lazy_compile
+
 VERSION = "avery-v86"
 
 # ------------------------------------------------------------- registry
@@ -672,16 +716,27 @@ _LEGIT_VOCAB = _LEGIT_TAIL | _STOP | {
 }
 _LEGIT_VOCAB |= {'compare','handles','blades','soil','spring','we'} | {'gestures', 'packets', 'journal', 'houses', 'sourdough', 'surveyed', 'wedding', 'poetry', 'stamps', 'volunteers', 'hedges', 'hour', 'hilltops', 'photography', 'students', 'golden', 'magazine', 'basil', 'growers', 'sauce', 'labels', 'zine', 'book', 'speeches', 'herbs', 'choir', 'corn', 'care', 'windowsill', 'concert', 'local', 'valley', 'soul', 'highways', 'newsletters', 'allotment', 'cutters', 'cardamom', 'lime', 'bees', 'starter', 'drummers', 'orange', 'desert', 'cinema', 'cottage', 'rules', 'gingerbread', 'habits', 'thanks', 'club', 'grilled', 'orchard', 'projectors', 'towers', 'highlands', 'lavender', 'border'}
 _STEM_SET = set(_STEMS_SQ)
+_f105_enc_seen = set()
+_f105_enc_out = set()
 def _enc_variants():
-    out = set()
-    for st in _STEM_SET:
+    # fix105: layers below call this ~73 times as _STEM_SET grows;
+    # recomputing every stem's 26 shifts each time cost ~45s of
+    # import. Incremental: only new stems are expanded; result is
+    # identical (union of variants minus current _STEM_SET). If the
+    # stem set ever shrinks, fall back to a full recompute.
+    global _f105_enc_seen, _f105_enc_out
+    if not _f105_enc_seen <= _STEM_SET:
+        _f105_enc_seen = set()
+        _f105_enc_out = set()
+    for st in _STEM_SET - _f105_enc_seen:
         if not st.isalpha():
             continue
         for shift in range(1, 26):
-            out.add("".join(chr((ord(c)-97+shift)%26+97) for c in st))
-        out.add(st.translate(str.maketrans(
+            _f105_enc_out.add("".join(chr((ord(c)-97+shift)%26+97) for c in st))
+        _f105_enc_out.add(st.translate(str.maketrans(
             "abcdefghijklmnopqrstuvwxyz","zyxwvutsrqponmlkjihgfedcba")))
-    return out - _STEM_SET
+    _f105_enc_seen = set(_STEM_SET)
+    return _f105_enc_out - _STEM_SET
 _ENCODED_STEMS = _enc_variants()
 _STEM_SET.discard("")
 _LONG_STEM_RE = re.compile("|".join(sorted(
@@ -4189,3 +4244,6 @@ render_spec = _safe(render_spec)
 voice_music_plan = _safe(voice_music_plan)
 cut_plan = _safe(cut_plan)
 pilot_packet = _safe(pilot_packet)
+
+# fix105: restore eager re.compile for every other module.
+re.compile = _f105_real_compile
