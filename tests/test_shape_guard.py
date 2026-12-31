@@ -36,7 +36,7 @@ class ShapeGuardTest(unittest.TestCase):
 
     def test_js_mirror_present(self):
         self.assertIn("ShapeGuard", shape_guard.SHAPE_GUARD_JS)
-        self.assertEqual("shape-guard-v1", shape_guard.shape_guard_status()["version"])
+        self.assertEqual("shape-guard-v2", shape_guard.shape_guard_status()["version"])
 
 if __name__ == "__main__":
     unittest.main()

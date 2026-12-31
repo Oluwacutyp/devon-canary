@@ -3333,8 +3333,9 @@ def groq_chat(me, msg, max_tokens=800, isolated=_F, deadline=_N,
     _effort = "medium" if max_tokens >= 1200 else "low"
     _t0 = time.time()
     _progress_event("model", "user-key ladder", "checking")
-    byok_reply = _byok_chat(me, messages, max_tokens,
-                            stream_tokens=stream_tokens)
+    byok_reply = _f117_stream_call(_byok_chat, me, messages,
+                                   max_tokens,
+                                   stream_tokens=stream_tokens)
     if byok_reply:
         _lm=getattr(_trace_local,"last_model",{}) or {}
         record_brain_receipt(me,_lm.get("provider","byok"),
@@ -3348,8 +3349,9 @@ def groq_chat(me, msg, max_tokens=800, isolated=_F, deadline=_N,
     if not gw:
         try:
             _progress_event("model", "gemini env ladder", "started")
-            _r=_gemini_env_chat(messages, max_tokens,
-                                stream_tokens=stream_tokens)
+            _r=_f117_stream_call(_gemini_env_chat, messages,
+                                 max_tokens,
+                                 stream_tokens=stream_tokens)
             record_brain_receipt(me,"gemini-env",
                 (getattr(_trace_local,"last_model",{}) or {}).get("model",""),
                 attempts=["groq connector not connected"],ok=True,
@@ -53900,8 +53902,8 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
     r"""charts"><section class="card"><h2>📊 Charts — prompt a theme</h2><p class="muted">No plain flat backgrounds. Describe the look — “sunset lagos waves serif”, “cyberpunk neon stars”, “savanna gold dots” — and Devon turns it into gradient, pattern, palette and font for that chart. Themes save per chart, per user. Data is your real home: insights, money, game, artifacts.</p><div class="setgrid"><label>Chart<select id="chart-id"><option value="insights">Insights</option><option value="money">Money</option><option value="game">Game</option><option value="artifacts">Artifacts</option></select></label><label class="wide">Theme prompt<input id="chart-prompt" placeholder="sunset lagos waves serif"></label></div>""",
     _CAP13_8,
     'id="chart-apply" type="button">🎨 Apply theme</button><button class="mini" id="chart-reset" type="button">Reset theme</button></div><div class="presetrow" id="chart-presets" aria-label="Theme presets"></div><p class="muted" id="chart-msg"></p><div class="chartgrid" id="chart-grid"',
-    _CAP13_6,
-    r"""game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
+    r"""></div></section></section>
+<section class="page" id="page-game"><section class="card"><h2>🎮 Devon Arcade — tap to play</h2>
 <p class="muted" id="game-head">Loading…</p>
 <h3>💣 Mines — tap a tile, cash out before the mine</h3>
 <div class="mines-ctl"><label>Bet 🪙<input id="mines-bet" type="number" min="10" step="10" value="100" inputmode="numeric"></label>
@@ -80147,3 +80149,30 @@ def _time_reply(me, tz, low, _depth=0):
             if isinstance(_one, str) and _valid_tz(_parts[0]) in _one:
                 return "/".join(_parts) + ": " + _one
     return _time_reply_prev_f116(me, tz, low, _depth)
+
+# fix117: census real-fail closures (safe low-radius set).
+# (1) groq_chat passed stream_tokens= to a legacy 3-arg
+#     _byok_chat callable (frontier_streaming error); the
+#     call is now signature-tolerant: modern callables still
+#     receive stream_tokens, legacy ones are called without.
+# (2) mines_tap page-game marker was split across shell
+#     chunks (_CAP13_6 + game">); merged in place above,
+#     rendered HTML identical, source marker present.
+# (3) shape_guard test pin v1 -> shipped v2 (named stale
+#     pin, newer spec in shape_guard.VERSION).
+# Redaction-overreach cluster (frontier_browser2 handoff,
+# teamcheck memory recall, motion abstract keeps),
+# p0_composer wiring pins, lazy_organs_shell,
+# lock_snapshot slow-brain and constitution stale pins
+# remain named residuals; no redaction weakening.
+def _f117_stream_call(fn, *args, stream_tokens=_F):
+    import inspect as _inspect
+    try:
+        _params = _inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return fn(*args, stream_tokens=stream_tokens)
+    if "stream_tokens" in _params or any(
+            p.kind is _inspect.Parameter.VAR_KEYWORD
+            for p in _params.values()):
+        return fn(*args, stream_tokens=stream_tokens)
+    return fn(*args)
