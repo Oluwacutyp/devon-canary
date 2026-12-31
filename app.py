@@ -80374,7 +80374,12 @@ def _html_bundle():
 _valid_tz_prev_f123 = _valid_tz
 _VALID_TZ_CACHE = {}
 def _valid_tz(tz):
-    if not isinstance(tz, str):
+    # fix130: None candidates from _local_now bypassed this
+    # cache into ~30 inner layers on every chat/brief
+    # (doors60 profile: 51k _local_now calls); None is pure
+    # ("") so cache it exactly like strings. Other non-strings
+    # still bypass.
+    if tz is not None and not isinstance(tz, str):
         return _valid_tz_prev_f123(tz)
     hit = _VALID_TZ_CACHE.get(tz)
     if hit is not None:

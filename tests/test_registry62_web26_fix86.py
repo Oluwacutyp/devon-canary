@@ -8,12 +8,12 @@ import conftest
 
 class Registry62Fix86(unittest.TestCase):
     def test_registry_exact_62(self):
-        # Isolate rerun at fix85: all 62 registered ids still
+        # fix130 census delta: all 56 registered ids still
         # fail/error (superseded organs), zero XPASS, zero
-        # unregistered failures across the 12 files.
-        self.assertEqual(len(conftest.RESIDUALS), 12)
+        # unregistered failures across the 7 files.
+        self.assertEqual(len(conftest.RESIDUALS), 7)
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(ids), 62)
+        self.assertEqual(len(ids), 56)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(conftest.RESIDUALS), set(conftest.REASONS))
         self.assertNotIn(
