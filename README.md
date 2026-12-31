@@ -2471,3 +2471,18 @@ longer opens the page in the owner's own tab — it drives the same
 delegate session in the viewport. Attestation still never marks
 done; no bulk decide. Tests `tests/test_frontier_browser6.py` 9/9.
 Landed ≠ live; billing_blocked, no card.
+
+## merlin-challenge26 — delete _CORE56/_MULTI57 phrase tables
+
+Next delete-bytes generation after merlin-challenge25: the `_CORE56`
+and `_MULTI57` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge26 adds district/region/southland/pacific/city/area/county as descriptive endings (region/southland/pacific/area also
+multi-split; city/district/county qualified-ending + wrapper
+only) plus county-repeat qualifier, same generic mechanism. Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty26.py`.
+Landed != live; billing_blocked, no card.
