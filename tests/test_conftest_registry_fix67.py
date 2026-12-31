@@ -47,9 +47,12 @@ class ConftestRegistryFix67(unittest.TestCase):
         msgs.append({"user": "password", "text": "hunter2secret"})
         r = avatar.audience_queue(msgs, limit=20)
         q = [(x["user"], x["text"]) for x in r["queue"]]
+        # fix86: pin updated to fix83 label-taint partition
+        # spec (clean rows survive, fragments redacted); the
+        # old taint-all expectation was superseded by fix83.
         self.assertEqual(len(q), 13)
-        self.assertEqual([u for u, _ in q], USERS + ["password"])
-        self.assertTrue(all(t == "[redacted]" for _, t in q))
+        self.assertEqual(q[:12], list(zip(USERS, TEXTS)))
+        self.assertEqual(q[12], ("[redacted]", "[redacted]"))
         self.assertNotIn("hunter2secret", str(r))
 
     def test_split_text_label_beyond_pool_no_collapse(self):
@@ -59,22 +62,26 @@ class ConftestRegistryFix67(unittest.TestCase):
                  {"user": "mallory2", "text": "hunter2secret"}]
         r = avatar.audience_queue(msgs, limit=20)
         q = [(x["user"], x["text"]) for x in r["queue"]]
+        # fix86: fix83 partition spec, see above.
         self.assertEqual(len(q), 14)
-        self.assertTrue(all(t == "[redacted]" for _, t in q))
+        self.assertEqual(q[:12], list(zip(USERS, TEXTS)))
+        self.assertEqual(q[12:], [("[redacted]", "[redacted]")] * 2)
         self.assertNotIn("hunter2secret", str(r))
-        self.assertEqual([u for u, _ in q[:12]], USERS)
 
     def test_clean_looking_split_value_not_leaked(self):
         # Value is a legit-looking word split from its label:
-        # taint-all must still redact every text beyond pool.
+        # fix83 partition redacts label+value rows, clean
+        # neighbours survive (fix86 pin update, named).
         msgs = [{"user": u, "text": t}
                 for u, t in zip(USERS, TEXTS)]
         msgs += [{"user": "mallory", "text": "password"},
                  {"user": "mallory2", "text": "sunshine"}]
         r = avatar.audience_queue(msgs, limit=20)
-        self.assertTrue(all(x["text"] == "[redacted]"
-                            for x in r["queue"]))
-        self.assertEqual(len(r["queue"]), 14)
+        q = [(x["user"], x["text"]) for x in r["queue"]]
+        self.assertEqual(q[:12], list(zip(USERS, TEXTS)))
+        self.assertEqual(q[12:], [("[redacted]", "[redacted]")] * 2)
+        self.assertEqual(len(q), 14)
+        self.assertNotIn("sunshine", str(r))
 
     def test_mnemonic_dedupe_cap_limit_preserved(self):
         msgs = [{"user": u, "text": t}

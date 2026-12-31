@@ -55824,6 +55824,65 @@ def _touch_streak(me, g):
     _f85_sanitise(g)
     return _touch_streak_f85(me, g)
 
+# fix86: registry62 verdict (all 62 strict-xfail ids still
+# fail/error isolated, zero XPASS, zero unregistered) + web26
+# combined-process pollution. Root cause: _HOME_KEY_CACHE was
+# not keyed by HOME_FILE, so a prior home's identity key leaked
+# into a fresh home in the same process: _ensure_sunset_key
+# treated the foreign key as durable and pruned legacy-sig
+# tombstones on first save (web26 keyless-mint), and distinct
+# homes shared one identity key. Track which home the cache
+# belongs to; a different HOME_FILE (or a restored file whose
+# persisted key differs) invalidates it.
+_F86_KEY_HOME = [None]
+def _f86_home_id():
+    return os.path.realpath(HOME_FILE)
+def _f86_cache_valid():
+    if not _HOME_KEY_CACHE:
+        return False
+    if _F86_KEY_HOME[0] != _f86_home_id():
+        return False
+    try:
+        disk = load_home().get("home_key")
+    except Exception:
+        disk = None
+    if isinstance(disk, str) and re.fullmatch(r"[0-9a-f]{64}", disk):
+        return _HOME_KEY_CACHE == disk.encode("utf-8")
+    return True  # ephemeral fallback: nothing persisted yet
+_home_key_f86 = _home_key
+def _home_key():
+    global _HOME_KEY_CACHE
+    if _HOME_KEY_CACHE and not _f86_cache_valid():
+        _HOME_KEY_CACHE = None
+        _F86_KEY_HOME[0] = None
+    k = _home_key_f86()
+    _F86_KEY_HOME[0] = _f86_home_id()
+    return k
+_ensure_sunset_key_f86 = _ensure_sunset_key
+def _ensure_sunset_key(d):
+    global _HOME_KEY_CACHE
+    if _HOME_KEY_CACHE and _F86_KEY_HOME[0] != _f86_home_id():
+        # Foreign home's key is not durable here: hide it so a
+        # fresh key mints and prune defers until it persists.
+        saved = _HOME_KEY_CACHE
+        _HOME_KEY_CACHE = None
+        try:
+            return _ensure_sunset_key_f86(d)
+        finally:
+            _HOME_KEY_CACHE = saved
+    return _ensure_sunset_key_f86(d)
+_identity_key_persisted_f86 = _identity_key_persisted
+def _identity_key_persisted():
+    global _HOME_KEY_CACHE
+    if _HOME_KEY_CACHE and _F86_KEY_HOME[0] != _f86_home_id():
+        saved = _HOME_KEY_CACHE
+        _HOME_KEY_CACHE = None
+        try:
+            return _identity_key_persisted_f86()
+        finally:
+            _HOME_KEY_CACHE = saved
+    return _identity_key_persisted_f86()
+
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
     start_background()
