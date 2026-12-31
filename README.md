@@ -1351,3 +1351,7 @@ Hackmas reasonable2: local demo rehearsal harness tools/demo_rehearsal.py (90s s
 ## frontier1 — ranked proactive brief + approval checkpoints
 
 Devon briefs now rank open tasks/reminders overdue > due today > due soon > undated, surface same-slot clashes, flag pay/send/book/delete-style actions as needing the owner's approval before acting, and end with one concrete next step. `frontier_brief(me)` returns the structured brief (items, conflicts, approvals, interrupt flag) for evals; rendering is a pure read — nothing is sent or saved by asking for a brief.
+
+## Capability-real1 — shared shape guard
+
+`shape_guard.py` (shape-guard-v1) generalizes promptz189's structural rules into one engine used by `app.clean_reply`, motion captions, and browser mirror `SHAPE_GUARD_JS`: labelled private/secret values redact in place for any qualifier/kind, public-code shapes keep verbatim. Landed != live; billing_blocked, no card (Anu 2026-12-30).

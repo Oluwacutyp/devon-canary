@@ -14,6 +14,7 @@ import html as _html
 import math
 import unicodedata
 import re as _re_mod
+import shape_guard as _shape_guard  # capability-real1
 class _ReCache:
     """Compiled-pattern cache: _clean runs thousands of re.sub
     patterns per call, past the stdlib re cache (512), so every call
@@ -604,9 +605,9 @@ def _clean(text):
     t = str(text or "")
     # promptz189: structural generalization (anti-treadmill) - labelled
     # registry PII and public work-code keeps by shape, not lexicon.
-    if re.match('^\\w+work\\s+(?:hush|whisper|glow)\\s+code\\s+is\\s+[A-Z]{2}\\d{2}$', t, re.I):
+    if _shape_guard.is_public_code(t):
         return t
-    t = re.sub('(?<![A-Za-z0-9_])my\\s+(?:\\S+\\s+){1,3}registry\\s+(?:number|no\\.?|id|code)\\s*(?:is|:|=)\\s*\\S+.*$', '[redacted]', t, flags=re.I)
+    t = _shape_guard.guard(t)  # capability-real1 shared engine
     # promptz188: breaker NOT CLEAR incorporated - fresh indirect
     # verbs+frames, labelled PII, typo/foreign/encoded, cli/wrappers/url;
     # exact-keep public codes.
