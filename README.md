@@ -3409,3 +3409,15 @@ merlin-challenge60: generic mechanisms already cover deleted entries; no entries
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty60.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge61 — delete _CORE21/_MULTI22 phrase tables
+
+Next delete-bytes generation after merlin-challenge60: the `_CORE21`
+greeting phrase table is deleted (`_MULTI22` was already an empty
+stub). Generic replacements in `honesty.py`: local-time asks
+resolve through `local_time_tail` and airport-code places through
+`exact_zone` airport-tail.
+merlin-challenge61: no new mechanism needed; _MULTI22 was already an empty stub and _CORE21 entries were already generic; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty61.py`.
+Landed != live; billing_blocked, no card.

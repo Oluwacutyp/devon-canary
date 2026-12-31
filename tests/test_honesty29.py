@@ -1,4 +1,4 @@
-"""merlin-challenge29: _CORE53/_MULTI54 deleted; honesty-v57.
+"""merlin-challenge29: _CORE53/_MULTI54 deleted; honesty-v58.
 
 No new mechanism needed: first parity run after deletion was
 already 234/234 (232 exact, 2 both-zones-now-returned). The
@@ -29,7 +29,7 @@ class Coverage29(unittest.TestCase):
             self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v57")
+        self.assertEqual(honesty.VERSION, "honesty-v58")
 
     def test_descriptive_pair_both_zones(self):
         self.assertEqual(

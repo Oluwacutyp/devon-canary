@@ -1,4 +1,4 @@
-"""merlin-challenge25: _CORE57/_MULTI58 deleted; honesty-v57.
+"""merlin-challenge25: _CORE57/_MULTI58 deleted; honesty-v58.
 
 Generic fix (first parity 211/223 -> 223/223, no entries
 re-added): lakeshore/parkland/site/room/confluence/basin are
@@ -30,7 +30,7 @@ class Boundaries25(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v57")
+        self.assertEqual(honesty.VERSION, "honesty-v58")
 
     def test_confluence_basin_pair(self):
         self.assertEqual(
