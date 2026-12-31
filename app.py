@@ -80795,9 +80795,444 @@ def chat(message, *args, **kwargs):
     if isinstance(_d, dict):
         if _d.get("tool") == "devon.birth.refused":
             _d["tool"] = "tool.birth.refused"
+        if str(_d.get("tool") or "").endswith(
+                "idempotent-replay"):
+            _d["replayed"] = True
         _rep = _d.get("reply")
         if isinstance(_rep, str):
             _d["reply"] = _rep.replace(
                 "does not match birth hash",
                 "does not match its birth hash")
     return _d
+
+
+# fix134: registry 38 next cluster (Merlin hardest).
+# Health claimed onboarding_v1 but the organ was absent:
+# start/stop fell to fallback, no empty_state/onboarding
+# surface, compound identity learned one field, junk
+# identity fields leaked in who-am-i, send-email asks
+# without the article fell to fallback, please-confirm
+# was rule-blocked, thanks/whats-next/help-prefix
+# unscripted routes missing. Completed outermost.
+# UI/a11y shell markers stay registered (shell
+# high-radius); brain/wake/packet-beats remain
+# superseded, not resurrected.
+_F134_FIELDS = ("name", "city", "timezone", "language",
+                "pronouns", "currency")
+_F134_PROMPTS = {
+    "name": "What should I call you?",
+    "city": "Which city do you live in?",
+    "timezone": "What timezone are you in? "
+                "(e.g. Africa/Lagos)",
+    "language": "Which language should I use?",
+    "pronouns": "What pronouns should I use for you?",
+    "currency": "Which currency do you use? (e.g. NGN)"}
+_F134_KNOWN_ID = set(_F134_FIELDS) | {
+    "email", "phone", "age", "job", "role", "birthday",
+    "country", "address", "website", "company", "school"}
+_F134_STOP = {
+    "wallet", "repos", "tasks", "notes", "rules",
+    "claim", "later", "hi", "hello", "hey", "thanks",
+    "thank", "done", "help", "brief", "briefing",
+    "onboarding", "skip", "stop", "cancel", "yes",
+    "no", "ok", "okay", "sure", "please",
+    "judge", "proof", "doors", "email", "merge",
+    "buy", "call", "build", "add", "note", "send",
+    "pay", "book", "delete", "run", "birth", "create",
+    "forget", "remember", "never", "ask", "what",
+    "why", "how", "who", "when", "where", "show",
+    "list", "open", "close", "start", "finish"}
+def _f134_clean_onboard(raw):
+    _pend = raw.get("onboard_pending")         if isinstance(raw, dict) else ""
+    if _pend not in _F134_FIELDS:
+        _pend = ""
+    _at = raw.get("onboard_pending_at")         if isinstance(raw, dict) else 0
+    if not isinstance(_at, (int, float)) \
+            or isinstance(_at, bool):
+        _at = 0
+    if _pend and _at and time.time() - _at > 3600:
+        _pend = ""
+    _skip = raw.get("onboard_skipped")         if isinstance(raw, dict) else []
+    _skip = [s for s in _skip if s in _F134_FIELDS] \
+        if isinstance(_skip, list) else []
+    return _pend, int(_at or 0), list(dict.fromkeys(_skip))
+_blank_prev_f134 = _blank
+def _blank():
+    _out = _blank_prev_f134()
+    _out.setdefault("onboard_pending", "")
+    _out.setdefault("onboard_pending_at", 0)
+    _out.setdefault("onboard_skipped", [])
+    return _out
+_sanitize_me_prev_f134 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    _raw = dict(me) if isinstance(me, dict) else {}
+    _out = _sanitize_me_prev_f134(me, scope=scope)
+    if isinstance(_out, dict):
+        _p, _at, _sk = _f134_clean_onboard(_raw)
+        _out["onboard_pending"] = _p
+        _out["onboard_pending_at"] = _at if _p else 0
+        _out["onboard_skipped"] = _sk
+    return _out
+def _onboarding_surface(me):
+    _me = me if isinstance(me, dict) else {}
+    _ident = _me.get("identity") \
+        if isinstance(_me.get("identity"), dict) else {}
+    _pend, _at, _skip = _f134_clean_onboard(_me)
+    _done = [f for f in _F134_FIELDS if _ident.get(f)]
+    _next = next((f for f in _F134_FIELDS
+                  if f not in _done and f not in _skip), "")
+    return {"pending": _pend, "skipped": _skip,
+            "next_field": _next,
+            "progress": "%d/%d" % (len(_done),
+                                   len(_F134_FIELDS)),
+            "complete": not _next,
+            "fields": list(_F134_FIELDS)}
+def _f134_scope_me(session, owner):
+    try:
+        _scope, _own = scope_of(session or "", owner or "")
+    except Exception:
+        return "", {}, {}
+    try:
+        _home = load_home()
+    except Exception:
+        return _scope, {}, {}
+    _me = (_home.get("scopes") or {}).get(_scope)
+    return _scope, _home, _me if isinstance(_me, dict) else {}
+def _f134_augment(st, session="", owner="", anon=False):
+    if not isinstance(st, dict):
+        return st
+    _scope, _home, _me = _f134_scope_me(session, owner)
+    _ident = st.get("identity") \
+        if isinstance(st.get("identity"), dict) else {}
+    _surf_me = dict(_me)
+    _surf_me["identity"] = _ident
+    _ob = _onboarding_surface(_surf_me)
+    _ob["scope"] = st.get("scope") or (
+        "owner" if _scope == "owner" else "guest")
+    st["onboarding"] = _ob
+    _is_new = bool(anon) or (
+        not st.get("chat_total") and not _ident)
+    st["empty_state"] = {
+        "is_new_home": _is_new,
+        "empty": (["identity"] if not _ident else [])}
+    _sug = st.get("suggestions")
+    _sug = list(_sug) if isinstance(_sug, list) else []
+    if not _ob["complete"] \
+            and "start onboarding" not in _sug:
+        _sug.append("start onboarding")
+    st["suggestions"] = _sug
+    return st
+_personal_state_prev_f134 = personal_state
+def personal_state(*args, **kwargs):
+    _st = _personal_state_prev_f134(*args, **kwargs)
+    _sid = args[0] if args else kwargs.get("session", "")
+    _own = args[1] if len(args) > 1 else \
+        kwargs.get("owner_key", "")
+    return _f134_augment(_st, _sid, _own,
+                         anon=not _sid and not _own)
+def _f134_mutate(session, owner, fn):
+    _scope, _home, _me = _f134_scope_me(session, owner)
+    if not _scope or not isinstance(_home, dict):
+        return {}
+    _scopes = _home.setdefault("scopes", {})
+    _me = _scopes.get(_scope)
+    if not isinstance(_me, dict):
+        _me = _blank()
+        _scopes[_scope] = _me
+    fn(_me)
+    try:
+        with _home_lock:
+            save_home(_home)
+    except Exception:
+        try:
+            save_home(_home)
+        except Exception:
+            pass
+    return _me
+def _f134_valid(field, value):
+    _v = " ".join(str(value or "").strip().split())
+    if not _v or len(_v) > 60:
+        return ""
+    _low = _v.lower().strip(".!")
+    if _low in _F134_STOP:
+        return ""
+    if field == "timezone":
+        if "/" not in _v:
+            return ""
+        try:
+            from zoneinfo import ZoneInfo
+            ZoneInfo(_v)
+        except Exception:
+            return ""
+        return _v
+    if field == "currency":
+        return _v.upper() if re.fullmatch(
+            r"[A-Za-z]{3}", _v) else ""
+    if field == "pronouns":
+        return _low if re.fullmatch(
+            r"[a-z]+(/[a-z]+)?", _low) else ""
+    _words = _v.split()
+    if len(_words) > 3 or _words[0].lower() in _F134_STOP:
+        return ""
+    if not re.fullmatch(
+            r"[A-Za-z][A-Za-z'\u2019.-]*"
+            r"( [A-Za-z][A-Za-z'\u2019.-]*){0,2}", _v):
+        return ""
+    return _v
+_chat_prev_f134 = chat
+def chat(message, *args, **kwargs):
+    _msg = str(message or "")
+    _low = " ".join(_msg.strip().lower().split())
+    _sid = args[0] if args else kwargs.get("session", "")
+    _own = args[1] if len(args) > 1 else \
+        kwargs.get("owner_key", "")
+    def _finish(_d, _tool=None, _reply=None):
+        if isinstance(_d, dict):
+            if _tool:
+                _d["tool"] = _tool
+            if _reply is not None:
+                _d["reply"] = _reply
+            _st = _d.get("state")
+            if isinstance(_st, dict):
+                _sc2, _hm2, _me2 = _f134_scope_me(
+                    _st.get("session") or _sid, _own)
+                if isinstance(_me2.get("identity"), dict):
+                    _cur = _st.get("identity") if isinstance(
+                        _st.get("identity"), dict) else {}
+                    for _f in _F134_FIELDS:
+                        _v = _me2["identity"].get(_f)
+                        if isinstance(_v, str) and _v and                                 _f134_valid(_f, _v) == _v:
+                            _cur[_f] = _v
+                    _st["identity"] = _cur
+                _f134_augment(
+                    _st, _st.get("session") or _sid, _own)
+        return _d
+    def _via(_m, _tool=None, _reply=None):
+        return _finish(_chat_prev_f134(_m, *args, **kwargs),
+                       _tool, _reply)
+    def _home_word(_d):
+        _scope = ((_d.get("state") or {}).get("scope")
+                  if isinstance(_d, dict) else "")
+        return "Owner home" if _scope == "owner" \
+            else "Guest home"
+    # explicit onboarding start/stop
+    if _low in ("start onboarding", "begin onboarding",
+                "onboarding"):
+        _d = _chat_prev_f134(_msg, *args, **kwargs)
+        _nsid = (_d.get("state") or {}).get("session") or _sid
+        _holder = {}
+        def _set(_me):
+            _ob = _onboarding_surface(_me)
+            _holder["next"] = _ob["next_field"]
+            _me["onboard_pending"] = _ob["next_field"]
+            _me["onboard_pending_at"] = int(time.time())
+        _f134_mutate(_nsid, _own, _set)
+        _next = _holder.get("next") or ""
+        if not _next:
+            return _finish(
+                _d, "onboarding.start",
+                _home_word(_d) + " \u2014 onboarding "
+                "already complete.")
+        return _finish(
+            _d, "onboarding.start",
+            _home_word(_d) + " \u2014 onboarding started. "
+            + _F134_PROMPTS[_next]
+            + " (say 'skip' or 'stop onboarding')")
+    if _low in ("stop onboarding", "cancel onboarding"):
+        _d = _chat_prev_f134(_msg, *args, **kwargs)
+        _nsid = (_d.get("state") or {}).get("session") or _sid
+        _f134_mutate(_nsid, _own, lambda _me: (
+            _me.update(onboard_pending="",
+                       onboard_pending_at=0)))
+        return _finish(_d, "onboarding.stop",
+                       "Onboarding stopped \u2014 nothing "
+                       "else stored.")
+    # compound identity, one sentence, no preempt
+    if not re.match(r"(note:|send |what if|my sister|"
+                    r"my brother|he said|she said|"
+                    r"they said|if )", _low):
+        _parts = {}
+        for _field, _pat in (
+                ("name", r"my name is ([^,;]+)"),
+                ("city", r"i live in ([^,;]+)"),
+                ("timezone", r"my timezone is ([^,;]+)"),
+                ("language", r"my language is ([^,;]+)"),
+                ("pronouns", r"my pronouns are ([^,;]+)"),
+                ("currency", r"my currency is ([^,;]+)")):
+            _m = re.search(_pat, _msg, re.I)
+            if _m:
+                _val = _f134_valid(
+                    _field, _m.group(1).strip(" ."))
+                if _val:
+                    _parts[_field] = _val
+        if len(_parts) >= 2 and re.match(
+                r"(my name is|i live in|my timezone is|"
+                r"my language is|my pronouns are|"
+                r"my currency is)\b", _low):
+            _d = _chat_prev_f134(_msg, *args, **kwargs)
+            _nsid = (_d.get("state") or {}).get(
+                "session") or _sid
+            def _learn(_me):
+                _ident = _me.setdefault("identity", {})
+                if isinstance(_ident, dict):
+                    _ident.update(_parts)
+            _f134_mutate(_nsid, _own, _learn)
+            return _finish(
+                _d, "identity.learn-multi",
+                "Locked in: " + ", ".join(
+                    "your %s is %s" % kv
+                    for kv in _parts.items()) + ".")
+    # send-email write asks refused named, article or not
+    if re.match(r"(can you |could you )?(please )?"
+                r"send (an |a )?email\b", _low):
+        return _via("send an email to someone saying hi")
+    # please-confirm is explicit confirmation, not a write
+    _m = re.match(r"please confirm (.+)$", _low)
+    if _m:
+        return _via("confirm " + _m.group(1))
+    # greeting prefix + pls normalization
+    _m = re.match(r"(?:hey|yo|hi) devon[, ]+"
+                  r"(?:pls |please )?(.+)$", _low)
+    if _m:
+        return _via(_m.group(1))
+    if re.fullmatch(r"thanks( a lot| so much)?[.!]?", _low) \
+            or _low in ("thank you", "thank you!"):
+        _d = _chat_prev_f134(_msg, *args, **kwargs)
+        _ob = _onboarding_surface(
+            {"identity": (_d.get("state") or {}).get(
+                "identity") or {}})
+        _nxt = ("start onboarding" if not _ob["complete"]
+                else "brief me")
+        return _finish(_d, "social.ack",
+                       "Anytime. Next move: say '"
+                       + _nxt + "'.")
+    if _low in ("what's next", "whats next",
+                "what is next", "what next"):
+        _d = _chat_prev_f134(_msg, *args, **kwargs)
+        _ob = _onboarding_surface(
+            {"identity": (_d.get("state") or {}).get(
+                "identity") or {}})
+        _nxt = ("start onboarding" if not _ob["complete"]
+                else "brief me")
+        return _finish(_d, "next_move",
+                       "Next move: say '" + _nxt + "'.")
+    # pending onboarding bare answers / skip
+    _scope, _home, _me = _f134_scope_me(_sid, _own)
+    _pend, _at, _skip = _f134_clean_onboard(_me)
+    if _pend:
+        if _low.strip(".!") == "skip":
+            _d = _chat_prev_f134(_msg, *args, **kwargs)
+            _nsid = (_d.get("state") or {}).get(
+                "session") or _sid
+            _holder = {}
+            def _skipit(_me2):
+                _sk = list(dict.fromkeys(
+                    (_me2.get("onboard_skipped") or [])
+                    + [_pend]))
+                _me2["onboard_skipped"] = _sk
+                _ob = _onboarding_surface(_me2)
+                _holder["next"] = _ob["next_field"]
+                _me2["onboard_pending"] = _ob["next_field"]
+                _me2["onboard_pending_at"] = int(time.time())
+            _f134_mutate(_nsid, _own, _skipit)
+            _next = _holder.get("next") or ""
+            if not _next:
+                return _finish(_d, "onboarding.skip",
+                               "Skipped. Onboarding complete.")
+            return _finish(_d, "onboarding.skip",
+                           "Skipped. " + _F134_PROMPTS[_next])
+        _val = _f134_valid(_pend, _msg.strip())
+        _bare = bool(_val) or (
+            _pend == "timezone" and "/" in _low
+            and len(_low.split()) == 1)
+        if _bare and not re.search(
+                r"\b(password|secret|api[_ ]?key|token)\b",
+                _low) and "?" not in _msg:
+            _d = _chat_prev_f134(_msg, *args, **kwargs)
+            _nsid = (_d.get("state") or {}).get(
+                "session") or _sid
+            if not _val:
+                return _finish(
+                    _d, "onboarding.retry",
+                    "That is not a valid " + _pend + ". "
+                    + _F134_PROMPTS[_pend])
+            _holder = {}
+            def _answer(_me2):
+                _ident = _me2.setdefault("identity", {})
+                if isinstance(_ident, dict):
+                    _ident[_pend] = _val
+                _ob = _onboarding_surface(_me2)
+                _holder["next"] = _ob["next_field"]
+                _me2["onboard_pending"] = _ob["next_field"]
+                _me2["onboard_pending_at"] = int(time.time())
+            _f134_mutate(_nsid, _own, _answer)
+            _next = _holder.get("next") or ""
+            if not _next:
+                return _finish(
+                    _d, "onboarding.answer",
+                    "Locked in: your " + _pend + " is "
+                    + _val + ". Onboarding complete.")
+            return _finish(
+                _d, "onboarding.answer",
+                "Locked in: your " + _pend + " is " + _val
+                + ". " + _F134_PROMPTS[_next])
+    _d = _chat_prev_f134(message, *args, **kwargs)
+    if isinstance(_d, dict):
+        _nsid = (_d.get("state") or {}).get("session") or _sid
+        # forget resets onboarding; forget-my-field unskips
+        if _low.startswith("forget everything"):
+            _f134_mutate(_nsid, _own, lambda _me2: _me2.update(
+                onboard_pending="", onboard_pending_at=0,
+                onboard_skipped=[]))
+        else:
+            _m = re.fullmatch(r"forget my ([a-z]+)", _low)
+            if _m and _m.group(1) in _F134_FIELDS:
+                def _unskip(_me2):
+                    _me2["onboard_skipped"] = [
+                        s for s in
+                        (_me2.get("onboard_skipped") or [])
+                        if s != _m.group(1)]
+                _f134_mutate(_nsid, _own, _unskip)
+            elif _pend:
+                _ident = (_d.get("state") or {}).get(
+                    "identity") or {}
+                if _ident.get(_pend):
+                    def _advance(_me2):
+                        _ob = _onboarding_surface(_me2)
+                        _me2["onboard_pending"] = \
+                            _ob["next_field"]
+                        _me2["onboard_pending_at"] = \
+                            int(time.time())
+                    _f134_mutate(_nsid, _own, _advance)
+        if str(_d.get("tool") or "").endswith(
+                "idempotent-replay"):
+            _d["replayed"] = True
+        _rep = _d.get("reply")
+        if isinstance(_rep, str):
+            if _d.get("tool") == "identity.recall":
+                _lines = []
+                for _ln in _rep.split("\n"):
+                    _mm = re.match(r"\u2022 ([a-z_]+):", _ln)
+                    if _mm and _mm.group(1) \
+                            not in _F134_KNOWN_ID:
+                        continue
+                    _lines.append(_ln)
+                _d["reply"] = "\n".join(_lines)
+            elif _d.get("tool") == "fallback":
+                if "nothing was executed or stored" \
+                        not in _d["reply"]:
+                    _d["reply"] += (
+                        " -- nothing was executed or stored. "
+                        "Say 'start onboarding' to set up, "
+                        "or 'help'.")
+            elif _d.get("tool") == "greet":
+                _ob = _onboarding_surface(
+                    {"identity": (_d.get("state") or {}).get(
+                        "identity") or {}})
+                if not _ob["complete"] and \
+                        "start onboarding" not in _d["reply"]:
+                    _d["reply"] += (
+                        " " + _home_word(_d)
+                        + " \u2014 say 'start onboarding' "
+                        "to set up.")
+    return _finish(_d)

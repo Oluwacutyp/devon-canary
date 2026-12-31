@@ -24,7 +24,7 @@ class Fix133(unittest.TestCase):
         self.assertEqual(len(conftest.RESIDUALS), 7)
         ids = [i for v in conftest.RESIDUALS.values()
                for i in v]
-        self.assertEqual(len(ids), 38)
+        self.assertEqual(len(ids), 26)
         self.assertEqual(
             conftest.RESIDUALS["test_toolbirth.py"],
             ["tests/test_toolbirth.py::ToolBirth::"

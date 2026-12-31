@@ -19,7 +19,7 @@ class Fix132(unittest.TestCase):
     def test_registry_47_after_closures(self):
         self.assertEqual(len(conftest.RESIDUALS), 7)
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(ids), 38)
+        self.assertEqual(len(ids), 26)
         self.assertEqual(
             len(conftest.RESIDUALS[
                 "test_automation_readiness.py"]), 1)
