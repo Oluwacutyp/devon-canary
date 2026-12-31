@@ -1688,3 +1688,15 @@ class Breaker77(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in superior wisconsin wisconsin city northern wisconsin border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in hanapaaoa hiva oa marquesas marquesas french polynesia pacific island town taiohae nuku hiva marquesas pacific island shore pattenmaker strap tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon pattenmaker pattenstrap'))
+
+class Greeting78(unittest.TestCase):
+ def test_greeting78(self):
+  out=app.chat('time in kanton island lagoon landing kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in kanton island lagoon landing kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore'); self.assertIn('Pacific/Kanton',out["reply"],'time in kanton island lagoon landing kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore')
+  self.assertEqual(app._valid_tz('ashland kentucky kentucky city eastern kentucky border'),"")
+
+class Breaker78(unittest.TestCase):
+    def test_breaker78(self):
+        self.assertIn('Pacific/Kanton',app.chat('time in kanton island lagoon landing kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore',tz="Africa/Lagos")["reply"],'time in kanton island lagoon landing kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore')
+        self.assertIn("ambiguous",app.chat('time in ashland kentucky kentucky city eastern kentucky border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in kanton island school yard kiribati kanton phoenix islands kiribati pacific atoll town kanton island phoenix islands kiribati shore typefounder punch tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon typefounder typepunch'))
