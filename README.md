@@ -2035,3 +2035,23 @@ row paints the partial reply (throttled) and settles onto the final
 authoritative result. Health: `streaming-tokens-v2`. Landed ≠ live:
 billing_blocked/no-card stands; gateway SSE buffering and real
 provider TTFT need a live walk.
+
+### frontier-multimodal2: continuous low-fps streaming
+
+Streaming builds on the multimodal1 show/ask/refine session.
+It needs its own explicit `consent.streaming` on top of
+camera/screen source consent (an image cannot stream), runs
+at 0.1-1.0 fps with server-enforced rate, frame-budget and
+duration caps (`stream_start` / `stream_frame` /
+`stream_stop` on `POST /api/multimodal`), and keeps only an
+in-memory latest frame — never persisted; pause/stop/expiry
+clear it and interrupt generation invalidates it. Identical
+frames coalesce; an optional watch question is analysed only
+when the view changes and the analyze interval is due,
+through the same analyzer, hash-chained receipts and
+interrupt-discard path as Ask. Ask while streaming barges in
+on the latest streamed frame when fresh, otherwise staleness
+is named as before. Resume never restarts streaming without
+fresh consent. Streaming or local evidence alone never earns
+`session_live` or deployment `live` (false until a real
+camera/screen + provider live walk; billing_blocked, no card).

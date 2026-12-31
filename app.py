@@ -50377,7 +50377,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button id="stopbtn" type="button" hidden aria-label="Stop current reply">■ Stop</button>
 <button id="send" type="button">Send →</button>
 </div>
-<div id="mmpanel" hidden style="border:1px solid var(--border,#8884);border-radius:14px;padding:10px;margin:8px 0"><div class="rowbtns"><strong>👁 Show Devon</strong><button class="mini" id="mmcam" type="button">Camera</button><button class="mini" id="mmscreen" type="button">Screen</button><label class="mini">Image <input id="mmfile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><button class="mini" id="mmpause" type="button">Pause</button><button class="mini" id="mminterrupt" type="button">Interrupt</button><button class="mini" id="mmstop" type="button">Stop</button></div><video id="mmvideo" autoplay muted playsinline style="max-width:100%;max-height:240px;border-radius:10px;display:none"></video><img id="mmimg" alt="Selected image preview" style="max-width:100%;max-height:240px;border-radius:10px;display:none"><div class="rowbtns"><input id="mmq" maxlength="1000" placeholder="Ask about what Devon sees…" aria-label="Ask about what Devon sees" style="flex:1;min-width:180px"><button class="mini" id="mmask" type="button">Ask</button><label class="muted"><input id="mmsave" type="checkbox"> Save frame</label></div><p class="muted" id="mmstatus">Tap Camera, Screen or Image to consent to that source. Frames are ephemeral unless Save frame is checked; Stop ends sharing.</p></div>
+<div id="mmpanel" hidden style="border:1px solid var(--border,#8884);border-radius:14px;padding:10px;margin:8px 0"><div class="rowbtns"><strong>👁 Show Devon</strong><button class="mini" id="mmcam" type="button">Camera</button><button class="mini" id="mmscreen" type="button">Screen</button><label class="mini">Image <input id="mmfile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><button class="mini" id="mmpause" type="button">Pause</button><button class="mini" id="mminterrupt" type="button">Interrupt</button><button class="mini" id="mmstop" type="button">Stop</button><button class="mini" id="mmstream" type="button">Stream</button></div><video id="mmvideo" autoplay muted playsinline style="max-width:100%;max-height:240px;border-radius:10px;display:none"></video><img id="mmimg" alt="Selected image preview" style="max-width:100%;max-height:240px;border-radius:10px;display:none"><div class="rowbtns"><input id="mmq" maxlength="1000" placeholder="Ask about what Devon sees…" aria-label="Ask about what Devon sees" style="flex:1;min-width:180px"><button class="mini" id="mmask" type="button">Ask</button><label class="muted"><input id="mmsave" type="checkbox"> Save frame</label></div><div class="rowbtns"><input id="mmwatch" maxlength="500" placeholder="Optional watch question while streaming (analysed only when the view changes)…" aria-label="Watch question while streaming" style="flex:1;min-width:180px"></div><p class="muted" id="mmstatus">Tap Camera, Screen or Image to consent to that source. Frames are ephemeral unless Save frame is checked; Stop ends sharing.</p></div>
 <div class="chatfoot"><p class="muted"><span id="brain"></span> · <span id="qcount">0/2000</span></p>
 <button class="mini" id="exportchat" type="button">Export (.md)</button>
 <button class="mini" id="clearbtn" type="button">Clear draft</button></div>
@@ -52526,6 +52526,70 @@ mmEl("mmstop").onclick=async()=>{
  try{if(mmSession)await mmPost("stop",{session_id:mmSession})}catch(_){}
  mmSession="";mmSource="";mmPaused=false;mmEl("mmpause").textContent="Pause";
  mmSay("Stopped. No frame was kept unless Save frame was checked.")};
+
+// --- frontier-multimodal2: continuous low-fps streaming ---
+let mmStreaming=false,mmStreamTimer=null,mmStreamBusy=false;
+function mmStreamClear(msg){
+ if(mmStreamTimer){clearInterval(mmStreamTimer);mmStreamTimer=null}
+ const was=mmStreaming;mmStreaming=false;mmStreamBusy=false;
+ mmEl("mmstream").textContent="Stream";
+ if(msg&&was)mmSay(msg)}
+async function mmStreamTick(){
+ if(!mmStreaming||mmStreamBusy||mmPaused)return;
+ mmStreamBusy=true;
+ try{
+  const frame=await mmFrame();mmSeq++;
+  const d=await mmPost("stream_frame",{session_id:mmSession,seq:mmSeq,frame});
+  const st=(d.multimodal&&d.multimodal.stream)||{};
+  if(d.reply){add("👁 watch","you");add(d.reply,"devon",null,null,d.thinking);
+   if(d.state)render(d.state);speak(d.spoken||d.reply)}
+  if(d.stream_ended){mmStreamClear("Streaming ended ("+(st.state||"budget")+
+   "). Sharing continues frame-per-Ask until Stop.");return}
+  mmSay("Streaming "+(st.fps||0.5)+" fps · frames "+(st.frames||0)+
+   " · unchanged coalesced "+(st.coalesced||0)+" · analysed "+(st.analysed||st.analyzed||0)+
+   ". Ask barges in on the latest frame; Pause/Stop ends streaming.");
+ }catch(e){mmStreamClear("Streaming stopped: "+e.message)}
+ finally{mmStreamBusy=false}}
+mmEl("mmstream").onclick=async()=>{
+ if(mmStreaming){
+  mmStreamClear();
+  try{await mmPost("stream_stop",{session_id:mmSession})}catch(_){}
+  mmSay("Streaming stopped. Sharing continues frame-per-Ask until Stop.");return}
+ try{
+  if(mmSource!=="camera"&&mmSource!=="screen")
+   throw new Error("share camera or screen first — an image cannot stream");
+  if(!mmSession)await mmStart(mmSource);
+  const watch=mmEl("mmwatch").value.trim();
+  const d=await mmPost("stream_start",{session_id:mmSession,
+   consent:{streaming:true},fps:0.5,max_seconds:300,max_frames:300,
+   analyze_interval_s:15,watch_question:watch});
+  mmStreaming=true;mmEl("mmstream").textContent="Stop stream";
+  mmSay("Streaming at 0.5 fps with explicit consent. Frames are ephemeral, "+
+   "unchanged views are coalesced"+(watch?", watch analysis runs only on change.":"."));
+  mmStreamTick();
+  mmStreamTimer=setInterval(mmStreamTick,2000);
+ }catch(e){mmSay("Could not stream: "+e.message)}};
+// barge-in: Ask while streaming uses the server's latest streamed frame
+const _mmAskPrev=mmEl("mmask").onclick;
+mmEl("mmask").onclick=async()=>{
+ if(!mmStreaming||mmPaused)return _mmAskPrev();
+ const q=mmEl("mmq").value.trim();if(!q){mmSay("Ask a question first.");return}
+ try{
+  mmSay("Devon is looking at the latest streamed frame…");
+  const d=await mmPost("ask",{session_id:mmSession,question:q,
+   save_frame:mmEl("mmsave").checked});
+  add("👁 "+q,"you");add(d.reply,"devon",null,null,d.thinking);
+  if(d.state)render(d.state);speak(d.spoken||d.reply);
+  mmSay("Answered from the latest streamed frame"+
+   (d.stale_frame_seconds!=null?" ("+d.stale_frame_seconds+"s old)":"")+
+   ". Streaming continues; Pause/Stop ends it.");
+ }catch(e){
+  if(String(e.message).includes("frame_required"))return _mmAskPrev();
+  mmSay("Could not ask: "+e.message)}};
+mmEl("mmpause").addEventListener("click",()=>mmStreamClear());
+mmEl("mmstop").addEventListener("click",()=>mmStreamClear());
+mmEl("mmcam").addEventListener("click",()=>mmStreamClear());
+mmEl("mmscreen").addEventListener("click",()=>mmStreamClear());
 // --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
 let speakGen=0;
 let ttsOn=localStorage.getItem("devon-tts")!=="off";
@@ -55967,7 +56031,7 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/mined": (30, 60), "/api/toolkit": (60, 60), "/api/research": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600), "/api/multimodal": (60, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/mined": (30, 60), "/api/toolkit": (60, 60), "/api/research": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600), "/api/multimodal": (720, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
@@ -65174,3 +65238,370 @@ def authority_required(text, kind=""):
     if _f98_sensitive(text):
         return "delegate"
     return _authority_required_f98(text, kind)
+
+
+# frontier-multimodal2: continuous low-fps streaming.
+# Broken before: multimodal1 was frame-per-Ask only, so Devon
+# could not watch a changing camera/screen, coalesce an
+# unchanged view, or barge in on the latest frame without a
+# fresh capture. Fixed generically (any camera/screen source,
+# no lexicon): streaming needs its own explicit consent on top
+# of source consent, is capped at 1 fps with server-enforced
+# rate/budget/duration, keeps only an in-memory latest frame
+# (never persisted; pause/stop/expiry clear it, interrupt
+# generation invalidates it), coalesces identical frames, and
+# analyses a watch question only when the view changes and the
+# analyze interval is due -- through the same analyzer,
+# receipt chain and interrupt-discard path as Ask. Streaming
+# or local evidence alone never earns session/deployment live.
+_MM_STREAM_CACHE = {}
+_MM_STREAM_STATES = ("off", "active", "paused",
+                     "ended_budget", "ended_duration")
+
+def _mm2_stream_default():
+    return {"state": "off", "fps": 0.5, "max_frames": 300,
+            "max_seconds": 300, "analyze_interval_s": 15,
+            "watch_question": "", "started_at": 0,
+            "last_frame_at": 0, "last_analyzed_at": 0,
+            "frames": 0, "coalesced": 0, "analyzed": 0,
+            "dropped_rate": 0, "last_hash": ""}
+
+def _mm2_stream_ok(st):
+    if not isinstance(st, dict):
+        return False
+    if st.get("state") not in _MM_STREAM_STATES:
+        return False
+    for k, lo, hi in (("fps", 0.1, 1.0),
+                      ("max_frames", 1, 900),
+                      ("max_seconds", 5, 900),
+                      ("analyze_interval_s", 5, 300)):
+        v = st.get(k)
+        if not isinstance(v, (int, float)) \
+                or isinstance(v, bool) or v != v \
+                or not (lo <= v <= hi):
+            return False
+    for k in ("started_at", "last_frame_at",
+              "last_analyzed_at"):
+        v = st.get(k)
+        if not isinstance(v, (int, float)) \
+                or isinstance(v, bool) or v != v or v < 0:
+            return False
+    for k in ("frames", "coalesced", "analyzed",
+              "dropped_rate"):
+        v = st.get(k)
+        if not isinstance(v, int) or isinstance(v, bool) \
+                or v < 0:
+            return False
+    return isinstance(st.get("watch_question"), str) \
+        and len(st["watch_question"]) <= 500 \
+        and isinstance(st.get("last_hash"), str)
+
+def _mm2_cache_key(sess):
+    return (sess.get("id"), sess.get("scope_hash"))
+
+_mm_clean_prev_mm2 = _mm_clean
+def _mm_clean(me, scope_hash=None, now=None):
+    sess = _mm_clean_prev_mm2(me, scope_hash, now=now)
+    if not sess:
+        return None
+    if "stream" in sess and not _mm2_stream_ok(sess["stream"]):
+        return None
+    if sess["state"] in ("ended", "expired"):
+        _MM_STREAM_CACHE.pop(_mm2_cache_key(sess), None)
+    return sess
+
+def _mm2_stream_public(sess, now):
+    st = sess.get("stream") or _mm2_stream_default()
+    out = {k: st.get(k) for k in (
+        "state", "fps", "max_frames", "max_seconds",
+        "analyze_interval_s", "frames", "coalesced",
+        "analyzed", "dropped_rate")}
+    out["watch"] = bool(st.get("watch_question"))
+    cache = _MM_STREAM_CACHE.get(_mm2_cache_key(sess))
+    out["cache_age_seconds"] = (
+        max(0, int(now - cache["at"]))
+        if cache and sess["state"] == "active" else None)
+    if st.get("state") == "active" and st.get("last_frame_at"):
+        wait = 1.0 / float(st["fps"]) - \
+            (now - float(st["last_frame_at"]))
+        out["next_frame_in_ms"] = max(0, int(wait * 1000))
+    else:
+        out["next_frame_in_ms"] = 0
+    return out
+
+_mm_public_prev_mm2 = _mm_public
+def _mm_public(sess, now=None):
+    out = _mm_public_prev_mm2(sess, now=now)
+    now = time.time() if now is None else float(now)
+    if sess:
+        out["stream"] = _mm2_stream_public(sess, now)
+    else:
+        out["stream"] = {"state": "off", "fps": 0.5,
+                         "frames": 0, "coalesced": 0,
+                         "analyzed": 0, "dropped_rate": 0,
+                         "watch": False,
+                         "cache_age_seconds": None,
+                         "next_frame_in_ms": 0}
+    return out
+
+_mm_start_prev_mm2 = _mm_start
+def _mm_start(me, scope_hash, payload, now):
+    sess = _mm_start_prev_mm2(me, scope_hash, payload, now)
+    if not _mm2_stream_ok(sess.get("stream")):
+        sess["stream"] = _mm2_stream_default()
+        me["multimodal_session"] = _mm_sign(sess)
+    return sess
+
+def _mm2_num(payload, key, default, lo, hi):
+    v = payload.get(key, default)
+    if not isinstance(v, (int, float)) or isinstance(v, bool) \
+            or v != v or not (lo <= v <= hi):
+        raise ValueError(key + " out of range")
+    return v
+
+def _mm2_fresh_window(st):
+    return min(30.0, max(5.0, 2.5 / float(st["fps"])))
+
+_mm_action_prev_mm2 = multimodal_action
+def multimodal_action(action, session="", owner_key="",
+                      payload=None, now=None):
+    payload = payload if isinstance(payload, dict) else {}
+    now = time.time() if now is None else float(now)
+    action = str(action or "status").lower()
+    scope, _owner = scope_of(session, owner_key)
+    scope_hash = _mm_scope_hash(scope)
+    signed = _signed_session(scope)
+    if action in ("pause", "stop"):
+        out = _mm_action_prev_mm2(action, session, owner_key,
+                                  payload, now=now)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            sess = _mm_clean(me, scope_hash, now=now)
+            if sess:
+                _MM_STREAM_CACHE.pop(_mm2_cache_key(sess), None)
+                st = sess.get("stream") or _mm2_stream_default()
+                if st.get("state") == "active":
+                    st["state"] = "paused" if action == "pause" \
+                        else "off"
+                    sess["stream"] = st
+                    me["multimodal_session"] = _mm_sign(sess)
+                    save_home(home)
+                out["multimodal"] = _mm_public(sess, now=now)
+        return out
+    if action == "ask" and payload.get("frame") is None:
+        # Barge-in on the latest streamed frame, if still fresh
+        # and from the current generation. Raw bytes live only
+        # in this process cache, never in the persisted home.
+        with _home_lock:
+            me = _me_of(load_home(), scope)
+            sess = _mm_clean(me, scope_hash, now=now)
+            cache = _MM_STREAM_CACHE.get(
+                _mm2_cache_key(sess)) if sess else None
+            st = (sess.get("stream") or {}) if sess else {}
+            fresh = bool(
+                sess and cache
+                and sess["state"] == "active"
+                and st.get("state") == "active"
+                and cache.get("generation") ==
+                    int(sess.get("generation") or 0)
+                and now - cache["at"] <= _mm2_fresh_window(st))
+            age = int(now - cache["at"]) if cache else None
+        if fresh:
+            p2 = dict(payload)
+            p2["frame"] = {
+                "source": cache["meta"]["source"],
+                "mime": cache["mime"],
+                "data_b64": base64.b64encode(
+                    cache["raw"]).decode()}
+            out = _mm_action_prev_mm2(
+                "ask", session, owner_key, p2, now=now)
+            out["streamed_frame"] = True
+            out["stale_frame_seconds"] = age
+            return out
+        return _mm_action_prev_mm2(action, session, owner_key,
+                                   payload, now=now)
+    if action not in ("stream_start", "stream_stop",
+                      "stream_frame"):
+        return _mm_action_prev_mm2(action, session, owner_key,
+                                   payload, now=now)
+    watch_due = None
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        sess = _mm_require(me, scope_hash, payload, now,
+                           active=(action != "stream_stop"))
+        st = sess.get("stream") or _mm2_stream_default()
+        if action == "stream_stop":
+            st["state"] = "off"; sess["stream"] = st
+            _MM_STREAM_CACHE.pop(_mm2_cache_key(sess), None)
+            sess["last_seen"] = now
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "live": False, "session": signed}
+        if action == "stream_start":
+            if st.get("state") == "active":
+                return {"multimodal": _mm_public(sess, now=now),
+                        "live": False, "session": signed}
+            consent = payload.get("consent")
+            if not isinstance(consent, dict) \
+                    or consent.get("streaming") is not True:
+                raise ValueError(
+                    "explicit streaming consent required")
+            if not any(x in sess["sources"]
+                       for x in ("camera", "screen")):
+                raise ValueError(
+                    "streaming needs a consented camera or "
+                    "screen source; an image cannot stream")
+            watch = re.sub(r"\s+", " ", str(
+                payload.get("watch_question") or "")).strip()
+            if len(watch) > 500:
+                raise ValueError("watch_question too long")
+            st = _mm2_stream_default()
+            st.update({
+                "state": "active",
+                "fps": float(_mm2_num(payload, "fps", 0.5,
+                                      0.1, 1.0)),
+                "max_frames": int(_mm2_num(
+                    payload, "max_frames", 300, 1, 900)),
+                "max_seconds": int(_mm2_num(
+                    payload, "max_seconds", 300, 5, 900)),
+                "analyze_interval_s": int(_mm2_num(
+                    payload, "analyze_interval_s", 15, 5, 300)),
+                "watch_question": _redact_trace(watch)[:500],
+                "started_at": now})
+            sess["stream"] = st; sess["last_seen"] = now
+            _activity(me, "multimodal",
+                      "Multimodal streaming started (" +
+                      str(st["fps"]) + " fps, ephemeral)")
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "live": False, "session": signed}
+        # stream_frame
+        if st.get("state") != "active":
+            raise ValueError(
+                "streaming not active; explicit stream_start "
+                "consent required")
+        if now - float(st["started_at"]) > \
+                float(st["max_seconds"]):
+            st["state"] = "ended_duration"; sess["stream"] = st
+            _MM_STREAM_CACHE.pop(_mm2_cache_key(sess), None)
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "stream_ended": True, "live": False,
+                    "session": signed}
+        if int(st["frames"]) >= int(st["max_frames"]):
+            st["state"] = "ended_budget"; sess["stream"] = st
+            _MM_STREAM_CACHE.pop(_mm2_cache_key(sess), None)
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "stream_ended": True, "live": False,
+                    "session": signed}
+        interval = 1.0 / float(st["fps"])
+        if st.get("last_frame_at") and \
+                now - float(st["last_frame_at"]) < interval * 0.8:
+            st["dropped_rate"] = int(st["dropped_rate"]) + 1
+            sess["stream"] = st; sess["last_seen"] = now
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "dropped": True, "reason": "rate_limited",
+                    "live": False, "session": signed}
+        prev_hash = (sess.get("last_frame") or {}).get("sha256")
+        meta, raw, mime, extra = _mm_observe(
+            sess, payload, now, transcribe_audio=False)
+        if not meta:
+            raise ValueError("stream_frame needs a frame")
+        coalesced = bool(prev_hash
+                         and meta["sha256"] == prev_hash)
+        st["frames"] = int(st["frames"]) + 1
+        st["last_frame_at"] = now
+        st["last_hash"] = meta["sha256"]
+        if coalesced:
+            st["coalesced"] = int(st["coalesced"]) + 1
+        sess["stream"] = st
+        _MM_STREAM_CACHE[_mm2_cache_key(sess)] = {
+            "raw": raw, "mime": mime, "meta": meta, "at": now,
+            "generation": int(sess.get("generation") or 0)}
+        if st.get("watch_question") and not coalesced and \
+                now - float(st["last_analyzed_at"] or 0) >= \
+                float(st["analyze_interval_s"]):
+            st["last_analyzed_at"] = now
+            sess["stream"] = st
+            watch_due = (st["watch_question"],
+                         payload.get("seq"),
+                         dict(payload.get("frame") or {}))
+        me["multimodal_session"] = _mm_sign(sess)
+        save_home(home)
+        pub = _mm_public(sess, now=now)
+    if watch_due:
+        # Same ask path: analyzer, receipt chain, and an
+        # interrupt landing mid-analysis discards the reply.
+        out = _mm_action_prev_mm2(
+            "ask", session, owner_key,
+            {"session_id": payload.get("session_id"),
+             "seq": watch_due[1], "frame": watch_due[2],
+             "question": watch_due[0]}, now=now)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            sess = _mm_clean(me, scope_hash, now=now)
+            if sess and sess.get("stream"):
+                sess["stream"]["analyzed"] = int(
+                    sess["stream"].get("analyzed") or 0) + 1
+                me["multimodal_session"] = _mm_sign(sess)
+                save_home(home)
+                out["multimodal"] = _mm_public(sess, now=now)
+        out["watch"] = True
+        out["coalesced"] = False
+        return out
+    return {"multimodal": pub, "frame": meta,
+            "coalesced": coalesced, "dropped": False,
+            "live": False, "session": signed}
+
+_frontier_brief_prev_mm2 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_mm2(me, browser_tz, now=now)
+    st = multimodal_status(me)
+    if isinstance(b.get("multimodal"), dict):
+        b["multimodal"]["stream_state"] = (
+            st.get("stream") or {}).get("state", "off")
+    return b
+
+_delegate_chat_prev_mm2 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("multimodal status", "live multimodal",
+                "show devon status", "streaming status"):
+        st = multimodal_status(me)
+        stream = st.get("stream") or {}
+        return ("Multimodal: " + st["state"] +
+                "; streaming: " + str(stream.get("state", "off")) +
+                " (" + str(stream.get("frames", 0)) +
+                " frames, " + str(stream.get("coalesced", 0)) +
+                " coalesced, " + str(stream.get("analyzed", 0)) +
+                " analysed). Tap 👁 to share camera/screen/image "
+                "with explicit consent; Stream needs its own "
+                "consent and stays ephemeral. Session live: " +
+                str(st["session_live"]).lower() +
+                "; deployment live: false until a real live "
+                "walk proves it."), "frontier.multimodal"
+    if norm in ("stop multimodal", "stop sharing",
+                "end multimodal", "stop streaming"):
+        sess = _mm_clean(me)
+        if sess:
+            _MM_STREAM_CACHE.pop(_mm2_cache_key(sess), None)
+            if sess.get("stream"):
+                sess["stream"]["state"] = "off"
+            if norm == "stop streaming":
+                me["multimodal_session"] = _mm_sign(sess)
+                return ("Multimodal streaming stopped; "
+                        "frame-per-Ask sharing continues until "
+                        "Stop."), "frontier.multimodal"
+        elif norm == "stop streaming":
+            return ("No active multimodal stream.",
+                    "frontier.multimodal")
+        return _delegate_chat_prev_mm2(me, msg, low)
+    return _delegate_chat_prev_mm2(me, msg, low)
+
