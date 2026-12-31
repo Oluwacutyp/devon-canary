@@ -1568,3 +1568,15 @@ class Breaker67(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in carbondale illinois city southern illinois shawnee hills border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in pico do arieiro town funchal madeira atlantic island shore blanket bog pool hummock surveys'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon saola waratah'))
+
+class Greeting68(unittest.TestCase):
+ def test_greeting68(self):
+  out=app.chat('time in fagatogo tutuila town pago pago tutuila island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in fagatogo tutuila town pago pago tutuila island shore'); self.assertIn('Pacific/Pago_Pago',out["reply"],'time in fagatogo tutuila town pago pago tutuila island shore')
+  self.assertEqual(app._valid_tz('dubuque iowa city eastern iowa mississippi river border'),"")
+
+class Breaker68(unittest.TestCase):
+    def test_breaker68(self):
+        self.assertIn('Pacific/Pago_Pago',app.chat('time in fagatogo tutuila town pago pago tutuila island shore',tz="Africa/Lagos")["reply"],'time in fagatogo tutuila town pago pago tutuila island shore')
+        self.assertIn("ambiguous",app.chat('time in dubuque iowa city eastern iowa mississippi river border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in afono tutuila town pago pago tutuila island shore raised bog sundew rosette tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon praline banksia'))
