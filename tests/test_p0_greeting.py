@@ -1640,3 +1640,15 @@ class Breaker73(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in kirksville missouri city northern missouri prairie border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in kims lookout lord howe lord howe island tasman sea town lord howe island tasman sea volcanic island shore caraway seed sorting tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon caraway nigella'))
+
+class Greeting74(unittest.TestCase):
+ def test_greeting74(self):
+  out=app.chat('time in kaingaroa chatham islands chatham islands pacific town waitangi chatham islands pacific volcanic island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in kaingaroa chatham islands chatham islands pacific town waitangi chatham islands pacific volcanic island shore'); self.assertIn('Pacific/Chatham',out["reply"],'time in kaingaroa chatham islands chatham islands pacific town waitangi chatham islands pacific volcanic island shore')
+  self.assertEqual(app._valid_tz('paducah kentucky city western kentucky river border'),"")
+
+class Breaker74(unittest.TestCase):
+    def test_breaker74(self):
+        self.assertIn('Pacific/Chatham',app.chat('time in kaingaroa chatham islands chatham islands pacific town waitangi chatham islands pacific volcanic island shore',tz="Africa/Lagos")["reply"],'time in kaingaroa chatham islands chatham islands pacific town waitangi chatham islands pacific volcanic island shore')
+        self.assertIn("ambiguous",app.chat('time in paducah kentucky city western kentucky river border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in point durham chatham chatham islands pacific town waitangi chatham islands pacific volcanic island shore vellum stretching tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon bookbinder vellum'))
