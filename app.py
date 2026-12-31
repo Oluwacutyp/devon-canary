@@ -64611,3 +64611,216 @@ def delegate_chat(me, msg, low):
         return "No active multimodal session.", \
             "frontier.multimodal"
     return _delegate_chat_prev_mm1(me, msg, low)
+
+# --- frontier-eval5: model-chain replay runner wiring ---
+# Eval4 default runner covered local doors only; open-ended pinned
+# prompts stayed insufficient even though the real brain chain
+# (BYOK keys -> Groq ladder -> Gemini env, groq_chat) exists.
+# Now the registered default runner tries local doors first, then
+# the actual model chain on the isolated copy (prior chat cleared,
+# facts/identity/tasks kept as a fresh turn would see them).
+# Unavailable/exhausted chain is insufficient, never a fake pass
+# or a brain-wrong fail. Provider/model/attempt-count (never
+# prompt/reply/expected text) surface per case. Model calls are
+# budget-capped per replay run; secret-shaped prompts never leave.
+_eval5_meta = {}
+_eval5_budget = [20]
+def _eval5_budget_cap():
+    try:
+        return max(0, min(100, int(os.environ.get(
+            "DEVON_EVAL_REPLAY_MODEL_BUDGET", "20"))))
+    except (TypeError, ValueError):
+        return 20
+def _eval5_chain_providers(me, discover=False):
+    """Providers actually reachable, names only, no keys. Groq
+    counts only with a gateway URL (cached, or discovered when
+    discover=True at replay time -- status never blocks on it)."""
+    providers = []
+    try:
+        for row in _brain_chain(me):
+            prov = str(row.get("provider") or "")
+            if prov.startswith("byok:") or prov == "gemini-env":
+                if prov not in providers:
+                    providers.append(prov)
+    except Exception:
+        pass
+    gw = _brain_gw.get("url")
+    if not gw and discover and not MOCK:
+        try:
+            gw = brain_gateway()
+        except Exception:
+            gw = None
+    if gw:
+        providers.append("groq")
+    return providers
+def _eval5_clean_label(value):
+    value = str(value or "")[:80]
+    return value if re.fullmatch(r"[A-Za-z0-9._:/-]*", value) else ""
+def _eval5_model_runner(prompt, me_copy):
+    low = re.sub(r"\s+", " ", prompt.lower()).strip()
+    if low.startswith(("replay pinned", "replay pins",
+                       "pin eval", "unpin eval")):
+        return None  # never replay the replay door itself
+    local = _eval4_default_runner(prompt, me_copy)
+    if local is not None:
+        return {"reply": local[0], "tool": local[1],
+                "route": "local", "provider": "local",
+                "model": "", "attempts": 0}
+    if MOCK:
+        return None  # mock: local only, no_local_route (eval4)
+    if _eval2_secret(prompt):
+        return {"insufficient": "secret_prompt_not_sent",
+                "route": "model", "provider": "", "model": "",
+                "attempts": 0}
+    if _eval5_budget[0] <= 0:
+        return {"insufficient": "model_budget_exhausted",
+                "route": "model", "provider": "", "model": "",
+                "attempts": 0}
+    if not _eval5_chain_providers(me_copy, discover=True):
+        return {"insufficient": "model_chain_unavailable",
+                "route": "model", "provider": "", "model": "",
+                "attempts": 0}
+    _eval5_budget[0] -= 1
+    # Fresh turn: prior chat (incl. the recorded wrong reply) must
+    # not contaminate; facts/identity/tasks stay, as a real turn.
+    me_copy["chat"] = []
+    before = len(me_copy.get("brain_receipts") or [])
+    try:
+        reply = groq_chat(me_copy, prompt, max_tokens=800,
+                          deadline=time.time() + 90)
+    except Exception as e:
+        raw = str(e or "").lower()
+        if ("not connected" in raw or "no gemini env key" in raw
+                or "ladder exhausted" in raw
+                or "rate limit" in raw or "429" in raw
+                or "cooldown" in raw):
+            return {"insufficient": "model_chain_exhausted",
+                    "route": "model", "provider": "",
+                    "model": "", "attempts": 0}
+        raise
+    rows = me_copy.get("brain_receipts") or []
+    row = rows[-1] if len(rows) > before and rows else {}
+    if not isinstance(row, dict):
+        row = {}
+    lm = getattr(_trace_local, "last_model", {}) or {}
+    try:
+        reply = _plainify(clean_reply(reply), prompt)
+    except Exception:
+        reply = clean_reply(reply)
+    return {"reply": reply, "tool": "groq.brain",
+            "route": "model",
+            "provider": _eval5_clean_label(
+                row.get("provider") or lm.get("provider") or ""),
+            "model": _eval5_clean_label(
+                row.get("model") or lm.get("model") or ""),
+            "attempts": len(row.get("attempts") or [])}
+register_eval_replay_runner(_eval5_model_runner)
+_eval4_one_trial_prev_eval5 = _eval4_one_trial
+def _eval4_one_trial(prompt, pin, me, runner):
+    me_copy = _plain_copy(me)
+    try:
+        out = runner(prompt, me_copy)
+    except Exception:
+        return "fail", ["replay:runner_error"]
+    if out is None:
+        return "insufficient", ["replay:no_local_route"]
+    if isinstance(out, dict):
+        reply, tool = out.get("reply"), out.get("tool")
+        meta = {"route": out.get("route") if out.get("route")
+                in ("local", "model") else "",
+                "provider": _eval5_clean_label(out.get("provider")),
+                "model": _eval5_clean_label(out.get("model")),
+                "attempts": out.get("attempts")
+                if isinstance(out.get("attempts"), int)
+                and not isinstance(out.get("attempts"), bool)
+                else 0}
+        _eval5_meta.setdefault(pin["id"], []).append(meta)
+        if out.get("insufficient"):
+            reason = _eval5_clean_label(out["insufficient"])
+            return "insufficient", ["replay:" + (
+                reason or "model_chain_unavailable")]
+    elif isinstance(out, (tuple, list)) and len(out) == 2:
+        reply, tool = out
+    else:
+        return "fail", ["replay:bad_runner_output"]
+    if not isinstance(reply, str) or not reply.strip():
+        return "fail", ["replay:empty_reply"]
+    bad = ["replay:assertion_%d:%s" % (i, a["op"])
+           for i, a in enumerate(pin["assertions"])
+           if not _eval3_assertion_ok(reply, tool, a)]
+    return ("fail", bad) if bad else ("pass", [])
+_eval4_summary_prev_eval5 = _eval4_summary
+def _eval4_summary(rep):
+    out = _eval4_summary_prev_eval5(rep)
+    out["model_replayed"] = int(rep.get("model_replayed") or 0)
+    out["local_replayed"] = int(rep.get("local_replayed") or 0)
+    return out
+_eval4_clean_summary_prev_eval5 = _eval4_clean_summary
+def _eval4_clean_summary(me):
+    out = _eval4_clean_summary_prev_eval5(me)
+    raw = me.get("eval_replay") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    for key in ("model_replayed", "local_replayed"):
+        v = raw.get(key)
+        out[key] = max(0, min(100000, v)) if isinstance(v, int) \
+            and not isinstance(v, bool) else 0
+    return out
+_frontier_eval_replay_prev_eval5 = frontier_eval_replay
+def frontier_eval_replay(me, prompts=None, runner=None, trials=1):
+    _eval5_meta.clear()
+    _eval5_budget[0] = _eval5_budget_cap()
+    out = _frontier_eval_replay_prev_eval5(
+        me, prompts=prompts, runner=runner, trials=trials)
+    model_replayed = local_replayed = 0
+    for case in out.get("cases") or []:
+        metas = _eval5_meta.get(case.get("id")) or []
+        if not metas:
+            continue
+        last = metas[-1]
+        case["route"] = last["route"]
+        case["provider"] = last["provider"]
+        case["model"] = last["model"]
+        case["attempts"] = last["attempts"]
+        if case.get("verdict") in ("pass", "fail"):
+            if last["route"] == "model":
+                model_replayed += 1
+            elif last["route"] == "local":
+                local_replayed += 1
+    out["model_replayed"] = model_replayed
+    out["local_replayed"] = local_replayed
+    out["model_budget"] = _eval5_budget_cap()
+    if isinstance(me, dict):
+        me["eval_replay"] = _eval4_summary(out)
+    return out
+_frontier_eval_status_prev_eval5 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval5(me)
+    providers = _eval5_chain_providers(me, discover=False)
+    st["replay_chain"] = {"available": bool(providers)
+                          and not MOCK,
+                          "providers": providers,
+                          "mock": bool(MOCK), "live": False}
+    st["live"] = False
+    return st
+def _eval4_replay_reply(me, prompts=None):
+    rep = frontier_eval_replay(me, prompts=prompts)
+    failing = [c["id"] for c in rep["cases"]
+               if c["verdict"] == "fail"]
+    return ("Replayed pinned evals against the current brain: "
+            + rep["verdict"] + " (" + str(rep["passing"])
+            + " passing, " + str(rep["failing"]) + " failing, "
+            + str(rep["unreplayed"]) + " not replayed of "
+            + str(rep["pins"]) + " pin(s); "
+            + str(rep.get("model_replayed") or 0)
+            + " via model chain, "
+            + str(rep.get("local_replayed") or 0)
+            + " via local doors)"
+            + ("; failing: " + ", ".join(failing[:8])
+               if failing else "")
+            + (". Pins without a stored prompt need: replay "
+               "pinned eval: <prompt>, or re-pin replayable."
+               if rep["unreplayed"] else "")
+            + ". Replay ran on an isolated copy; history and "
+            "recorded regressions are untouched. Grading only "
+            "— not live, and not a live-deployment proof."), \
+        "frontier.eval"

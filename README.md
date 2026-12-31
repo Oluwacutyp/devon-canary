@@ -1986,3 +1986,23 @@ Interrupt/Pause/Stop land mid-analysis (lock released) and discard
 the in-flight reply. Say `multimodal status` / `stop sharing`.
 Tests: `tests/test_frontier_multimodal1.py`. Landed != live;
 billing_blocked, no card; real device/provider live walk owed.
+
+## Frontier eval5: model-chain replay runner
+
+Pinned replay now reaches open-ended prompts: the registered
+default runner tries local doors first, then the real model chain
+(BYOK keys -> Groq ladder -> Gemini env, via `groq_chat`) on the
+isolated copy with prior chat cleared and facts/identity/tasks
+kept, so a fixed brain can be re-graded without waiting for a
+correct reply to be recorded. Unavailable or exhausted chain
+(rate limit / ladder exhausted / no connector) is `insufficient:
+model_chain_unavailable|model_chain_exhausted`, never a fake pass
+or a brain-wrong fail; mock mode stays local-only
+(`no_local_route`). Model calls are budget-capped per replay run
+(`DEVON_EVAL_REPLAY_MODEL_BUDGET`, default 20, max 100;
+`model_budget_exhausted` beyond it) and secret-shaped prompts are
+never sent (`secret_prompt_not_sent`). Cases surface
+route/provider/model/attempt-count only — no prompt, reply or
+expected text — and the summary/status carry model/local replay
+counts plus `replay_chain` availability (provider names only, no
+keys, status never blocks on discovery). Grading only, not live.
