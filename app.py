@@ -545,6 +545,11 @@ _CAP17 = (
  'tunguch bishkek, honduras',
  'tasks_before)||"")+"&note',
 )
+# capability-real18: class/default singleton literals
+# factored once; _N/_F/_T are None/False/True (identical).
+_N = None
+_F = False
+_T = True
 _judge = None  # lazy below, after _LazyModule
 _mined = None
 # --- lazy organs: avatar-v1 jackmudr + fyp-v1 x-fyp-top30 ---
@@ -1024,7 +1029,7 @@ def _alt_any(wordset, t):
     return any(word in wordset for word, _, _ in _tokens(t))
 class _FacetGuard:
     __slots__ = ("parts", "any_set")
-    def __init__(self, parts, any_set=None):
+    def __init__(self, parts, any_set=_N):
         self.parts, self.any_set = parts, any_set
     def match(self, t):
         if self.any_set is not None:
@@ -1243,7 +1248,7 @@ _connectors_lock = threading.Lock()
 _CIRCUIT_FAILS = 3
 _CIRCUIT_COOLDOWN = 60.0
 _CONNECTOR_FRESH_S = 300.0
-def _connector_fresh(row, now=None):
+def _connector_fresh(row, now=_N):
     last = row.get("last_ok_at") or 0.0
     if row.get("state") != "closed" or not last: return False
     age = (time.time() if now is None else now) - last
@@ -1374,7 +1379,7 @@ def _github_last_receipt():
         return r if _github_receipt_ok(r) else None
     except Exception:
         return None
-def _github_receipt_fresh(now=None):
+def _github_receipt_fresh(now=_N):
     r = _github_last_receipt()
     if not r: return False
     age = (time.time() if now is None else now) - float(r["at"])
@@ -1458,10 +1463,10 @@ def _connector_operator():
                 ["github_connector_not_fresh_proven"])
     return "not-yet-discovered", False, []
 
-def sprite_operator_preflight(expected_build=None):
+def sprite_operator_preflight(expected_build=_N):
     return video_preflight(expected_build)
 
-def video_preflight(expected_build=None):
+def video_preflight(expected_build=_N):
     """One-tap recording preflight: exact build + mock + connector state
     + beat order, without running a rehearsal or leaking guest data.
     Garbage expected_build is bad_input, never echoed."""
@@ -1521,7 +1526,7 @@ _PACKET_SECRET_RE = re.compile(
     r"|(api[_-]?key|secret|password|passwd|token|private[_-]?key)\s*[:=]\s*\S+"
     r"|CANARY-OWNER-ONLY-[A-Za-z0-9]+)")
 
-def submission_packet(expected_build=None, packet=None):
+def submission_packet(expected_build=_N, packet=_N):
     """Hack-mas submission-packet gate: prep only, never submits.
 
     packet_ready only when the operator preflight is ready at the exact
@@ -1598,8 +1603,8 @@ _REDESIGN_CHECKLIST = ["redeploy_exact_build", "health_exact_build",
 _REDESIGN_TAPS = ["health", "preflight", "teach_reload", "private_absent",
     "secret_refused", "judge_flip", "connector_last"]
 
-def redesign_gate(expected_build=None, packet=None, source=None,
-                  checklist=None, taps=None):
+def redesign_gate(expected_build=_N, packet=_N, source=_N,
+                  checklist=_N, taps=_N):
     """Hack-mas redesign consensus gate: built thing, redesign sourced,
     deploy, prove live; no submit/post until proven.
 
@@ -1669,7 +1674,7 @@ def _gh_raw(path):
         raise RuntimeError("connector response too large")
     return json.loads(raw.decode("utf-8"))
 
-def _gh_req_raw(method, path, payload=None):
+def _gh_req_raw(method, path, payload=_N):
     """Write through the Sprites gateway (credential attached there)."""
     if MOCK:
         if path.endswith("/pulls") and method == "POST":
@@ -1696,7 +1701,7 @@ def gh(path):
     out = _connector_call("github", lambda: _gh_raw(path), retries=1)
     _record_github_receipt("GET", path)
     return out
-def gh_req(method, path, payload=None):
+def gh_req(method, path, payload=_N):
     # Writes are not retried (not idempotent); circuit still guards.
     out = _connector_call("github",
                           lambda: _gh_req_raw(method, path, payload),
@@ -2216,7 +2221,7 @@ def run(request, audience="public", owner_key=""):
     return bundle
 
 
-def judge_api(d, write=True):
+def judge_api(d, write=_T):
     """Judge-sabotage demo API. Writes are POST-only (write=False on GET
     refuses seal/sabotage/repair/judge by name)."""
     if not isinstance(d, dict): raise ValueError("body must be a JSON object")
@@ -2296,7 +2301,7 @@ def brain_status():
 # or exhausted call records provider/model/attempts so "fallback
 # worked" is a receipt, not a claim. Forged/stale rows earn nothing:
 # surface re-verifies the hash chain and freshness.
-def _brain_chain(me=None):
+def _brain_chain(me=_N):
     chain=[]
     for prov in (_byok_order(me) if isinstance(me,dict) else []):
         rec=(me.get("byok") or {}).get(prov) or {}
@@ -2312,8 +2317,8 @@ def _brain_receipt_hash(row):
         "attempts","latency_ms","usage","error","fresh_at","prev")}
     return hashlib.sha256(json.dumps(body,sort_keys=True,
         default=str).encode()).hexdigest()[:24]
-def record_brain_receipt(me, provider, model="", attempts=None, ok=True,
-                         latency_ms=0, usage=None, error=""):
+def record_brain_receipt(me, provider, model="", attempts=_N, ok=_T,
+                         latency_ms=0, usage=_N, error=""):
     if not isinstance(me,dict) or MOCK:
         return None
     rows=me.setdefault("brain_receipts",[])
@@ -2333,7 +2338,7 @@ def record_brain_receipt(me, provider, model="", attempts=None, ok=True,
     row["hash"]=_brain_receipt_hash(row)
     rows.append(row); del rows[:-50]
     return row
-def _brain_surface(me=None):
+def _brain_surface(me=_N):
     rows=(me or {}).get("brain_receipts") or []
     valid=[]; prev=""
     for row in rows:
@@ -2365,7 +2370,7 @@ def _trace_begin():
     _trace_local.events = []
     _trace_local.started = time.time()
     return _trace_local.events
-def _progress_event(kind, name, detail="", status="running", ms=None):
+def _progress_event(kind, name, detail="", status="running", ms=_N):
     """Stream one REAL operation to the waiting client, as it happens.
 
     Perceived-latency rule (frontier-streaming1): first event is the
@@ -2385,7 +2390,7 @@ def _progress_event(kind, name, detail="", status="running", ms=None):
               if started else 0})
     except Exception:
         pass  # a dead client sink never breaks the reply itself
-def _trace_event(kind, name, detail="", status="ok", ms=None):
+def _trace_event(kind, name, detail="", status="ok", ms=_N):
     ev = getattr(_trace_local, "events", None)
     if ev is None:
         _progress_event(kind, name, detail, status, ms)
@@ -2553,7 +2558,7 @@ def _sse_tokens(lines, style="openai"):
     if out and (out[0] or out[1]):
         yield out
 def _stream_post(url, headers, payload, style="openai",
-                 provider="", model="", timeout=90, opener=None):
+                 provider="", model="", timeout=90, opener=_N):
     """POST stream=True, emit gated token previews as deltas land,
     return (status, text, usage, error_dict). No redirects: a key
     must never bounce hosts. HTTP errors return, never raise, so
@@ -2747,7 +2752,7 @@ def _rate_limit_info(e):
         secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
                 + float(m.group(3) or 0))
     return kind, secs
-def _gemini_env_chat(messages, max_tokens, stream_tokens=False):
+def _gemini_env_chat(messages, max_tokens, stream_tokens=_F):
     """Gemini rung when GEMINI_API_KEY/GOOGLE_API_KEY is configured on
     the box (never logged/echoed). Returns reply or raises named."""
     key = (os.environ.get("GEMINI_API_KEY")
@@ -2816,8 +2821,8 @@ def _brain_failure_reason(e):
         return "brain timed out before synthesis finished"
     return "brain unavailable: " + _clip_words(raw, 160)
 
-def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None,
-              stream_tokens=False):
+def groq_chat(me, msg, max_tokens=800, isolated=_F, deadline=_N,
+              stream_tokens=_F):
     gw = brain_gateway()
     facts = [] if isolated else [r["prompt"] for r in
                                  memory_context(me)["facts"]]
@@ -3041,7 +3046,7 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None,
     return reply
 
 
-def _groq_isolated(me, prompt, max_tokens, deadline=None):
+def _groq_isolated(me, prompt, max_tokens, deadline=_N):
     """Planner/synthesis brain call with no prior-chat contamination.
     Falls back to the plain call shape for older stub seams."""
     try:
@@ -3116,7 +3121,7 @@ def _byok_public(me):
                          "key_hint": v["key_hint"]}
                         for k, v in _BYOK_CATALOG.items()],
             "ladder": "your keys first (top = primary), then Devon system Groq"}
-def _byok_call(me, prov, messages, max_tokens, stream_tokens=False):
+def _byok_call(me, prov, messages, max_tokens, stream_tokens=_F):
     rec = (me.get("byok") or {})[prov]
     cat = _BYOK_CATALOG[prov]
     key = _tg_decrypt(rec["key_enc"])
@@ -3213,7 +3218,7 @@ def _byok_call(me, prov, messages, max_tokens, stream_tokens=False):
     u["last_used"] = _stamp()
     rec["last_status"] = "ok"
     return reply
-def _byok_chat(me, messages, max_tokens, stream_tokens=False):
+def _byok_chat(me, messages, max_tokens, stream_tokens=_F):
     """User keys first, in their order; failure falls to next key, then
     None -> system Groq. Errors named in last_status, key never echoed."""
     for prov in _byok_order(me):
@@ -13998,7 +14003,7 @@ def _valid_tz(tz):
             _mins=_NAMED_FIXED[_k]; _sign="+" if _mins>=0 else "-"; _a=abs(_mins)
             return "UTC"+_sign+"%02d:%02d"%(_a//60,_a%60)
     return _valid_tz81(tz)
-def _sunset_key(home_key=None):
+def _sunset_key(home_key=_N):
     # Identity for rename/restore-proof markers: the persisted
     # home_key (in every restored HOME since web16), hashed. A
     # shared directory stays per-home; keyless homes keep the
@@ -14018,7 +14023,7 @@ def _sunset_key(home_key=None):
     if not home_key: return None
     return hashlib.sha256(("legacy-sunset:" + home_key)
                           .encode()).hexdigest()[:16]
-def _sunset_anchor(home=None):
+def _sunset_anchor(home=_N):
     anchor = (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip() or None
     if anchor and anchor.lower() == "off": return None  # explicit operator opt-out
     if anchor is None:
@@ -14043,7 +14048,7 @@ def _sunset_explicit_real():
     a=os.path.realpath(a); tmp=os.path.realpath(tempfile.gettempdir())
     return not (a==tmp or a.startswith(tmp+os.sep)
                 or a.startswith("/tmp/") or a.startswith("/private/tmp/"))
-def _sunset_state_anchor(home=None):
+def _sunset_state_anchor(home=_N):
     # Second anchor under the user state dir: primary anchor off /
     # unwritable / different-parent restore still finds a keyed
     # marker on this machine+user. Skipped for tmp homes (tests).
@@ -14063,7 +14068,7 @@ def _sunset_state_anchor(home=None):
             or d.startswith("/tmp/") \
             or d.startswith("/private/tmp/"): return None  # XDG in tmp: not a real twin
     return d
-def _sunset_default_state_anchor(home=None):
+def _sunset_default_state_anchor(home=_N):
     # XDG-independent twin of the state anchor: prune+move with a
     # changed XDG_STATE_HOME must still find a keyed marker.
     if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return None
@@ -14080,7 +14085,7 @@ def _sunset_default_state_anchor(home=None):
             or d.startswith("/tmp/") \
             or d.startswith("/private/tmp/"): return None  # ~ in tmp: not a real twin
     return d
-def _sunset_config_anchor(home=None):
+def _sunset_config_anchor(home=_N):
     # Third twin under ~/.config: state+default share ~/.local, one
     # symlink swap orphans both; config twin survives that.
     if (os.environ.get("DEVON_SUNSET_ANCHOR_DIR") or "").strip().lower() == "off": return None
@@ -14097,7 +14102,7 @@ def _sunset_config_anchor(home=None):
             or d.startswith("/tmp/") \
             or d.startswith("/private/tmp/"): return None  # ~ in tmp: not a real twin
     return d
-def _sunset_cache_anchor(home=None):
+def _sunset_cache_anchor(home=_N):
     # Fourth twin under ~/.cache: state/default share ~/.local and
     # config shares ~/.config; cache is a third component, so one
     # symlink swap cannot orphan every twin at once.
@@ -14159,7 +14164,7 @@ def _sunset_tmp_owner_ok(d):
         return True  # absent: mkdir creates ours
     import stat as _stat
     return _stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid()
-def _sunset_independent_twins(dirs, home=None):
+def _sunset_independent_twins(dirs, home=_N):
     # Twins sharing an ancestor below the user home are one failure
     # domain: .local/.config/.cache all symlinked to one target
     # orphan together on a single rename+recreate. Independent =
@@ -14195,12 +14200,12 @@ def _sunset_independent_twins(dirs, home=None):
             if inos & ci: ok = False; break  # bind alias
         if ok: chosen.append(d); chosen_inos.append(inos)
     return chosen
-def _sunset_anchor_dirs(home=None):
+def _sunset_anchor_dirs(home=_N):
     return [a for a in (_sunset_anchor(home), _sunset_state_anchor(home),
                         _sunset_default_state_anchor(home),
                         _sunset_config_anchor(home),
                         _sunset_cache_anchor(home)) if a]
-def _sunset_paths(home_key=None, for_read=False):
+def _sunset_paths(home_key=_N, for_read=_F):
     # Marker lives outside HOME_FILE in several places: restoring a
     # pre-marker HOME/.bak (or one sidecar path being unwritable)
     # must not lose the sunset and re-arm legacy sigs. Keyed dir
@@ -14269,7 +14274,7 @@ def _sunset_paths(home_key=None, for_read=False):
     return list(dict.fromkeys(paths))
 _sunset_paths_uncached=_sunset_paths
 _SUNSET_PATHS_CACHE={}
-def _sunset_paths(home_key=None, for_read=False):
+def _sunset_paths(home_key=_N, for_read=_F):
     # Path derivation realpaths dozens of anchors; called several
     # times per load/save. 5s TTL bounds symlink-swap staleness.
     key=(HOME_FILE, home_key if isinstance(home_key,str) else repr(home_key),
@@ -14282,7 +14287,7 @@ def _sunset_paths(home_key=None, for_read=False):
     if len(_SUNSET_PATHS_CACHE)>=64: _SUNSET_PATHS_CACHE.clear()
     _SUNSET_PATHS_CACHE[key]=(now,tuple(out)); return list(out)
 _SUNSET_SEEN=set()
-def _sunset_sidecar_uncached(home_key=None):
+def _sunset_sidecar_uncached(home_key=_N):
     import stat as _stat
     _tmp_bases = tuple(os.path.realpath(b) + os.sep for b in
                        (tempfile.gettempdir(), "/tmp", "/private/tmp"))
@@ -14304,7 +14309,7 @@ def _sunset_sidecar_uncached(home_key=None):
             return True
         except OSError: pass
     return False
-def _sunset_sidecar(home_key=None):
+def _sunset_sidecar(home_key=_N):
     # Sunset is a monotonic fact: once a valid marker is observed
     # in this process, later deletion of the sidecar must not
     # re-arm legacy sigs, so positives are cached (bounded).
@@ -14317,7 +14322,7 @@ def _sunset_sidecar(home_key=None):
         if len(_SUNSET_SEEN)>=64: _SUNSET_SEEN.clear()
         _SUNSET_SEEN.add(key); return True
     return False
-def _record_sunset_uncached(home_key=None):
+def _record_sunset_uncached(home_key=_N):
     # Returns how many sidecars were durably recorded. Never truncates
     # a FIFO/hardlink/symlink: O_NONBLOCK + regular-file + nlink==1.
     import stat as _stat
@@ -14472,7 +14477,7 @@ def _record_sunset_uncached(home_key=None):
             if not _sunset_explicit_real() and not twin_ok: return (0, tuple(check), len(ok_paths))
     return (ok, tuple(check), len(ok_paths))
 _SUNSET_RECORD_CACHE={}
-def _record_sunset(home_key=None):
+def _record_sunset(home_key=_N):
     # Rewriting+fsyncing every sidecar on every save_home was the
     # dominant save cost once sunset is set. A recorded quorum is
     # cached for 300s, but only while its check markers (home
@@ -14530,9 +14535,9 @@ class _LazyScopes(dict):
     def _materialize_all(self):
         for k in list(dict.keys(self)): self._materialize(k)
     def __getitem__(self, k): return self._materialize(k)
-    def get(self, k, default=None):
+    def get(self, k, default=_N):
         return self._materialize(k) if dict.__contains__(self, k) else default
-    def setdefault(self, k, default=None):
+    def setdefault(self, k, default=_N):
         if dict.__contains__(self, k): return self._materialize(k)
         dict.__setitem__(self, k, default); self._mat.add(k); return default
     def __setitem__(self, k, v):
@@ -14584,9 +14589,9 @@ class _LazyHome(dict):
             v = self._materialize(k)
             if isinstance(v, _LazyScopes): v._materialize_all()
     def __getitem__(self, k): return self._materialize(k)
-    def get(self, k, default=None):
+    def get(self, k, default=_N):
         return self._materialize(k) if dict.__contains__(self, k) else default
-    def setdefault(self, k, default=None):
+    def setdefault(self, k, default=_N):
         if dict.__contains__(self, k): return self._materialize(k)
         dict.__setitem__(self, k, default); self._mat.add(k); return default
     def __setitem__(self, k, v):
@@ -15144,7 +15149,7 @@ def _chat_meta(me):
              "messages": len(c.get("messages") or [])}
             for c in reversed(_ensure_chats(me))]
     return sorted(rows, key=lambda r: (r["archived"], not r["pinned"]))
-def _issue_session(home, scope, username, device_id=None):
+def _issue_session(home, scope, username, device_id=_N):
     token = "auth." + secrets.token_urlsafe(32)
     sess = home.setdefault("auth_sessions", {})
     sess[hashlib.sha256(token.encode()).hexdigest()] = {
@@ -15164,7 +15169,7 @@ def _auth_gate(key):
         raise ValueError("too many attempts — wait 15 minutes and try again")
 def _auth_fail(key):
     _auth_fails.setdefault(key, []).append(_now().timestamp())
-def auth_action(action, username="", password="", session="", recovery_code="", new_password="", device_pub=None, device_name=""):
+def auth_action(action, username="", password="", session="", recovery_code="", new_password="", device_pub=_N, device_name=""):
     action = str(action or "").lower()
     if action == "logout_all":
         with _home_lock:
@@ -15386,9 +15391,9 @@ def _consume_challenge(home, pub, nonce, sig):
         raise ValueError("device signature doesn't verify — this phone "
                          "isn't the one that was bound")
     return fp
-def device_action(action, session="", pub=None, name="", nonce="",
+def device_action(action, session="", pub=_N, name="", nonce="",
                   sig="", device_id="", username="", password="",
-                  recovery_code="", revoke_others=False):
+                  recovery_code="", revoke_others=_F):
     action = str(action or "").lower()
     if action == "challenge":
         fp = _device_fp(pub)
@@ -15999,7 +16004,7 @@ def _ip_fetch(ip):
                         "languages":d.get("languages") or ""}
         except Exception: continue
     return {}
-def detect_locale(ip="", browser=None, fetcher=None):
+def detect_locale(ip="", browser=_N, fetcher=_N):
     browser=browser or {}; ip=str(ip or "").split(",")[0].strip()
     import ipaddress
     public=False
@@ -16017,7 +16022,7 @@ def detect_locale(ip="", browser=None, fetcher=None):
             "country":match["code"] if match else "","country_name":match["name"] if match else "",
             "state":"","city":"","timezone":tz,
             "currency":match["currency"] if match else "","language":lang}
-def locale_action(action="catalog", ip="", browser=None):
+def locale_action(action="catalog", ip="", browser=_N):
     if action=="detect": return {"detected":detect_locale(ip,browser)}
     if action=="catalog": return {"catalog":locale_catalog()}
     raise ValueError("unknown locale action")
@@ -16110,7 +16115,7 @@ def _profile_identity_write(me, field, val, source="settings"):
         fresh["superseded_from"] = meta["superseded_value"]
     meta_all[field] = fresh
     return was
-def settings_action(action, session="", owner_key="", settings=None, profile=None):
+def settings_action(action, session="", owner_key="", settings=_N, profile=_N):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home(); me = _me_of(home, scope)
@@ -16435,7 +16440,7 @@ _IMPORT_KEYS = ("facts", "identity", "identity_meta", "identity_since",
                 "notes", "tasks", "reminders", "journal",
                 "schedules", "goals", "events", "artifacts", "settings",
                 "research_library")
-def import_data(session="", owner_key="", payload=None, mode="merge"):
+def import_data(session="", owner_key="", payload=_N, mode="merge"):
     if payload is None and isinstance(owner_key, (dict, str)) and owner_key:
         payload, owner_key = owner_key, ""
     if isinstance(payload, str):
@@ -16818,7 +16823,7 @@ def classify_door(msg):
                 "memory", "life", "day")
     return max(priority, key=lambda k: (scores.get(k, 0),
                                         -priority.index(k)))
-def _ambiguous_clarify(msg, me=None):
+def _ambiguous_clarify(msg, me=_N):
     """Pronoun-only asks with several vague axes and no referent in
     this chat get clarified, never invented: 'Fix it for tomorrow,
     make it cheaper and healthier, and tell them yes' names no thing
@@ -17334,7 +17339,7 @@ def _research_core(topic):
              if w.lower() not in stop]
     return " ".join(words)[:90] or str(topic or "")[:90]
 
-def _research_queries(topic, workflow=None):
+def _research_queries(topic, workflow=_N):
     low = topic.lower()
     wf = RESEARCH_WORKFLOWS.get(workflow or _research_classify(topic))
     core = _research_core(topic)
@@ -17812,7 +17817,7 @@ def _fetch_page_source(row, topic):
         row["text"] = (row.get("text", "") + "\n" + row["snippet"]).strip()
     return row
 
-def _research_collect(topic, workflow=None, deadline=None):
+def _research_collect(topic, workflow=_N, deadline=_N):
     """Multi-source search + full-page fetch. Returns (sources, engines).
     Raises only if every engine failed — caller names it blocked."""
     workflow = workflow or _research_classify(topic)
@@ -17994,7 +17999,7 @@ def _research_fence(text, sid="S?"):
         out.append(line)
     return "\n".join(out).strip()
 
-def _research_quality(report, sources, intent="general", workflow=None):
+def _research_quality(report, sources, intent="general", workflow=_N):
     """Gate: structured, cited, synthesized — not pasted. Returns
     (ok, reasons). Verbatim 8-gram overlap with sources is the paste
     detector; quoting a short phrase is fine, lifting lines is not."""
@@ -20245,8 +20250,8 @@ def _research_meta(text):
         return "[removed]"
     return out
 
-def _research_prompt(topic, sources, repair_reasons=None,
-                     workflow=None, intake=None):
+def _research_prompt(topic, sources, repair_reasons=_N,
+                     workflow=_N, intake=_N):
     pack = []
     for s in sources:
         pack.append(f"[{s['id']}] "
@@ -20441,7 +20446,7 @@ def _research_find(me, ref=""):
             return row
     return None
 
-def _research_watch(me, row, cadence="weekly", active=True):
+def _research_watch(me, row, cadence="weekly", active=_T):
     cadence = cadence if cadence in ("daily", "weekdays", "weekly") \
         else "weekly"
     text = "Research desk: " + str(row.get("topic") or "")[:170]
@@ -20469,8 +20474,8 @@ def _research_watch(me, row, cadence="weekly", active=True):
               f"{row.get('topic','')[:100]}")
     return row
 
-def _research_synthesize(me, topic, sources, workflow=None,
-                         intake=None, deadline=None):
+def _research_synthesize(me, topic, sources, workflow=_N,
+                         intake=_N, deadline=_N):
     """Brain synthesis with quality gate + one repair retry.
     Returns (report, ok, reasons)."""
     report, reasons = "", ["brain not called"]
@@ -21230,7 +21235,7 @@ def _repair_due(due, now, repairs):
         repairs.append(f"due {orig:%Y-%m-%d %H:%M} was in the past "
                        f"-> {cand:%Y-%m-%d %H:%M}")
     return cand.strftime("%Y-%m-%d %H:%M")
-def _plan_items(rows, now, repairs, cap, with_detail=False):
+def _plan_items(rows, now, repairs, cap, with_detail=_F):
     out, seen = [], set()
     for r in rows if isinstance(rows, list) else []:
         if isinstance(r, dict):
@@ -21481,7 +21486,7 @@ if payload.get("call"):
     out = env[payload["call"]](payload.get("arg"))
     print(json.dumps({"result": out}, default=str))
 '''
-def sandbox_python(code, call="", arg=None, timeout=4):
+def sandbox_python(code, call="", arg=_N, timeout=4):
     """Run untrusted-ish code isolated: AST whitelist first, then a
     subprocess with no site, restricted builtins/imports, hard timeout.
     Refusals raise ValueError naming the guard — never silent."""
@@ -21508,7 +21513,7 @@ def sandbox_python(code, call="", arg=None, timeout=4):
         tail = (p.stderr or "").strip().splitlines()
         raise ValueError("sandbox error: " + (tail[-1][:200] if tail else "?"))
     return p.stdout.strip()[:4000]
-def _public_url_guard(url, resolve=True):
+def _public_url_guard(url, resolve=_T):
     """SSRF guard for one hop: http(s), no credentials, host resolves
     to public addresses only. Called again on every redirect hop."""
     u = urllib.parse.urlsplit(str(url or ""))
@@ -22717,7 +22722,7 @@ def _svg_fallback(prompt, seed):
            f'<text x="256" y="478" font-family="sans-serif" font-size="21" fill="#fff" '
            f'text-anchor="middle">{words}</text></svg>')
     return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
-def _gen_image(me, prompt, style="", size="square", seed=None):
+def _gen_image(me, prompt, style="", size="square", seed=_N):
     """Returns (data_uri, source_label, enhanced_prompt, note)."""
     enhanced = prompt.strip()
     if style and style in _IMG_STYLES:
@@ -22917,7 +22922,7 @@ def _game_surface(me):
             "last": g.get("last"),
             "shop": [{"name": n, "price": pr, "desc": d} for n, pr, d in _GAME_SHOP]}
 def game_action(action, session="", owner_key="", bet=100, mines=3,
-                tile=0, qty=1, num=None, item=""):
+                tile=0, qty=1, num=_N, item=""):
     """Tap mechanics API: every arcade control, server-authoritative,
     state persisted in the home. Hidden mines/number never leak."""
     scope, is_owner = scope_of(session, owner_key)
@@ -22992,7 +22997,7 @@ def _home_ts(t):
             tzinfo=datetime.timezone.utc)
     except (ValueError, TypeError):
         return None
-def devon_home_state(me, brain=None, now=None, username=None):
+def devon_home_state(me, brain=_N, now=_N, username=_N):
     me = me if isinstance(me, dict) else {}
     now = now or _now()
     brain = brain if isinstance(brain, dict) else brain_status()
@@ -30777,7 +30782,7 @@ def _parse_reminder(raw, me):
     return text or str(raw or "").strip(), due
 
 
-def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz="", browser_tz="", progress=None):
+def chat(message, session="", owner_key="", idem="", chat_id="", op_id="", tz="", browser_tz="", progress=_N):
     tz = tz or browser_tz
     idem = idem or op_id
     msg = clean_request(message); low = re.sub(r"\s+", " ", msg.lower()).strip()
@@ -32106,8 +32111,8 @@ def _pruned_authorized(me):
     want = sign({"pruned": seqs, "scope_id": me.get("scope_id", "")})
     return set(seqs) if hmac.compare_digest(
         want, str(me.get("receipt_pruned_sig", ""))) else set()
-def _add_receipt(me, action, detail, undo=None, undoes_seq=None,
-                 extra=None):
+def _add_receipt(me, action, detail, undo=_N, undoes_seq=_N,
+                 extra=_N):
     detail = str(detail)[:200]
     if _secret_shaped(detail) or CANARY in detail:
         detail = "[redacted]"
@@ -33214,7 +33219,7 @@ def _judge_events(me):
         ev.add("proof")
     return ev
 
-def _judge_run(me, is_owner=False, scope="guest"):
+def _judge_run(me, is_owner=_F, scope="guest"):
     """First-60-seconds arc, beats earned from real state only.
     Canonical beats teach/task/correct/morning/proof; job and
     correction_rule rows are aliases of morning/correct."""
@@ -33361,9 +33366,9 @@ def _page_end(total, before):
         v = int(str(before).strip()) if isinstance(before, str) else int(before)
     except Exception: return total
     return min(total, v) if v > 0 else total
-def _state_of(me, scope, is_owner, username=None, chat_id="",
-              tasks_before=None, reminders_before=None, notes_before=None,
-              home=None):
+def _state_of(me, scope, is_owner, username=_N, chat_id="",
+              tasks_before=_N, reminders_before=_N, notes_before=_N,
+              home=_N):
     for _k in ("tasks","reminders","notes","journal","activity","files",
                "schedules","goals","events","jobs","artifacts","gallery",
                "media","notifications","research_library"):
@@ -33413,7 +33418,7 @@ def _next_moves(me):
     if me.get("design"):
         moves.append({"move": "design spec ready — show design spec"})
     return moves[:6]
-def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=None, reminders_before=None, notes_before=None):
+def personal_state(session="", owner_key="", chat_id="", since="", tasks_before=_N, reminders_before=_N, notes_before=_N):
     scope,is_owner=scope_of(session,owner_key)
     expired = str(session or "").startswith("auth.") and not _username_of(load_home(), scope)
     with _home_lock:
@@ -33463,7 +33468,7 @@ def _support_diagnose(title, body, category):
     return ("Instant diagnosis: no known fix matched yet — ticket triaged "
             "with your page/build/device context attached so it can be "
             "reproduced. Add a screenshot or exact steps if you can.")
-def _support_row(t, admin=False):
+def _support_row(t, admin=_F):
     row = {k: t.get(k) for k in ("id", "category", "title", "body",
            "status", "priority", "diagnosis", "context", "replies",
            "created", "updated")}
@@ -33472,7 +33477,7 @@ def _support_row(t, admin=False):
         row["scope_kind"] = str(t.get("scope", "")).split(":")[0]
         row["username"] = t.get("username")
     return row
-def support_action(action, session="", owner_key="", payload=None):
+def support_action(action, session="", owner_key="", payload=_N):
     payload = payload if isinstance(payload, dict) else {}
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
@@ -33566,7 +33571,7 @@ def support_action(action, session="", owner_key="", payload=None):
             return {"ok": True, "ticket": _support_row(t, admin=True)}
         raise ValueError("unknown support action")
 _offline_inflight = {}
-def offline_sync(session="", owner_key="", ops=None):
+def offline_sync(session="", owner_key="", ops=_N):
     """Execute queued offline ops idempotently; AI/chat ops run for real
     on reconnect and leave a notification. Replays are duplicates."""
     if not isinstance(ops, list):
@@ -34760,8 +34765,8 @@ def _notify_scope(scope, title, body, url="/#/chat"):
                                if s["endpoint"] not in dead]
             save_home(home)
     return row
-def push_action(action, session="", owner_key="", subscription=None,
-                endpoint="", ids=None):
+def push_action(action, session="", owner_key="", subscription=_N,
+                endpoint="", ids=_N):
     scope, _o = scope_of(session, owner_key)
     action = str(action or "").lower()
     if action == "vapid":
@@ -34832,7 +34837,7 @@ def background_status():
                  "check-in, not a cron."),
                 ("Push needs notification permission on the phone; "
                  "denied permission means in-app notifications only.")]}
-def background_tick(force_watches=False):
+def background_tick(force_watches=_F):
     """One background pass over every home: due reminders, watches,
     proactive daily check. Returns how many notifications fired."""
     fired = 0
@@ -35028,7 +35033,7 @@ def automation_status():
             "blocker": None if fresh else
                 ("proactive_automation_not_recorded" if _automation_configured()
                  else "proactive_automation_not_configured")}
-def automation_wake_api(key, nonce, session=None):
+def automation_wake_api(key, nonce, session=_N):
     if not _automation_configured():
         return 503, {"ok": False, "error": "automation_not_configured",
                      "automation": automation_status()}
@@ -35186,7 +35191,7 @@ def _decode_page(raw_b, hdrs):
         return raw_b.decode(cs or "utf-8", "replace")
     except (LookupError, UnicodeError):
         return raw_b.decode("utf-8", "replace")
-def _browser_fetch(url, cookies=None, data=None, _raw=False):
+def _browser_fetch(url, cookies=_N, data=_N, _raw=_F):
     """Fetch with manual redirects (SSRF re-checked every hop), cookie
     jar in/out. Returns (final_url, html, set_cookies, status).
     _raw returns exact bytes (download; fix35 binary corruption)."""
@@ -35261,7 +35266,7 @@ def _browser_fetch(url, cookies=None, data=None, _raw=False):
         return url, raw, jars.get(
             urllib.parse.urlsplit(url).hostname, {}), status
     raise ValueError("too many redirects")
-def _browser_fetch_raw(url, cookies=None):
+def _browser_fetch_raw(url, cookies=_N):
     """Exact-bytes fetch for downloads (2MB cap enforced by caller)."""
     return _browser_fetch(url, cookies, None, _raw=True)
 def _page_text(raw):
@@ -35558,7 +35563,7 @@ def _browser_profile(me):
     prof.setdefault("cookies", {}); prof.setdefault("history", [])
     return prof
 def _browser_action_inner(action, session="", owner_key="", url="", form=0,
-fields=None, limit=20, depth=2, text="", **kw):
+fields=_N, limit=20, depth=2, text="", **kw):
     scope = kw.pop("_scope", "") or scope_of(session, owner_key)[0]
     action = str(action or "").lower()
     if text and "text" not in kw: kw["text"] = text
@@ -35869,7 +35874,7 @@ _BROWSER_LOOP_RUNNING = {}
 def _browser_running(scope):
     row = _BROWSER_LOOP_RUNNING.get(scope)
     return dict(row) if isinstance(row, dict) else None
-def _browser_current_out(scope, detail="", ok=True, error=""):
+def _browser_current_out(scope, detail="", ok=_T, error=""):
     """Current shared session view without taking the CDP lock
     (safe while a brain goal is mid-step): persisted page, live
     tabs/log if a session exists, running goal. Chat and panel
@@ -35939,7 +35944,7 @@ def _fetch_tab_rows(prof):
                      "scroll_y": int(t.get("scroll") or 0)})
     return rows
 def _fetch_receipt(prof, action, detail, before="", after="",
-                   intent="", tab=None, ms=0):
+                   intent="", tab=_N, ms=0):
     log = prof.setdefault("log", [])
     prev = log[-1]["hash"] if log else "genesis"
     row = {"n": len(log) + 1, "action": action,
@@ -35952,7 +35957,7 @@ def _fetch_receipt(prof, action, detail, before="", after="",
     row["hash"] = hashlib.sha256(canon(row).encode()).hexdigest()[:24]
     prof["log"] = (log + [row])[-100:]
     return row
-def _browser_fetch_action(action, scope, url="", form=0, fields=None,
+def _browser_fetch_action(action, scope, url="", form=0, fields=_N,
                           **kw):
     """Fetch-engine browser: real navigation/click/type/tabs over
     SSRF-guarded fetch+parse. Screenshot = labelled structure
@@ -35977,7 +35982,7 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
                                  "confirm", "cancel"):
         raise ValueError("browser paused for your takeover — "
                          "resume when done")
-    def save(page=None, detail="", extra=None, needs=None):
+    def save(page=_N, detail="", extra=_N, needs=_N):
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
             prof = _browser_profile(me)
@@ -36033,7 +36038,7 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         if extra:
             out.update(extra)
         return out
-    def load(target, data=None, push=True, _refresh=0):
+    def load(target, data=_N, push=_T, _refresh=0):
         cookies = _cookies_for(prof, target)
         final, raw, jar, status = _browser_fetch(target, cookies, data)
         # Meta refresh (fix35): follow like a browser, guarded,
@@ -36506,7 +36511,7 @@ def _browser_fetch_action(action, scope, url="", form=0, fields=None,
         return save(load(target), label)
     raise ValueError("unknown browser action " + action)
 def browser_action(action, session="", owner_key="", url="", form=0,
-                   fields=None, limit=20, depth=2, text="", **kw):
+                   fields=_N, limit=20, depth=2, text="", **kw):
     """Every browser result carries the in-chat card."""
     _persist_card = bool(kw.pop("_persist_card", False))
     _chat_id = str(kw.pop("_chat_id", "") or "")
@@ -36716,7 +36721,7 @@ def _browser_brain_goal(goal, me, scope, owner_key=""):
     out["card"] = card
     return out
 
-def tool_browser(url, me=None):
+def tool_browser(url, me=_N):
     cookies = _cookies_for(_browser_profile(me), url) if me else None
     final, raw, jar, status = _browser_fetch(str(url or ""), cookies)
     page = _parse_page(final, raw)
@@ -36785,7 +36790,7 @@ def tool_graph(me, query=""):
         except ValueError:
             pass
     return _mined.graph_report(g)
-def mined_action(action, session="", owner_key="", payload=None):
+def mined_action(action, session="", owner_key="", payload=_N):
     """Lane E mined organs API: workflow (n8n), spec/QA gates
     (spec-kit/superpowers/gstack), skills (anthropics/ECC), graph
     (graphify), compress (headroom), observations (claude-mem),
@@ -36863,7 +36868,7 @@ def mined_action(action, session="", owner_key="", payload=None):
             str(payload.get("topic", "")),
             str(payload.get("library_id", "")))}
     raise ValueError("unknown mined action")
-def avatar_api(action, session="", owner_key="", payload=None):
+def avatar_api(action, session="", owner_key="", payload=_N):
     """Jackmudr avatar/streamer organ: native rig/expression/blink/
     lipsync/tracking/persona/audience/voice/scene plans. No external
     install/export/go-live; stream keys refused in avatar.py."""
@@ -36879,7 +36884,7 @@ def avatar_api(action, session="", owner_key="", payload=None):
     return {"ok": True, "result": result}
 
 
-def jianghu_api(action, session="", owner_key="", payload=None):
+def jianghu_api(action, session="", owner_key="", payload=_N):
     """Jianghu living world organ wired: cultivation/vampire/werewolf/
     dragon-blood/warlock Lagos paths, awakening/quests/XP/equipment/
     decisions/VIP plan-only/admin dormant; guards in jianghu.py."""
@@ -36950,7 +36955,7 @@ def jianghu_api(action, session="", owner_key="", payload=None):
         result = dict(result, saved=True,
                       persistence="server-scope-character")
     return {"ok": True, "result": result}
-def glassfx_api(action, session="", owner_key="", payload=None):
+def glassfx_api(action, session="", owner_key="", payload=_N):
     """Halfxai glass/motion organ wired: liquid-glass/motion/
     numberflow/dnd/split/marquee/bezier plans only. No install/
     render/upload; guards in glassfx.py."""
@@ -36976,7 +36981,7 @@ def glassfx_api(action, session="", owner_key="", payload=None):
             save_home(home)
         result = dict(result, saved=True)
     return {"ok": True, "result": result}
-def fyp_api(action, session="", owner_key="", payload=None):
+def fyp_api(action, session="", owner_key="", payload=_N):
     """X FYP top30 visual organ: cinematic/visual/frontend/film/
     racing/youtube/voice-consent/sculta plans+sim. No render/clone/
     upload/install; guards in fyp.py."""
@@ -36990,7 +36995,7 @@ def fyp_api(action, session="", owner_key="", payload=None):
             save_home(home)
         result = dict(result, saved=True)
     return {"ok": True, "result": result}
-def silenttech_api(action, session="", owner_key="", payload=None):
+def silenttech_api(action, session="", owner_key="", payload=_N):
     """Silent Tech vCard/businessInteractionPills: build/parse/pills/
     verify-fallback plans. No send/dial/pay/verify; guards in silenttech.py."""
     scope, _o = scope_of(session, owner_key)
@@ -37003,7 +37008,7 @@ def silenttech_api(action, session="", owner_key="", payload=None):
             save_home(home)
         result = dict(result, saved=True)
     return {"ok": True, "result": result}
-def callauth_api(action, session="", owner_key="", payload=None):
+def callauth_api(action, session="", owner_key="", payload=_N):
     """Fei-xmd call-authenticity organ: signal triage (never a
     verdict), consent, provenance, liveness, safety plan. Liveness
     issuance/consumed/attempt stores are server-side global
@@ -37142,7 +37147,7 @@ _CONSEQ_RE = re.compile(
 def _browser_consequential(label):
     return bool(_CONSEQ_RE.search(str(label or "")))
 
-def _browser_captcha(text, frame_srcs=None):
+def _browser_captcha(text, frame_srcs=_N):
     blob = (str(text or "") + " " + " ".join(frame_srcs or [])).lower()
     return any(s in blob for s in (
         "recaptcha", "hcaptcha", "turnstile", "verify you are human",
@@ -37288,7 +37293,7 @@ def _provision_async():
             _BROWSER_PROVISION.update(state="failed", detail=str(e)[:200])
     threading.Thread(target=run, daemon=True).start()
 
-def _browser_url_allowed(url, allow_local=False, subresource=False):
+def _browser_url_allowed(url, allow_local=_F, subresource=_F):
     u = urllib.parse.urlsplit(str(url or ""))
     if u.scheme == "about":
         return True
@@ -37326,7 +37331,7 @@ def _browser_url_allowed(url, allow_local=False, subresource=False):
     return ok
 
 # --- Minimal RFC6455 client (masked send, fragmented recv) ---------------
-def _ws_frame(payload, opcode=1, mask=None):
+def _ws_frame(payload, opcode=1, mask=_N):
     mask = mask or secrets.token_bytes(4)
     n = len(payload)
     head = bytes([0x80 | opcode])
@@ -37429,7 +37434,7 @@ class _CDP:
             self._on_event(msg)
         except Exception:
             pass
-    def call(self, method, params=None, session=None, timeout=30):
+    def call(self, method, params=_N, session=_N, timeout=30):
         with self._lock:
             self._id += 1
             mid = self._id
@@ -37557,7 +37562,7 @@ def _browser_proxy_parts(proxy):
             urllib.parse.unquote(u.password or ""))
 
 class _BrowserSession:
-    def __init__(self, scope, allow_local=False):
+    def __init__(self, scope, allow_local=_F):
         self.scope = scope
         self.allow_local = allow_local
         self.lock = threading.RLock()
@@ -37914,8 +37919,8 @@ class _BrowserSession:
                           session=self.tab["session"])
         time.sleep(0.4)
         self._wait_ready(timeout=8)
-    def receipt(self, action, detail, ms, ok=True, before="",
-                after="", intent="", tab=None):
+    def receipt(self, action, detail, ms, ok=_T, before="",
+                after="", intent="", tab=_N):
         prev = self.log[-1]["hash"] if self.log else "genesis"
         row = {"n": len(self.log) + 1, "action": action,
                "detail": str(detail)[:240],
@@ -37950,7 +37955,7 @@ class _BrowserSession:
                 except Exception:
                     pass
 
-def _browser_session(scope, allow_local=False):
+def _browser_session(scope, allow_local=_F):
     with _BROWSER_LOCK:
         sess = _BROWSER_SESSIONS.get(scope)
         if sess and (not sess.cdp.alive or sess.proc.poll() is not None or
@@ -38034,10 +38039,10 @@ def _browser_attach_shot(sess, out):
     except Exception:
         pass
 def _browser_real(action, session="", owner_key="", url="", form=0,
-                  fields=None, selector="", text="", key="", dy=0,
-                  tab=0, plan=None, token="", timeout_ms=8000,
-                  target="", value="", checked=True, toggle=False,
-                  _allow_local=False, _confirmed=False, _scope=""):
+                  fields=_N, selector="", text="", key="", dy=0,
+                  tab=0, plan=_N, token="", timeout_ms=8000,
+                  target="", value="", checked=_T, toggle=_F,
+                  _allow_local=_F, _confirmed=_F, _scope=""):
     scope = _scope or scope_of(session, owner_key)[0]
     action = str(action or "").lower()
     if action == "status":
@@ -38086,7 +38091,7 @@ def _browser_real(action, session="", owner_key="", url="", form=0,
         _before_url = sess.tab.get("url", "") if sess.tabs else ""
         steps_before = len(sess.log)
         out = {"ok": True, "engine": "cdp-chrome"}
-        def done(page=None, detail=""):
+        def done(page=_N, detail=""):
             # Viewport is the actual page after every page action,
             # never a stale shot (owner P0).
             if page is not None and page.get("url") not in (
@@ -45740,7 +45745,7 @@ class _Extract(_HTMLParser):
                 or "clip-path:inset(100%)" in style
                 or "text-indent:-999" in style
                 or str(d.get("aria-hidden") or "").lower() == "true")
-    def _flush(self, prefix=None):
+    def _flush(self, prefix=_N):
         if not self.buf: return
         text = re.sub(r"[ \t]+", " ", "".join(self.buf)).strip()
         text = re.sub(r"\n{3,}", "\n\n", text)
@@ -45941,11 +45946,11 @@ def _page_meta(raw):
                             or m.get("og:description") or "")[:300],
             "canonical": ex["canonical"], "lang": ex["lang"],
             "viewport": "width=" in str(m.get("viewport") or "")}
-def _page_qa(url, raw, page, markdown, extract=None):
+def _page_qa(url, raw, page, markdown, extract=_N):
     """Deterministic static-HTML QA with hard fails. No JS/render claim."""
     ex = extract or _page_extract(url, raw)
     checks, hard = [], []
-    def chk(cid, ok, detail, is_hard=False):
+    def chk(cid, ok, detail, is_hard=_F):
         checks.append({"id": cid, "ok": bool(ok),
                        "detail": str(detail)[:160]})
         if is_hard and not ok: hard.append(cid)
@@ -46013,7 +46018,7 @@ def _page_qa(url, raw, page, markdown, extract=None):
                        for c in checks],
             "meta": {k: (_research_redact(v) if isinstance(v, str)
                          else v) for k, v in meta.items()}}
-def _remember_page(prof, page, markdown, qa, digest=None, words=None):
+def _remember_page(prof, page, markdown, qa, digest=_N, words=_N):
     """Upsert visited-page memory (LRU); returns change receipt."""
     canon = _canon_url(page["url"])
     markdown = _desplit_redact(markdown)
@@ -46255,8 +46260,8 @@ def _dev_design():
             "i18n": {"rtl_languages": ["ar", "he", "fa", "ur"],
                      "dir_switch": "document.documentElement.dir" in _html(),
                      "lang_switch": "document.documentElement.lang" in _html()}}
-def dev_action(action, session="", owner_key="", name="", scopes=None,
-               key_id="", url="", events=None, webhook_id="", message=""):
+def dev_action(action, session="", owner_key="", name="", scopes=_N,
+               key_id="", url="", events=_N, webhook_id="", message=""):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
         home = load_home(); me = _dev_me(home, scope)
@@ -46338,7 +46343,7 @@ def dev_action(action, session="", owner_key="", name="", scopes=None,
                     "traces": list(reversed(me["traces"][-30:])),
                     "deliveries": list(reversed(me["webhook_deliveries"][-20:]))}
         raise ValueError("unknown dev action " + str(action))
-def dev_api_call(api_key, method, args=None):
+def dev_api_call(api_key, method, args=_N):
     """Public API: Bearer dvk_ key -> tool/method in that user's home."""
     args = args if isinstance(args, dict) else {}
     method = str(method or "")
@@ -46779,7 +46784,7 @@ def parse_design_md(text):
     if not isinstance(tokens.get("colors"), dict):
         raise ValueError("DESIGN.md needs a colors: token group")
     return tokens, prose
-def _design_resolve(tokens, value, seen=None):
+def _design_resolve(tokens, value, seen=_N):
     seen = seen or set()
     v = str(value)
     m = re.fullmatch(r"\{([\w.-]+)\}", v.strip())
@@ -47011,7 +47016,7 @@ def _a2ui_value(v, data):
                 return ""
         return node
     return v
-def render_a2ui_html(components, data=None, tokens=None):
+def render_a2ui_html(components, data=_N, tokens=_N):
     import html as _html
     errors = validate_a2ui(components)
     if errors:
@@ -47073,7 +47078,7 @@ def render_a2ui_html(components, data=None, tokens=None):
             return f'<span class="a2ui-chip">{esc(c.get("label"))}</span>'
         return ""
     return render("root")
-def _a2ui_surface(surface_id, components, data=None):
+def _a2ui_surface(surface_id, components, data=_N):
     msgs = [{"version": "v0.9",
              "createSurface": {"surfaceId": surface_id,
                                "catalogId": A2UI_CATALOG_ID,
@@ -47190,7 +47195,7 @@ def _extract_fields(xs):
     for x in xs:
         fields.setdefault(x["class"], []).append(x["text"])
     return fields
-def extract_grounded(text, classes=None, chunk=4000, overlap=200):
+def extract_grounded(text, classes=_N, chunk=4000, overlap=200):
     """Every extraction maps to its exact source span; long text is
     chunked with overlap and deduped, so recall survives chunk borders.
     Deterministic offline rung; a brain rung may add classes, never
@@ -47703,7 +47708,7 @@ def _enrich_page(page, raw=""):
     snap = page.get("snapshot") or {}
     if not snap.get("elements"):
         elements, lines = [], []
-        def add(role, name, extra=None):
+        def add(role, name, extra=_N):
             row = {"uid": "e" + str(len(elements) + 1), "role": role,
                    "name": str(name or "")[:90]}
             if extra:
@@ -47816,7 +47821,7 @@ def _page_snapshot(url, raw, page):
     def clean(s):
         return re.sub(r"\s+", " ",
                       _html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
-    def add(role, name, extra=None):
+    def add(role, name, extra=_N):
         uid = "e" + str(len(elements) + 1)
         row = {"uid": uid, "role": role, "name": (name or "")[:90]}
         if extra:
@@ -47907,7 +47912,7 @@ def toolkit_surface(me):
             "confirm_mode": tk["confirm_mode"],
             "offline": offline_capabilities(me)}
 def toolkit_action(action, session="", owner_key="", text="", kind="",
-                   payload=None):
+                   payload=_N):
     action = str(action or "").lower()
     payload = payload if isinstance(payload, dict) else {}
     if action == "agent_card":
@@ -49145,7 +49150,7 @@ def _tg_decrypt(enc):
                                 hashlib.sha256).digest()
                        for i in range((len(ct) + 31) // 32))
     return bytes(a ^ b for a, b in zip(ct, stream)).decode()
-def _tg_api(token, method, payload=None):
+def _tg_api(token, method, payload=_N):
     """Real Bot API call. Token rides only in the request URL path to
     api.telegram.org; errors name the refusal, never echo the token."""
     req = urllib.request.Request(
@@ -49172,7 +49177,7 @@ def _tg_registry(home):
     reg = home.get("telegram_bots")
     if not isinstance(reg, dict): reg = {}; home["telegram_bots"] = reg
     return reg
-def _tg_status(rec, link_code=None):
+def _tg_status(rec, link_code=_N):
     if not rec: return {"connected": False}
     out = {"connected": True, "bot_id": rec.get("bot_id"),
            "bot_username": rec.get("bot_username"),
@@ -56983,7 +56988,7 @@ def backup_drill():
             try: os.unlink(path)
             except OSError: pass
 class DevonServer(ThreadingHTTPServer):
-    daemon_threads = True; request_queue_size = 128; allow_reuse_address = True
+    daemon_threads = _T; request_queue_size = 128; allow_reuse_address = _T
 class H(BaseHTTPRequestHandler):
     timeout = 30
     protocol_version = "HTTP/1.1"
@@ -56999,7 +57004,7 @@ class H(BaseHTTPRequestHandler):
         # instead of minting a fresh guest per call.
         if isinstance(body_session,str) and body_session: return body_session
         return self._cookie_session()
-    def _send(self, code, body, ctype="application/json; charset=utf-8", cache="no-store", etag=None, pre_gz=None):
+    def _send(self, code, body, ctype="application/json; charset=utf-8", cache="no-store", etag=_N, pre_gz=_N):
         b = body if isinstance(body, bytes) else body.encode("utf-8")
         if etag and self.headers.get("If-None-Match") == etag:
             self.send_response(304); self.send_header("etag", etag)
@@ -57769,7 +57774,7 @@ def _game_command(me, msg, low):
     return out
 _game_action_f75 = game_action
 def game_action(action, session="", owner_key="", bet=100, mines=3,
-                tile=0, qty=1, num=None, item=""):
+                tile=0, qty=1, num=_N, item=""):
     if action == "jackpot_draw":
         scope, is_owner = scope_of(session, owner_key)
         with _home_lock:
@@ -57949,7 +57954,7 @@ def _frontier_due(v):
 def _frontier_clean(v, n=80):
     return re.sub(r"\s+", " ", str(v or "")[:200].encode(
         "utf-8", "ignore").decode().replace("\x00", "")).strip()[:n]
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     """Structured proactive brief. Pure read: no state is mutated,
     no artifact is saved, nothing is sent. `now` is injectable for
     evals; production uses the user's local clock."""
@@ -58174,7 +58179,7 @@ def authority_required(text, kind=""):
     if _AUTHORITY_EXECUTE.search(t):
         return "execute"
     return "recommend"
-def authority_allows(me, required, approved=False):
+def authority_allows(me, required, approved=_F):
     """True only if the owner's ceiling covers `required`.
     Delegate-level (sensitive/external) additionally always
     needs an explicit approval checkpoint — ceiling alone
@@ -58187,7 +58192,7 @@ def authority_allows(me, required, approved=False):
     if required == "delegate" and not approved:
         return False
     return True
-def proactive_decision(me, now=None):
+def proactive_decision(me, now=_N):
     """Pure consumer of frontier_brief's interrupt flag.
     Returns {send, reason, title, body, url, fingerprint, brief}.
     Mutates nothing; caller records day+fingerprint only on send."""
@@ -58240,7 +58245,7 @@ def proactive_decision(me, now=None):
 # temporary, active, and why; expired/temporary facts are excluded
 # from recall, brief count, and brain injection but stay visible in
 # provenance as inactive with the reason.
-def _mem_now(now=None):
+def _mem_now(now=_N):
     if isinstance(now, datetime.datetime):
         return now.replace(tzinfo=None)
     try:
@@ -58263,7 +58268,7 @@ def _mem_expiry(f):
 def _fact_temporary(f):
     return bool(isinstance(f, dict) and
                 f.get("temporary") in (True, 1, "true", "yes"))
-def _fact_active(f, now=None):
+def _fact_active(f, now=_N):
     if not _fact_text(f).strip(): return False
     if _fact_temporary(f): return False
     exp = _mem_expiry(f)
@@ -58279,7 +58284,7 @@ def _fact_confidence(f):
         if isinstance(src, str) and src: return 0.75
     return 0.5  # legacy bare string: pre-provenance, say so honestly
 _fact_row_frontier_prev = _fact_row
-def _fact_row(f, now=None):
+def _fact_row(f, now=_N):
     row = dict(_fact_row_frontier_prev(f))
     if isinstance(f, dict) and isinstance(f.get("source"), str) \
             and f.get("source"):
@@ -58298,7 +58303,7 @@ def _fact_row(f, now=None):
                               "temporary" if row["temporary"] else
                               "expired" if row["expired"] else "empty")
     return row
-def memory_provenance(me, query=None, now=None):
+def memory_provenance(me, query=_N, now=_N):
     """Structured provenance for evals/UI. Pure read."""
     if not isinstance(me, dict): me = {}
     rows = [_fact_row(f, now) for f in _fact_list(me)[:10000]
@@ -58369,7 +58374,7 @@ def _memory_count(me):
     extra = sum(1 for k, v in ident.items()
                 if v and derived.get(k) != v)
     return active + extra
-def parse_memory_directive(text, now=None):
+def parse_memory_directive(text, now=_N):
     """Generic remember-directive parsing: expiry + temporary scope
     for any fact text. Returns dict(text, expires, temporary)."""
     t = re.sub(r"\s+", " ", str(text or "")).strip().rstrip(".")
@@ -58441,7 +58446,7 @@ def _fact_thread_id(f):
         if isinstance(v, str) and v.strip():
             return v.strip()[:128]
     return ""
-def _mem_thread(me, thread_id=None):
+def _mem_thread(me, thread_id=_N):
     if isinstance(thread_id, str) and thread_id.strip():
         return thread_id.strip()[:128]
     if isinstance(me, dict):
@@ -58449,7 +58454,7 @@ def _mem_thread(me, thread_id=None):
         if isinstance(v, str) and v.strip():
             return v.strip()[:128]
     return ""
-def _fact_active(f, now=None, thread_id=None):
+def _fact_active(f, now=_N, thread_id=_N):
     if not _fact_text(f).strip(): return False
     exp = _mem_expiry(f)
     if exp is not None and exp < _mem_now(now): return False
@@ -58458,7 +58463,7 @@ def _fact_active(f, now=None, thread_id=None):
         return bool(thread_id) and _fact_thread_id(f) == str(thread_id)
     return True
 _fact_row_mem2_prev = _fact_row
-def _fact_row(f, now=None, thread_id=None):
+def _fact_row(f, now=_N, thread_id=_N):
     row = dict(_fact_row_mem2_prev(f, now))
     tid = _fact_thread_id(f)
     row["thread_id"] = tid or None
@@ -58471,7 +58476,7 @@ def _fact_row(f, now=None, thread_id=None):
                               "temporary" if row.get("temporary") else
                               "empty")
     return row
-def memory_provenance(me, query=None, now=None, thread_id=None):
+def memory_provenance(me, query=_N, now=_N, thread_id=_N):
     """Structured provenance for evals/UI. Pure read. Temporary
     facts are active only when thread_id is their originating chat;
     confidence bands/policies are included for consumers."""
@@ -58495,7 +58500,7 @@ def memory_provenance(me, query=None, now=None, thread_id=None):
                               if r["scope"] == "thread"],
             "counts": {"active": len(active),
                        "inactive": len(rows) - len(active)}}
-def memory_context(me, thread_id=None, limit=20, now=None):
+def memory_context(me, thread_id=_N, limit=20, now=_N):
     """The confidence consumer: ranked, policy-annotated memory for
     brain injection / recall. High confidence first (then most
     recent), thread-scoped facts only in their thread, low
@@ -58532,7 +58537,7 @@ def memory_context(me, thread_id=None, limit=20, now=None):
                                if r["confidence_band"] == "low"],
             "thread_scoped": [r["text"] for r in out
                               if r["scope"] == "thread"]}
-def _memory_surface(me, thread_id=None):
+def _memory_surface(me, thread_id=_N):
     surf = _memory_surface_frontier_prev(me)
     prov = memory_provenance(me, thread_id=thread_id)
     # Recall order consumes confidence: most trusted first.
@@ -58553,7 +58558,7 @@ def _memory_surface(me, thread_id=None):
         r.setdefault("why", "you taught me")
         r.setdefault("active", True)
     return surf
-def _memory_text(me, thread_id=None):
+def _memory_text(me, thread_id=_N):
     surf = _memory_surface(me, thread_id); lines = []
     _set = me.get("settings") if isinstance(me, dict) else None
     _style = _set.get("style") if isinstance(_set, dict) else None
@@ -58592,7 +58597,7 @@ def _memory_text(me, thread_id=None):
                   f"({x.get('t','')})" for x in surf["history"][-5:]]
     return "\n".join(lines) if lines else \
         _CAP16[29]
-def _memory_count(me, thread_id=None):
+def _memory_count(me, thread_id=_N):
     # Active in this thread only: another chat's temporary facts and
     # expired facts never inflate "I remember N things".
     if not isinstance(me, dict): return 0
@@ -58608,7 +58613,7 @@ def _memory_count(me, thread_id=None):
     extra = sum(1 for k, v in ident.items()
                 if v and derived.get(k) != v)
     return active + extra
-def _why_used_text(me, query, thread_id=None):
+def _why_used_text(me, query, thread_id=_N):
     prov = memory_provenance(me, query, thread_id=thread_id)
     hits = []
     for r in prov["active"]:
@@ -58632,7 +58637,7 @@ def _why_used_text(me, query, thread_id=None):
                     f"{r['confidence']:.2f})")
     return hits
 _frontier_brief_mem2_prev = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_mem2_prev(me, browser_tz, now)
     ctx = memory_context(me, now=now)
     b["memory_confidence"] = ctx["confidence_bands"]
@@ -58672,7 +58677,7 @@ def _brief_reply(me, browser_tz=""):
 DELEGATE_STATES = ("queued", "running", _CAP17[242],
                    "blocked", "done", "cancelled")
 _DELEGATE_ACTIVE = ("queued", "running", _CAP17[242], "blocked")
-def _delegate_stamp(now=None):
+def _delegate_stamp(now=_N):
     if now is not None:
         return now.strftime("%Y-%m-%d %H:%M")
     try:
@@ -58711,7 +58716,7 @@ def _delegate_clean_rows(rows):
                     "created": _frontier_clean(r.get("created"), 20),
                     "updated": _frontier_clean(r.get("updated"), 20)})
     return out[-100:]
-def _delegate_rows(me, write=False):
+def _delegate_rows(me, write=_F):
     rows = _delegate_clean_rows(
         me.get("delegate_ledger") if isinstance(me, dict) else None)
     if write and isinstance(me, dict):
@@ -58728,7 +58733,7 @@ def delegate_ledger(me):
             "waiting": waiting,
             "next_ask": waiting[0] if waiting else None,
             "authority": authority_ceiling(me)}
-def delegate_enqueue(me, text, source="chat", now=None):
+def delegate_enqueue(me, text, source="chat", now=_N):
     """Add work to the ledger, gated by the authority ladder.
     Active duplicate (same normalised text) returns the existing
     row instead of stacking. Returns {row, created, state}."""
@@ -58781,7 +58786,7 @@ def _delegate_find(rows, ref):
     hits = [r for r in rows if r["state"] in _DELEGATE_ACTIVE
             and ref in r["text"].lower()]
     return hits[0] if len(hits) == 1 else None
-def delegate_transition(me, ref, action, now=None, reason=""):
+def delegate_transition(me, ref, action, now=_N, reason=""):
     """One explicit state move. Invalid moves change nothing.
     Approve queues only — a sensitive action is never executed
     inline by approving it; start re-checks the ladder."""
@@ -58828,7 +58833,7 @@ def delegate_transition(me, ref, action, now=None, reason=""):
             row["state"], row["reason"] = "queued", ""
     row["updated"] = _delegate_stamp(now)
     return {"ok": True, "row": row, "state": row["state"]}
-def delegate_from_brief(me, now=None):
+def delegate_from_brief(me, now=_N):
     """Explicit sync: brief approval items land in the ledger as
     waiting_approval (deduped). Brief itself stays a pure read."""
     b = frontier_brief(me, now=now)
@@ -58912,7 +58917,7 @@ def delegate_chat(me, msg, low):
                 "delegate." + action)
     return None
 _frontier_brief_delegate_prev = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_delegate_prev(me, browser_tz, now=now)
     led = delegate_ledger(me)
     b["delegate"] = {"counts": led["counts"],
@@ -59012,11 +59017,11 @@ def _fact_since_dt(f):
 _MEM3_HALF_LIFE = {"taught": 1460.0, "inferred": 90.0,
                    "observed": 90.0}
 _MEM3_GRACE_DAYS = 30.0
-def _fact_age_days(f, now=None):
+def _fact_age_days(f, now=_N):
     dt = _fact_since_dt(f)
     if dt is None: return None
     return max(0.0, (_mem_now(now) - dt).total_seconds() / 86400.0)
-def _fact_effective_confidence(f, now=None):
+def _fact_effective_confidence(f, now=_N):
     """Base confidence adjusted by corroboration, contradiction,
     and age decay. Pure; returns (effective, detail-dict)."""
     base = _fact_confidence(f)
@@ -59046,7 +59051,7 @@ def _fact_effective_confidence(f, now=None):
                             else None),
                "decayed": decayed}
 _fact_row_mem3_prev = _fact_row
-def _fact_row(f, now=None, thread_id=None):
+def _fact_row(f, now=_N, thread_id=_N):
     row = dict(_fact_row_mem3_prev(f, now, thread_id))
     eff, detail = _fact_effective_confidence(f, now)
     row["confidence"] = round(eff, 4)
@@ -59074,8 +59079,8 @@ def purge_thread_facts(me, chat_id):
     if purged:
         me["facts"] = keep
     return purged
-def corroborate_fact(me, text, kind="confirm", thread_id=None,
-                     now=None):
+def corroborate_fact(me, text, kind="confirm", thread_id=_N,
+                     now=_N):
     """Confirm/contradict a stored fact by exact normalized text
     (unique substring as fallback). Mutates the stored row,
     refreshes last_confirmed on confirm, returns the effective
@@ -59265,7 +59270,7 @@ def _greeting_reply(me, browser_tz="", low=""):
 # consumer (surface, text, count, greeting name, timezone,
 # brain identity, why-used, brief) sees only active identity
 # with effective confidence from the memory3 mechanism.
-def sweep_orphan_thread_facts(me, surviving_chat_ids=None):
+def sweep_orphan_thread_facts(me, surviving_chat_ids=_N):
     """Purge temporary facts scoped to chats that no longer
     exist. Legacy temporary facts with no thread_id survive
     (scope unknown, never guessed). If the surviving set is
@@ -59295,7 +59300,7 @@ def sweep_orphan_thread_facts(me, surviving_chat_ids=None):
 def _identity_meta(me):
     meta = me.get("identity_meta") if isinstance(me, dict) else None
     return meta if isinstance(meta, dict) else {}
-def _identity_row(me, field, value, now=None, thread_id=None):
+def _identity_row(me, field, value, now=_N, thread_id=_N):
     meta = _identity_meta(me).get(field)
     meta = meta if isinstance(meta, dict) else {}
     since_map = me.get("identity_since") \
@@ -59337,7 +59342,7 @@ def _identity_row(me, field, value, now=None, thread_id=None):
                                 "expired" if expired else
                                 "temporary"),
             "why": "you taught me", **detail}
-def identity_provenance(me, now=None, thread_id=None):
+def identity_provenance(me, now=_N, thread_id=_N):
     """Structured identity provenance. Pure read."""
     if not isinstance(me, dict): me = {}
     ident = me.get("identity") \
@@ -59350,14 +59355,14 @@ def identity_provenance(me, now=None, thread_id=None):
             "counts": {"active": sum(1 for r in rows if r["active"]),
                        "inactive": sum(1 for r in rows
                                        if not r["active"])}}
-def active_identity(me, now=None, thread_id=None):
+def active_identity(me, now=_N, thread_id=_N):
     """Only identity usable here/now: expired and other-chat
     temporary fields are excluded, never silently used."""
     return {r["field"]: r["value"]
             for r in identity_provenance(me, now, thread_id)["active"]
             if r["value"] != "[redacted]"}
-def corroborate_identity(me, target, kind="confirm", now=None,
-                         thread_id=None):
+def corroborate_identity(me, target, kind="confirm", now=_N,
+                         thread_id=_N):
     """Confirm/contradict an identity field by field name
     ('name', 'my city') or exact value. Returns row or None."""
     if not isinstance(me, dict): return None
@@ -59388,7 +59393,7 @@ def corroborate_identity(me, target, kind="confirm", now=None,
         meta["last_confirmed"] = stamp
     return _identity_row(me, field, ident[field], now, thread_id)
 _learn_identity_mem4_prev = _learn_identity
-def _learn_identity(me, text, thread_id=None):
+def _learn_identity(me, text, thread_id=_N):
     """Teach identity with generic scope: 'temporarily, my name
     is X', 'my city is Y until 2027-01-01', '... for 3 days',
     '... for this chat only'. Duplicate teach corroborates;
@@ -59430,7 +59435,7 @@ def _learn_identity(me, text, thread_id=None):
         "corroborations": 0, "contradictions": 0}
     return result
 _memory_surface_mem4_prev = _memory_surface
-def _memory_surface(me, thread_id=None):
+def _memory_surface(me, thread_id=_N):
     surf = _memory_surface_mem4_prev(me, thread_id)
     prov = identity_provenance(me, thread_id=thread_id)
     surf["identity"] = prov["active"]
@@ -59438,7 +59443,7 @@ def _memory_surface(me, thread_id=None):
     surf["identity_counts"] = prov["counts"]
     return surf
 _memory_text_mem4_prev = _memory_text
-def _memory_text(me, thread_id=None):
+def _memory_text(me, thread_id=_N):
     out = _memory_text_mem4_prev(me, thread_id)
     inactive = identity_provenance(me, thread_id=thread_id)["inactive"]
     if inactive:
@@ -59452,7 +59457,7 @@ def _memory_text(me, thread_id=None):
             not out.startswith("nothing yet") else "\n".join(lines)
     return out
 _memory_count_mem4_prev = _memory_count
-def _memory_count(me, thread_id=None):
+def _memory_count(me, thread_id=_N):
     if not isinstance(me, dict): return 0
     tid = _mem_thread(me, thread_id)
     active_facts = sum(1 for f in _fact_list(me)[:10000]
@@ -59465,7 +59470,7 @@ def _memory_count(me, thread_id=None):
                 if v and derived.get(k) != v)
     return active_facts + extra
 _why_used_mem4_prev = _why_used_text
-def _why_used_text(me, query, thread_id=None):
+def _why_used_text(me, query, thread_id=_N):
     hits = _why_used_mem4_prev(me, query, thread_id)
     q = _norm_fact_text(query)
     field_q = re.sub(r"^my\s+", "", q)
@@ -59505,7 +59510,7 @@ def _greeting_reply(me, browser_tz="", low=""):
         return _greeting_mem4_prev(me2, browser_tz, low)
     return _greeting_mem4_prev(me, browser_tz, low)
 _frontier_brief_mem4_prev = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_mem4_prev(me, browser_tz, now)
     prov = identity_provenance(me, now=now)
     b["identity_active"] = [r["field"] for r in prov["active"]]
@@ -59536,7 +59541,7 @@ def frontier_brief(me, browser_tz="", now=None):
 # only: confirm the field/value, or teach a value again (same or
 # new) -- never silent. Ambiguous targets (value shared by two
 # fields, unknown field) change nothing.
-def _identity_statement(text, me=None):
+def _identity_statement(text, me=_N):
     """(field, value) if text is an identity statement, else
     None. Pure peek via the same patterns _learn_identity uses,
     plus generic 'my <field> is/are X' for a stored/tombstoned/
@@ -59570,7 +59575,7 @@ def _identity_statement(text, me=None):
                     return None
             return field, new
     return None
-def _teach_identity_value(me, field, new, thread_id=None):
+def _teach_identity_value(me, field, new, thread_id=_N):
     """Set one identity field generically (history + meta reset,
     same contract as _learn_identity) for statement forms the
     teach patterns do not cover. Returns (field, old, new)."""
@@ -59600,7 +59605,7 @@ def _identity_tombstone(me, field):
             meta["superseded_value"]:
         return meta
     return None
-def _superseded_row(me, field, now=None, thread_id=None):
+def _superseded_row(me, field, now=_N, thread_id=_N):
     meta = _identity_tombstone(me, field)
     if meta is None:
         return None
@@ -59612,7 +59617,7 @@ def _superseded_row(me, field, now=None, thread_id=None):
     row["superseded_at"] = meta.get("superseded_at")
     row["why"] = _CAP16[43]
     return row
-def supersede_identity(me, field, now=None, thread_id=None):
+def supersede_identity(me, field, now=_N, thread_id=_N):
     """Contradiction supersede: remove field from identity,
     history + tombstone keep provenance. Returns the inactive
     row, or None when the field is not currently stored."""
@@ -59647,7 +59652,7 @@ def supersede_identity(me, field, now=None, thread_id=None):
                      "t": stamp, "reason": "contradicted"})
         me["fact_history"] = hist[-100:]
     return _superseded_row(me, field, now, thread_id)
-def _revive_identity(me, field, now=None, thread_id=None):
+def _revive_identity(me, field, now=_N, thread_id=_N):
     """Explicit confirm of a superseded field restores it with
     its original scope; corroboration records the revival."""
     meta = _identity_tombstone(me, field)
@@ -59671,8 +59676,8 @@ def _revive_identity(me, field, now=None, thread_id=None):
     row["revived"] = True
     return row
 _corroborate_identity_mem5_prev = corroborate_identity
-def corroborate_identity(me, target, kind="confirm", now=None,
-                         thread_id=None):
+def corroborate_identity(me, target, kind="confirm", now=_N,
+                         thread_id=_N):
     """Confirm/contradict identity, superseding on contradiction.
     Targets: field name, exact value, or a full statement
     ('my city is Abuja' under contradiction supersedes Lagos
@@ -59767,7 +59772,7 @@ def corroborate_identity(me, target, kind="confirm", now=None,
         return _revive_identity(me, tombs[0], now, thread_id)
     return None
 _identity_provenance_mem5_prev = identity_provenance
-def identity_provenance(me, now=None, thread_id=None):
+def identity_provenance(me, now=_N, thread_id=_N):
     prov = _identity_provenance_mem5_prev(me, now, thread_id)
     if isinstance(me, dict):
         ident = me.get("identity") \
@@ -59783,7 +59788,7 @@ def identity_provenance(me, now=None, thread_id=None):
                           "inactive": len(prov["inactive"])}
     return prov
 _learn_identity_mem5_prev = _learn_identity
-def _learn_identity(me, text, thread_id=None):
+def _learn_identity(me, text, thread_id=_N):
     """Teaching after a contradiction supersede records the
     was->now history the removal would otherwise lose; the
     mem4 wrapper resets meta, so the tombstone never sticks
@@ -59842,7 +59847,7 @@ def _f88_int(v):
         return 0
 def _f88_clamp(v, cap):
     return max(0, min(cap, _f88_int(v)))
-def _f88_sanitise(me, g=None):
+def _f88_sanitise(me, g=_N):
     if isinstance(me, dict):
         w = me.get("wallet")
         if not isinstance(w, dict):
@@ -60005,7 +60010,7 @@ def _delegate_clean_rows(rows):
             r["reason"] = "explicit_approval"
     return out
 _frontier_brief_f92 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_f92(me, browser_tz, now=now)
     for it in b.get("items") or []:
         need = authority_required(it.get("text", ""))
@@ -60277,7 +60282,7 @@ def _delegate_default_runner(me, row):
     return {"ok": True, "artifact_id": aid,
             "summary": "Prepared plan artifact saved; no external "
                        "action taken."}
-def delegate_run(me, runner=None, limit=3, now=None):
+def delegate_run(me, runner=_N, limit=3, now=_N):
     """Consume queued rows oldest-first with receipts. Re-gates
     authority per row; sensitive/execute rows block honestly."""
     if not isinstance(me, dict):
@@ -60484,7 +60489,7 @@ def delegate_receipts(me, limit=3):
     limit = max(1, min(10, int(limit or 3)))
     return {"receipts": valid[-limit:], "verified": len(valid),
             "invalid": invalid}
-def delegate_schedule_decision(me, now=None):
+def delegate_schedule_decision(me, now=_N):
     """Pure: may scheduled delegate work run right now, and which
     rows? Mutates nothing; refusal burns nothing."""
     sched = _delegate_schedule(me)
@@ -60521,7 +60526,7 @@ def delegate_schedule_decision(me, now=None):
             "eligible": [r["id"] for r in eligible[:3]],
             "queued": len(queued),
             "skipped": len(queued) - len(eligible)}
-def delegate_scheduled_run(me, now=None, runner=None):
+def delegate_scheduled_run(me, now=_N, runner=_N):
     """Consume the schedule decision. Refusal leaves every queued
     row untouched and mints no receipt."""
     dec = delegate_schedule_decision(me, now=now)
@@ -60545,7 +60550,7 @@ def delegate_scheduled_run(me, now=None, runner=None):
     return {"ran": out["ran"], "decision": dec,
             "ledger": delegate_ledger(me)}
 _frontier_brief_d3 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_d3(me, browser_tz, now=now)
     rec = delegate_receipts(me)
     b["delegate_receipts"] = rec["receipts"]
@@ -60645,7 +60650,7 @@ def _state_of(me, *a, **k):
         st["delegate_ledger"]["schedule"] = _delegate_schedule(me)
     return st
 _background_tick_d3 = background_tick
-def background_tick(force_watches=False):
+def background_tick(force_watches=_F):
     fired = _background_tick_d3(force_watches=force_watches)
     try:
         with _home_lock:
@@ -60765,7 +60770,7 @@ _DELEGATE_EXECUTORS = {}
 def _executor_slug(v):
     return re.sub(r"[^a-z0-9_-]", "",
                   str(v or "").strip().lower()).strip("-_")[:24]
-def _executor_public(entry, me=None):
+def _executor_public(entry, me=_N):
     disabled = _delegate_executor_disabled(me)
     return {"name": entry["name"], "authority": entry["authority"],
             "actions": list(entry["actions"]),
@@ -60779,7 +60784,7 @@ def _delegate_executor_disabled(me):
         return set()
     return {_executor_slug(x) for x in raw if _executor_slug(x)}
 def register_delegate_executor(name, handler, authority="execute",
-                               actions=(), external=False,
+                               actions=(), external=_F,
                                description=""):
     """In-process registration only; never from persisted state."""
     slug = _executor_slug(name)
@@ -60809,7 +60814,7 @@ def unregister_delegate_executor(name):
     slug = _executor_slug(name)
     return {"ok": _DELEGATE_EXECUTORS.pop(slug, None) is not None,
             "name": slug}
-def delegate_executors(me=None):
+def delegate_executors(me=_N):
     """Public registry view; handlers never leak."""
     return [_executor_public(_DELEGATE_EXECUTORS[n], me)
             for n in sorted(_DELEGATE_EXECUTORS)]
@@ -60888,7 +60893,7 @@ def _delegate_clean_rows(rows):
     return out
 def _delegate_receipt_hash_d4(prev, row, outcome, summary,
                               artifact_id, finished, executor="",
-                              external=False, proof_ref=""):
+                              external=_F, proof_ref=""):
     core = "|".join([prev or "", row["id"], row["text"], outcome,
                      summary, artifact_id or "", finished,
                      executor or "", "ext" if external else "int",
@@ -60913,7 +60918,7 @@ def delegate_verify_receipt(me, ref):
                           else "hash_mismatch"}
     return _delegate_verify_d4_prev(me, ref)
 _delegate_enqueue_d4 = delegate_enqueue
-def delegate_enqueue(me, text, source="chat", now=None, executor=""):
+def delegate_enqueue(me, text, source="chat", now=_N, executor=""):
     out = _delegate_enqueue_d4(me, text, source=source, now=now)
     slug = _executor_slug(executor)
     if slug and out.get("row"):
@@ -60924,7 +60929,7 @@ def delegate_enqueue(me, text, source="chat", now=None, executor=""):
                 out["row"] = r
         me["delegate_ledger"] = rows[-100:]
     return out
-def delegate_run(me, runner=None, limit=3, now=None):
+def delegate_run(me, runner=_N, limit=3, now=_N):
     """Consume queued rows oldest-first with receipts. Re-gates
     authority per row; execute/delegate rows dispatch to the
     resolved registered executor or block honestly."""
@@ -61122,7 +61127,7 @@ def _state_of(me, *a, **k):
         st["delegate_ledger"]["executors"] = delegate_executors(me)
     return st
 _frontier_brief_d4 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_d4(me, browser_tz, now=now)
     b["delegate_executors"] = delegate_executors(me)
     return b
@@ -61312,12 +61317,12 @@ def _fact_superseded(f):
     return bool(isinstance(f, dict) and
                 f.get("superseded") in (True, 1, "true", "yes"))
 _fact_active_mem6_prev = _fact_active
-def _fact_active(f, now=None, thread_id=None):
+def _fact_active(f, now=_N, thread_id=_N):
     if _fact_superseded(f):
         return False
     return _fact_active_mem6_prev(f, now, thread_id)
 _fact_row_mem6_prev = _fact_row
-def _fact_row(f, now=None, thread_id=None):
+def _fact_row(f, now=_N, thread_id=_N):
     row = _fact_row_mem6_prev(f, now, thread_id)
     row["field"] = "memory"
     row["superseded"] = _fact_superseded(f)
@@ -61381,8 +61386,8 @@ def _cross_revive_facts(me, field, value, stamp):
             f["last_confirmed"] = stamp
             n += 1
     return n
-def corroborate_fact(me, text, kind="confirm", thread_id=None,
-                     now=None):
+def corroborate_fact(me, text, kind="confirm", thread_id=_N,
+                     now=_N):
     """Confirm/contradict a stored fact by exact normalized text
     (unique substring fallback). Contradiction supersedes: the
     fact goes inactive everywhere (recall/brain/brief/count/
@@ -61452,8 +61457,8 @@ def corroborate_fact(me, text, kind="confirm", thread_id=None,
         row["revived"] = True
     return row
 _corroborate_identity_mem6_prev = corroborate_identity
-def corroborate_identity(me, target, kind="confirm", now=None,
-                         thread_id=None):
+def corroborate_identity(me, target, kind="confirm", now=_N,
+                         thread_id=_N):
     """Memory5 identity supersede/revive, plus cross-over to
     facts stating the same field+value so derived identity and
     recall cannot keep using what was contradicted."""
@@ -61514,7 +61519,7 @@ def _facts17(me):
             out.pop(field, None)
     return out
 _identity_provenance_mem6_prev = identity_provenance
-def identity_provenance(me, now=None, thread_id=None):
+def identity_provenance(me, now=_N, thread_id=_N):
     """Stored identity provenance plus derived identity
     (source=derived) for fields not stored/tombstoned, so
     greeting/timezone/brain derivation is visible, not magic."""
@@ -61545,7 +61550,7 @@ def identity_provenance(me, now=None, thread_id=None):
                           "inactive": len(prov["inactive"])}
     return prov
 _why_used_mem6_prev = _why_used_text
-def _why_used_text(me, query, thread_id=None):
+def _why_used_text(me, query, thread_id=_N):
     hits = _why_used_mem6_prev(me, query, thread_id)
     if isinstance(me, dict):
         for r in identity_provenance(me, thread_id=thread_id)["active"]:
@@ -62143,8 +62148,8 @@ def authority_required(text, kind=""):
 # the surviving row (counts merged by max, never summed).
 # Identity-statement facts cross over: reviving one revives a
 # matching identity tombstone. No exact match creates one row.
-def remember_fact(me, text, thread_id=None, now=None,
-                  directive=None, source="taught"):
+def remember_fact(me, text, thread_id=_N, now=_N,
+                  directive=_N, source="taught"):
     """Remember one fact through the single door. Returns the
     fact row plus created/corroborated/revived flags."""
     if not isinstance(me, dict):
@@ -62440,7 +62445,7 @@ def _delegate_clean_rows(rows):
                 # editing the row's authority in saved state.
                 r["authority_required"] = "delegate"
     return out
-def browser_delegate_enqueue(me, text, source="chat", now=None):
+def browser_delegate_enqueue(me, text, source="chat", now=_N):
     plan = browser_delegate_plan(text)
     out = delegate_enqueue(me, text, source=source, now=now,
                            executor="browser-delegate")
@@ -62613,7 +62618,7 @@ def delegate_chat(me, msg, low):
         return "\n".join(lines), "delegate.browser"
     return _delegate_chat_prev_fb1(me, msg, low)
 _frontier_brief_prev_fb1 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_fb1(me, browser_tz, now=now)
     st = browser_delegate_status(me)
     b["browser_delegate"] = {
@@ -63131,7 +63136,7 @@ def _browser_takeover_runner(me, row, plan):
                        "final page " + (final_url or "unknown") +
                        "."}
 register_browser_delegate_runner(_browser_takeover_runner)
-def browser_handoff_complete(me, ref, now=None):
+def browser_handoff_complete(me, ref, now=_N):
     """Owner attestation door: queues resume, never marks done.
     Live session verification in the runner earns completion."""
     rows = _delegate_rows(me, write=True)
@@ -63156,7 +63161,7 @@ def browser_handoff_complete(me, ref, now=None):
     me["delegate_ledger"] = rows[-100:]
     return {"ok": True, "row": row, "state": "queued"}
 _delegate_run_prev_fb3 = delegate_run
-def delegate_run(me, runner=None, limit=3, now=None):
+def delegate_run(me, runner=_N, limit=3, now=_N):
     out = _delegate_run_prev_fb3(me, runner=runner, limit=limit,
                                  now=now)
     rows = _delegate_rows(me, write=True)
@@ -63267,7 +63272,7 @@ def delegate_chat(me, msg, low):
             return "\n".join(lines), "delegate.browser"
     return _delegate_chat_prev_fb3(me, msg, low)
 _frontier_brief_prev_fb3 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_fb3(me, browser_tz, now=now)
     st = browser_delegate_status(me)
     if isinstance(b.get("browser_delegate"), dict):
@@ -63335,8 +63340,8 @@ def _clean_identity_meta_in(meta):
         if v:
             out[k] = v
     return out
-def _import_identity_reconcile(me, ident_in, meta_in=None,
-                               since_in=None, conflict="current"):
+def _import_identity_reconcile(me, ident_in, meta_in=_N,
+                               since_in=_N, conflict="current"):
     stats = {"restored": 0, "kept_current": 0, "skipped": 0,
              "revived": 0}
     if not isinstance(me, dict):
@@ -63384,7 +63389,7 @@ def _import_identity_reconcile(me, ident_in, meta_in=None,
         local_val = local_val if isinstance(local_val, str) \
             and local_val else None
         local_tomb = _identity_tombstone(me, field)
-        def _land(value, meta, since=None):
+        def _land(value, meta, since=_N):
             ident[field] = value
             meta_all[field] = meta
             s = since if isinstance(since, str) and since else \
@@ -63652,7 +63657,7 @@ def _browser_delegate_status_out(ctx, detail=""):
             "in memory; tap Screenshot/Take over to reopen "
             "the same delegate profile.")
     return out
-def _browser_annotate_delegate(out, ctx, action, state=None):
+def _browser_annotate_delegate(out, ctx, action, state=_N):
     row = ctx["row"]
     ho = row.get("browser_handoff") or {}
     instructions = _browser_handoff_instructions(row)
@@ -63759,7 +63764,7 @@ def _browser_delegate_resume(ctx):
     return _browser_annotate_delegate(out, ctx, "resume")
 _browser_action_prev_fb4 = browser_action
 def browser_action(action, session="", owner_key="", url="",
-                   form=0, fields=None, limit=20, depth=2,
+                   form=0, fields=_N, limit=20, depth=2,
                    text="", **kw):
     act = str(action or "").lower()
     if act == "stop_loop":
@@ -64148,7 +64153,7 @@ def frontier_eval_status(me):
             "last_verdict": verdict,
             "inconsistent": bool(verdict == "pass" and regs),
             "live": False}
-def frontier_eval_suite(me, now=None):
+def frontier_eval_suite(me, now=_N):
     me = me if isinstance(me, dict) else {}
     brief = frontier_brief(me, now=now)
     rows = _delegate_rows(me)
@@ -64213,7 +64218,7 @@ def frontier_eval_suite(me, now=None):
         "insufficient" if counts["insufficient"] else "pass"
     return {"verdict": verdict, "cases": graded, "counts": counts,
             "live": False}
-def frontier_eval_run(me, now=None):
+def frontier_eval_run(me, now=_N):
     suite = frontier_eval_suite(me, now=now)
     if isinstance(me, dict):
         regs = []
@@ -64227,7 +64232,7 @@ def frontier_eval_run(me, now=None):
     suite["regressions"] = len(_eval_clean_regressions(me))
     return suite
 _frontier_brief_prev_eval1 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_eval1(me, browser_tz, now=now)
     b["evals"] = frontier_eval_status(me)
     return b
@@ -64324,7 +64329,7 @@ def _browser_handoff_instructions(row):
             "-- entered by you, never stored or logged.")
 _browser_annotate_delegate_prev_fb5 = \
     _browser_annotate_delegate
-def _browser_annotate_delegate(out, ctx, action, state=None):
+def _browser_annotate_delegate(out, ctx, action, state=_N):
     out = _browser_annotate_delegate_prev_fb5(
         out, ctx, action, state=state)
     door = {"action": "credential_type",
@@ -64453,7 +64458,7 @@ def _browser_credential_type(session, owner_key, fields, text,
     return out
 _browser_action_prev_fb5 = browser_action
 def browser_action(action, session="", owner_key="", url="",
-                   form=0, fields=None, limit=20, depth=2,
+                   form=0, fields=_N, limit=20, depth=2,
                    text="", **kw):
     if str(action or "").lower() == "credential_type":
         return _browser_credential_type(
@@ -64689,7 +64694,7 @@ def _eval2_clean_summary(me):
             "malformed": _n("malformed"), "truncated": _n("truncated"),
             "live": False}
 _frontier_eval_suite_prev_eval2 = frontier_eval_suite
-def frontier_eval_suite(me, now=None):
+def frontier_eval_suite(me, now=_N):
     suite = _frontier_eval_suite_prev_eval2(me, now=now)
     rec = frontier_eval_recorded(me)
     extra = []
@@ -64708,7 +64713,7 @@ def frontier_eval_suite(me, now=None):
     suite["live"] = False
     return suite
 _frontier_eval_run_prev_eval2 = frontier_eval_run
-def frontier_eval_run(me, now=None):
+def frontier_eval_run(me, now=_N):
     suite = frontier_eval_suite(me, now=now)
     if isinstance(me, dict):
         regs, seen = [], set()
@@ -65058,7 +65063,7 @@ def _sanitize_me(me, scope=""):
         "live": False}
     return out
 _frontier_eval_suite_prev_eval3 = frontier_eval_suite
-def frontier_eval_suite(me, now=None):
+def frontier_eval_suite(me, now=_N):
     suite = _frontier_eval_suite_prev_eval3(me, now=now)
     pin = frontier_eval_pinned(me)
     extra = []
@@ -65077,7 +65082,7 @@ def frontier_eval_suite(me, now=None):
     suite["pinned"] = _eval3_summary(pin)
     suite["live"] = False
     return suite
-def frontier_eval_run(me, now=None):
+def frontier_eval_run(me, now=_N):
     suite = frontier_eval_suite(me, now=now)
     if isinstance(me, dict):
         regs, seen = [], set()
@@ -65237,7 +65242,7 @@ def _eval3_clean_pins(me):
                 pins[ph]["prompt"] = prompt.strip()
     return pins, malformed
 _eval4_pin_prev = frontier_eval_pin
-def frontier_eval_pin(me, prompt, assertions, replayable=False):
+def frontier_eval_pin(me, prompt, assertions, replayable=_F):
     out = _eval4_pin_prev(me, prompt, assertions)
     if out.get("ok"):
         pins, _mal = _eval3_clean_pins(me)
@@ -65294,7 +65299,7 @@ def _eval4_one_trial(prompt, pin, me, runner):
            for i, a in enumerate(pin["assertions"])
            if not _eval3_assertion_ok(reply, tool, a)]
     return ("fail", bad) if bad else ("pass", [])
-def frontier_eval_replay(me, prompts=None, runner=None, trials=1):
+def frontier_eval_replay(me, prompts=_N, runner=_N, trials=1):
     if not isinstance(me, dict):
         return {"verdict": "insufficient", "pins": 0, "replayed": 0,
                 "passing": 0, "failing": 0, "unreplayed": 0,
@@ -65395,7 +65400,7 @@ def frontier_eval_status(me):
     st["replay"] = _eval4_clean_summary(me)
     st["live"] = False
     return st
-def _eval4_replay_reply(me, prompts=None):
+def _eval4_replay_reply(me, prompts=_N):
     rep = frontier_eval_replay(me, prompts=prompts)
     failing = [c["id"] for c in rep["cases"]
                if c["verdict"] == "fail"]
@@ -65466,7 +65471,7 @@ _MM_FRAME_MAX = 2_500_000
 _MM_IDLE_TTL = 900
 _MM_MAX_TTL = 3600
 _MM_ANALYZERS = []
-def register_multimodal_analyzer(name, handler, external=False):
+def register_multimodal_analyzer(name, handler, external=_F):
     """Code-only analyzer registry. Handlers never come from
     chat/settings/persisted state, so a forged home cannot mint
     one. external=True handlers must return proof_ref."""
@@ -65497,7 +65502,7 @@ def _mm_receipt_hash(row):
         "latency_ms", "at", "prev")}
     return hashlib.sha256(json.dumps(
         body, sort_keys=True, default=str).encode()).hexdigest()
-def _mm_clean(me, scope_hash=None, now=None):
+def _mm_clean(me, scope_hash=_N, now=_N):
     """Verified session or None. Any tamper/forgery/import from
     another scope fails the HMAC and earns nothing."""
     if not isinstance(me, dict):
@@ -65551,7 +65556,7 @@ def _mm_clean(me, scope_hash=None, now=None):
         s = dict(s, state="expired")
         me["multimodal_session"] = _mm_sign(s)
     return s
-def _mm_public(sess, now=None):
+def _mm_public(sess, now=_N):
     now = time.time() if now is None else float(now)
     if not sess:
         return {"state": "none", "live": False,
@@ -65579,7 +65584,7 @@ def _mm_public(sess, now=None):
             "live": False,
             "analyzer_registered": bool(_MM_ANALYZERS),
             "expires_in": max(0, int(sess["expires_at"] - now))}
-def multimodal_status(me, scope_hash=None, now=None):
+def multimodal_status(me, scope_hash=_N, now=_N):
     raw = me.get("multimodal_session") if isinstance(me, dict) \
         else None
     sess = _mm_clean(me, scope_hash, now=now)
@@ -65708,7 +65713,7 @@ def _mm_start(me, scope_hash, payload, now):
               "Live multimodal session started (" +
               ", ".join(sources) + ", " + retention + ")")
     return sess
-def _mm_require(me, scope_hash, payload, now, active=True):
+def _mm_require(me, scope_hash, payload, now, active=_T):
     sess = _mm_clean(me, scope_hash, now=now)
     if not sess:
         raise ValueError("no valid multimodal session; start one")
@@ -65720,7 +65725,7 @@ def _mm_require(me, scope_hash, payload, now, active=True):
     if active and sess["state"] == "paused":
         raise ValueError("multimodal session paused")
     return sess
-def _mm_observe(sess, payload, now, transcribe_audio=True):
+def _mm_observe(sess, payload, now, transcribe_audio=_T):
     frame = payload.get("frame")
     audio = payload.get("audio")
     meta, raw, mime = None, None, ""
@@ -65905,7 +65910,7 @@ def _mm_analyze(me, sess, question, frame_raw, frame_mime,
     return _mm_provider_analyze(me, question, frame_raw,
                                 frame_mime, transcript, history)
 def multimodal_action(action, session="", owner_key="",
-                      payload=None, now=None):
+                      payload=_N, now=_N):
     payload = payload if isinstance(payload, dict) else {}
     now = time.time() if now is None else float(now)
     scope, is_owner = scope_of(session, owner_key)
@@ -66102,7 +66107,7 @@ def _state_of(me, *a, **k):
         st["multimodal"] = multimodal_status(me)
     return st
 _frontier_brief_prev_mm1 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_mm1(me, browser_tz, now=now)
     st = multimodal_status(me)
     b["multimodal"] = {"state": st["state"],
@@ -66156,7 +66161,7 @@ def _eval5_budget_cap():
             "DEVON_EVAL_REPLAY_MODEL_BUDGET", "20"))))
     except (TypeError, ValueError):
         return 20
-def _eval5_chain_providers(me, discover=False):
+def _eval5_chain_providers(me, discover=_F):
     """Providers actually reachable, names only, no keys. Groq
     counts only with a gateway URL (cached, or discovered when
     discover=True at replay time -- status never blocks on it)."""
@@ -66291,7 +66296,7 @@ def _eval4_clean_summary(me):
             and not isinstance(v, bool) else 0
     return out
 _frontier_eval_replay_prev_eval5 = frontier_eval_replay
-def frontier_eval_replay(me, prompts=None, runner=None, trials=1):
+def frontier_eval_replay(me, prompts=_N, runner=_N, trials=1):
     _eval5_meta.clear()
     _eval5_budget[0] = _eval5_budget_cap()
     out = _frontier_eval_replay_prev_eval5(
@@ -66327,7 +66332,7 @@ def frontier_eval_status(me):
                           "mock": bool(MOCK), "live": False}
     st["live"] = False
     return st
-def _eval4_replay_reply(me, prompts=None):
+def _eval4_replay_reply(me, prompts=_N):
     rep = frontier_eval_replay(me, prompts=prompts)
     failing = [c["id"] for c in rep["cases"]
                if c["verdict"] == "fail"]
@@ -66451,7 +66456,7 @@ def _mm2_cache_key(sess):
     return (sess.get("id"), sess.get("scope_hash"))
 
 _mm_clean_prev_mm2 = _mm_clean
-def _mm_clean(me, scope_hash=None, now=None):
+def _mm_clean(me, scope_hash=_N, now=_N):
     sess = _mm_clean_prev_mm2(me, scope_hash, now=now)
     if not sess:
         return None
@@ -66481,7 +66486,7 @@ def _mm2_stream_public(sess, now):
     return out
 
 _mm_public_prev_mm2 = _mm_public
-def _mm_public(sess, now=None):
+def _mm_public(sess, now=_N):
     out = _mm_public_prev_mm2(sess, now=now)
     now = time.time() if now is None else float(now)
     if sess:
@@ -66515,7 +66520,7 @@ def _mm2_fresh_window(st):
 
 _mm_action_prev_mm2 = multimodal_action
 def multimodal_action(action, session="", owner_key="",
-                      payload=None, now=None):
+                      payload=_N, now=_N):
     payload = payload if isinstance(payload, dict) else {}
     now = time.time() if now is None else float(now)
     action = str(action or "status").lower()
@@ -66712,7 +66717,7 @@ def multimodal_action(action, session="", owner_key="",
             "live": False, "session": signed}
 
 _frontier_brief_prev_mm2 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_mm2(me, browser_tz, now=now)
     st = multimodal_status(me)
     if isinstance(b.get("multimodal"), dict):
@@ -66881,7 +66886,7 @@ def authority_required(text, kind=""):
 #   checkpoint descriptors, so every surface tells one story.
 AUTHORITY_APPROVAL_TTL_HOURS = 72
 _AUTHORITY_STALE_HOURS = 48
-def _auth2_now(now=None):
+def _auth2_now(now=_N):
     if isinstance(now, datetime.datetime):
         return now.replace(tzinfo=None)
     return datetime.datetime.now(
@@ -66920,7 +66925,7 @@ def _delegate_clean_rows(rows):
         r["approved_at"] = _auth2_fmt(at)
         r["approval_expires"] = _auth2_fmt(min(exp, cap))
     return out
-def _auth2_expired(row, now=None):
+def _auth2_expired(row, now=_N):
     row = row or {}
     exp = _auth2_parse(row.get("approval_expires"))
     at = _auth2_parse(row.get("approved_at"))
@@ -66930,7 +66935,7 @@ def _auth2_expired(row, now=None):
         exp = min(exp, cap) if exp else cap
     return bool(row.get("approved") and exp
                 and exp <= _auth2_now(now))
-def authority_expire_approvals(me, now=None):
+def authority_expire_approvals(me, now=_N):
     """Sweep queued rows whose approval has expired back to
     waiting_approval. Returns the expired ids. Mutates me."""
     if not isinstance(me, dict):
@@ -66973,7 +66978,7 @@ def _auth2_why(me, row):
         return ("Blocked (" + (row.get("reason") or "no reason")
                 + "); approving re-queues it.")
     return "Waiting for your decision."
-def authority_checkpoint(me, row, now=None):
+def authority_checkpoint(me, row, now=_N):
     """One owner decision, fully described. Pure read."""
     row = row if isinstance(row, dict) else {}
     at = _auth2_now(now)
@@ -67019,7 +67024,7 @@ def authority_checkpoint(me, row, now=None):
                     ["unapprove", "cancel"]
                     if approved_queued else []),
         "live": False}
-def authority_checkpoints(me, now=None):
+def authority_checkpoints(me, now=_N):
     """Every decision owed: waiting rows first (oldest first),
     then expired approvals, then undoable approved rows."""
     rows = _delegate_rows(me)
@@ -67048,7 +67053,7 @@ def authority_checkpoint_status():
             "approve_all": False,
             "approval_ttl_hours": AUTHORITY_APPROVAL_TTL_HOURS,
             "undoable_while_queued": True, "live": False}
-def authority_decide(me, ref, action, now=None, exact=False):
+def authority_decide(me, ref, action, now=_N, exact=_F):
     """Decide one checkpoint. exact=True (the button/API door)
     requires the full id; chat may use a unique text match."""
     action = str(action or "").strip().lower()
@@ -67067,7 +67072,7 @@ def authority_decide(me, ref, action, now=None, exact=False):
             me, out["row"], now=now)
     return out
 _delegate_transition_auth2 = delegate_transition
-def delegate_transition(me, ref, action, now=None, reason=""):
+def delegate_transition(me, ref, action, now=_N, reason=""):
     act = str(action or "").strip().lower()
     if act == "unapprove":
         rows = _delegate_rows(me)
@@ -67116,7 +67121,7 @@ def delegate_transition(me, ref, action, now=None, reason=""):
             row.pop("approval_expires", None)
     return out
 _delegate_run_auth2 = delegate_run
-def delegate_run(me, runner=None, limit=3, now=None):
+def delegate_run(me, runner=_N, limit=3, now=_N):
     expired = authority_expire_approvals(me, now=now)
     out = _delegate_run_auth2(me, runner=runner, limit=limit,
                               now=now)
@@ -67135,7 +67140,7 @@ def _state_of(me, *a, **k):
         st["authority_checkpoints"] = authority_checkpoints(me)
     return st
 _frontier_brief_auth2 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_auth2(me, browser_tz, now=now)
     cps = authority_checkpoints(me, now=now)
     b["authority_checkpoints"] = {
@@ -67378,7 +67383,7 @@ def _mm3_cache(sess):
          "source": "", "generation": 0, "pre_roll": None})
 
 _mm_clean_prev_mm3 = _mm_clean
-def _mm_clean(me, scope_hash=None, now=None):
+def _mm_clean(me, scope_hash=_N, now=_N):
     sess = _mm_clean_prev_mm3(me, scope_hash, now=now)
     if not sess:
         return None
@@ -67406,7 +67411,7 @@ def _mm3_audio_public(sess, now):
     return out
 
 _mm_public_prev_mm3 = _mm_public
-def _mm_public(sess, now=None):
+def _mm_public(sess, now=_N):
     out = _mm_public_prev_mm3(sess, now=now)
     now = time.time() if now is None else float(now)
     if sess:
@@ -67562,7 +67567,7 @@ def _mm3_complete(me_snapshot, sess, scope, scope_hash, signed,
 
 _mm_action_prev_mm3 = multimodal_action
 def multimodal_action(action, session="", owner_key="",
-                      payload=None, now=None):
+                      payload=_N, now=_N):
     payload = payload if isinstance(payload, dict) else {}
     now = time.time() if now is None else float(now)
     action = str(action or "status").lower()
@@ -67888,7 +67893,7 @@ def multimodal_action(action, session="", owner_key="",
                          utterance_ms, generation, now)
 
 _frontier_brief_prev_mm3 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_mm3(me, browser_tz, now=now)
     st = multimodal_status(me)
     if isinstance(b.get("multimodal"), dict):
@@ -68012,7 +68017,7 @@ def _auth3_handoff(row):
         return None
     return ho
 _authority_checkpoint_auth3 = authority_checkpoint
-def authority_checkpoint(me, row, now=None):
+def authority_checkpoint(me, row, now=_N):
     ho = _auth3_handoff(row)
     if ho is None:
         cp = _authority_checkpoint_auth3(me, row, now=now)
@@ -68099,7 +68104,7 @@ def authority_checkpoint(me, row, now=None):
                     else ["handoff_done", "cancel"]),
         "live": False}
 _authority_checkpoints_auth3 = authority_checkpoints
-def authority_checkpoints(me, now=None):
+def authority_checkpoints(me, now=_N):
     """One list for every owner decision: waiting browser
     handoffs + waiting approvals (oldest first), then expired
     approvals, then undoable approved rows."""
@@ -68149,7 +68154,7 @@ def _auth3_strip_handoff(me, rid):
                     str(r.get("id") or "") == str(rid):
                 r.pop("browser_handoff", None)
 _authority_decide_auth3 = authority_decide
-def authority_decide(me, ref, action, now=None, exact=False):
+def authority_decide(me, ref, action, now=_N, exact=_F):
     action = str(action or "").strip().lower()
     if action in ("handoff_done", "handoff-done",
                   "complete_handoff"):
@@ -68203,7 +68208,7 @@ def authority_decide(me, ref, action, now=None, exact=False):
             me, row, now=now)
     return out
 _delegate_transition_auth3 = delegate_transition
-def delegate_transition(me, ref, action, now=None, reason=""):
+def delegate_transition(me, ref, action, now=_N, reason=""):
     out = _delegate_transition_auth3(
         me, ref, action, now=now, reason=reason)
     act = str(action or "").strip().lower()
@@ -68215,7 +68220,7 @@ def delegate_transition(me, ref, action, now=None, reason=""):
             out["row"].pop("browser_handoff", None)
     return out
 _frontier_brief_auth3 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_auth3(me, browser_tz, now=now)
     cps = authority_checkpoints(me, now=now)
     nxt = cps["next"]
@@ -68457,8 +68462,8 @@ def _html_bundle():
 #   approval-checkpoints-v3 and adds verify_only_single_row.
 #   Landed != live.
 _delegate_run_auth4 = delegate_run
-def delegate_run(me, runner=None, limit=3, now=None,
-                 only_id=None):
+def delegate_run(me, runner=_N, limit=3, now=_N,
+                 only_id=_N):
     if only_id is None:
         return _delegate_run_auth4(me, runner=runner,
                                    limit=limit, now=now)
@@ -68529,7 +68534,7 @@ def delegate_run(me, runner=None, limit=3, now=None,
                   if r["id"] == rid]
     out["ledger"] = delegate_ledger(me)
     return out
-def delegate_verify_row(me, ref, runner=None, now=None):
+def delegate_verify_row(me, ref, runner=_N, now=_N):
     """Verify/resume exactly one queued row by exact id.
     Never runs any other queued row, whatever its position
     or the caller's limit habits."""
@@ -68762,7 +68767,7 @@ def proactive_settings(me):
         "snooze_until": (snooze.strftime("%Y-%m-%d %H:%M")
                          if snooze else ""),
         "live": False}
-def _proactive_state(me, now=None):
+def _proactive_state(me, now=_N):
     raw = me.get("proactive_state") if isinstance(me, dict) else None
     raw = raw if isinstance(raw, dict) else {}
     day = str(raw.get("day") or "")
@@ -68803,7 +68808,7 @@ def _proactive_signal(kind, identity, severity, label, action,
             "label": _safe_text(_frontier_clean(label, 120)),
             "action": _safe_text(_frontier_clean(action, 160)),
             "url": url}
-def proactive_signals(me, brief=None, now=None):
+def proactive_signals(me, brief=_N, now=_N):
     """Signals that count, highest severity first. Pure read."""
     if not isinstance(me, dict):
         me = {}
@@ -68956,7 +68961,7 @@ def _proactive_quiet(cfg, now):
     else:
         quiet = cur >= start or cur < end
     return quiet, end if quiet else ""
-def proactive_decision(me, now=None):
+def proactive_decision(me, now=_N):
     """Pure: send only when a signal counts and the owner's
     quiet/snooze/cooldown/cap rules allow it. Caller records
     state_to_record only on send; refusal burns nothing."""
@@ -69052,7 +69057,7 @@ def proactive_record(me, decision):
     me["proactive_fp"] = decision.get("fingerprint") or \
         rec.get("last_fingerprint")
     return True
-def proactive_status(me, now=None):
+def proactive_status(me, now=_N):
     dec = proactive_decision(me, now=now)
     out = {k: dec.get(k) for k in (
         "send", "reason", "severity", "fingerprint", "day",
@@ -69066,7 +69071,7 @@ def proactive_status(me, now=None):
     out["live"] = False
     return out
 _frontier_brief_prev_brief2 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_brief2(me, browser_tz, now=now)
     if now is None:
         loc, _tz = _local_now(me, browser_tz)
@@ -69155,7 +69160,7 @@ def _import_clean(v, depth=0):
     return out
 _settings_action_prev_brief2 = settings_action
 def settings_action(action, session="", owner_key="",
-                    settings=None, profile=None):
+                    settings=_N, profile=_N):
     settings = dict(settings or {})
     extra = {}
     for k in ("proactive_quiet_start", "proactive_quiet_end",
@@ -69299,12 +69304,12 @@ def _fact_paused(f):
     return bool(isinstance(f, dict)
                 and f.get("paused") in (True, 1, "true", "yes"))
 _fact_active_mem11_prev = _fact_active
-def _fact_active(f, now=None, thread_id=None):
+def _fact_active(f, now=_N, thread_id=_N):
     if _fact_paused(f):
         return False
     return _fact_active_mem11_prev(f, now, thread_id)
 _fact_row_mem11_prev = _fact_row
-def _fact_row(f, now=None, thread_id=None):
+def _fact_row(f, now=_N, thread_id=_N):
     row = _fact_row_mem11_prev(f, now, thread_id)
     row["paused"] = _fact_paused(f)
     if row["paused"] and not row.get("superseded"):
@@ -69313,7 +69318,7 @@ def _fact_row(f, now=None, thread_id=None):
         row["why"] = "paused by you; stored, not used"
     return row
 _memory_provenance_mem11_prev = memory_provenance
-def memory_provenance(me, query=None, now=None, thread_id=None):
+def memory_provenance(me, query=_N, now=_N, thread_id=_N):
     try:
         prov = _memory_provenance_mem11_prev(
             me, query, now, thread_id)
@@ -69329,7 +69334,7 @@ def memory_provenance(me, query=None, now=None, thread_id=None):
                           "inactive": len(prov["inactive"])}
     return prov
 _identity_provenance_mem11_prev = identity_provenance
-def identity_provenance(me, now=None, thread_id=None):
+def identity_provenance(me, now=_N, thread_id=_N):
     prov = _identity_provenance_mem11_prev(me, now, thread_id)
     meta_all = _identity_meta(me)
     for r in prov["active"] + prov["inactive"]:
@@ -69353,7 +69358,7 @@ def identity_provenance(me, now=None, thread_id=None):
                       "inactive": len(prov["inactive"])}
     return prov
 _memory_count_mem11_prev = _memory_count
-def _memory_count(me, thread_id=None):
+def _memory_count(me, thread_id=_N):
     if _mem11_global_paused(me):
         return 0
     return _memory_count_mem11_prev(me, thread_id=thread_id)
@@ -69393,7 +69398,7 @@ def _mem11_fact_ids(me):
         seen[key] = occ + 1
         out.append(_mem11_id("fact", key, occ))
     return out
-def _mem11_options(kind, row, derived=False):
+def _mem11_options(kind, row, derived=_F):
     if derived:
         return []
     if row.get("paused"):
@@ -69409,7 +69414,7 @@ def _mem11_options(kind, row, derived=False):
     if reason in ("contradicted", "expired"):
         return ["restore", "correct", "forget"]
     return ["correct", "forget"]
-def memory_controls(me, thread_id=None, query=None, now=None):
+def memory_controls(me, thread_id=_N, query=_N, now=_N):
     """One descriptor per stored memory row, active and
     inactive, with exact ids and the options that row's state
     allows. Pure read; secret-shaped values never render."""
@@ -69524,8 +69529,8 @@ def _mem11_history(me, field, was, now_text, stamp, reason):
                          else now_text),
                  "t": stamp, "reason": reason})
     me["fact_history"] = hist[-100:]
-def memory_control(me, ref, action, days=None, thread_id=None,
-                   now=None, text=None):
+def memory_control(me, ref, action, days=_N, thread_id=_N,
+                   now=_N, text=_N):
     """Act on exactly one memory row by exact id (or the
     global pause). Unknown refs and options the row's state
     does not allow change nothing."""
@@ -69728,13 +69733,13 @@ def memory_control(me, ref, action, days=None, thread_id=None,
             "previous_id": rid,
             "controls": fresh["counts"], "live": False}
 _memory_surface_mem11_prev = _memory_surface
-def _memory_surface(me, thread_id=None):
+def _memory_surface(me, thread_id=_N):
     surf = _memory_surface_mem11_prev(me, thread_id)
     surf["controls"] = memory_controls(me, thread_id=thread_id)
     surf["memory_paused"] = _mem11_global_paused(me)
     return surf
 _frontier_brief_mem11_prev = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_mem11_prev(me, browser_tz, now=now)
     ctl = memory_controls(me, now=now)
     b["memory_controls"] = {"paused": ctl["paused"],
@@ -69771,7 +69776,7 @@ def memory_action(action, session="", owner_key="", text=""):
             return state
     return _memory_action_mem11_prev(action, session,
                                      owner_key, text)
-def _mem11_controls_text(me, query=None):
+def _mem11_controls_text(me, query=_N):
     ctl = memory_controls(me, query=query)
     if not ctl["rows"]:
         return ("No memory rows" + (" matching that" if query
@@ -69913,7 +69918,7 @@ _PROACTIVE_KINDS = (
     "approval_checkpoint", "approval_expiring", "browser_handoff",
     "approval_task", "delegate_blocked", "receipt_integrity",
     "eval_regressions")
-def _proactive_mutes(me, now=None):
+def _proactive_mutes(me, now=_N):
     raw = me.get("proactive_mutes") if isinstance(me, dict) else None
     if not isinstance(raw, list):
         return []
@@ -69982,8 +69987,8 @@ def _proactive_suppression(sig, mutes, now):
             best = (rank, m)
     return dict(best[1]) if best else None
 _proactive_signals_prev_brief3 = proactive_signals
-def proactive_signals(me, brief=None, now=None,
-                      include_suppressed=False):
+def proactive_signals(me, brief=_N, now=_N,
+                      include_suppressed=_F):
     if now is None:
         loc, _tz = _local_now(me if isinstance(me, dict) else {})
         now = loc.replace(tzinfo=None)
@@ -70003,7 +70008,7 @@ def proactive_signals(me, brief=None, now=None,
         return out
     return [s for s in out if not s["suppressed"]]
 _proactive_decision_prev_brief3 = proactive_decision
-def proactive_decision(me, now=None):
+def proactive_decision(me, now=_N):
     dec = dict(_proactive_decision_prev_brief3(me, now=now))
     if now is None:
         loc, _tz = _local_now(me if isinstance(me, dict) else {})
@@ -70021,7 +70026,7 @@ def proactive_decision(me, now=None):
             dec.get("reason") == "nothing_counts" and suppressed:
         dec["reason"] = "all_suppressed"
     return dec
-def proactive_status(me, now=None):
+def proactive_status(me, now=_N):
     dec = proactive_decision(me, now=now)
     if now is None:
         loc, _tz = _local_now(me if isinstance(me, dict) else {})
@@ -70046,7 +70051,7 @@ def proactive_status(me, now=None):
     out["live"] = False
     return out
 _frontier_brief_prev_brief3 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_brief3(me, browser_tz, now=now)
     if now is None:
         loc, _tz = _local_now(me, browser_tz)
@@ -70065,8 +70070,8 @@ def frontier_brief(me, browser_tz="", now=None):
         [s["severity"] for s in active], default=0)
     b["interrupt"] = bool(active)
     return b
-def proactive_signal_action(me, action, ref=None, hours=None,
-                            now=None, kind=None):
+def proactive_signal_action(me, action, ref=_N, hours=_N,
+                            now=_N, kind=_N):
     """Mute/dismiss/unmute/undismiss one proactive signal (or a
     named kind). Exact refs only; refusals mutate nothing."""
     if not isinstance(me, dict):
@@ -70191,7 +70196,7 @@ def proactive_signal_action(me, action, ref=None, hours=None,
             "signal": sig, "mutes": me["proactive_mutes"],
             "live": False}
 def proactive_action(action, session="", owner_key="", ref="",
-                     kind="", hours=None):
+                     kind="", hours=_N):
     """Owner door for brief-card buttons: POST /api/proactive.
     Exact signal key or named kind only, never bulk."""
     scope, is_owner = scope_of(session, owner_key)
@@ -70454,7 +70459,7 @@ def _delegate_receipt_descriptor(me, row, hashes):
         "proof_status": status,
         "reason": v.get("reason") or "",
         "options": ["verify"], "live": False}
-def delegate_receipts_ux(me, query=None, filter=None,
+def delegate_receipts_ux(me, query=_N, filter=_N,
                          limit=20):
     """Every receipt, recomputed. Invalid is labelled, never
     surfaced as proof; query/filter only narrow the list."""
@@ -70554,7 +70559,7 @@ def delegate_receipt_action(me, ref, action="verify"):
     return {"ok": True, "action": "verify",
             "valid": row["verified"], "receipt": row,
             "counts": ux["counts"], "live": False}
-def _delegate_receipts_text(me, query=None):
+def _delegate_receipts_text(me, query=_N):
     ux = delegate_receipts_ux(me, query=query)
     c = ux["counts"]
     if not c["total"]:
@@ -70652,7 +70657,7 @@ def _state_of(me, *a, **k):
                     d["proof_status"]
     return st
 _frontier_brief_prev_d8 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_d8(me, browser_tz, now=now)
     ux = delegate_receipts_ux(me)
     b["delegate_receipt_ux"] = {
@@ -70745,7 +70750,7 @@ def _html_bundle():
 # - Browser page Take over no longer opens the owner's tab: it
 #   drives the same delegate session in the viewport above and
 #   says so. No bulk decide anywhere. Landed != live.
-def browser_checkpoint_descriptors(me, now=None):
+def browser_checkpoint_descriptors(me, now=_N):
     """Browser slice of the one checkpoint list. Pure read."""
     rows = []
     for r in _delegate_rows(me):
@@ -70820,7 +70825,7 @@ def browser_checkpoint_status():
             "takeover_opens_owner_tab": False,
             "attestation_never_marks_done": True,
             "live": False}
-def _browser_checkpoint_for(me, rid, now=None):
+def _browser_checkpoint_for(me, rid, now=_N):
     for c in browser_checkpoint_descriptors(me, now=now)["rows"]:
         if c["id"] == str(rid or ""):
             return c
@@ -70837,7 +70842,7 @@ def browser_delegate_status(me):
             route["checkpoint"] = cp
     return st
 _browser_annotate_delegate_prev_fb6 = _browser_annotate_delegate
-def _browser_annotate_delegate(out, ctx, action, state=None):
+def _browser_annotate_delegate(out, ctx, action, state=_N):
     out = _browser_annotate_delegate_prev_fb6(
         out, ctx, action, state=state)
     if state == "done":
@@ -70859,7 +70864,7 @@ def _browser_annotate_delegate(out, ctx, action, state=None):
     return out
 _browser_action_prev_fb6 = browser_action
 def browser_action(action, session="", owner_key="", url="",
-                   form=0, fields=None, limit=20, depth=2,
+                   form=0, fields=_N, limit=20, depth=2,
                    text="", **kw):
     out = _browser_action_prev_fb6(
         action, session=session, owner_key=owner_key, url=url,
@@ -70876,7 +70881,7 @@ def browser_action(action, session="", owner_key="", url="",
             pass
     return out
 _authority_decide_prev_fb6 = authority_decide
-def authority_decide(me, ref, action, now=None, exact=False):
+def authority_decide(me, ref, action, now=_N, exact=_F):
     act = str(action or "").strip().lower()
     if act in ("approve", "reject"):
         rows = _delegate_rows(me)
@@ -70905,7 +70910,7 @@ def _state_of(me, *a, **k):
             browser_checkpoint_descriptors(me)
     return st
 _frontier_brief_prev_fb6 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_fb6(me, browser_tz, now=now)
     cps = browser_checkpoint_descriptors(me, now=now)
     b["browser_checkpoints"] = {
@@ -71079,7 +71084,7 @@ def _html_bundle():
 #   browser card/page checkpoint panel (Confirm button sends
 #   the card/page-held token to /api/authority) surface the
 #   same descriptor. Landed != live.
-def _confirm_pending_valid(pend, now_ts=None):
+def _confirm_pending_valid(pend, now_ts=_N):
     if not isinstance(pend, dict):
         return None
     token = pend.get("token")
@@ -71108,7 +71113,7 @@ def _confirm_id(engine, token):
     return "confirm-" + hashlib.sha256(
         ("browser-confirm:" + engine + ":" + token).encode()
     ).hexdigest()[:12]
-def _confirm_descriptor(me, engine, pend, host="", now_ts=None):
+def _confirm_descriptor(me, engine, pend, host="", now_ts=_N):
     at = time.time() if now_ts is None else now_ts
     expired = pend["exp"] <= at
     label = pend["label"]
@@ -71163,7 +71168,7 @@ def _confirm_descriptor(me, engine, pend, host="", now_ts=None):
         "exact_id_only": True, "bulk": False,
         "browser": True, "surface": "browser",
         "live": False}
-def _confirm_sources(me, scope=None, now_ts=None):
+def _confirm_sources(me, scope=_N, now_ts=_N):
     """[(engine, pend, host, sess_scope)] valid gates for me."""
     out = []
     if not isinstance(me, dict):
@@ -71203,12 +71208,12 @@ def _confirm_sources(me, scope=None, now_ts=None):
             host = ""
         out.append(("cdp", pend, host, sc))
     return out
-def browser_confirm_checkpoints(me, scope=None, now_ts=None):
+def browser_confirm_checkpoints(me, scope=_N, now_ts=_N):
     return [_confirm_descriptor(me, engine, pend, host, now_ts)
             for engine, pend, host, _sc
             in _confirm_sources(me, scope, now_ts)]
 _authority_checkpoints_prev_fb7 = authority_checkpoints
-def authority_checkpoints(me, now=None):
+def authority_checkpoints(me, now=_N):
     cps = _authority_checkpoints_prev_fb7(me, now=now)
     now_ts = None
     if isinstance(now, datetime.datetime):
@@ -71233,7 +71238,7 @@ def authority_checkpoints(me, now=None):
     return out
 _browser_checkpoint_descriptors_prev_fb7 = \
     browser_checkpoint_descriptors
-def browser_checkpoint_descriptors(me, now=None, scope=None):
+def browser_checkpoint_descriptors(me, now=_N, scope=_N):
     cps = _browser_checkpoint_descriptors_prev_fb7(me, now=now)
     now_ts = None
     if isinstance(now, datetime.datetime):
@@ -71275,7 +71280,7 @@ def authority_checkpoint_status():
     st["confirm_options"] = ["confirm", "cancel"]
     st["confirm_token_required"] = True
     return st
-def _confirm_find(me, ref, scope=None):
+def _confirm_find(me, ref, scope=_N):
     rid = str(ref or "").strip()
     for engine, pend, host, sc in _confirm_sources(me, scope):
         if _confirm_id(engine, pend["token"]) == rid:
@@ -71351,7 +71356,7 @@ def _confirm_decide(me, ref, action, token="", scope=""):
         result["next_checkpoint"] = fresh[0] if fresh else None
     return result
 _authority_decide_prev_fb7 = authority_decide
-def authority_decide(me, ref, action, now=None, exact=False,
+def authority_decide(me, ref, action, now=_N, exact=_F,
                      token="", scope=""):
     act = str(action or "").strip().lower()
     rid = str(ref or "").strip()
@@ -71424,7 +71429,7 @@ def browser_delegate_status(me):
         1 for c in confirms if c["waiting_confirm"])
     return st
 _frontier_brief_prev_fb7 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_fb7(me, browser_tz, now=now)
     cps = browser_checkpoint_descriptors(me, now=now)
     if isinstance(b.get("browser_checkpoints"), dict):
@@ -71544,7 +71549,7 @@ def delegate_chat(me, msg, low):
     return _delegate_chat_prev_fb7(me, msg, low)
 _browser_action_prev_fb7 = browser_action
 def browser_action(action, session="", owner_key="", url="",
-                   form=0, fields=None, limit=20, depth=2,
+                   form=0, fields=_N, limit=20, depth=2,
                    text="", **kw):
     out = _browser_action_prev_fb7(
         action, session=session, owner_key=owner_key, url=url,
@@ -71777,8 +71782,8 @@ def delegate_receipt_history(me, ref):
             meta["history_chain_unlinked"]}
     return out
 _delegate_verify_receipt_prev_d9 = delegate_verify_receipt
-def delegate_verify_receipt(me, ref, attempt=None,
-                            receipt_hash=None):
+def delegate_verify_receipt(me, ref, attempt=_N,
+                            receipt_hash=_N):
     if attempt is None and not receipt_hash:
         return _delegate_verify_receipt_prev_d9(me, ref)
     hist = delegate_receipt_history(me, ref)
@@ -71804,8 +71809,8 @@ def delegate_verify_receipt(me, ref, attempt=None,
             "reason": hit["reason"], "attempt": hit,
             "history": hist}
 _delegate_run_prev_d9 = delegate_run
-def delegate_run(me, runner=None, limit=3, now=None,
-                 only_id=None):
+def delegate_run(me, runner=_N, limit=3, now=_N,
+                 only_id=_N):
     snapshot = {}
     if isinstance(me, dict):
         for r in _delegate_rows(me):
@@ -71888,7 +71893,7 @@ def delegate_run(me, runner=None, limit=3, now=None,
     out["ledger"] = delegate_ledger(me)
     return out
 _delegate_receipts_ux_prev_d9 = delegate_receipts_ux
-def delegate_receipts_ux(me, query=None, filter=None,
+def delegate_receipts_ux(me, query=_N, filter=_N,
                          limit=20):
     filt = str(filter or "").strip().lower()
     q = re.sub(r"\s+", " ", str(query or "")).strip().lower()
@@ -72119,7 +72124,7 @@ def _state_of(me, *a, **k):
             "live": False}
     return st
 _frontier_brief_prev_d9 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_d9(me, browser_tz, now=now)
     ux = delegate_receipts_ux(me, limit=50)
     c = ux["counts"]
@@ -72303,8 +72308,8 @@ def _eval6_recount(suite):
         "insufficient" if counts["insufficient"] else "pass"
     return suite
 _frontier_eval_suite_prev_eval6 = frontier_eval_suite
-def frontier_eval_suite(me, now=None, replay=False, prompts=None,
-                        runner=None, trials=1):
+def frontier_eval_suite(me, now=_N, replay=_F, prompts=_N,
+                        runner=_N, trials=1):
     suite = _frontier_eval_suite_prev_eval6(me, now=now)
     pins, malformed = _eval3_clean_pins(me) \
         if isinstance(me, dict) else ({}, 0)
@@ -72347,8 +72352,8 @@ def _eval6_preserved(me, prior_regs):
                if r.get("id") == "replay-evals"]
         kept = agg[:1] + kept
     return kept
-def frontier_eval_run(me, now=None, replay=False, prompts=None,
-                      runner=None, trials=1):
+def frontier_eval_run(me, now=_N, replay=_F, prompts=_N,
+                      runner=_N, trials=1):
     prior_regs = _eval_clean_regressions(me)
     suite = frontier_eval_suite(me, now=now, replay=replay,
                                 prompts=prompts, runner=runner,

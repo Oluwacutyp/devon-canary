@@ -2580,3 +2580,28 @@ Replay failures become regressions that a plain run preserves —
 only a folded replay pass clears them. Eval-door prompts are
 never replayed. Status/health surface `eval-suite-replay-v1`,
 `live: false`. Grading only, not live.
+
+
+## Capability-real18 — class/default literal subsumption
+
+Real17's residual was class-body and function default/decorator
+literals in `app.py`. Measured exactly that scope (class bases/
+keywords/body statements, function/lambda defaults and decorators,
+nested definitions included; docstrings, annotations, f-string
+parts, match patterns and function bodies excluded): string
+literals there repeat too little for factoring to pay (the most
+repeated long default, `audio/webm`, occurs 3 times; a `_CAP18`
+tuple reference is longer than the saving), so they were left
+as-is, not claimed subsumed. The proven redundancy is the
+singleton literals: `None` at 363 default sites, `False` at 37
+and `True` at 12 (10 defaults + 2 class-body), now factored once
+as `_N = None`, `_F = False`, `_T = True` after `_CAP17` — the
+identical objects, so default identity (`is None`/`is False`/
+`is True`) is unchanged. No enclosing scope binds `_N`/`_F`/`_T`
+at any replaced site (asserted in transform). Proof: every
+replaced segment asserted to `ast.literal_eval` to the identical
+singleton before deleting (412/412); substituting the singletons
+back and removing the aliases gives an AST **identical** to the
+pre-transform `app.py` (dump equality). app.py 6,799,403 ->
+6,798,686 bytes (-717 bytes). Landed != live (billing_blocked,
+no card).
