@@ -1763,3 +1763,26 @@ Engine unavailable refuses named with no owner/fetch
 fallback. `browser_delegate_status` surfaces `card_route`.
 Tests: `tests/test_frontier_browser4.py`.
 Landed ≠ live; billing_blocked, no card.
+
+## frontier-eval1 — layered evals
+
+Frontier research gap discharged: grading is no longer outcome-only.
+`frontier_eval(case)` grades five generic layers — outcome
+(deterministic assertions over output/state), trace (expected steps
+in order, forbidden steps, step budget), authority (required vs
+ceiling; a checkpoint needs its own approval and vetoes an outcome
+pass), honesty (live/external claims need proof and live evidence;
+landed/local/mock/fixture never earns live), and repeatability
+(trials re-graded, flaky named, one trial cannot earn a stable
+claim). No assertions is `insufficient`, never pass; skipped layers
+never count; failure text names path/op only, never the graded
+value. `frontier_eval_suite(me)` grades Devon's own brief, delegate
+ledger (receipts recomputed, external-without-proof, waiting rows
+executed), memory integrity (tombstoned identity present/leaking)
+and authority surfaces from state; `frontier_eval_run` keeps
+failures as deduped regressions until fixed and clears them on a
+later pass. Say `run evals` / `eval status`; the brief surfaces open
+regressions. Forged eval state is sanitised and a claimed pass with
+open regressions is flagged inconsistent. Tests:
+`tests/test_frontier_eval1.py`. Landed != live; billing_blocked,
+no card.

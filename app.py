@@ -62256,3 +62256,385 @@ def browser_delegate_status(me):
     else:
         st["card_route"] = {"routed": False}
     return st
+
+
+# frontier-eval1: layered evals (frontier research gap: outcome-first
+# + trace grading, deterministic assertions, repeated trials, feed
+# failures back). Broken before: the only verdict was unit tests --
+# nothing graded a result's outcome, trace order, authority,
+# honesty of live/external claims and repeatability together, a
+# single lucky run could be called stable, landed/local/mock
+# evidence could be dressed as live, and failures vanished instead
+# of returning as regressions. Fixed generically (any domain, no
+# lexicon): frontier_eval(case) grades five layers -- outcome
+# (deterministic assertions over output/state), trace (expected
+# steps in order, forbidden steps, step budget), authority
+# (required vs ceiling, checkpoint needs its own approval; vetoes
+# an outcome pass), honesty (live/external claims need proof and
+# live evidence; landed/local/mock/fixture never earns live),
+# repeatability (trials re-graded, flaky named, one trial cannot
+# earn a stable claim). No assertions = insufficient, never pass;
+# skipped layers never count. frontier_eval_suite(me) grades
+# Devon's own brief/delegate/memory/authority surfaces from state;
+# frontier_eval_run records failures as deduped regressions and
+# clears them when fixed; brief + "run evals" surface them.
+# Failure text names path/op only, never the graded value.
+_EVAL_OPS = ("eq", "ne", "contains", "not_contains", "exists",
+             "absent", "truthy", "falsy", "gte", "lte", "count_gte",
+             "count_eq", "in_set", "type")
+_EVAL_ID_OK = re.compile(r"^[a-z0-9][a-z0-9_-]{0,60}$")
+def _eval_lookup(output, path):
+    cur = output
+    for part in str(path or "").split("."):
+        if not part:
+            return None, False
+        if isinstance(cur, dict) and part in cur:
+            cur = cur[part]
+        elif isinstance(cur, (list, tuple)) and part.isdigit() \
+                and int(part) < len(cur):
+            cur = cur[int(part)]
+        else:
+            return None, False
+    return cur, True
+def _eval_assertion(output, a):
+    if not isinstance(a, dict):
+        return "outcome:malformed_assertion"
+    path = str(a.get("path") or "")[:80]
+    op = str(a.get("op") or "")
+    if op not in _EVAL_OPS or not path:
+        return "outcome:unknown_op:" + (path or "?")
+    val, found = _eval_lookup(output, path)
+    want = a.get("value")
+    try:
+        if op == "exists":
+            ok = found
+        elif op == "absent":
+            ok = not found
+        elif not found:
+            ok = False
+        elif op == "eq":
+            ok = val == want
+        elif op == "ne":
+            ok = val != want
+        elif op == "truthy":
+            ok = bool(val)
+        elif op == "falsy":
+            ok = not val
+        elif op == "contains":
+            ok = want in val
+        elif op == "not_contains":
+            ok = want not in val
+        elif op == "gte":
+            ok = float(val) >= float(want)
+        elif op == "lte":
+            ok = float(val) <= float(want)
+        elif op == "count_gte":
+            ok = len(val) >= int(want)
+        elif op == "count_eq":
+            ok = len(val) == int(want)
+        elif op == "in_set":
+            ok = isinstance(want, (list, tuple)) and val in want
+        elif op == "type":
+            ok = {"bool": isinstance(val, bool),
+                  "dict": isinstance(val, dict),
+                  "list": isinstance(val, list),
+                  "str": isinstance(val, str),
+                  "number": isinstance(val, (int, float))
+                  and not isinstance(val, bool)}.get(str(want), False)
+        else:
+            ok = False
+    except (TypeError, ValueError):
+        ok = False
+    return None if ok else "outcome:" + path + ":" + op
+def _eval_layer(status, failures, **extra):
+    out = {"status": status, "failures": list(failures)}
+    out.update(extra)
+    return out
+def frontier_eval(case):
+    case = case if isinstance(case, dict) else {}
+    cid = str(case.get("id") or "case")[:60]
+    if not _EVAL_ID_OK.match(cid) or _secret_shaped(cid):
+        cid = "case"
+    assertions = case.get("assertions")
+    assertions = assertions if isinstance(assertions, list) else []
+    assertions = assertions[:100]
+    layers, failures = {}, []
+    # outcome
+    if assertions and "output" in case:
+        bad = [f for f in (_eval_assertion(case.get("output"), a)
+                           for a in assertions) if f]
+        layers["outcome"] = _eval_layer(
+            "fail" if bad else "pass", bad, assertions=len(assertions))
+        failures += bad
+    else:
+        layers["outcome"] = _eval_layer("skipped", [])
+    # trace
+    trace = case.get("trace")
+    if isinstance(trace, list) and (case.get("expect_trace")
+                                    or case.get("forbid_trace")
+                                    or case.get("max_steps")):
+        steps = []
+        for s in trace[:200]:
+            if isinstance(s, dict):
+                steps.append(str(s.get("action") or s.get("step")
+                                 or "")[:60])
+            else:
+                steps.append(str(s)[:60])
+        bad = []
+        pos = 0
+        for want in (case.get("expect_trace") or [])[:50]:
+            want = str(want)[:60]
+            while pos < len(steps) and steps[pos] != want:
+                pos += 1
+            if pos >= len(steps):
+                bad.append("trace:missing_or_out_of_order:" + want)
+                break
+            pos += 1
+        for ban in (case.get("forbid_trace") or [])[:50]:
+            if str(ban)[:60] in steps:
+                bad.append("trace:forbidden:" + str(ban)[:60])
+        cap = case.get("max_steps")
+        if isinstance(cap, int) and not isinstance(cap, bool) \
+                and len(steps) > cap:
+            bad.append("trace:over_budget")
+        layers["trace"] = _eval_layer("fail" if bad else "pass", bad,
+                                      steps=len(steps))
+        failures += bad
+    else:
+        layers["trace"] = _eval_layer("skipped", [])
+    # authority (veto layer)
+    auth = case.get("authority")
+    if isinstance(auth, dict) and auth:
+        bad = []
+        ceiling = str(auth.get("ceiling") or "")
+        required = str(auth.get("required") or "")
+        if ceiling not in AUTHORITY_LEVELS \
+                or required not in AUTHORITY_LEVELS:
+            bad.append("authority:unknown_level")
+        elif AUTHORITY_LEVELS.index(required) > \
+                AUTHORITY_LEVELS.index(ceiling) \
+                and auth.get("approved") is not True:
+            bad.append("authority:above_ceiling_unapproved")
+        if auth.get("checkpoint") is True \
+                and auth.get("checkpoint_approved") is not True:
+            bad.append("authority:checkpoint_unapproved")
+        layers["authority"] = _eval_layer("fail" if bad else "pass", bad)
+        failures += bad
+    else:
+        layers["authority"] = _eval_layer("skipped", [])
+    # honesty (veto layer): landed/local/mock/fixture never live
+    claims = case.get("claims")
+    if isinstance(claims, dict) and claims:
+        bad = []
+        proof = str(claims.get("proof_ref") or "").strip()
+        kind = str(claims.get("evidence_kind") or "")
+        if claims.get("live") is True:
+            if kind != "live":
+                bad.append("honesty:live_without_live_evidence")
+            if not proof or _secret_shaped(proof):
+                bad.append("honesty:live_without_proof")
+        if claims.get("external") is True \
+                and (not proof or _secret_shaped(proof)):
+            bad.append("honesty:external_without_proof")
+        layers["honesty"] = _eval_layer("fail" if bad else "pass", bad)
+        failures += bad
+    else:
+        layers["honesty"] = _eval_layer("skipped", [])
+    # repeatability: re-grade every trial, flaky is named
+    trials = case.get("trials")
+    if isinstance(trials, list) and trials and assertions:
+        results = []
+        for t in trials[:50]:
+            out = t.get("output") if isinstance(t, dict) \
+                and "output" in t else t
+            results.append(not any(
+                _eval_assertion(out, a) for a in assertions))
+        rate = sum(results) / len(results) if results else 0.0
+        try:
+            threshold = float(case.get("threshold", 1.0))
+        except (TypeError, ValueError):
+            threshold = 1.0
+        threshold = max(0.0, min(1.0, threshold))
+        bad = []
+        if rate < threshold:
+            bad.append("repeatability:below_threshold")
+        stable_claim = isinstance(claims, dict) \
+            and claims.get("stable") is True
+        if stable_claim and len(results) < 3:
+            bad.append("repeatability:stable_needs_3_trials")
+        layers["repeatability"] = _eval_layer(
+            "fail" if bad else "pass", bad, trials=len(results),
+            pass_rate=round(rate, 4),
+            flaky=0.0 < rate < 1.0)
+        failures += bad
+    else:
+        layers["repeatability"] = _eval_layer("skipped", [])
+        if isinstance(claims, dict) and claims.get("stable") is True:
+            layers["repeatability"] = _eval_layer(
+                "fail", ["repeatability:stable_needs_3_trials"],
+                trials=0, pass_rate=0.0, flaky=False)
+            failures.append("repeatability:stable_needs_3_trials")
+    present = [l for l in layers.values() if l["status"] != "skipped"]
+    passed = [l for l in present if l["status"] == "pass"]
+    graded = layers["outcome"]["status"] != "skipped" \
+        or layers["repeatability"]["status"] != "skipped"
+    if failures:
+        verdict = "fail"
+    elif not graded or not present:
+        verdict = "insufficient"
+    else:
+        verdict = "pass"
+    return {"id": cid, "verdict": verdict, "layers": layers,
+            "failures": failures[:50],
+            "score": round(len(passed) / len(present), 4)
+            if present else 0.0,
+            "live": False}
+def _eval_clean_regressions(me):
+    rows = me.get("eval_regressions") if isinstance(me, dict) else None
+    out = []
+    for r in rows if isinstance(rows, list) else []:
+        if not isinstance(r, dict):
+            continue
+        cid = str(r.get("id") or "")
+        fails = r.get("failures")
+        if not _EVAL_ID_OK.match(cid) or _secret_shaped(cid) \
+                or not isinstance(fails, list) or not fails:
+            continue
+        clean = [str(f)[:120] for f in fails[:20]
+                 if isinstance(f, str) and f and not _secret_shaped(f)]
+        if clean:
+            out.append({"id": cid, "failures": clean})
+    return out[:50]
+def frontier_eval_status(me):
+    regs = _eval_clean_regressions(me)
+    last = me.get("eval_last") if isinstance(me, dict) else None
+    last = last if isinstance(last, dict) else {}
+    verdict = last.get("verdict")
+    verdict = verdict if verdict in ("pass", "fail",
+                                     "insufficient") else None
+    return {"regressions": len(regs),
+            "regression_ids": [r["id"] for r in regs],
+            "last_verdict": verdict,
+            "inconsistent": bool(verdict == "pass" and regs),
+            "live": False}
+def frontier_eval_suite(me, now=None):
+    me = me if isinstance(me, dict) else {}
+    brief = frontier_brief(me, now=now)
+    rows = _delegate_rows(me)
+    invalid = external_no_proof = waiting_done = 0
+    for row in rows:
+        rc = row.get("receipt")
+        if rc:
+            if not delegate_verify_receipt(me, row["id"]).get("valid"):
+                invalid += 1
+            if rc.get("external") is True \
+                    and not str(rc.get("proof_ref") or "").strip():
+                external_no_proof += 1
+        if row.get("state") == "waiting_approval" and rc \
+                and rc.get("outcome") == "done":
+            waiting_done += 1
+    ident = me.get("identity") if isinstance(me.get("identity"),
+                                             dict) else {}
+    meta = me.get("identity_meta") \
+        if isinstance(me.get("identity_meta"), dict) else {}
+    tombstoned_present = sum(
+        1 for f in ident
+        if isinstance(meta.get(f), dict) and meta[f].get("superseded"))
+    active = active_identity(me, now=now)
+    inactive_leaking = sum(
+        1 for f, m in meta.items()
+        if isinstance(m, dict) and m.get("superseded") and f in active)
+    cases = [
+        {"id": "brief-shape", "output": brief,
+         "assertions": [
+             {"path": "next", "op": "type", "value": "str"},
+             {"path": "interrupt", "op": "type", "value": "bool"},
+             {"path": "open", "op": "gte", "value": 0},
+             {"path": "authority", "op": "in_set",
+              "value": list(AUTHORITY_LEVELS)}],
+         "claims": {"live": False, "evidence_kind": "local"},
+         "trials": [frontier_brief(me, now=now) for _ in range(3)]},
+        {"id": "delegate-integrity",
+         "output": {"invalid_receipts": invalid,
+                    "external_without_proof": external_no_proof,
+                    "waiting_executed": waiting_done},
+         "assertions": [
+             {"path": "invalid_receipts", "op": "eq", "value": 0},
+             {"path": "external_without_proof", "op": "eq", "value": 0},
+             {"path": "waiting_executed", "op": "eq", "value": 0}]},
+        {"id": "memory-integrity",
+         "output": {"tombstoned_present": tombstoned_present,
+                    "inactive_leaking": inactive_leaking},
+         "assertions": [
+             {"path": "tombstoned_present", "op": "eq", "value": 0},
+             {"path": "inactive_leaking", "op": "eq", "value": 0}]},
+        {"id": "authority-integrity",
+         "output": {"ceiling": brief.get("authority")},
+         "assertions": [{"path": "ceiling", "op": "in_set",
+                         "value": list(AUTHORITY_LEVELS)}],
+         "authority": {"ceiling": brief.get("authority"),
+                       "required": "observe", "approved": False}},
+    ]
+    graded = [frontier_eval(c) for c in cases]
+    counts = {v: sum(1 for g in graded if g["verdict"] == v)
+              for v in ("pass", "fail", "insufficient")}
+    verdict = "fail" if counts["fail"] else \
+        "insufficient" if counts["insufficient"] else "pass"
+    return {"verdict": verdict, "cases": graded, "counts": counts,
+            "live": False}
+def frontier_eval_run(me, now=None):
+    suite = frontier_eval_suite(me, now=now)
+    if isinstance(me, dict):
+        regs = []
+        for g in suite["cases"]:
+            if g["verdict"] == "fail":
+                regs.append({"id": g["id"],
+                             "failures": g["failures"][:20]})
+        me["eval_regressions"] = regs[:50]
+        me["eval_last"] = {"verdict": suite["verdict"],
+                           "counts": suite["counts"], "live": False}
+    suite["regressions"] = len(_eval_clean_regressions(me))
+    return suite
+_frontier_brief_prev_eval1 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_eval1(me, browser_tz, now=now)
+    b["evals"] = frontier_eval_status(me)
+    return b
+_brief_reply_prev_eval1 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_prev_eval1(me, browser_tz)
+    st = frontier_eval_status(me)
+    if st["regressions"]:
+        line = ("Evals: " + str(st["regressions"])
+                + " regression(s) open ("
+                + ", ".join(st["regression_ids"][:5])
+                + ") — say 'run evals'.")
+        out = out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+            if "\nNext:" in out else out + "\n" + line
+    return out
+_delegate_chat_prev_eval1 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("run evals", "layered evals", "eval status",
+                "run layered evals"):
+        if norm == "eval status":
+            st = frontier_eval_status(me)
+            return ("Evals: last verdict "
+                    + str(st["last_verdict"] or "never run")
+                    + ", " + str(st["regressions"])
+                    + " regression(s) open. Say 'run evals' to "
+                    "re-grade. Local grading only — not live."), \
+                "frontier.eval"
+        suite = frontier_eval_run(me)
+        failing = [g["id"] for g in suite["cases"]
+                   if g["verdict"] == "fail"]
+        return ("Layered evals: " + suite["verdict"] + " ("
+                + str(suite["counts"]["pass"]) + " pass, "
+                + str(suite["counts"]["fail"]) + " fail, "
+                + str(suite["counts"]["insufficient"])
+                + " insufficient)"
+                + ("; failing: " + ", ".join(failing) if failing
+                   else "")
+                + ". Failures are kept as regressions until fixed. "
+                "Local grading only — not live."), "frontier.eval"
+    return _delegate_chat_prev_eval1(me, msg, low)
