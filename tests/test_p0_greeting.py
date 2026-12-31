@@ -1604,3 +1604,15 @@ class Breaker70(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in joplin missouri city southwestern missouri ozark plateau border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in gazimursky zavod zabaykalsky krai town chita ingoda river transbaikal steppe cashew orchard pruning tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon cashew gardenia'))
+
+class Greeting71(unittest.TestCase):
+ def test_greeting71(self):
+  out=app.chat('time in khonuu sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in khonuu sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain'); self.assertIn('Asia/Srednekolymsk',out["reply"],'time in khonuu sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain')
+  self.assertEqual(app._valid_tz('duluth minnesota city northeastern minnesota arrowhead lake country border'),"")
+
+class Breaker71(unittest.TestCase):
+    def test_breaker71(self):
+        self.assertIn('Asia/Srednekolymsk',app.chat('time in khonuu sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain',tz="Africa/Lagos")["reply"],'time in khonuu sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain')
+        self.assertIn("ambiguous",app.chat('time in duluth minnesota city northeastern minnesota arrowhead lake country border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in bolshoy anyuy river sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain tamarind pod shelling tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon tamarind quince'))
