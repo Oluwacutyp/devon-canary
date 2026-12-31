@@ -50375,7 +50375,7 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button id="stopbtn" type="button" hidden aria-label="Stop current reply">■ Stop</button>
 <button id="send" type="button">Send →</button>
 </div>
-<div id="mmpanel" hidden style="border:1px solid var(--border,#8884);border-radius:14px;padding:10px;margin:8px 0"><div class="rowbtns"><strong>👁 Show Devon</strong><button class="mini" id="mmcam" type="button">Camera</button><button class="mini" id="mmscreen" type="button">Screen</button><label class="mini">Image <input id="mmfile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><button class="mini" id="mmpause" type="button">Pause</button><button class="mini" id="mminterrupt" type="button">Interrupt</button><button class="mini" id="mmstop" type="button">Stop</button><button class="mini" id="mmstream" type="button">Stream</button></div><video id="mmvideo" autoplay muted playsinline style="max-width:100%;max-height:240px;border-radius:10px;display:none"></video><img id="mmimg" alt="Selected image preview" style="max-width:100%;max-height:240px;border-radius:10px;display:none"><div class="rowbtns"><input id="mmq" maxlength="1000" placeholder="Ask about what Devon sees…" aria-label="Ask about what Devon sees" style="flex:1;min-width:180px"><button class="mini" id="mmask" type="button">Ask</button><label class="muted"><input id="mmsave" type="checkbox"> Save frame</label></div><div class="rowbtns"><input id="mmwatch" maxlength="500" placeholder="Optional watch question while streaming (analysed only when the view changes)…" aria-label="Watch question while streaming" style="flex:1;min-width:180px"></div><p class="muted" id="mmstatus">Tap Camera, Screen or Image to consent to that source. Frames are ephemeral unless Save frame is checked; Stop ends sharing.</p></div>
+<div id="mmpanel" hidden style="border:1px solid var(--border,#8884);border-radius:14px;padding:10px;margin:8px 0"><div class="rowbtns"><strong>👁 Show Devon</strong><button class="mini" id="mmcam" type="button">Camera</button><button class="mini" id="mmscreen" type="button">Screen</button><label class="mini">Image <input id="mmfile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><button class="mini" id="mmpause" type="button">Pause</button><button class="mini" id="mminterrupt" type="button">Interrupt</button><button class="mini" id="mmstop" type="button">Stop</button><button class="mini" id="mmstream" type="button">Stream</button><button class="mini" id="mmaudio" type="button">Listen</button></div><video id="mmvideo" autoplay muted playsinline style="max-width:100%;max-height:240px;border-radius:10px;display:none"></video><img id="mmimg" alt="Selected image preview" style="max-width:100%;max-height:240px;border-radius:10px;display:none"><div class="rowbtns"><input id="mmq" maxlength="1000" placeholder="Ask about what Devon sees…" aria-label="Ask about what Devon sees" style="flex:1;min-width:180px"><button class="mini" id="mmask" type="button">Ask</button><label class="muted"><input id="mmsave" type="checkbox"> Save frame</label></div><div class="rowbtns"><input id="mmwatch" maxlength="500" placeholder="Optional watch question while streaming (analysed only when the view changes)…" aria-label="Watch question while streaming" style="flex:1;min-width:180px"></div><p class="muted" id="mmstatus">Tap Camera, Screen or Image to consent to that source. Frames are ephemeral unless Save frame is checked; Stop ends sharing.</p></div>
 <div class="chatfoot"><p class="muted"><span id="brain"></span> · <span id="qcount">0/2000</span></p>
 <button class="mini" id="exportchat" type="button">Export (.md)</button>
 <button class="mini" id="clearbtn" type="button">Clear draft</button></div>
@@ -52588,6 +52588,106 @@ mmEl("mmpause").addEventListener("click",()=>mmStreamClear());
 mmEl("mmstop").addEventListener("click",()=>mmStreamClear());
 mmEl("mmcam").addEventListener("click",()=>mmStreamClear());
 mmEl("mmscreen").addEventListener("click",()=>mmStreamClear());
+
+// --- frontier-multimodal3: continuous audio (listen / barge-in) ---
+let mmListening=false,mmAudioStream=null,mmRecorder=null,mmAudioSeq=0,
+ mmAudioQueue=Promise.resolve(),mmAudioCtx=null,mmAudioAnalyser=null,
+ mmLevelPeak=0,mmLevelTimer=null,mmLastChunkAt=0,mmAudioMime="audio/webm";
+function mmAudioClear(msg){
+ if(mmLevelTimer){clearInterval(mmLevelTimer);mmLevelTimer=null}
+ if(mmRecorder&&mmRecorder.state!=="inactive"){try{mmRecorder.stop()}catch(_){}}
+ mmRecorder=null;
+ if(mmAudioStream){mmAudioStream.getTracks().forEach(t=>t.stop());mmAudioStream=null}
+ if(mmAudioCtx){try{mmAudioCtx.close()}catch(_){}mmAudioCtx=null}
+ mmAudioAnalyser=null;
+ const was=mmListening;mmListening=false;
+ mmEl("mmaudio").textContent="Listen";
+ if(msg&&was)mmSay(msg)}
+async function mmAudioSend(blob,durationMs,level,final){
+ const b64=await blobB64(blob);
+ const ttsSpeaking=!!(window.speechSynthesis&&speechSynthesis.speaking);
+ const speech=level>=0.08;
+ const barge=speech&&ttsSpeaking&&level>=0.3;
+ if(barge){speechSynthesis.cancel();speakGen++}
+ mmAudioSeq++;
+ const d=await mmPost("audio_chunk",{session_id:mmSession,
+  seq:mmAudioSeq,duration_ms:durationMs,level:level,
+  speech:speech&&!ttsSpeaking||barge,barge_in:barge,
+  echo_guard:ttsSpeaking&&!barge,final:!!final,
+  audio:{source:"microphone",mime:mmAudioMime,data_b64:b64}});
+ const ast=(d.multimodal&&d.multimodal.audio_stream)||{};
+ if(d.reply){add("🎙 "+(d.transcript||""),"you");
+  add(d.reply,"devon",null,null,d.thinking);
+  if(d.state)render(d.state);speak(d.spoken||d.reply);
+  mmSay("Heard you ("+(d.utterance&&d.utterance.endpoint_reason||"final")+
+   "). Still listening — talk to barge in, Pause/Stop ends it.")}
+ else if(d.audio_ended){mmAudioClear("Listening ended ("+
+   (ast.state||"budget")+"). Tap Listen to start again.")}
+ else if(d.no_speech){mmSay("Listening… that was silence, nothing kept.")}
+ else mmSay("Listening… "+(ast.speaking?"hearing speech":"silence is coalesced")+
+  " · utterances "+(ast.utterances||0)+
+  ". Raw audio is ephemeral; Pause/Stop ends listening.");
+ return d}
+mmEl("mmaudio").onclick=async()=>{
+ if(mmListening){
+  mmAudioClear();
+  try{await mmPost("audio_stream_stop",{session_id:mmSession})}catch(_){}
+  mmSay("Listening stopped. Sharing continues until Stop.");return}
+ try{
+  if(!navigator.mediaDevices||!window.MediaRecorder)
+   throw new Error("this browser cannot stream microphone audio");
+  mmAudioStream=await navigator.mediaDevices.getUserMedia(
+   {audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  if(!mmSession){
+   const d0=await mmPost("start",{sources:["microphone","text"],
+    consent:{microphone:true,text:true},retention:"ephemeral"});
+   mmSession=d0.multimodal.id;mmSource="microphone"}
+  const d=await mmPost("audio_stream_start",{session_id:mmSession,
+   consent:{audio_streaming:true,microphone:true},
+   silence_ms:900,max_seconds:300,max_chunks:600,
+   max_utterance_ms:30000,level_threshold:0.08});
+  mmAudioSeq=(d.multimodal.audio_stream||{}).last_seq||0;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){mmAudioCtx=new AC();
+   const srcNode=mmAudioCtx.createMediaStreamSource(mmAudioStream);
+   mmAudioAnalyser=mmAudioCtx.createAnalyser();
+   mmAudioAnalyser.fftSize=512;srcNode.connect(mmAudioAnalyser);
+   mmLevelTimer=setInterval(()=>{
+    if(window.speechSynthesis&&speechSynthesis.speaking&&
+       mmRecorder&&mmRecorder.state==="recording"&&mmLevelPeak<0.3){
+     try{mmRecorder.pause()}catch(_){}}
+    else if(mmRecorder&&mmRecorder.state==="paused"&&
+       !(window.speechSynthesis&&speechSynthesis.speaking)){
+     try{mmRecorder.resume();mmLastChunkAt=Date.now()}catch(_){}}
+    if(!mmAudioAnalyser)return;
+    const buf=new Uint8Array(mmAudioAnalyser.frequencyBinCount);
+    mmAudioAnalyser.getByteTimeDomainData(buf);
+    let sum=0;for(const v of buf)sum+=(v-128)*(v-128);
+    const rms=Math.sqrt(sum/buf.length)/128;
+    if(rms>mmLevelPeak)mmLevelPeak=rms},100)}
+  mmAudioMime=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg"]
+   .find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(_){return false}})
+   ||"audio/webm";
+  mmRecorder=new MediaRecorder(mmAudioStream,{mimeType:mmAudioMime});
+  mmAudioMime=(mmRecorder.mimeType||mmAudioMime).split(";")[0];
+  mmLastChunkAt=Date.now();mmLevelPeak=0;
+  mmRecorder.ondataavailable=e=>{
+   if(!e.data||!e.data.size)return;
+   const now=Date.now(),dur=Math.max(100,Math.min(5000,now-mmLastChunkAt));
+   mmLastChunkAt=now;const level=mmLevelPeak;mmLevelPeak=0;
+   const blob=e.data;
+   mmAudioQueue=mmAudioQueue.then(()=>mmAudioSend(blob,dur,level,false))
+    .catch(err=>mmAudioClear("Listening stopped: "+err.message))};
+  mmRecorder.start(1000);
+  mmListening=true;mmEl("mmaudio").textContent="Stop listening";
+  mmSay("Listening continuously with explicit consent. Silence is "+
+   "coalesced, raw audio is never kept, and talking over Devon "+
+   "barges in. Pause/Stop ends listening.");
+ }catch(e){mmAudioClear();mmSay("Could not listen: "+e.message)}};
+mmEl("mmpause").addEventListener("click",()=>mmAudioClear());
+mmEl("mmstop").addEventListener("click",()=>mmAudioClear());
+mmEl("mmcam").addEventListener("click",()=>mmAudioClear());
+mmEl("mmscreen").addEventListener("click",()=>mmAudioClear());
 // --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
 let speakGen=0;
 let ttsOn=localStorage.getItem("devon-tts")!=="off";
@@ -66146,3 +66246,662 @@ def _html_bundle():
         etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# --- frontier-multimodal3: continuous audio (listen/barge-in) ---
+# Broken before: audio was one-shot only -- a single clip per
+# Ask/observe, transcribed whole. Devon could not listen
+# continuously, endpoint an utterance on silence, coalesce
+# silence instead of paying to transcribe it, or be barged in
+# on while speaking. Fixed generically (any microphone/audio
+# source, no lexicon): continuous audio needs its own explicit
+# consent.audio_streaming on top of microphone/audio source
+# consent (the microphone source itself may be added only with
+# explicit microphone consent in the same action). Sequential
+# chunks (container header retained in memory, continuation
+# chunks need no magic) are buffered ONLY in this process --
+# never persisted; pause/stop/expiry/interrupt clear the
+# buffer, resume never restarts without fresh consent.
+# Silence chunks coalesce (one pre-roll chunk kept in memory),
+# speech assembles an utterance that endpoints on silence,
+# final, max duration or buffer cap, is transcribed once, and
+# answers through the same analyzer/receipt/interrupt-discard
+# path as Ask, barging in on the latest streamed frame when
+# fresh. Echo-guarded chunks (Devon speaking) never count as
+# speech or pre-roll unless the client names a barge-in, which
+# bumps generation so an in-flight reply is discarded. Raw
+# audio is never saved, even under save_artifact. Local or
+# streaming evidence alone never earns session/deployment live.
+_MM_AUDIO_CACHE = {}
+_MM_AUDIO_STATES = ("off", "active", "paused",
+                    "ended_budget", "ended_duration")
+_MM_AUDIO_CHUNK_MAX = 1_000_000
+_MM_AUDIO_BUFFER_MAX = 2_500_000
+
+def _mm3_audio_default():
+    return {"state": "off", "silence_ms": 900,
+            "max_seconds": 300, "max_chunks": 600,
+            "max_utterance_ms": 30000, "level_threshold": 0.08,
+            "started_at": 0, "last_chunk_at": 0,
+            "chunks": 0, "dropped_rate": 0,
+            "coalesced_silence": 0, "utterances": 0,
+            "no_speech": 0, "barge_ins": 0, "endpoints": 0,
+            "last_seq": 0, "last_hash": "",
+            "utterance_chunks": 0, "utterance_ms": 0,
+            "silence_accum_ms": 0, "speaking": False,
+            "partial": ""}
+
+def _mm3_audio_ok(st):
+    if not isinstance(st, dict):
+        return False
+    if st.get("state") not in _MM_AUDIO_STATES:
+        return False
+    for k, lo, hi in (("silence_ms", 300, 3000),
+                      ("max_seconds", 5, 900),
+                      ("max_chunks", 1, 3600),
+                      ("max_utterance_ms", 1000, 60000),
+                      ("level_threshold", 0.01, 0.9)):
+        v = st.get(k)
+        if not isinstance(v, (int, float)) \
+                or isinstance(v, bool) or v != v \
+                or not (lo <= v <= hi):
+            return False
+    for k in ("started_at", "last_chunk_at"):
+        v = st.get(k)
+        if not isinstance(v, (int, float)) \
+                or isinstance(v, bool) or v != v or v < 0:
+            return False
+    for k in ("chunks", "dropped_rate", "coalesced_silence",
+              "utterances", "no_speech", "barge_ins",
+              "endpoints", "last_seq", "utterance_chunks",
+              "utterance_ms", "silence_accum_ms"):
+        v = st.get(k)
+        if not isinstance(v, int) or isinstance(v, bool) \
+                or v < 0:
+            return False
+    return isinstance(st.get("last_hash"), str) \
+        and isinstance(st.get("speaking"), bool) \
+        and isinstance(st.get("partial"), str) \
+        and len(st["partial"]) <= 500
+
+def _mm3_cache(sess):
+    return _MM_AUDIO_CACHE.setdefault(
+        _mm2_cache_key(sess),
+        {"parts": [], "header": None, "mime": "",
+         "source": "", "generation": 0, "pre_roll": None})
+
+_mm_clean_prev_mm3 = _mm_clean
+def _mm_clean(me, scope_hash=None, now=None):
+    sess = _mm_clean_prev_mm3(me, scope_hash, now=now)
+    if not sess:
+        return None
+    if "audio_stream" in sess and not _mm3_audio_ok(
+            sess["audio_stream"]):
+        return None
+    if sess["state"] in ("ended", "expired"):
+        _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+    return sess
+
+def _mm3_audio_public(sess, now):
+    st = sess.get("audio_stream") or _mm3_audio_default()
+    out = {k: st.get(k) for k in (
+        "state", "silence_ms", "max_seconds", "max_chunks",
+        "max_utterance_ms", "level_threshold", "chunks",
+        "dropped_rate", "coalesced_silence", "utterances",
+        "no_speech", "barge_ins", "endpoints", "last_seq",
+        "utterance_chunks", "utterance_ms", "speaking",
+        "partial")}
+    cache = _MM_AUDIO_CACHE.get(_mm2_cache_key(sess))
+    out["buffered_bytes"] = (
+        sum(len(p) for p in cache["parts"])
+        if cache and sess["state"] == "active" else 0)
+    out["raw_audio_stored"] = False
+    return out
+
+_mm_public_prev_mm3 = _mm_public
+def _mm_public(sess, now=None):
+    out = _mm_public_prev_mm3(sess, now=now)
+    now = time.time() if now is None else float(now)
+    if sess:
+        out["audio_stream"] = _mm3_audio_public(sess, now)
+    else:
+        d = _mm3_audio_default()
+        out["audio_stream"] = {
+            "state": "off", "chunks": 0, "utterances": 0,
+            "coalesced_silence": 0, "barge_ins": 0,
+            "speaking": False, "partial": "",
+            "buffered_bytes": 0, "raw_audio_stored": False,
+            "silence_ms": d["silence_ms"]}
+    return out
+
+_mm_start_prev_mm3 = _mm_start
+def _mm_start(me, scope_hash, payload, now):
+    sess = _mm_start_prev_mm3(me, scope_hash, payload, now)
+    if not _mm3_audio_ok(sess.get("audio_stream")):
+        sess["audio_stream"] = _mm3_audio_default()
+        me["multimodal_session"] = _mm_sign(sess)
+    return sess
+
+def _mm3_magic_kind(raw):
+    try:
+        return _mm_audio_info(raw, "")
+    except ValueError:
+        return None
+
+def _mm3_complete(me_snapshot, sess, scope, scope_hash, signed,
+                  assembled, mime, endpoint, utterance_ms,
+                  generation, now):
+    """Transcribe the assembled utterance once and answer via
+    the same analyzer/receipt/interrupt-discard path as Ask.
+    Runs outside the home lock; generation/state re-checked
+    before anything is recorded."""
+    transcript = transcribe(assembled, mime)
+    transcript = re.sub(r"\s+", " ",
+                        str(transcript or "")).strip()[:1000]
+    audio_hash = hashlib.sha256(assembled).hexdigest()
+    if not transcript:
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            sess2 = _mm_clean(me, scope_hash, now=now)
+            if sess2 and sess2["id"] == sess["id"]:
+                st = sess2.get("audio_stream") \
+                    or _mm3_audio_default()
+                st["no_speech"] = int(st["no_speech"]) + 1
+                st["partial"] = ""
+                sess2["audio_stream"] = st
+                sess2["last_seen"] = now
+                me["multimodal_session"] = _mm_sign(sess2)
+                save_home(home)
+                pub = _mm_public(sess2, now=now)
+            else:
+                pub = _mm_public(sess, now=now)
+        return {"no_speech": True, "transcript": "",
+                "utterance": {"endpoint_reason": endpoint,
+                              "duration_ms": utterance_ms,
+                              "audio_hash": audio_hash},
+                "multimodal": pub, "live": False,
+                "session": signed}
+    # Barge in on the latest streamed frame when fresh, exactly
+    # like a typed Ask while streaming.
+    raw, frame_mime, meta, stale = None, "", None, None
+    with _home_lock:
+        me = _me_of(load_home(), scope)
+        sess_now = _mm_clean(me, scope_hash, now=now)
+        cache = _MM_STREAM_CACHE.get(
+            _mm2_cache_key(sess_now)) if sess_now else None
+        st = (sess_now.get("stream") or {}) if sess_now else {}
+        if sess_now and cache \
+                and sess_now["state"] == "active" \
+                and st.get("state") == "active" \
+                and cache.get("generation") == generation \
+                and now - cache["at"] <= _mm2_fresh_window(st):
+            raw, frame_mime, meta = (cache["raw"],
+                                     cache["mime"],
+                                     cache["meta"])
+            stale = int(now - cache["at"])
+    t0 = time.time()
+    result = _mm_analyze(me_snapshot, sess, transcript, raw,
+                         frame_mime, transcript)
+    latency = int((time.time() - t0) * 1000)
+    with _home_lock:
+        home2 = load_home(); me2 = _me_of(home2, scope)
+        for prov, rec in (me_snapshot.get("byok")
+                          or {}).items():
+            cur = (me2.get("byok") or {}).get(prov)
+            if isinstance(cur, dict) and isinstance(rec, dict):
+                if rec.get("usage"):
+                    cur["usage"] = rec["usage"]
+                if rec.get("last_status"):
+                    cur["last_status"] = rec["last_status"]
+        sess2 = _mm_clean(me2, scope_hash, now=now)
+        if not sess2 or sess2["id"] != sess["id"] \
+                or int(sess2.get("generation") or 0) \
+                != generation \
+                or sess2["state"] != "active":
+            raise ValueError(
+                "multimodal turn interrupted; reply discarded")
+        sess = sess2
+        reply = clean_reply(result["reply"])
+        q_clean = _redact_trace(transcript)[:1000]
+        turn = {"seq": None, "question": q_clean,
+                "reply": reply[:4000],
+                "frame_hash": meta["sha256"] if meta else
+                    (sess.get("last_frame") or {}).get("sha256"),
+                "stale_frame_seconds": stale,
+                "audio_hash": audio_hash,
+                "utterance_ms": utterance_ms,
+                "endpoint_reason": endpoint, "at": now}
+        sess["turns"] = (sess.get("turns") or [])[-19:] + [turn]
+        prev = (sess["receipts"][-1]["hash"]
+                if sess.get("receipts") else "")
+        row = {"seq": None,
+               "frame_hash": turn["frame_hash"] or "",
+               "question_hash": hashlib.sha256(
+                   transcript.encode()).hexdigest(),
+               "reply_hash": hashlib.sha256(
+                   reply.encode()).hexdigest(),
+               "provider": result["provider"],
+               "model": result["model"],
+               "evidence_kind": result["evidence_kind"],
+               "proof_ref": result["proof_ref"],
+               "latency_ms": latency, "at": now, "prev": prev,
+               "audio_hash": audio_hash}
+        row["hash"] = _mm_receipt_hash(row)
+        sess["receipts"] = (sess.get("receipts") or [])[-49:] \
+            + [row]
+        st = sess.get("audio_stream") or _mm3_audio_default()
+        st["utterances"] = int(st["utterances"]) + 1
+        st["partial"] = ""
+        sess["audio_stream"] = st
+        sess["last_seen"] = now
+        me2["multimodal_session"] = _mm_sign(sess)
+        save_home(home2)
+        pub = _mm_public(sess, now=now)
+        pub["evidence_kind"] = result["evidence_kind"]
+        return {"reply": reply, "spoken": spoken_text(reply),
+                "transcript": transcript,
+                "streamed_frame": bool(raw),
+                "stale_frame_seconds": stale,
+                "utterance": {"endpoint_reason": endpoint,
+                              "duration_ms": utterance_ms,
+                              "audio_hash": audio_hash},
+                "receipt": {"hash": row["hash"],
+                            "provider": row["provider"],
+                            "model": row["model"],
+                            "evidence_kind":
+                                row["evidence_kind"]},
+                "multimodal": pub, "live": False,
+                "session": signed}
+
+_mm_action_prev_mm3 = multimodal_action
+def multimodal_action(action, session="", owner_key="",
+                      payload=None, now=None):
+    payload = payload if isinstance(payload, dict) else {}
+    now = time.time() if now is None else float(now)
+    action = str(action or "status").lower()
+    scope, _owner = scope_of(session, owner_key)
+    scope_hash = _mm_scope_hash(scope)
+    signed = _signed_session(scope)
+    if action in ("pause", "stop", "interrupt"):
+        out = _mm_action_prev_mm3(action, session, owner_key,
+                                  payload, now=now)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            sess = _mm_clean(me, scope_hash, now=now)
+            if sess:
+                _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+                st = sess.get("audio_stream") \
+                    or _mm3_audio_default()
+                if action == "interrupt":
+                    st["speaking"] = False
+                    st["utterance_chunks"] = 0
+                    st["utterance_ms"] = 0
+                    st["silence_accum_ms"] = 0
+                    st["partial"] = ""
+                elif st.get("state") == "active":
+                    st["state"] = "paused" \
+                        if action == "pause" else "off"
+                    st["speaking"] = False
+                    st["partial"] = ""
+                sess["audio_stream"] = st
+                me["multimodal_session"] = _mm_sign(sess)
+                save_home(home)
+                out["multimodal"] = _mm_public(sess, now=now)
+        return out
+    if action not in ("audio_stream_start", "audio_stream_stop",
+                      "audio_chunk"):
+        return _mm_action_prev_mm3(action, session, owner_key,
+                                   payload, now=now)
+    endpoint_job = None
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        sess = _mm_require(me, scope_hash, payload, now,
+                           active=(action
+                                   != "audio_stream_stop"))
+        st = sess.get("audio_stream") or _mm3_audio_default()
+        if action == "audio_stream_stop":
+            st["state"] = "off"; st["speaking"] = False
+            st["partial"] = ""
+            sess["audio_stream"] = st
+            _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+            sess["last_seen"] = now
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "live": False, "session": signed}
+        if action == "audio_stream_start":
+            if st.get("state") == "active":
+                return {"multimodal": _mm_public(sess, now=now),
+                        "live": False, "session": signed}
+            consent = payload.get("consent")
+            if not isinstance(consent, dict) \
+                    or consent.get("audio_streaming") is not True:
+                raise ValueError(
+                    "explicit audio streaming consent required")
+            if not any(x in sess["sources"]
+                       for x in ("microphone", "audio")):
+                # The microphone source may be added only with
+                # its own explicit consent in this same action;
+                # consent is never widened silently.
+                if consent.get("microphone") is True:
+                    sess["sources"] = list(sess["sources"]) \
+                        + ["microphone"]
+                    sess["consent"]["microphone"] = True
+                elif consent.get("audio") is True:
+                    sess["sources"] = list(sess["sources"]) \
+                        + ["audio"]
+                    sess["consent"]["audio"] = True
+                else:
+                    raise ValueError(
+                        "continuous audio needs a consented "
+                        "microphone or audio source")
+            keep_seq = int(st.get("last_seq") or 0)
+            keep_hash = str(st.get("last_hash") or "")
+            st = _mm3_audio_default()
+            st.update({
+                "state": "active",
+                "silence_ms": int(_mm2_num(
+                    payload, "silence_ms", 900, 300, 3000)),
+                "max_seconds": int(_mm2_num(
+                    payload, "max_seconds", 300, 5, 900)),
+                "max_chunks": int(_mm2_num(
+                    payload, "max_chunks", 600, 1, 3600)),
+                "max_utterance_ms": int(_mm2_num(
+                    payload, "max_utterance_ms", 30000,
+                    1000, 60000)),
+                "level_threshold": float(_mm2_num(
+                    payload, "level_threshold", 0.08,
+                    0.01, 0.9)),
+                "started_at": now,
+                "last_seq": keep_seq, "last_hash": keep_hash})
+            _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+            sess["audio_stream"] = st; sess["last_seen"] = now
+            _activity(me, "multimodal",
+                      "Continuous audio listening started "
+                      "(ephemeral, silence coalesced)")
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "live": False, "session": signed}
+        # audio_chunk
+        if st.get("state") != "active":
+            raise ValueError(
+                "continuous audio not active; explicit "
+                "audio_stream_start consent required")
+        if now - float(st["started_at"]) > \
+                float(st["max_seconds"]):
+            st["state"] = "ended_duration"
+            st["speaking"] = False; sess["audio_stream"] = st
+            _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "audio_ended": True, "live": False,
+                    "session": signed}
+        if int(st["chunks"]) >= int(st["max_chunks"]):
+            st["state"] = "ended_budget"
+            st["speaking"] = False; sess["audio_stream"] = st
+            _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "audio_ended": True, "live": False,
+                    "session": signed}
+        audio = payload.get("audio")
+        if not isinstance(audio, dict):
+            raise ValueError("audio_chunk needs an audio object")
+        source = str(audio.get("source")
+                     or "microphone").lower()
+        if source not in ("microphone", "audio"):
+            raise ValueError(
+                "audio source must be microphone or audio")
+        if source not in sess["sources"]:
+            raise ValueError("audio source not consented")
+        try:
+            raw = base64.b64decode(
+                str(audio.get("data_b64") or ""),
+                validate=True)
+        except Exception:
+            raise ValueError("audio chunk must be base64")
+        if len(raw) < 20:
+            raise ValueError("audio chunk too small")
+        if len(raw) > _MM_AUDIO_CHUNK_MAX:
+            raise ValueError("audio chunk too large")
+        mime = str(audio.get("mime") or "").split(";")[0] \
+            .strip().lower()
+        aliases = {"audio/x-wav": "audio/wav",
+                   "audio/mp3": "audio/mpeg",
+                   "audio/m4a": "audio/mp4",
+                   "audio/x-m4a": "audio/mp4"}
+        mime = aliases.get(mime, mime)
+        if mime not in ("audio/wav", "audio/webm", "audio/ogg",
+                        "audio/mpeg", "audio/mp4"):
+            raise ValueError("audio chunk mime not supported")
+        kind = _mm3_magic_kind(raw)
+        if kind and kind != mime:
+            raise ValueError(
+                "audio mime does not match its bytes")
+        cache = _mm3_cache(sess)
+        if not kind and not cache["parts"] \
+                and not cache["header"]:
+            raise ValueError(
+                "first audio chunk must carry a WAV, WebM, "
+                "OGG, MP3 or MP4 container header")
+        if cache["mime"] and mime != cache["mime"]:
+            raise ValueError(
+                "audio chunk mime changed mid-stream")
+        duration_ms = payload.get("duration_ms", 1000)
+        if not isinstance(duration_ms, (int, float)) \
+                or isinstance(duration_ms, bool) \
+                or duration_ms != duration_ms \
+                or not (100 <= duration_ms <= 5000):
+            raise ValueError("duration_ms out of range")
+        duration_ms = int(duration_ms)
+        level = payload.get("level")
+        if level is not None and (
+                not isinstance(level, (int, float))
+                or isinstance(level, bool) or level != level
+                or not (0 <= level <= 1)):
+            raise ValueError("level out of range")
+        seq = payload.get("seq")
+        chunk_hash = hashlib.sha256(raw).hexdigest()
+        if seq is not None:
+            if not isinstance(seq, int) \
+                    or isinstance(seq, bool) or seq < 1:
+                raise ValueError(
+                    "audio seq must be a positive integer")
+            last = int(st.get("last_seq") or 0)
+            if seq < last:
+                raise ValueError("audio seq out of order")
+            if seq == last and chunk_hash != st.get("last_hash"):
+                raise ValueError("audio seq conflict")
+            if seq == last:
+                return {"multimodal": _mm_public(sess, now=now),
+                        "duplicate": True, "live": False,
+                        "session": signed}
+        # Rate: chunks cannot arrive much faster than the audio
+        # they claim to carry.
+        if st.get("last_chunk_at") and now - float(
+                st["last_chunk_at"]) < \
+                duration_ms / 1000.0 * 0.5:
+            st["dropped_rate"] = int(st["dropped_rate"]) + 1
+            sess["audio_stream"] = st; sess["last_seen"] = now
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "dropped": True, "reason": "rate_limited",
+                    "live": False, "session": signed}
+        echo = payload.get("echo_guard") is True
+        barge = payload.get("barge_in") is True
+        if level is not None:
+            speech = float(level) >= float(
+                st["level_threshold"])
+        elif isinstance(payload.get("speech"), bool):
+            speech = payload["speech"]
+        else:
+            speech = True
+        if echo and not barge:
+            speech = False
+        if barge and speech:
+            # Talking over Devon: any in-flight reply is stale.
+            sess["generation"] = int(
+                sess.get("generation") or 0) + 1
+            st["barge_ins"] = int(st["barge_ins"]) + 1
+        partial = payload.get("partial")
+        if isinstance(partial, str) and speech:
+            st["partial"] = _redact_trace(
+                re.sub(r"\s+", " ", partial).strip())[:500]
+        if kind and not cache["header"]:
+            cache["header"] = raw
+        cache["mime"] = mime; cache["source"] = source
+        cache["generation"] = int(sess.get("generation") or 0)
+        st["chunks"] = int(st["chunks"]) + 1
+        st["last_chunk_at"] = now
+        if seq is not None:
+            st["last_seq"] = seq; st["last_hash"] = chunk_hash
+        sess["last_seen"] = now
+        endpoint = None
+        if not speech and not st["speaking"]:
+            # Silence before speech coalesces: counted, never
+            # transcribed; one chunk kept in memory as pre-roll
+            # (never an echo-guarded chunk).
+            st["coalesced_silence"] = int(
+                st["coalesced_silence"]) + 1
+            if not echo:
+                cache["pre_roll"] = raw
+            if payload.get("final") is True:
+                endpoint = None
+            sess["audio_stream"] = st
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "coalesced": True, "speaking": False,
+                    "live": False, "session": signed}
+        if speech and not st["speaking"]:
+            st["speaking"] = True
+            st["silence_accum_ms"] = 0
+            if cache["pre_roll"] is not None \
+                    and cache["pre_roll"] is not raw:
+                cache["parts"].append(cache["pre_roll"])
+                st["utterance_chunks"] = int(
+                    st["utterance_chunks"]) + 1
+            cache["pre_roll"] = None
+        cache["parts"].append(raw)
+        st["utterance_chunks"] = int(
+            st["utterance_chunks"]) + 1
+        st["utterance_ms"] = int(st["utterance_ms"]) \
+            + duration_ms
+        if speech:
+            st["silence_accum_ms"] = 0
+        else:
+            st["silence_accum_ms"] = int(
+                st["silence_accum_ms"]) + duration_ms
+        buffered = sum(len(p) for p in cache["parts"])
+        if payload.get("final") is True:
+            endpoint = "final"
+        elif not speech and int(st["silence_accum_ms"]) >= \
+                int(st["silence_ms"]):
+            endpoint = "silence"
+        elif int(st["utterance_ms"]) >= \
+                int(st["max_utterance_ms"]):
+            endpoint = "max_duration"
+        elif buffered > _MM_AUDIO_BUFFER_MAX:
+            endpoint = "buffer_cap"
+        if not endpoint:
+            sess["audio_stream"] = st
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "coalesced": False,
+                    "speaking": bool(st["speaking"]),
+                    "partial": st["partial"],
+                    "live": False, "session": signed}
+        parts = cache["parts"]
+        if parts and not _mm3_magic_kind(parts[0]) \
+                and cache["header"]:
+            parts = [cache["header"]] + parts
+        assembled = b"".join(parts)
+        utterance_ms = int(st["utterance_ms"])
+        st["endpoints"] = int(st["endpoints"]) + 1
+        st["speaking"] = False
+        st["utterance_chunks"] = 0
+        st["utterance_ms"] = 0
+        st["silence_accum_ms"] = 0
+        cache["parts"] = []; cache["pre_roll"] = None
+        sess["audio_stream"] = st
+        me["multimodal_session"] = _mm_sign(sess)
+        save_home(home)
+        endpoint_job = (me, dict(sess), assembled, mime,
+                        endpoint, utterance_ms,
+                        int(sess.get("generation") or 0))
+    me_snap, sess_snap, assembled, mime, endpoint, \
+        utterance_ms, generation = endpoint_job
+    return _mm3_complete(me_snap, sess_snap, scope, scope_hash,
+                         signed, assembled, mime, endpoint,
+                         utterance_ms, generation, now)
+
+_frontier_brief_prev_mm3 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_mm3(me, browser_tz, now=now)
+    st = multimodal_status(me)
+    if isinstance(b.get("multimodal"), dict):
+        b["multimodal"]["audio_state"] = (
+            st.get("audio_stream") or {}).get("state", "off")
+    return b
+
+_voice_status_prev_mm3 = voice_status
+def voice_status():
+    out = _voice_status_prev_mm3()
+    out["live"] = False
+    if isinstance(out.get("multimodal"), dict):
+        out["multimodal"]["continuous_audio"] = (
+            "explicit consent, silence-coalesced chunks, "
+            "utterance endpointing, barge-in, raw audio "
+            "never stored")
+    return out
+
+_delegate_chat_prev_mm3 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    if norm in ("audio status", "listening status",
+                "continuous audio status"):
+        st = multimodal_status(me)
+        ast = st.get("audio_stream") or {}
+        return ("Continuous audio: " + str(ast.get("state",
+                "off")) + " (" + str(ast.get("utterances", 0)) +
+                " utterances, " +
+                str(ast.get("coalesced_silence", 0)) +
+                " silence chunks coalesced, " +
+                str(ast.get("barge_ins", 0)) +
+                " barge-ins). Tap Listen in the 👁 panel; it "
+                "needs its own consent and raw audio is never "
+                "kept. Session live: " +
+                str(st["session_live"]).lower() +
+                "; deployment live: false until a real live "
+                "walk proves it."), "frontier.multimodal"
+    if norm in ("stop listening", "stop continuous audio"):
+        sess = _mm_clean(me)
+        if sess and (sess.get("audio_stream") or {}).get(
+                "state") == "active":
+            _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+            sess["audio_stream"]["state"] = "off"
+            sess["audio_stream"]["speaking"] = False
+            sess["audio_stream"]["partial"] = ""
+            me["multimodal_session"] = _mm_sign(sess)
+            return ("Continuous listening stopped; sharing "
+                    "continues until Stop. Tap Listen in the "
+                    "👁 panel too so the browser releases the "
+                    "microphone."), "frontier.multimodal"
+        return ("No active continuous audio stream.",
+                "frontier.multimodal")
+    if norm in ("stop multimodal", "stop sharing",
+                "end multimodal"):
+        sess = _mm_clean(me)
+        if sess:
+            _MM_AUDIO_CACHE.pop(_mm2_cache_key(sess), None)
+            if sess.get("audio_stream"):
+                sess["audio_stream"]["state"] = "off"
+                sess["audio_stream"]["speaking"] = False
+    return _delegate_chat_prev_mm3(me, msg, low)
+

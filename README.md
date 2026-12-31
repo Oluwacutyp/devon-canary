@@ -2103,3 +2103,32 @@ extend it): an expired approval is swept back to
 `waiting_approval` before any start/run, so stale consent
 never executes. Brief, delegate status, and state surface
 the same checkpoint descriptors. Landed ≠ live.
+
+### frontier-multimodal3: continuous audio (listen / barge-in)
+
+Continuous audio builds on the multimodal1/2 session. It
+needs its own explicit `consent.audio_streaming` on top of
+microphone/audio source consent (the microphone source may
+be added only with explicit microphone consent in the same
+`audio_stream_start` action; consent is never widened
+silently). Sequential 1s chunks (`audio_chunk` /
+`audio_stream_stop` on `POST /api/multimodal`) are buffered
+only in process memory — container header retained,
+continuation chunks need no magic — and raw audio is never
+persisted or saved, even under `save_artifact`;
+pause/stop/expiry/interrupt clear the buffer and resume
+never restarts listening without fresh consent. Silence
+chunks coalesce (one in-memory pre-roll chunk) instead of
+being transcribed; speech assembles an utterance that
+endpoints on silence, `final`, max utterance duration or
+buffer cap, is transcribed once, and answers through the
+same analyzer, hash-chained receipt and interrupt-discard
+path as Ask, barging in on the latest streamed frame when
+fresh. Echo-guarded chunks (Devon speaking; the panel also
+pauses the recorder during TTS) never count as speech or
+pre-roll unless the client names a barge-in, which bumps
+generation so an in-flight reply is discarded. Chunk
+rate/budget/duration caps are server-enforced. Continuous
+audio or local evidence alone never earns `session_live`
+or deployment `live` (false until a real microphone +
+provider live walk; billing_blocked, no card).
