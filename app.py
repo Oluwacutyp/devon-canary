@@ -58022,3 +58022,128 @@ def frontier_brief(me, browser_tz="", now=None):
             b["next"] = ("Approve or drop: " + top["text"] +
                          " — I won't act on it without your go-ahead.")
     return b
+
+# fix93: quests/mines/guess forged-state bounds. fix85/88/90
+# capped inventory/tickets/pool, wallet/XP and streak/stats,
+# but quests/mines/guess state still passed forged or corrupt
+# values unbounded: a forged quest reward of 10**12 (or 10k
+# forged quest items) claimed straight to the wallet cap, a
+# forged Mines bet of 10**12 cashed out unbounded, corrupt
+# mines/guess state (string bet/picked/tries) crashed
+# pick/start/guess, a zero-mine board paid out, and negative
+# guess tries printed "-99 tries" at max prize. Sanitise
+# quests/mines/guess on every _game access and before the
+# mines/guess/quest entry points: known quest ids only with
+# fixed need/label and capped reward, Mines bet capped at the
+# level bet-cap with board shape validated (invalid board
+# cleared, never paid), guess number/tries/range bounded.
+# Legit play unchanged; restart-safe via next save_home.
+_F93_REWARD_CAP = 100000
+_F93_QUESTS = {"play3": ("Play 3 games (any)", 3),
+               "win1": ("Win 1 game", 1),
+               "image1": ("Create 1 image in Create studio", 1)}
+def _f93_tiles(v):
+    out = []
+    if isinstance(v, list):
+        for t in v:
+            if isinstance(t, int) and not isinstance(t, bool) \
+                    and 1 <= t <= 25 and t not in out:
+                out.append(t)
+    return sorted(out)
+def _f93_sanitise(g):
+    if not isinstance(g, dict):
+        return g
+    q = g.get("quests")
+    if isinstance(q, dict):
+        items, seen = [], set()
+        raw = q.get("items")
+        if isinstance(raw, list):
+            for it in raw:
+                if not isinstance(it, dict):
+                    continue
+                qid = it.get("id")
+                if qid not in _F93_QUESTS or qid in seen:
+                    continue
+                seen.add(qid)
+                label, need = _F93_QUESTS[qid]
+                items.append({"id": qid, "label": label, "need": need,
+                              "have": min(need, _f88_clamp(
+                                  it.get("have"), need)),
+                              "reward": _f88_clamp(it.get("reward"),
+                                                   _F93_REWARD_CAP)})
+        q["items"] = items
+        claimed = q.get("claimed")
+        q["claimed"] = [c for c in dict.fromkeys(claimed)
+                        if c in _F93_QUESTS] \
+            if isinstance(claimed, list) else []
+        q["date"] = _f90_date(q.get("date"))
+        q["streak_bonus_claimed"] = bool(q.get("streak_bonus_claimed"))
+    elif q is not None:
+        g["quests"] = {}
+    m = g.get("mines")
+    if m is not None:
+        ok = isinstance(m, dict)
+        if ok:
+            bet = _f88_clamp(m.get("bet"), _bet_cap(g))
+            mines = _f88_int(m.get("mines"))
+            picked = _f93_tiles(m.get("picked"))
+            bombs = _f93_tiles(m.get("bombs"))
+            ok = (bet >= 10 and 1 <= mines <= 10
+                   and len(bombs) == mines
+                   and not set(picked) & set(bombs)
+                   and len(picked) <= 25 - mines)
+        if ok:
+            g["mines"] = {"bet": bet, "mines": mines,
+                          "picked": picked, "bombs": bombs}
+        else:
+            g["mines"] = None
+    last = g.get("mines_last")
+    if last is not None and not (isinstance(last, dict)
+            and 1 <= _f88_int(last.get("mines")) <= 10):
+        g["mines_last"] = None
+    elif isinstance(last, dict):
+        last["bet"] = _f88_clamp(last.get("bet"), _bet_cap(g))
+        last["mines"] = max(1, min(10, _f88_int(last.get("mines"))))
+        last["picked"] = _f93_tiles(last.get("picked"))
+        last["bombs"] = _f93_tiles(last.get("bombs"))
+        last["win"] = _f88_clamp(last.get("win"), 10 ** 9)
+    cur = g.get("guess")
+    if cur is not None:
+        n = cur.get("n") if isinstance(cur, dict) else None
+        if isinstance(n, int) and not isinstance(n, bool) \
+                and 1 <= n <= 100:
+            lo = max(1, min(100, _f88_int(cur.get("lo")) or 1))
+            hi = max(1, min(100, _f88_int(cur.get("hi")) or 100))
+            if lo > n or hi < n:
+                lo, hi = 1, 100
+            g["guess"] = {"n": n,
+                          "tries": _f88_clamp(cur.get("tries"), 10000),
+                          "lo": lo, "hi": hi}
+        else:
+            g["guess"] = None
+    return g
+_game_f93 = _game
+def _game(me):
+    return _f93_sanitise(_game_f93(me))
+_quests_f93 = _quests
+def _quests(me, g):
+    _f93_sanitise(g)
+    q = _quests_f93(me, g)
+    _f93_sanitise(g)
+    return q
+_mines_start_f93 = _mines_start
+def _mines_start(me, g, bet, mines):
+    _f93_sanitise(g)
+    return _mines_start_f93(me, g, bet, mines)
+_mines_pick_f93 = _mines_pick
+def _mines_pick(me, g, tile):
+    _f93_sanitise(g)
+    return _mines_pick_f93(me, g, tile)
+_mines_cashout_f93 = _mines_cashout
+def _mines_cashout(me, g):
+    _f93_sanitise(g)
+    return _mines_cashout_f93(me, g)
+_guess_f93 = _guess
+def _guess(me, g, num):
+    _f93_sanitise(g)
+    return _guess_f93(me, g, num)
