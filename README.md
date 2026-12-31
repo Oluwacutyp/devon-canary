@@ -2452,3 +2452,22 @@ Delegate receipts card section with one-tap Verify via
 `POST /api/authority` `verify_receipt`/`list_receipts`.
 Health `delegate-receipts-v1`, live false. Landed ≠ live;
 billing_blocked, no card.
+
+## Frontier-browser6: browser delegation checkpoints UX
+
+The browser card and browser page now carry the same checkpoint
+descriptor as the Delegate queue card: why the job waits, host,
+age/stale, instructions, what each option does, and one-tap
+exact-id buttons (Handoff done — verify / Cancel, Approve /
+Reject) through `POST /api/authority`. `browser_checkpoint_descriptors`
+is the browser slice of the one authority checkpoint list (waiting
+handoffs + waiting-approval browser rows + expired browser
+approvals with working fresh options); forged handoffs and
+non-browser rows earn no descriptor. It surfaces in
+`browser_delegate_status`, delegate-routed out/card, browser action
+replies, state, brief, chat (`browser checkpoints`) and health
+(`browser-checkpoints-v1`, live false). Browser page Take over no
+longer opens the page in the owner's own tab — it drives the same
+delegate session in the viewport. Attestation still never marks
+done; no bulk decide. Tests `tests/test_frontier_browser6.py` 9/9.
+Landed ≠ live; billing_blocked, no card.

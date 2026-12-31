@@ -70410,3 +70410,333 @@ def _html_bundle():
             + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# frontier-browser6: browser delegation checkpoints UX.
+# Broken before (browser4/5 + authority3 residuals): the
+# unified authority checkpoint descriptor (why/host/age/stale/
+# exact options) lived only on the Delegate queue card/brief.
+# The browser card and browser page -- where the owner actually
+# drives the delegate session -- showed only a credential door
+# and a bare Resume button: no why, no age/stale, no one-tap
+# Cancel, no waiting-approval browser checkpoint at all. Worse,
+# the browser page Take over button opened the page URL in the
+# owner's own tab (window.open), a different session: logging
+# in there never clears the delegate wall, so the owner could
+# "finish" and still be waiting. Fixed generically (any site/
+# job, no lexicon):
+# - browser_checkpoint_descriptors(me) is the browser slice of
+#   the one authority checkpoint list: waiting handoffs +
+#   waiting-approval browser rows + expired browser approvals,
+#   oldest first, each the same authority_checkpoint descriptor
+#   plus plan action names, decide door and exact-id/no-bulk.
+#   Forged handoff records earn no descriptor (auth3 validator);
+#   non-browser rows never appear.
+# - Every browser surface carries it: browser_delegate_status
+#   (checkpoints + card_route.checkpoint), delegate-routed
+#   out/card (checkpoint on out, card and delegate_handoff),
+#   browser_action replies (browser_checkpoints, read-only,
+#   resolved from the caller's own home), state, brief, chat
+#   ("browser checkpoints") and health (browser-checkpoints-v1
+#   inside approval-checkpoints-v3, live false).
+# - Card + browser page render the checkpoint panel (why,
+#   host, age/stale, instructions, what each option does) with
+#   one-tap exact-id buttons through POST /api/authority --
+#   the same owner door as the Delegate card, so attestation
+#   still never marks done and verify runs that row only.
+# - Browser page Take over no longer opens the owner's tab: it
+#   drives the same delegate session in the viewport above and
+#   says so. No bulk decide anywhere. Landed != live.
+def browser_checkpoint_descriptors(me, now=None):
+    """Browser slice of the one checkpoint list. Pure read."""
+    rows = []
+    for r in _delegate_rows(me):
+        if not (r.get("browser_plan")
+                or r.get("executor") == "browser-delegate"
+                or r.get("browser_checkpoint")):
+            continue
+        ho = _auth3_handoff(r)
+        waiting_appr = r["state"] == "waiting_approval"
+        expired = bool(r["state"] == "queued"
+                       and _auth2_expired(r, now))
+        if not (ho or waiting_appr or expired):
+            continue
+        cp = dict(authority_checkpoint(me, r, now=now))
+        if ho and cp.get("kind") != "browser_handoff":
+            continue
+        if expired:
+            cp["options"] = ["approve", "reject"]
+            cp["why"] = ("Your earlier approval expired "
+                         "(approvals last "
+                         + str(AUTHORITY_APPROVAL_TTL_HOURS)
+                         + "h), so this browser job needs a "
+                           "fresh decision before it can run.")
+        cp["browser"] = True
+        cp["surface"] = "browser"
+        cp["decide_door"] = "/api/authority"
+        cp["exact_id_only"] = True
+        cp["bulk"] = False
+        cp["browser_checkpoint_step"] = bool(
+            r.get("browser_checkpoint"))
+        cp["plan_actions"] = [
+            str(s.get("action") or "")
+            for s in (r.get("browser_plan") or [])
+            if isinstance(s, dict)][:12]
+        cp["_since"] = (cp.get("requested")
+                        or cp.get("created") or "")
+        rows.append(cp)
+    rows.sort(key=lambda c: (c["_since"], c["id"]))
+    for c in rows:
+        c.pop("_since", None)
+    waiting = [c for c in rows
+               if c.get("kind") == "browser_handoff"
+               or c["state"] == "waiting_approval"]
+    return {
+        "version": "browser-checkpoints-v1",
+        "count": len(waiting), "waiting": len(waiting),
+        "waiting_handoff": sum(
+            1 for c in rows
+            if c.get("kind") == "browser_handoff"),
+        "waiting_approval": sum(
+            1 for c in rows
+            if c["state"] == "waiting_approval"),
+        "expired": sum(1 for c in rows
+                       if c.get("approval_expired")
+                       and c["state"] == "queued"),
+        "stale": sum(1 for c in rows if c.get("stale")),
+        "rows": rows[:20],
+        "next": waiting[0] if waiting else None,
+        "decide_door": "/api/authority",
+        "exact_id_only": True, "bulk": False,
+        "attestation_never_marks_done": True,
+        "takeover_same_session": True,
+        "live": False}
+def browser_checkpoint_status():
+    return {"version": "browser-checkpoints-v1",
+            "surfaces": ["browser_card", "browser_page",
+                         "delegate_card", "brief", "chat",
+                         "state"],
+            "decide_door": "/api/authority",
+            "exact_id_only": True, "bulk": False,
+            "takeover_same_session": True,
+            "takeover_opens_owner_tab": False,
+            "attestation_never_marks_done": True,
+            "live": False}
+def _browser_checkpoint_for(me, rid, now=None):
+    for c in browser_checkpoint_descriptors(me, now=now)["rows"]:
+        if c["id"] == str(rid or ""):
+            return c
+    return None
+_browser_delegate_status_prev_fb6 = browser_delegate_status
+def browser_delegate_status(me):
+    st = _browser_delegate_status_prev_fb6(me)
+    cps = browser_checkpoint_descriptors(me)
+    st["checkpoints"] = cps
+    route = st.get("card_route")
+    if isinstance(route, dict) and route.get("routed"):
+        cp = _browser_checkpoint_for(me, route.get("row_id"))
+        if cp:
+            route["checkpoint"] = cp
+    return st
+_browser_annotate_delegate_prev_fb6 = _browser_annotate_delegate
+def _browser_annotate_delegate(out, ctx, action, state=None):
+    out = _browser_annotate_delegate_prev_fb6(
+        out, ctx, action, state=state)
+    if state == "done":
+        return out
+    cp = _browser_checkpoint_for(ctx.get("me"),
+                                 ctx["row"]["id"])
+    if not cp:
+        return out
+    out["checkpoint"] = cp
+    out["browser_checkpoints"] = \
+        browser_checkpoint_descriptors(ctx.get("me"))
+    if isinstance(out.get("delegate_handoff"), dict):
+        out["delegate_handoff"]["checkpoint"] = cp
+    card = out.get("card")
+    if isinstance(card, dict):
+        card["checkpoint"] = cp
+        if isinstance(card.get("delegate_handoff"), dict):
+            card["delegate_handoff"]["checkpoint"] = cp
+    return out
+_browser_action_prev_fb6 = browser_action
+def browser_action(action, session="", owner_key="", url="",
+                   form=0, fields=None, limit=20, depth=2,
+                   text="", **kw):
+    out = _browser_action_prev_fb6(
+        action, session=session, owner_key=owner_key, url=url,
+        form=form, fields=fields, limit=limit, depth=depth,
+        text=text, **kw)
+    if isinstance(out, dict) and \
+            "browser_checkpoints" not in out:
+        try:
+            scope, _ok = scope_of(session, owner_key)
+            me = _me_of(load_home(), scope)
+            out["browser_checkpoints"] = \
+                browser_checkpoint_descriptors(me)
+        except Exception:
+            pass
+    return out
+_authority_decide_prev_fb6 = authority_decide
+def authority_decide(me, ref, action, now=None, exact=False):
+    act = str(action or "").strip().lower()
+    if act in ("approve", "reject"):
+        rows = _delegate_rows(me)
+        rid = str(ref or "").strip()
+        row = next((r for r in rows if r["id"] == rid), None) \
+            if exact else _delegate_find(rows, ref)
+        if row is not None and row["state"] == "queued" \
+                and _auth2_expired(row, now):
+            # Expired browser/all approvals shown with fresh
+            # options must actually decide: sweep to waiting
+            # first, then the normal exact door decides.
+            authority_expire_approvals(me, now=now)
+    return _authority_decide_prev_fb6(
+        me, ref, action, now=now, exact=exact)
+_authority_checkpoint_status_prev_fb6 = \
+    authority_checkpoint_status
+def authority_checkpoint_status():
+    st = _authority_checkpoint_status_prev_fb6()
+    st["browser_checkpoints"] = browser_checkpoint_status()
+    return st
+_state_of_prev_fb6 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_fb6(me, *a, **k)
+    if isinstance(st, dict):
+        st["browser_checkpoints"] = \
+            browser_checkpoint_descriptors(me)
+    return st
+_frontier_brief_prev_fb6 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_fb6(me, browser_tz, now=now)
+    cps = browser_checkpoint_descriptors(me, now=now)
+    b["browser_checkpoints"] = {
+        "waiting": cps["waiting"],
+        "waiting_handoff": cps["waiting_handoff"],
+        "waiting_approval": cps["waiting_approval"],
+        "stale": cps["stale"],
+        "next": ({"id": cps["next"]["id"],
+                  "kind": cps["next"].get("kind", ""),
+                  "host": cps["next"].get("host", ""),
+                  "why": cps["next"]["why"],
+                  "options": cps["next"]["options"]}
+                 if cps["next"] else None),
+        "live": False}
+    return b
+def _browser_checkpoints_text(me):
+    cps = browser_checkpoint_descriptors(me)
+    if not cps["rows"]:
+        return ("No browser checkpoints — no browser job is "
+                "waiting on you. Delegate one with 'delegate "
+                "browser: <job on a site>'.")
+    lines = ["Browser checkpoints (" + str(cps["waiting"])
+             + " waiting on you):"]
+    for c in cps["rows"][:8]:
+        kind = ("browser handoff" if c.get("kind")
+                == "browser_handoff" else "approval")
+        age = (" · waiting " + str(c["age_hours"]) + "h"
+               + (" (stale)" if c.get("stale") else "")
+               if c.get("age_hours") is not None else "")
+        lines.append(
+            "• [" + c["id"] + "] " + c["text"] + " — " + kind
+            + ((" for " + c["host"]) if c.get("host") else "")
+            + age + ". " + c["why"]
+            + " Options: " + ", ".join(c["options"])
+            + " (exact id, one at a time — tap on the browser "
+              "card/page or Delegate queue card).")
+    lines.append(
+        "Take over drives the same delegate session in the "
+        "browser card/page, never your own tab. Attesting "
+        "handoff done never marks it done — live verification "
+        "in that session earns completion.")
+    return "\n".join(lines)
+_delegate_chat_prev_fb6 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    if norm in ("browser checkpoints", "browser checkpoint",
+                "browser checkpoint status",
+                "browser delegation checkpoints"):
+        return _browser_checkpoints_text(me), \
+            "delegate.browser_checkpoint"
+    return _delegate_chat_prev_fb6(me, msg, low)
+_BROWSER_CHECKPOINT_JS = r"""
+<script>
+(function(){
+var labels={approve:"✓ Approve",reject:"✕ Reject",
+ unapprove:"↩ Undo approval",cancel:"Cancel",
+ handoff_done:"✓ Handoff done — verify"};
+function cpHtml(cp){
+ if(!cp||!cp.options||!cp.options.length)return "";
+ var age=(cp.age_hours!=null)?" · waiting "+esc(String(cp.age_hours))+"h"+(cp.stale?" (stale)":""):"";
+ var btns=cp.options.map(function(o){
+  return '<button class="mini" type="button" data-bcp-action="'+esc(o)+'" data-bcp-id="'+esc(cp.id)+'">'+esc(labels[o]||o)+'</button>'}).join("");
+ var what=cp.options.map(function(o){
+  var t=o==="handoff_done"?cp.what_if_handoff_done:
+   o==="approve"?cp.what_if_approve:
+   o==="reject"?cp.what_if_reject:cp.what_if_cancel;
+  return t?esc(labels[o]||o)+": "+esc(t):""}).filter(Boolean).join(" ");
+ return '<div class="item" data-bcp="1"><p>⏸ <b>Browser checkpoint</b> ['+esc(cp.id)+']'
+  +(cp.host?" for "+esc(cp.host):"")+age+'</p>'
+  +'<p class="muted">'+esc(cp.why||"")+'</p>'
+  +(cp.instructions?'<p class="muted">'+esc(cp.instructions)+'</p>':"")
+  +(what?'<p class="muted">'+what+'</p>':"")
+  +'<div class="rowbtns">'+btns+'</div>'
+  +'<p class="muted">Exact id only, one decision at a time. Take over drives this same delegate session — not your own tab.</p></div>'}
+function wireCp(root){
+ if(!root)return;
+ root.querySelectorAll("[data-bcp-action]").forEach(function(b){
+  if(b.dataset.bcpWired)return;b.dataset.bcpWired="1";
+  b.onclick=async function(){b.disabled=true;
+   try{var out=await apiPost("/api/authority",
+     {action:b.dataset.bcpAction,id:b.dataset.bcpId});
+    if(out&&!out._genStale&&typeof render==="function")render(out);
+    toast("Checkpoint "+b.dataset.bcpAction.replace("_"," ")+" done");
+    if(typeof browserCall==="function")
+     browserCall({action:"status"}).catch(function(){});
+   }catch(e){toast(e.message);b.disabled=false}}})}
+if(typeof browserCardHtml==="function"){
+ var prevCard=browserCardHtml;
+ browserCardHtml=function(c){
+  var html=prevCard(c);
+  var cp=c&&(c.checkpoint||
+    (c.delegate_handoff&&c.delegate_handoff.checkpoint));
+  return cp?html+cpHtml(cp):html}}
+if(typeof wireBrowserCard==="function"){
+ var prevWire=wireBrowserCard;
+ wireBrowserCard=function(row,card){prevWire(row,card);wireCp(row)}}
+function renderCp(d){
+ var anchor=document.getElementById("browser-credential");
+ if(!anchor)return;
+ var el=document.getElementById("browser-checkpoint");
+ if(!el){el=document.createElement("div");
+  el.id="browser-checkpoint";
+  anchor.parentNode.insertBefore(el,anchor.nextSibling)}
+ var cps=d&&d.browser_checkpoints;
+ var cp=(cps&&cps.next)||(d&&d.checkpoint)||
+  (d&&d.delegate_handoff&&d.delegate_handoff.checkpoint);
+ if(!cp){el.hidden=true;el.innerHTML="";return}
+ el.hidden=false;el.innerHTML=cpHtml(cp);wireCp(el)}
+if(typeof renderBrowserState==="function"){
+ var prevState=renderBrowserState;
+ renderBrowserState=function(d){prevState(d);renderCp(d)}}
+var tk=document.getElementById("browser-takeover");
+if(tk){tk.onclick=async function(){
+ try{await browserCall({action:"takeover"});
+  toast("Takeover — drive the same delegate session in the viewport above, not your own tab")}
+ catch(e){toast(e.message)}}}
+window.renderBrowserCheckpoint=renderCp;
+})();
+</script>
+"""
+_html_bundle_prev_fb6 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_fb6()
+    if "data-bcp-action" not in page:
+        page = page.replace(
+            "</body>", _BROWSER_CHECKPOINT_JS + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag
