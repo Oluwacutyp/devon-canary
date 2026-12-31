@@ -3561,3 +3561,24 @@ literal set 132,826/132,826 identical, pinned in
 tests/test_capability_real29.py); alternation blobs,
 deltas, aliases and reserved membership unchanged.
 Landed != live; billing_blocked, no card.
+
+## capability-real30 — avatar literal tables xz storage
+
+avatar.py was 2,849,548 bytes with 1.66MB in 720 single-line
+literal tables (496 list / 216 set / 5 tuple / 3 str, 101,081
+entries, templates repeated across generations, top-level and
+function-body). They are now one xz/base64 JSON blob decoded
+lazily on first use, fresh copy per call for list/set/dict so
+mutation semantics match a literal exactly (avatar.py
+1,425,742 bytes, -50.0%). Every table is identical (720/720
+aggregate parity vs capability-real29 main, pinned in
+tests/test_capability_real30.py; all 907 comparable module
+constants identical old vs new, the only diffs being the same
+5 hash-seed/address artefacts an old-vs-old run shows).
+_V29_KNOWN is derived from module source words, so
+_cap30_known_fix preserves it exactly (subtract blob-chunk
+fragment words, add decoded literal words, measured residual
+correction); _V29_KNOWN/_V96_KNOWN hashes match
+capability-real29 main. Neighbours: avatar streamer 153/153,
+v27 4/4, v58 4/4, v95 7/7, import-fix104 5/5.
+Landed != live; billing_blocked, no card.
