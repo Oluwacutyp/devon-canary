@@ -2687,3 +2687,25 @@ Watermark state is sanitised (forged past-everything values
 clamp), excluded from snapshot export and never restored by
 import. Health `delegate-receipts-v4`, live false.
 Landed ≠ live; billing_blocked, no card.
+
+
+## Capability-real19 — isolated-exec harness audit
+
+Real16/17/18 factored repeated literals/singletons in `app.py` into
+module-level aliases (`_CAP16`, `_CAP17`, `_N`, `_F`, `_T`). Audited
+every isolated-exec harness: AST scan of `tests/` + `tools/` finds
+exactly four `exec(compile(...))` slice harnesses
+(`test_capability_real12/13/14/15.py`). Real17 had added a `_CAP17`
+keep to three of them; real14 kept no alias, and none kept
+`_CAP16`/`_N`/`_F`/`_T`, so a kept statement referencing those would
+NameError in isolation while importing fine. All four harnesses now
+keep all five alias definitions (real14 also excludes them from its
+value dump). New `tests/test_capability_real19.py` is a static audit
+(AST only, slice never exec'd): it pins the harness set, requires
+every harness to keep every alias, checks the alias definitions, and
+proves each kept slice has no exec-time load that is neither defined
+in the slice, provided/stubbed by the harness, nor a builtin, with
+each alias defined before its first load. Current alias refs in the
+slices: `_CAP17` 52/115/0/1695, the rest 0 — the keeps close the
+fragility before a future factoring breaks a harness. No `app.py`
+change. Landed != live (billing_blocked, no card).

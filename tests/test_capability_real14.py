@@ -18,13 +18,18 @@ class Cap14(unittest.TestCase):
             elif isinstance(n, ast.Assign) and len(n.targets) == 1 \
                     and isinstance(n.targets[0], ast.Name) and NAME.match(n.targets[0].id):
                 keep.append(n)
+            elif isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                    and isinstance(n.targets[0], ast.Name) \
+                    and n.targets[0].id in ('_CAP16', '_CAP17', '_N', '_F', '_T'):
+                keep.append(n)
         cls.ns = {'re': re, '_lazy_re': Stub}
         exec(compile(ast.Module(body=keep, type_ignores=[]), 'app.py', 'exec'), cls.ns)
 
     def test_exact_values(self):
         out = {}
         for k, v in self.ns.items():
-            if k in ('re', '_lazy_re', '_cap14w', '__builtins__'):
+            if k in ('re', '_lazy_re', '_cap14w', '__builtins__',
+                         '_CAP16', '_CAP17', '_N', '_F', '_T'):
                 continue
             if isinstance(v, Stub):
                 out[k] = ('pattern', v.pattern)
