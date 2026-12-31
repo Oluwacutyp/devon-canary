@@ -1,4 +1,4 @@
-"""merlin-challenge60: _CORE22/_MULTI23 deleted; honesty-v58.
+"""merlin-challenge60: _CORE22/_MULTI23 deleted; honesty-v59.
 No new mechanism needed: first parity exact. Local-time asks,
 airport-code places and and-joined multi-place phrases are
 already generic (local_time_tail / exact_zone airport-tail /
@@ -9,7 +9,7 @@ import honesty
 
 class Coverage60(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v58")
+        self.assertEqual(honesty.VERSION, "honesty-v59")
     def test_local_generic_unseen(self):
         for phrase in ("time in my hamlet",
                        "time in my own borough",
