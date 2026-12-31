@@ -3339,3 +3339,17 @@ merlin-challenge55: not to <verb> and bare in tandem/parallel/concert/unison/com
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty55.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge56 — delete _CORE26/_MULTI27 phrase tables
+
+Next delete-bytes generation after merlin-challenge55: the `_CORE26`
+and `_MULTI27` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: airport-code places resolve through
+`exact_zone` airport-tail, local-time vocative tails through
+`local_time_tail`, descriptive places through
+`anchor_zone`/`qualified_zone`, and two-segment phrases through
+`multi_anchor_zones` (whatever connector joins them).
+merlin-challenge56: bare adverb/participle connectors (jointly, collectively, combined, paired, coupled, linked, joined, connected, including, neighbouring and invented -ly/-ed/-ing forms) are generic shapes in multi_anchor_zones with a matching generic wrapper trigger; both segments must resolve; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty55.py`.
+Landed != live; billing_blocked, no card.
