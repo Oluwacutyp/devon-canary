@@ -55950,7 +55950,7 @@ class H(BaseHTTPRequestHandler):
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v81-unoctogesimal+ux2-anchor-fastgreet", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v28-chatfold-truthshape", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
-                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
+                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -56084,6 +56084,12 @@ class H(BaseHTTPRequestHandler):
                 self._json(200, settings_action(d.get("action", "update"), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("settings"), d.get("profile")))
+            elif path == "/api/authority":
+                self._json(200, authority_action(
+                    d.get("action", ""),
+                    self._sess(d.get("session", "")),
+                    self.headers.get("x-devon-owner-key", ""),
+                    d.get("id", "") or d.get("ref", "")))
             elif path == "/api/tasks":
                 self._json(200, tasks_action(d.get("action", ""), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
@@ -65689,3 +65695,454 @@ def authority_required(text, kind=""):
     if _f99_sensitive(text):
         return "delegate"
     return _authority_required_f99(text, kind)
+
+
+# frontier-authority2: approval checkpoints UX.
+# Broken before (authority1/delegate1-7 residual): a waiting_
+# approval row was a dead label. The Delegate queue card was
+# read-only text ("say run delegate queue"); deciding meant
+# typing "approve delegate <id>" in chat with no explanation of
+# why it was gated, what approving would actually do, whether
+# it was reversible, or how long it had waited. And approval
+# itself never expired: approve today, and the sensitive row
+# stayed approved forever until something ran it.
+# Fixed generically (any row, no lexicon):
+# - authority_checkpoint()/authority_checkpoints() describe
+#   every decision the owner owes: why gated (sensitive/
+#   external vs above-ceiling vs expired), what approve does
+#   (queues only, never executes inline; run re-gates; a
+#   sensitive row still needs a registered executor/handoff
+#   or blocks honestly), what reject does, reversibility,
+#   age/staleness, and the exact options.
+# - Approval is time-boxed: approving stamps approved_at +
+#   approval_expires (72h, clamped on clean so forged state
+#   cannot extend it). An expired approval is swept back to
+#   waiting_approval (reason approval_expired, approved
+#   cleared) before any start/run, so stale consent never
+#   executes. Legacy approvals without a stamp are named
+#   expiry-unknown, not silently treated as fresh.
+# - Undo: an approved-but-queued row can be unapproved back
+#   to waiting_approval before it runs.
+# - One-tap UX: the Delegate queue card renders Approve /
+#   Reject buttons on waiting rows (Undo approval on approved
+#   queued rows) calling POST /api/authority, an owner-scope
+#   door that decides by exact id only. No approve-all:
+#   bulk-approving sensitive work is refused by design, in
+#   chat and API alike. Chat: "approval checkpoints",
+#   "approve checkpoint <id>", "undo approval delegate <id>".
+# - Brief, delegate status, and state all surface the same
+#   checkpoint descriptors, so every surface tells one story.
+AUTHORITY_APPROVAL_TTL_HOURS = 72
+_AUTHORITY_STALE_HOURS = 48
+def _auth2_now(now=None):
+    if isinstance(now, datetime.datetime):
+        return now.replace(tzinfo=None)
+    return datetime.datetime.now(
+        datetime.timezone.utc).replace(tzinfo=None)
+def _auth2_parse(v):
+    if not isinstance(v, str):
+        return None
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})",
+                 v.strip())
+    if not m:
+        return None
+    try:
+        return datetime.datetime(*[int(g) for g in m.groups()])
+    except Exception:
+        return None
+def _auth2_fmt(dt):
+    return dt.strftime("%Y-%m-%d %H:%M")
+_delegate_clean_rows_auth2 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_auth2(rows)
+    orig = {}
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                orig[str(r["id"])] = r
+    for r in out:
+        if not r.get("approved"):
+            continue
+        src = orig.get(r["id"]) or {}
+        at = _auth2_parse(src.get("approved_at"))
+        if at is None:
+            continue  # legacy approval: expiry unknown, named so
+        cap = at + datetime.timedelta(
+            hours=AUTHORITY_APPROVAL_TTL_HOURS)
+        exp = _auth2_parse(src.get("approval_expires")) or cap
+        r["approved_at"] = _auth2_fmt(at)
+        r["approval_expires"] = _auth2_fmt(min(exp, cap))
+    return out
+def _auth2_expired(row, now=None):
+    row = row or {}
+    exp = _auth2_parse(row.get("approval_expires"))
+    at = _auth2_parse(row.get("approved_at"))
+    if at is not None:
+        cap = at + datetime.timedelta(
+            hours=AUTHORITY_APPROVAL_TTL_HOURS)
+        exp = min(exp, cap) if exp else cap
+    return bool(row.get("approved") and exp
+                and exp <= _auth2_now(now))
+def authority_expire_approvals(me, now=None):
+    """Sweep queued rows whose approval has expired back to
+    waiting_approval. Returns the expired ids. Mutates me."""
+    if not isinstance(me, dict):
+        return []
+    # Mutate raw rows in place: a write-clean here would run
+    # the clean wrappers a second time before delegate_run,
+    # flipping other queued rows' states before run can
+    # record its re-gate receipt for them.
+    raw = me.get("delegate_ledger")
+    if not isinstance(raw, list):
+        return []
+    expired = []
+    for r in raw:
+        if isinstance(r, dict) and r.get("state") == "queued" \
+                and _auth2_expired(r, now):
+            r["state"] = "waiting_approval"
+            r["approved"] = False
+            r["reason"] = "approval_expired"
+            r.pop("approved_at", None)
+            r.pop("approval_expires", None)
+            r["updated"] = _auth2_fmt(_auth2_now(now))
+            expired.append(str(r.get("id") or ""))
+    return expired
+def _auth2_why(me, row):
+    req = row.get("authority_required") or "recommend"
+    ceiling = authority_ceiling(me)
+    if row.get("reason") == "approval_expired":
+        return ("Your earlier approval expired (approvals last "
+                + str(AUTHORITY_APPROVAL_TTL_HOURS)
+                + "h), so this needs a fresh decision.")
+    if req == "delegate":
+        return ("Sensitive or external action: delegate-level "
+                "work always needs your explicit approval, "
+                "whatever the ceiling.")
+    if AUTHORITY_LEVELS.index(req) > \
+            AUTHORITY_LEVELS.index(ceiling):
+        return ("Needs " + req + " authority, above your "
+                + ceiling + " ceiling.")
+    if row.get("state") == "blocked":
+        return ("Blocked (" + (row.get("reason") or "no reason")
+                + "); approving re-queues it.")
+    return "Waiting for your decision."
+def authority_checkpoint(me, row, now=None):
+    """One owner decision, fully described. Pure read."""
+    row = row if isinstance(row, dict) else {}
+    at = _auth2_now(now)
+    created = _auth2_parse(row.get("created"))
+    age = (round((at - created).total_seconds() / 3600.0, 1)
+           if created and created <= at else None)
+    waiting = row.get("state") == "waiting_approval"
+    expired = _auth2_expired(row, now)
+    approved_queued = bool(row.get("approved")
+                           and row.get("state") == "queued"
+                           and not expired)
+    return {
+        "id": row.get("id") or "", "text": row.get("text") or "",
+        "state": row.get("state") or "",
+        "authority_required": row.get("authority_required"),
+        "ceiling": authority_ceiling(me),
+        "reason": row.get("reason") or "",
+        "why": _auth2_why(me, row),
+        "what_if_approve": (
+            "Queues only — nothing executes now. Running "
+            "re-checks authority, and sensitive work still "
+            "needs a registered executor or your browser "
+            "handoff, otherwise it blocks honestly. Approval "
+            "expires in " + str(AUTHORITY_APPROVAL_TTL_HOURS)
+            + "h and can be undone while queued."),
+        "what_if_reject": (
+            "Cancels it; nothing runs. You can delegate it "
+            "again later."),
+        "reversible": bool(waiting or approved_queued),
+        "age_hours": age,
+        "stale": bool(waiting and age is not None
+                      and age > _AUTHORITY_STALE_HOURS),
+        "created": row.get("created") or "",
+        "source": row.get("source") or "",
+        "approved": bool(row.get("approved")),
+        "approved_at": row.get("approved_at") or "",
+        "approval_expires": row.get("approval_expires") or "",
+        "approval_expiry_unknown": bool(
+            row.get("approved")
+            and not row.get("approval_expires")),
+        "approval_expired": expired,
+        "options": (["approve", "reject"] if waiting else
+                    ["unapprove", "cancel"]
+                    if approved_queued else []),
+        "live": False}
+def authority_checkpoints(me, now=None):
+    """Every decision owed: waiting rows first (oldest first),
+    then expired approvals, then undoable approved rows."""
+    rows = _delegate_rows(me)
+    waiting = [r for r in rows
+               if r["state"] == "waiting_approval"]
+    waiting.sort(key=lambda r: (r.get("created") or "",
+                                r["id"]))
+    expired = [r for r in rows if r["state"] == "queued"
+               and _auth2_expired(r, now)]
+    undoable = [r for r in rows if r["state"] == "queued"
+                and r.get("approved")
+                and not _auth2_expired(r, now)]
+    cps = [authority_checkpoint(me, r, now=now)
+           for r in waiting + expired + undoable]
+    return {"count": len(waiting), "waiting": len(waiting),
+            "expired": len(expired), "undoable": len(undoable),
+            "stale": sum(1 for c in cps if c["stale"]),
+            "ceiling": authority_ceiling(me),
+            "approval_ttl_hours": AUTHORITY_APPROVAL_TTL_HOURS,
+            "rows": cps[:20],
+            "next": cps[0] if waiting and cps else None,
+            "live": False}
+def authority_checkpoint_status():
+    return {"version": "approval-checkpoints-v2",
+            "one_tap_decide": True, "exact_id_only": True,
+            "approve_all": False,
+            "approval_ttl_hours": AUTHORITY_APPROVAL_TTL_HOURS,
+            "undoable_while_queued": True, "live": False}
+def authority_decide(me, ref, action, now=None, exact=False):
+    """Decide one checkpoint. exact=True (the button/API door)
+    requires the full id; chat may use a unique text match."""
+    action = str(action or "").strip().lower()
+    if action not in ("approve", "reject", "unapprove",
+                      "cancel"):
+        return {"ok": False, "reason": "unknown_action"}
+    if exact:
+        rows = _delegate_rows(me)
+        if not any(r["id"] == str(ref or "").strip()
+                   for r in rows):
+            return {"ok": False, "reason": "not_found"}
+    out = delegate_transition(me, ref, action, now=now)
+    if out.get("row"):
+        out = dict(out)
+        out["checkpoint"] = authority_checkpoint(
+            me, out["row"], now=now)
+    return out
+_delegate_transition_auth2 = delegate_transition
+def delegate_transition(me, ref, action, now=None, reason=""):
+    act = str(action or "").strip().lower()
+    if act == "unapprove":
+        rows = _delegate_rows(me)
+        row = _delegate_find(rows, ref)
+        if row is None:
+            return {"ok": False,
+                    "reason": "not_found_or_ambiguous"}
+        if not (row["state"] == "queued" and row["approved"]):
+            return {"ok": False, "reason": "invalid_transition",
+                    "row": row, "state": row["state"]}
+        row["approved"] = False
+        row["state"] = "waiting_approval"
+        row["reason"] = "approval_withdrawn"
+        row.pop("approved_at", None)
+        row.pop("approval_expires", None)
+        row["updated"] = _auth2_fmt(_auth2_now(now))
+        raw = me.get("delegate_ledger")
+        hit = False
+        if isinstance(raw, list):
+            for r in raw:
+                if isinstance(r, dict) \
+                        and str(r.get("id") or "") == row["id"]:
+                    r.update({k: row[k] for k in
+                              ("state", "approved", "reason",
+                               "updated")})
+                    r.pop("approved_at", None)
+                    r.pop("approval_expires", None)
+                    hit = True
+        if not hit:
+            me["delegate_ledger"] = rows[-100:]
+        return {"ok": True, "row": row, "state": row["state"]}
+    if act == "start":
+        authority_expire_approvals(me, now=now)
+    out = _delegate_transition_auth2(me, ref, action, now=now,
+                                     reason=reason)
+    if out.get("ok") and out.get("row"):
+        row = out["row"]
+        if act == "approve":
+            at = _auth2_now(now)
+            row["approved_at"] = _auth2_fmt(at)
+            row["approval_expires"] = _auth2_fmt(
+                at + datetime.timedelta(
+                    hours=AUTHORITY_APPROVAL_TTL_HOURS))
+        elif act in ("reject", "cancel"):
+            row.pop("approved_at", None)
+            row.pop("approval_expires", None)
+    return out
+_delegate_run_auth2 = delegate_run
+def delegate_run(me, runner=None, limit=3, now=None):
+    expired = authority_expire_approvals(me, now=now)
+    out = _delegate_run_auth2(me, runner=runner, limit=limit,
+                              now=now)
+    if isinstance(out, dict) and expired:
+        out = dict(out, approval_expired=expired)
+    return out
+_delegate_ledger_auth2 = delegate_ledger
+def delegate_ledger(me):
+    led = _delegate_ledger_auth2(me)
+    led["checkpoints"] = authority_checkpoints(me)
+    return led
+_state_of_auth2 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_auth2(me, *a, **k)
+    if isinstance(st, dict):
+        st["authority_checkpoints"] = authority_checkpoints(me)
+    return st
+_frontier_brief_auth2 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_auth2(me, browser_tz, now=now)
+    cps = authority_checkpoints(me, now=now)
+    b["authority_checkpoints"] = {
+        "waiting": cps["waiting"], "stale": cps["stale"],
+        "expired": cps["expired"],
+        "next": ({"id": cps["next"]["id"],
+                  "text": cps["next"]["text"],
+                  "why": cps["next"]["why"]}
+                 if cps["next"] else None),
+        "live": False}
+    if cps["waiting"]:
+        b["interrupt"] = True
+    return b
+_brief_reply_auth2 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_auth2(me, browser_tz)
+    cps = authority_checkpoints(me)
+    if cps["next"]:
+        n = cps["next"]
+        line = ("• ⏸ Approval checkpoint [" + n["id"] + "] "
+                + n["text"] + " — " + n["why"]
+                + " Tap Approve/Reject on the Delegate queue "
+                  "card, or say 'approve checkpoint "
+                + n["id"] + "'.")
+        out = out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+            if "\nNext:" in out else out + "\n" + line
+    return out
+_delegate_status_auth2 = _delegate_status_text
+def _delegate_status_text(me):
+    out = _delegate_status_auth2(me)
+    cps = authority_checkpoints(me)
+    if cps["next"]:
+        n = cps["next"]
+        out += ("\nCheckpoint: " + n["why"] + " "
+                + n["what_if_approve"])
+    if cps["expired"]:
+        out += ("\n" + str(cps["expired"]) + " approval(s) "
+                "expired and need a fresh decision.")
+    return out
+def _auth2_checkpoint_text(me):
+    cps = authority_checkpoints(me)
+    if not cps["rows"]:
+        return ("No approval checkpoints — nothing is waiting "
+                "on your decision. Authority ceiling: "
+                + cps["ceiling"] + ".")
+    lines = ["Approval checkpoints (" + str(cps["waiting"])
+             + " waiting, ceiling " + cps["ceiling"] + "):"]
+    for c in cps["rows"][:8]:
+        lines.append(
+            "  - [" + c["id"] + "] " + c["text"] + " — "
+            + c["state"]
+            + (" (stale, waiting " + str(c["age_hours"])
+               + "h)" if c["stale"] else "")
+            + ("\n    Why: " + c["why"]
+               if c["options"][:1] == ["approve"] else "")
+            + ("\n    Options: " + " / ".join(c["options"])
+               + " — say '" + c["options"][0]
+               + " checkpoint " + c["id"] + "'."
+               if c["options"] else ""))
+    lines.append("Approving queues only, never executes "
+                 "inline, and expires in "
+                 + str(AUTHORITY_APPROVAL_TTL_HOURS) + "h.")
+    return "\n".join(lines)
+_delegate_chat_auth2 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    if norm in ("approval checkpoints", "checkpoints",
+                "what needs my approval",
+                "what needs approval", "my approvals",
+                "approval checkpoint status"):
+        return _auth2_checkpoint_text(me), \
+            "authority.checkpoints"
+    if re.match(r"approve all\b", norm):
+        return ("I won't bulk-approve — each sensitive item "
+                "gets its own checkpoint decision. "
+                + _auth2_checkpoint_text(me)), \
+            "authority.checkpoints"
+    m = re.match(r"(approve|reject) checkpoint\s+(.+)", norm)
+    if m:
+        out = authority_decide(me, m.group(2).strip(),
+                               m.group(1))
+        if out.get("ok"):
+            row = out["row"]
+            extra = (" Approved and queued — not executed "
+                     "yet; approval expires "
+                     + row.get("approval_expires", "") + "."
+                     if m.group(1) == "approve" else "")
+            return ("[" + row["id"] + "] " + row["text"]
+                    + " — now " + row["state"] + "." + extra), \
+                "authority." + m.group(1)
+        return ("Couldn't " + m.group(1) + " that checkpoint "
+                "(" + out.get("reason", "?") + "). Say "
+                "'approval checkpoints' to see ids."), \
+            "authority." + m.group(1)
+    m = re.match(r"(?:undo approval|unapprove)(?: delegate|"
+                 r" checkpoint)?\s+(.+)", norm)
+    if m:
+        out = authority_decide(me, m.group(1).strip(),
+                               "unapprove")
+        if out.get("ok"):
+            row = out["row"]
+            return ("[" + row["id"] + "] " + row["text"]
+                    + " — approval withdrawn, back to "
+                    "waiting on you."), "authority.unapprove"
+        return ("Couldn't undo that approval ("
+                + out.get("reason", "?") + "). Only an "
+                "approved, still-queued item can be "
+                "unapproved."), "authority.unapprove"
+    return _delegate_chat_auth2(me, msg, low)
+def authority_action(action, session="", owner_key="",
+                     ref=""):
+    """Owner door for checkpoint buttons: POST /api/authority.
+    Same scope/lock/save pattern as tasks/settings; decides
+    by exact id only, never substring, never bulk."""
+    scope, is_owner = scope_of(session, owner_key)
+    action = str(action or "").strip().lower()
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if action in ("status", "checkpoints", ""):
+            result = {"ok": True,
+                      "checkpoints": authority_checkpoints(me)}
+        elif action in ("approve", "reject", "unapprove",
+                        "cancel"):
+            result = authority_decide(me, ref, action,
+                                      exact=True)
+            if not result.get("ok"):
+                raise ValueError(
+                    "checkpoint decision refused: "
+                    + str(result.get("reason") or "unknown"))
+            save_home(home)
+        else:
+            raise ValueError("unknown authority action")
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["checkpoint_result"] = {
+                k: result.get(k) for k in
+                ("ok", "reason", "state", "checkpoint",
+                 "checkpoints") if k in result}
+        return st
+_AUTHORITY_CARD_JS = r"""
+<script>
+(function(){function renderAuth2(st){var el=document.getElementById("delegatecard");if(!el)return;var d=st&&st.delegate_ledger;if(!d||!d.rows||!d.rows.length){el.innerHTML="";return}var c=d.counts||{};var cps={};((st.authority_checkpoints||{}).rows||[]).forEach(function(x){cps[x.id]=x});var rows=d.rows.map(function(r){var rc=r.receipt;var cp=cps[r.id];var btns="";if(cp&&cp.options&&cp.options.length){btns='<div class="rowbtns">'+cp.options.map(function(o){var label=o==="approve"?"✓ Approve":o==="reject"?"✕ Reject":o==="unapprove"?"↩ Undo approval":"Cancel";return '<button class="mini" type="button" data-auth-action="'+esc(o)+'" data-auth-id="'+esc(r.id)+'">'+label+'</button>'}).join("")+'</div>'}var why=(cp&&cp.options&&cp.options[0]==="approve")?'<div class="muted">⏸ '+esc(cp.why)+' Approving queues only — nothing executes now.</div>':"";return '<div class="item"><b>'+esc(r.text)+'</b> — '+esc(r.state)+(r.reason?' ('+esc(r.reason)+')':'')+'<div class="muted">['+esc(r.id)+'] '+esc(r.authority_required)+' authority'+(r.approval_expires?' · approval expires '+esc(r.approval_expires):'')+(r.attempts?' · attempts '+r.attempts:'')+(rc?' · receipt '+esc(String(rc.hash).slice(0,12))+'… '+esc(rc.outcome)+': '+esc(rc.summary):'')+'</div>'+why+btns+'</div>'}).join("");el.innerHTML='<section class="card"><h2>Delegate queue</h2><div class="muted">'+(c.queued||0)+' queued · '+(c.running||0)+' running · '+(c.waiting_approval||0)+' waiting on you · '+(c.blocked||0)+' blocked · '+(c.done||0)+' done — approve/reject right here, or say “run delegate queue”</div>'+rows+'</section>';el.querySelectorAll("[data-auth-action]").forEach(function(b){b.onclick=async function(){b.disabled=true;try{var out=await apiPost("/api/authority",{action:b.dataset.authAction,id:b.dataset.authId});if(out&&!out._genStale)render(out);toast("Checkpoint "+b.dataset.authAction+" done")}catch(e){toast(e.message);b.disabled=false}}})}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderAuth2(st)}}window.renderDelegate=renderAuth2})();</script>
+"""
+_html_bundle_auth2 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_auth2()
+    if "data-auth-action" not in page:
+        page = page.replace("</body>",
+                            _AUTHORITY_CARD_JS + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

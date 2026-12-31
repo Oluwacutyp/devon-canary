@@ -2081,3 +2081,25 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty17.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier authority2 — approval checkpoints UX
+
+A waiting-approval row is now a real checkpoint, not a dead
+label. `authority_checkpoints()` describes every decision the
+owner owes — why it is gated (sensitive/external, above the
+authority ceiling, or an expired approval), what approving
+does (queues only, never executes inline; running re-checks
+authority and sensitive work still needs a registered
+executor or browser handoff), what rejecting does,
+reversibility, and age/staleness. The Delegate queue card
+renders one-tap Approve/Reject buttons (Undo approval while
+an approved row is still queued) calling `POST /api/authority`,
+an owner-scope door that decides by exact id only; there is
+deliberately no approve-all. Chat: `approval checkpoints`,
+`approve checkpoint <id>`, `undo approval delegate <id>`.
+Approval is time-boxed to 72h (`approved_at` /
+`approval_expires`, clamped on clean so forged state cannot
+extend it): an expired approval is swept back to
+`waiting_approval` before any start/run, so stale consent
+never executes. Brief, delegate status, and state surface
+the same checkpoint descriptors. Landed ≠ live.
