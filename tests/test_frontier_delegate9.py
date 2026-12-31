@@ -41,7 +41,7 @@ class ReceiptHistory(unittest.TestCase):
         self.assertTrue(hist["attempts"][-1]["is_latest"])
         # The surviving receipt's prev link now resolves.
         ux = app.delegate_receipts_ux(m)
-        self.assertEqual(ux["version"], "delegate-receipts-v4")
+        self.assertEqual(ux["version"], "delegate-receipts-v5")
         self.assertEqual(ux["counts"]["attempts_recorded"], 2)
         self.assertEqual(ux["counts"]["history_verified"], 2)
         self.assertEqual(ux["counts"]["chain_unlinked"], 0)
@@ -257,7 +257,7 @@ class ReceiptHistory(unittest.TestCase):
         self.assertEqual(ux["matched"], 0)
         self.assertEqual(
             app.delegate_receipts_status()["version"],
-            "delegate-receipts-v4")
+            "delegate-receipts-v5")
         self.assertTrue(
             app.delegate_receipts_status()
             ["attempt_history"])

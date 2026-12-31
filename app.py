@@ -74495,3 +74495,551 @@ def delegate_chat(me, msg, low):
                + ("every " + str(sched["interval_hours"]) + "h"
                   if sched["enabled"] else "off") + ".", out[1])
     return out
+
+
+# frontier-delegate12: bundle hash anchoring + keyed signature.
+# Broken before (delegate11 residual, reproduced): a fully
+# rehashed forged bundle -- summary changed, receipt/archive/
+# bundle hashes all recomputed -- verified valid/verified,
+# because every hash was unkeyed self-consistency. Fixed
+# generically: each materialised export is (a) signed with a
+# per-home HMAC key that never enters the bundle, snapshot
+# or import, and (b) anchored in a hash-chained home anchor
+# ledger (bundle hash + seq range + head + prev anchor).
+# Verification still recomputes self-consistency, but
+# "genuine" now requires a valid signature under a supplied
+# key, a matching trusted anchor record, or an externally
+# anchored expected bundle/anchor hash; a self-consistent
+# bundle alone is named unanchored, never genuine. Forged
+# signatures/anchors label invalid, never proof. Pure export
+# mutates nothing (prospective anchor, signed only if a key
+# already exists); the owner export action creates the key,
+# saves artifacts, records the anchor and marks the
+# watermark. Key/anchors sanitised, excluded from snapshot
+# and never import-restored. Health delegate-receipts-v5,
+# live false. Landed != live.
+_D12_KEYS = ("delegate_receipt_archive_signing_key",
+             "delegate_receipt_archive_anchors",
+             "delegate_receipt_archive_anchors_dropped")
+_D12_ANCHOR_CAP = 500
+def _d12_key(me, create=False):
+    if not isinstance(me, dict):
+        return ""
+    k = str(me.get(
+        "delegate_receipt_archive_signing_key") or "")
+    if not re.fullmatch(r"[0-9a-f]{64}", k):
+        k = ""
+    if not k and create:
+        k = secrets.token_hex(32)
+        me["delegate_receipt_archive_signing_key"] = k
+    return k
+def _d12_key_id(key):
+    if not key:
+        return ""
+    return hashlib.sha256(
+        ("delegate-archive-key:" + key).encode()
+    ).hexdigest()[:16]
+def _d12_anchor_hash(rec):
+    core = {k: rec.get(k) for k in (
+        "from_seq", "to_seq", "count", "bundle_hash",
+        "head_hash", "prev_anchor_hash")}
+    return hashlib.sha256(json.dumps(
+        core, sort_keys=True, separators=(",", ":"),
+        default=str).encode()).hexdigest()
+def _d12_clean_anchor(v):
+    if not isinstance(v, dict):
+        return None
+    rec = {"from_seq": _d10_int(v.get("from_seq")),
+           "to_seq": _d10_int(v.get("to_seq")),
+           "count": _d10_int(v.get("count")),
+           "bundle_hash": _d10_hex(v.get("bundle_hash")),
+           "head_hash": _d10_hex(v.get("head_hash")),
+           "prev_anchor_hash": _d10_hex(
+               v.get("prev_anchor_hash")),
+           "anchor_hash": _d10_hex(v.get("anchor_hash")),
+           "exported_at": _frontier_clean(
+               v.get("exported_at"), 40),
+           "key_id": re.sub(r"[^0-9a-f]", "",
+                            str(v.get("key_id") or "")
+                            .lower())[:16]}
+    if not rec["bundle_hash"] or not rec["anchor_hash"]:
+        return None
+    if not hmac.compare_digest(
+            _d12_anchor_hash(rec), rec["anchor_hash"]):
+        return None
+    return rec
+def _d12_anchors(me):
+    raw = me.get("delegate_receipt_archive_anchors") \
+        if isinstance(me, dict) else None
+    out, seen = [], set()
+    if isinstance(raw, list):
+        for v in raw:
+            rec = _d12_clean_anchor(v)
+            if not rec or rec["anchor_hash"] in seen:
+                continue
+            seen.add(rec["anchor_hash"])
+            out.append(rec)
+    return out[-_D12_ANCHOR_CAP:]
+def _d12_anchor_chain_invalid(anchors):
+    bad = 0
+    for i in range(1, len(anchors)):
+        if anchors[i]["prev_anchor_hash"] != \
+                anchors[i - 1]["anchor_hash"]:
+            bad += 1
+    return bad
+def _d12_anchor_status(me):
+    anchors = _d12_anchors(me)
+    dropped = _d10_int(me.get(
+        "delegate_receipt_archive_anchors_dropped")) \
+        if isinstance(me, dict) else 0
+    key = _d12_key(me)
+    return {"anchor_total": len(anchors),
+            "anchors_dropped": dropped,
+            "anchor_head": (anchors[-1]["anchor_hash"][:12]
+                            if anchors else ""),
+            "anchor_chain_invalid":
+                _d12_anchor_chain_invalid(anchors),
+            "signing_key_present": bool(key),
+            "signing_key_id": _d12_key_id(key),
+            "live": False}
+def _d12_prospective_anchor(me, manifest):
+    anchors = _d12_anchors(me)
+    rec = {"from_seq": _d10_int(manifest.get("from_seq")),
+           "to_seq": _d10_int(manifest.get("to_seq")),
+           "count": _d10_int(manifest.get("count")),
+           "bundle_hash": _d10_hex(
+               manifest.get("bundle_hash")),
+           "head_hash": _d10_hex(manifest.get("head_hash")),
+           "prev_anchor_hash": (anchors[-1]["anchor_hash"]
+                                if anchors else ""),
+           "exported_at": _frontier_clean(
+               manifest.get("exported_at"), 40),
+           "key_id": _d12_key_id(_d12_key(me))}
+    rec["anchor_hash"] = _d12_anchor_hash(rec)
+    return rec
+def _d12_record_anchor(me, manifest):
+    rec = _d12_prospective_anchor(me, manifest)
+    anchors = _d12_anchors(me)
+    if anchors and anchors[-1]["anchor_hash"] == \
+            rec["anchor_hash"]:
+        return anchors[-1], False
+    anchors.append(rec)
+    dropped = _d10_int(me.get(
+        "delegate_receipt_archive_anchors_dropped"))
+    if len(anchors) > _D12_ANCHOR_CAP:
+        excess = len(anchors) - _D12_ANCHOR_CAP
+        dropped += excess
+        anchors = anchors[-_D12_ANCHOR_CAP:]
+    me["delegate_receipt_archive_anchors"] = anchors
+    if dropped:
+        me["delegate_receipt_archive_anchors_dropped"] = \
+            dropped
+    return rec, True
+def _d12_signature(key, manifest):
+    core = {k: manifest.get(k) for k in (
+        "format", "from_seq", "to_seq", "count",
+        "prev_hash", "head_hash", "bundle_hash",
+        "anchor_hash", "exported_at")}
+    return hmac.new(key.encode(), json.dumps(
+        core, sort_keys=True, separators=(",", ":"),
+        default=str).encode(), hashlib.sha256).hexdigest()
+_delegate_archive_export_prev_d12 = \
+    delegate_receipt_archive_export
+def delegate_receipt_archive_export(me, since_seq=None,
+                                    limit=500, mark=False,
+                                    now=None):
+    bundle = _delegate_archive_export_prev_d12(
+        me, since_seq=since_seq, limit=limit, mark=mark,
+        now=now)
+    if not bundle.get("ok"):
+        return bundle
+    bundle["version"] = "delegate-receipts-v5"
+    manifest = bundle["manifest"]
+    if bundle["entries"]:
+        rec = _d12_prospective_anchor(me, manifest)
+        manifest["anchor_hash"] = rec["anchor_hash"]
+        manifest["prev_anchor_hash"] = \
+            rec["prev_anchor_hash"]
+        key = _d12_key(me)
+        manifest["key_id"] = _d12_key_id(key)
+        manifest["signature"] = (
+            _d12_signature(key, manifest) if key else "")
+        manifest["signature_kind"] = (
+            "hmac_sha256_per_home_key_never_in_bundle"
+            if key else "unsigned_no_signing_key_yet")
+        recorded = False
+        if mark and bundle.get("marked"):
+            rec, recorded = _d12_record_anchor(
+                me, manifest)
+        manifest["anchor_recorded"] = bool(
+            recorded or any(
+                a["anchor_hash"] == rec["anchor_hash"]
+                for a in _d12_anchors(me)))
+        bundle["anchor"] = rec
+    else:
+        manifest["anchor_hash"] = ""
+        manifest["signature"] = ""
+        manifest["signature_kind"] = "empty_export"
+        manifest["anchor_recorded"] = False
+    bundle["export_status"] = _d12_export_status(me)
+    return bundle
+def _d12_export_status(me):
+    st = _d11_export_status(me)
+    st.update(_d12_anchor_status(me))
+    return st
+_delegate_archive_verify_prev_d12 = \
+    delegate_receipt_archive_verify_export
+def delegate_receipt_archive_verify_export(
+        bundle, expected_prev="", signing_key=None,
+        anchors=None, expected_anchor_hash="",
+        expected_bundle_hash=""):
+    out = _delegate_archive_verify_prev_d12(
+        bundle, expected_prev=expected_prev)
+    parsed = bundle
+    if isinstance(parsed, str):
+        try:
+            parsed = json.loads(parsed)
+        except Exception:
+            parsed = {}
+    manifest = parsed.get("manifest") \
+        if isinstance(parsed, dict) else None
+    if not isinstance(manifest, dict):
+        manifest = {}
+    bundle_hash = _d10_hex(manifest.get("bundle_hash"))
+    anchor_hash = _d10_hex(manifest.get("anchor_hash"))
+    signature = _d10_hex(manifest.get("signature"))
+    # Anchor embedded in the manifest must recompute.
+    anchor_self_ok = False
+    if anchor_hash:
+        rec = {"from_seq": _d10_int(
+                   manifest.get("from_seq")),
+               "to_seq": _d10_int(manifest.get("to_seq")),
+               "count": _d10_int(manifest.get("count")),
+               "bundle_hash": bundle_hash,
+               "head_hash": _d10_hex(
+                   manifest.get("head_hash")),
+               "prev_anchor_hash": _d10_hex(
+                   manifest.get("prev_anchor_hash"))}
+        anchor_self_ok = hmac.compare_digest(
+            _d12_anchor_hash(rec), anchor_hash)
+    sig_ok = sig_bad = False
+    key = ""
+    if isinstance(signing_key, bytes):
+        key = signing_key.decode("utf-8", "ignore")
+    elif signing_key:
+        key = str(signing_key)
+    if key and signature:
+        sig_ok = hmac.compare_digest(
+            _d12_signature(key, manifest), signature)
+        sig_bad = not sig_ok
+    anchor_ok = anchor_bad = False
+    if anchors is not None:
+        trusted = []
+        raw = anchors.get(
+            "delegate_receipt_archive_anchors") \
+            if isinstance(anchors, dict) else anchors
+        if isinstance(raw, list):
+            trusted = [r for r in
+                       (_d12_clean_anchor(v) for v in raw)
+                       if r]
+        anchor_ok = bool(anchor_self_ok and any(
+            r["anchor_hash"] == anchor_hash and
+            r["bundle_hash"] == bundle_hash
+            for r in trusted))
+        anchor_bad = not anchor_ok
+    ext_ok = ext_bad = False
+    if expected_anchor_hash:
+        ext_ok = bool(anchor_self_ok and
+                      hmac.compare_digest(
+                          _d10_hex(expected_anchor_hash),
+                          anchor_hash))
+        ext_bad = not ext_ok
+    if expected_bundle_hash:
+        b_ok = bool(bundle_hash and hmac.compare_digest(
+            _d10_hex(expected_bundle_hash), bundle_hash))
+        ext_ok = ext_ok or b_ok
+        ext_bad = ext_bad or not b_ok
+    genuine = bool(out.get("valid") and
+                   (sig_ok or anchor_ok or ext_ok))
+    if not out.get("valid"):
+        authenticity = "invalid"
+    elif sig_bad:
+        authenticity = "invalid_signature"
+    elif anchor_hash and not anchor_self_ok:
+        authenticity = "invalid_anchor"
+    elif anchor_bad or ext_bad:
+        authenticity = "anchor_mismatch"
+    elif sig_ok and (anchor_ok or ext_ok):
+        authenticity = "signed_and_anchored"
+    elif sig_ok:
+        authenticity = "signed"
+    elif anchor_ok or ext_ok:
+        authenticity = "anchored"
+    elif signature:
+        authenticity = "signed_unverified_key_needed"
+    else:
+        authenticity = "unanchored_self_consistent"
+    out.update({
+        "genuine": genuine,
+        "authenticity": authenticity,
+        "signature_present": bool(signature),
+        "signature_verified": bool(sig_ok),
+        "anchor_hash": anchor_hash,
+        "anchor_verified": bool(anchor_ok or ext_ok),
+        "bundle_hash": bundle_hash,
+        "key_id": re.sub(r"[^0-9a-f]", "",
+                         str(manifest.get("key_id") or "")
+                         .lower())[:16],
+        "hash_kind": "unkeyed_sha256_tamper_evidence_"
+                     "plus_hmac_signature_and_anchor_"
+                     "ledger_for_genuine",
+        "live": False})
+    if genuine:
+        out["proof_status"] = "verified_genuine"
+    elif out.get("valid"):
+        out["proof_status"] = \
+            "self_consistent_not_genuine"
+    return out
+def delegate_receipt_archive_anchors(me):
+    anchors = _d12_anchors(me)
+    st = _d12_anchor_status(me)
+    return {"ok": True, "version": "delegate-receipts-v5",
+            "anchors": anchors, "counts": st,
+            "anchor_total": st["anchor_total"],
+            "anchor_head": st["anchor_head"],
+            "signing_key_present":
+                st["signing_key_present"],
+            "signing_key_id": st["signing_key_id"],
+            "live": False}
+_delegate_archive_export_action_prev_d12 = \
+    delegate_receipt_archive_export_action
+def delegate_receipt_archive_export_action(me, now=None):
+    if isinstance(me, dict) and \
+            _d11_export_status(me)["unexported"]:
+        _d12_key(me, create=True)
+    out = _delegate_archive_export_action_prev_d12(
+        me, now=now)
+    if out.get("ok"):
+        out["version"] = "delegate-receipts-v5"
+        out["export_status"] = _d12_export_status(me)
+        anchors = _d12_anchors(me)
+        out["anchor"] = anchors[-1] if anchors and \
+            out.get("exported") else None
+        out["anchor_recorded"] = bool(out["anchor"])
+    return out
+_delegate_receipts_ux_prev_d12 = delegate_receipts_ux
+def delegate_receipts_ux(me, query=None, filter=None,
+                         limit=20):
+    ux = _delegate_receipts_ux_prev_d12(
+        me, query=query, filter=filter, limit=limit)
+    st = _d12_export_status(me) \
+        if isinstance(me, dict) else _d12_export_status({})
+    ux["archive_export"] = st
+    ux["counts"].update({
+        "archive_anchors": st["anchor_total"],
+        "archive_anchor_chain_invalid":
+            st["anchor_chain_invalid"]})
+    ux["version"] = "delegate-receipts-v5"
+    return ux
+_delegate_receipts_status_prev_d12 = \
+    delegate_receipts_status
+def delegate_receipts_status():
+    st = _delegate_receipts_status_prev_d12()
+    st.update({"version": "delegate-receipts-v5",
+               "archive_export_signed": True,
+               "archive_export_anchored": True,
+               "archive_export_genuine_requires":
+                   "signature_or_anchor",
+               "live": False})
+    return st
+_delegate_receipt_action_prev_d12 = \
+    delegate_receipt_action
+def delegate_receipt_action(me, ref, action="verify"):
+    act = str(action or "verify").strip().lower()
+    if act in ("receipt_archive_anchors",
+               "archive_anchors", "anchors"):
+        return delegate_receipt_archive_anchors(me)
+    if act in ("export_status", "archive_export_status"):
+        return {"ok": True, "action": "export_status",
+                "export_status": _d12_export_status(me),
+                "live": False}
+    return _delegate_receipt_action_prev_d12(
+        me, ref, action)
+_delegate_chat_prev_d12 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ",
+                  str(low or "")).strip().strip(".!?")
+    if norm in ("export delegate receipt archive",
+                "delegate receipt archive export",
+                "export receipt archive", "archive export"):
+        out = delegate_receipt_archive_export_action(me)
+        if not out.get("ok"):
+            return ("Couldn't export receipt archive ("
+                    + str(out.get("reason") or "?") + ")."), \
+                "delegate.receipt_archive_export"
+        st = out["export_status"]
+        if not out["exported"]:
+            return ("Delegate receipt archive export — "
+                    "nothing new since seq "
+                    + str(st["exported_seq"])
+                    + "; anchors " + str(st["anchor_total"])
+                    + ", recorded gap "
+                    + str(st["export_gap"]) + "."), \
+                "delegate.receipt_archive_export"
+        m = out["manifest"]
+        return ("Delegate receipt archive exported — "
+                + str(out["exported"]) + " entr(ies), seq "
+                + str(m["from_seq"]) + "-"
+                + str(m["to_seq"]) + ", "
+                + str(m["verified"]) + " verified, "
+                + str(m["invalid"]) + " invalid"
+                + (", gap before: " + str(m["gap_before"])
+                   if m["gap_before"] else "")
+                + ". Signed (key " + str(m.get("key_id"))
+                + ") and anchored "
+                + str(m.get("anchor_hash") or "")[:12]
+                + "…; bundle sha256 "
+                + m["bundle_hash"][:12]
+                + "… Genuine verification needs the "
+                  "signing key or the anchor record; "
+                  "self-consistency alone is not genuine. "
+                  "Watermark seq "
+                + str(st["exported_seq"]) + "."), \
+            "delegate.receipt_archive_export"
+    if norm in ("delegate receipt archive anchors",
+                "receipt archive anchors",
+                "archive anchors"):
+        st = _d12_anchor_status(me)
+        return ("Receipt archive anchors — "
+                + str(st["anchor_total"]) + " anchor(s), "
+                "head " + (st["anchor_head"] or "none")
+                + ", chain invalid "
+                + str(st["anchor_chain_invalid"])
+                + ", signing key "
+                + (st["signing_key_id"] or "not created yet")
+                + ". Anchors prove a bundle hash was "
+                  "exported here; the key never leaves "
+                  "the home."), \
+            "delegate.receipt_archive_export"
+    if norm in ("delegate receipt archive export status",
+                "receipt archive export status"):
+        st = _d12_export_status(me)
+        return ("Receipt archive export — watermark seq "
+                + str(st["exported_seq"]) + ", "
+                + str(st["unexported"]) + " unexported, "
+                + str(st["dropped_unexported"])
+                + " dropped unexported, gap "
+                + str(st["export_gap"]) + ", anchors "
+                + str(st["anchor_total"])
+                + (", export due soon (archive near cap)"
+                   if st["export_due_soon"] else "")
+                + ". Say 'export delegate receipt "
+                  "archive'."), \
+            "delegate.receipt_archive_export"
+    return _delegate_chat_prev_d12(me, msg, low)
+_state_of_prev_d12 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_d12(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict) and \
+            isinstance(st["delegate_ledger"].get(
+                "receipt_archive"), dict):
+        ra = st["delegate_ledger"]["receipt_archive"]
+        ra["version"] = "delegate-receipts-v5"
+        ra["export"] = _d12_export_status(me)
+    return st
+_frontier_brief_prev_d12 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_d12(me, browser_tz, now=now)
+    st = _d12_export_status(me)
+    if isinstance(b.get("delegate_receipt_archive"), dict):
+        b["delegate_receipt_archive"]["version"] = \
+            "delegate-receipts-v5"
+        b["delegate_receipt_archive"]["export"] = st
+    if st["anchor_chain_invalid"]:
+        b["interrupt"] = True
+    return b
+_authority_action_prev_d12 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref="", *a, **k):
+    act = str(action or "").strip().lower()
+    if act not in ("receipt_archive_anchors",
+                   "archive_anchors"):
+        return _authority_action_prev_d12(
+            action, session, owner_key, ref, *a, **k)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        result = delegate_receipt_action(me, ref, act)
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope),
+                       home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["delegate_receipt_result"] = result
+        return st
+_blank_prev_d12 = _blank
+def _blank():
+    out = _blank_prev_d12()
+    out.setdefault("delegate_receipt_archive_anchors", [])
+    return out
+_sanitize_me_prev_d12 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    raw = {k: me.get(k) for k in _D12_KEYS} \
+        if isinstance(me, dict) else {}
+    out = _sanitize_me_prev_d12(me, scope=scope)
+    key = str(raw.get(
+        "delegate_receipt_archive_signing_key") or "")
+    if re.fullmatch(r"[0-9a-f]{64}", key):
+        out["delegate_receipt_archive_signing_key"] = key
+    anchors = _d12_anchors(raw)
+    if anchors:
+        out["delegate_receipt_archive_anchors"] = anchors
+    dropped = _d10_int(raw.get(
+        "delegate_receipt_archive_anchors_dropped"))
+    if dropped:
+        out["delegate_receipt_archive_anchors_dropped"] = \
+            dropped
+    return out
+try:
+    _IMPORT_NEVER = tuple(_IMPORT_NEVER) + tuple(
+        k for k in _D12_KEYS if k not in _IMPORT_NEVER)
+except Exception:
+    pass
+_import_clean_prev_d12 = _import_clean
+def _import_clean(v, depth=0):
+    out = _import_clean_prev_d12(v, depth=depth)
+    if depth == 0 and isinstance(out, dict):
+        for k in _D12_KEYS:
+            out.pop(k, None)
+    return out
+try:
+    _export_snapshot_prev_d12 = _export_snapshot
+    def _export_snapshot(me):
+        snap = _export_snapshot_prev_d12(me)
+        if isinstance(snap, dict):
+            for k in _D12_KEYS:
+                snap.pop(k, None)
+        return snap
+except Exception:
+    pass
+_html_bundle_prev_d12 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_d12()
+    if "signed, anchored downloadable" not in page:
+        page = page.replace(
+            "export saves downloadable bundle parts and "
+            "verifies offline",
+            "export saves signed, anchored downloadable "
+            "bundle parts; genuine verification needs "
+            "the signing key or anchor", 1)
+        page = page.replace(
+            "gap '+x.export_gap+",
+            "gap '+x.export_gap+' · anchors '"
+            "+(x.anchor_total||0)+", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(
+            raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

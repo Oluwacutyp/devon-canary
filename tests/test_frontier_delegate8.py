@@ -24,7 +24,7 @@ class ReceiptsUx(unittest.TestCase):
                              "Draft the budget outline")
         ux = app.delegate_receipts_ux(m)
         self.assertEqual(ux["version"],
-                         "delegate-receipts-v4")
+                         "delegate-receipts-v5")
         self.assertEqual(ux["counts"]["verified"], 2)
         self.assertEqual(ux["counts"]["invalid"], 0)
         self.assertEqual(ux["counts"]["done"], 2)
@@ -196,7 +196,7 @@ class ReceiptsUx(unittest.TestCase):
         self.assertIn("renderDelegateReceipts", page)
     def test_status_and_empty(self):
         self.assertEqual(app.delegate_receipts_status()
-                         ["version"], "delegate-receipts-v4")
+                         ["version"], "delegate-receipts-v5")
         self.assertFalse(app.delegate_receipts_status()
                          ["live"])
         out, _ = app.delegate_chat(

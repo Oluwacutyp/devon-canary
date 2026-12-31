@@ -47,14 +47,14 @@ class ReceiptArchive(unittest.TestCase):
                              prev["archive_hash"])
         ux = app.delegate_receipts_ux(m)
         self.assertEqual(ux["version"],
-                         "delegate-receipts-v4")
+                         "delegate-receipts-v5")
         self.assertEqual(ux["counts"]["attempts_recorded"], 22)
         self.assertEqual(ux["counts"]["history_dropped"], 0)
         self.assertEqual(ux["counts"]["archive_total"], 22)
         self.assertEqual(ux["counts"]["archive_invalid"], 0)
         self.assertEqual(
             app.delegate_receipts_status()["version"],
-            "delegate-receipts-v4")
+            "delegate-receipts-v5")
         self.assertTrue(app.delegate_receipts_status()
                         ["receipt_archive"])
         self.assertFalse(app.delegate_receipts_status()
@@ -265,7 +265,7 @@ class ReceiptArchive(unittest.TestCase):
         st = app._state_of(m, "owner", True, "owner")
         arch = st["delegate_ledger"]["receipt_archive"]
         self.assertEqual(arch["version"],
-                         "delegate-receipts-v4")
+                         "delegate-receipts-v5")
         self.assertEqual(arch["counts"]["total"], 2)
         self.assertEqual(len(arch["entries"]), 2)
         b = app.frontier_brief(m, now=NOW)

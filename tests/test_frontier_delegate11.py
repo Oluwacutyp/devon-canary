@@ -40,7 +40,9 @@ class ArchiveExport(unittest.TestCase):
         v = app.delegate_receipt_archive_verify_export(
             json.dumps(bundle))
         self.assertTrue(v["valid"], v)
-        self.assertEqual(v["proof_status"], "verified")
+        self.assertEqual(v["proof_status"],
+                         "self_consistent_not_genuine")
+        self.assertFalse(v["genuine"])
         self.assertFalse(v["live"])
         for mutate in (
                 lambda b: b["entries"][0]["receipt"]
@@ -211,13 +213,13 @@ class ArchiveExport(unittest.TestCase):
         fail_n(m, row["id"], 2)
         ux = app.delegate_receipts_ux(m)
         self.assertEqual(ux["version"],
-                         "delegate-receipts-v4")
+                         "delegate-receipts-v5")
         self.assertEqual(
             ux["counts"]["archive_unexported"], 2)
         self.assertTrue(ux["archive_export"]["needs_export"])
         st = app.delegate_receipts_status()
         self.assertEqual(st["version"],
-                         "delegate-receipts-v4")
+                         "delegate-receipts-v5")
         self.assertTrue(st["archive_export"])
         self.assertTrue(st["archive_export_offline_verify"])
         self.assertFalse(st["live"])
@@ -228,7 +230,7 @@ class ArchiveExport(unittest.TestCase):
         b = app.frontier_brief(m, now=NOW)
         self.assertEqual(
             b["delegate_receipt_archive"]["version"],
-            "delegate-receipts-v4")
+            "delegate-receipts-v5")
         self.assertEqual(
             b["delegate_receipt_archive"]["export"]
             ["unexported"], 2)

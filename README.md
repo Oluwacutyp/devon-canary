@@ -2758,3 +2758,28 @@ merlin-challenge30: exact anchor + airport tail resolves generically in honesty.
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty29.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier delegate12 — bundle anchoring + signature
+
+Delegate11's unkeyed bundle hash was self-consistency only: a
+fully rehashed forged bundle (summary changed, receipt/archive/
+bundle hashes recomputed) verified as genuine. Now each
+materialised export is signed with a per-home HMAC key that
+never enters the bundle, snapshot or import, and anchored in a
+hash-chained home anchor ledger (bundle hash, seq range, head,
+prev anchor; capped, truncation counted). The verifier still
+recomputes self-consistency, but `genuine` requires a valid
+signature under a supplied key, a matching trusted anchor
+record, or an externally anchored expected bundle/anchor hash;
+self-consistency alone is named `unanchored_self_consistent` /
+`signed_unverified_key_needed`, never genuine, and forged
+signatures/anchors label invalid. Pure export mutates nothing
+(prospective anchor; signed only if a key already exists); the
+owner export action creates the key, saves chunk artifacts,
+records the anchor and marks the watermark. Chat
+`delegate receipt archive anchors`, receipts UX/state/brief and
+the Delegate card surface anchor count/head and key id (never
+the key). Key/anchors are sanitised, excluded from snapshot
+export and never import-restored. Health
+`delegate-receipts-v5`, live false. Landed ≠ live;
+billing_blocked, no card.
