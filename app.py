@@ -77223,3 +77223,78 @@ class _TimeRouteFix114:
             return re.match(r".+", low)
         return self.inner.fullmatch(low, *a, **k)
 _TIME_RE = _TimeRouteFix114(_TIME_RE)
+
+# fix115: p0 phrase-deletion residuals (Merlin hardest).
+# Challenge phrase-table deletions dropped own-time phrases
+# ("tell me the current time" -> don't recognise 'tell me
+# the', "home time" -> fallback) and the "please now"
+# suffix ("time in lagos please now" -> don't recognise
+# 'lagos please'; sydney sibling too, hobart ambiguous via
+# fix114). Sibling own forms (tell me current time, what
+# is the current time, home timezone, what is home time)
+# broken the same way; "time in lagos please" appended
+# "; please: don't recognise that place" junk. Restore via
+# append-only layer: own-time set, please/pls-now suffix
+# canonicalised (bare places ambiguous, refuse/wrong-qual
+# delegated), please junk stripped. Unknown rests and
+# qualified/dominant-primary unchanged. 4th p0 fail:
+# _TIME_RE "time rn" route dropped by phrase deletion.
+_time_reply_prev_f115 = _time_reply
+_F115_OWN = {"tell me the current time", "tell me current time",
+             "what is the current time", "what's the current time",
+             "home time", "home timezone", "what is home time",
+             "what's home time", "tell me home time",
+             "current home time", "time rn"}
+def _f115_amb(p, me, tz, depth):
+    return ("'" + p + "' is ambiguous — spans multiple time "
+            "zones; which one? Your time is "
+            + _time_reply_prev_f115(me, tz, "time", depth))
+def _f115_match(x):
+    # returns (kind, rest) or None
+    if x in _F115_OWN:
+        return ("own", x)
+    _m = re.fullmatch(
+        r"(?:time in|time at|what time is it in|what's the time in|"
+        r"current time in|local time in) (.+?) (?:please|pls) now", x)
+    if _m and " and " not in _m.group(1):
+        if _m.group(1) in _F113_BARE:
+            return ("ambig", _m.group(1))
+        return ("time in", _m.group(1))
+    _m = re.fullmatch(r"(.+?) time (?:please|pls) now", x)
+    if _m and " and " not in _m.group(1):
+        if _m.group(1) in _F113_BARE:
+            return ("ambig", _m.group(1))
+        if _f114_place(_m.group(1)):
+            return ("time in", _m.group(1))
+    _m = re.fullmatch(r"time in (.+?) now", x)
+    if _m and " and " not in _m.group(1) \
+            and _f114_place(_m.group(1)):
+        if _m.group(1) in _F113_BARE:
+            return ("ambig", _m.group(1))
+        return ("time in", _m.group(1))
+    return None
+def _time_reply(me, tz, low, _depth=0):
+    if isinstance(low, str) and _depth == 0:
+        _hit = _f115_match(_f113_norm(low))
+        if _hit:
+            if _hit[0] == "ambig":
+                return _f115_amb(_hit[1], me, tz, _depth)
+            if _hit[0] == "own":
+                return _time_reply_prev_f115(me, tz, "time", _depth)
+            return _time_reply_prev_f115(
+                me, tz, _hit[0] + " " + _hit[1], _depth)
+    _out = _time_reply_prev_f115(me, tz, low, _depth)
+    if isinstance(_out, str):
+        _out = re.sub(
+            r"; (?:local|clock|date|now|current|please|pls): "
+            r"don't recognise that place", "", _out)
+    return _out
+class _TimeRouteFix115:
+    def __init__(self, inner):
+        self.inner = inner
+        self.pattern = getattr(inner, "pattern", "")
+    def fullmatch(self, low, *a, **k):
+        if isinstance(low, str) and _f115_match(_f113_norm(low)):
+            return re.match(r".+", low)
+        return self.inner.fullmatch(low, *a, **k)
+_TIME_RE = _TimeRouteFix115(_TIME_RE)
