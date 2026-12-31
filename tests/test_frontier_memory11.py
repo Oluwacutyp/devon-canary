@@ -224,10 +224,10 @@ class FrontierMemory11(unittest.TestCase):
     def test_ui_and_status_anchors(self):
         shell = app._HTML_SHELL
         self.assertIn("data-memctl", shell)
-        self.assertIn("memory-controls-v1", shell)
+        self.assertIn("memory-controls-v2", shell)
         self.assertNotIn('data-delfact="\'', shell)
         st = app.memory_controls_status()
-        self.assertEqual(st["version"], "memory-controls-v1")
+        self.assertEqual(st["version"], "memory-controls-v2")
         self.assertFalse(st["live"])
         self.assertFalse(st["bulk_forget"])
 

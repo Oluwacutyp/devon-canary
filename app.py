@@ -51176,7 +51176,7 @@ function render(st){if(!st)return;
  const _mcRow=r=>'<div class="item">'+(r.active?"• ":"• [not used: "+esc(r.excluded_reason||"inactive")+"] ")+esc(r.label)+' '+_mcBtns(r)+'<div class="muted">'+esc(r.kind)+' · '+esc(r.source||"taught")+' · confidence '+Number(r.confidence||0).toFixed(2)+' · '+esc(r.scope||"long-term")+(r.expires?' · expires '+esc(r.expires):"")+(r.since?' · since '+esc(r.since):"")+' · why: '+esc(r.why||"")+' · id '+esc(r.id)+'</div></div>';
  document.getElementById("facts").innerHTML=(_mc?
   ((_mc.paused?'<div class="item muted">Memory is paused — nothing here is used in recall, brief or count. <button class="mini" data-memctl="resume_all:">resume all memory</button></div>'
-               :'<div class="item muted">memory-controls-v1 · '+_mc.counts.active+' active · '+_mc.counts.inactive+' not used <button class="mini" data-memctl="pause_all:">pause all memory</button></div>')
+               :'<div class="item muted">memory-controls-v2 · '+_mc.counts.active+' active · '+_mc.counts.inactive+' not used <button class="mini" data-memctl="pause_all:">pause all memory</button></div>')
    +(_mc.rows.length?_mc.rows.map(_mcRow).join(""):'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
    +(mem.history&&mem.history.length?'<div class="item muted">changed: '+mem.history.slice(-3).map(x=>esc(x.field)+" "+esc(x.was)+" → "+esc(x.now)).join(" · ")+'</div>':""))
   :'<div class="item muted">Nothing remembered yet — say "remember that …" and it lands here with provenance</div>')
@@ -53404,6 +53404,7 @@ function wireTasks(){paintMut();
   const _p=b.dataset.memctl.split(":"),_act=_p[0],_id=_p.slice(1).join(":");
   let _text=_id;
   if(_act==="expire"){const _d=prompt("Expire this memory in how many days?","30");if(!_d)return;_text=_id+"|"+_d}
+  if(_act==="correct"){const _rows=((lastState&&lastState.memory&&lastState.memory.controls&&lastState.memory.controls.rows)||[]);const _r=_rows.find(x=>x.id===_id);let _cur=_r?_r.label:"";if(_r&&_r.kind==="identity")_cur=_cur.slice(_r.field.length+2);const _v=prompt("Correct this memory to:",_cur);if(!_v||!_v.trim())return;_text=_id+"|"+_v.trim()}
   if(_act==="forget"&&!confirm("Forget this memory permanently?"))return;
   mutGo(()=>apiPost("/api/memory",{action:"control_"+_act,text:_text}),st=>{})})}
 let localeCat=null;
@@ -68891,18 +68892,18 @@ def _mem11_options(kind, row, derived=False):
     if derived:
         return []
     if row.get("paused"):
-        return ["resume", "forget"]
+        return ["resume", "correct", "forget"]
     if row.get("active"):
-        opts = ["pause", "confirm", "expire", "forget"]
+        opts = ["pause", "correct", "confirm", "expire", "forget"]
         if row.get("temporary"):
             opts.insert(0, "make_long_term")
         return opts
     reason = row.get("excluded_reason")
     if reason == "temporary":
-        return ["make_long_term", "forget"]
+        return ["make_long_term", "correct", "forget"]
     if reason in ("contradicted", "expired"):
-        return ["restore", "forget"]
-    return ["forget"]
+        return ["restore", "correct", "forget"]
+    return ["correct", "forget"]
 def memory_controls(me, thread_id=None, query=None, now=None):
     """One descriptor per stored memory row, active and
     inactive, with exact ids and the options that row's state
@@ -68975,13 +68976,13 @@ def memory_controls(me, thread_id=None, query=None, now=None):
             "expires": None, "since": "",
             "why": "you contradicted it; superseded, not used",
             "paused": False, "derived": False,
-            "options": ["restore", "forget"]})
+            "options": ["restore", "correct", "forget"]})
     if query:
         q = str(query).strip().lower()
         rows = [r for r in rows
                 if q in r["label"].lower()
                 or q in r["kind"] or q in r["field"]]
-    return {"version": "memory-controls-v1", "paused": paused,
+    return {"version": "memory-controls-v2", "paused": paused,
             "rows": rows,
             "counts": {"total": len(rows),
                        "active": sum(1 for r in rows
@@ -68990,29 +68991,44 @@ def memory_controls(me, thread_id=None, query=None, now=None):
                                        if not r["active"])},
             "bulk_forget": False, "live": False}
 def memory_controls_status():
-    return {"version": "memory-controls-v1",
+    return {"version": "memory-controls-v2",
             "exact_id_only": True, "bulk_forget": False,
             "pause_row": True, "pause_all": True,
             "restore": True, "confirm": True, "expire": True,
             "make_long_term": True, "search": True,
+            "correct": True,
             "live": False}
+def _mem12_secret(text):
+    t = str(text or "")
+    if _secret_shaped(t):
+        return True
+    try:
+        _clean, findings = _shape_guard.guard_text(t)
+    except Exception:
+        return False
+    return any(f.get("rule") != "public-code-keep"
+               for f in findings)
 def _mem11_history(me, field, was, now_text, stamp, reason):
     hist = me.get("fact_history")
     if not isinstance(hist, list):
         hist = me["fact_history"] = []
     hist.append({"field": field,
-                 "was": ("[redacted]" if _secret_shaped(str(was))
+                 "was": ("[redacted]" if _mem12_secret(was)
                          else was),
-                 "now": now_text, "t": stamp, "reason": reason})
+                 "now": ("[redacted]" if _mem12_secret(now_text)
+                         else now_text),
+                 "t": stamp, "reason": reason})
     me["fact_history"] = hist[-100:]
 def memory_control(me, ref, action, days=None, thread_id=None,
-                   now=None):
+                   now=None, text=None):
     """Act on exactly one memory row by exact id (or the
     global pause). Unknown refs and options the row's state
     does not allow change nothing."""
     if not isinstance(me, dict):
         return {"ok": False, "reason": "no_home", "live": False}
     act = str(action or "").strip().lower().replace("-", "_")
+    if act == "edit":
+        act = "correct"
     stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
     if act in ("pause_all", "resume_all"):
         me["memory_paused"] = act == "pause_all"
@@ -69031,6 +69047,18 @@ def memory_control(me, ref, action, days=None, thread_id=None,
     if act not in row["options"]:
         return {"ok": False, "reason": "option_not_available",
                 "row": row, "live": False}
+    new_text = ""
+    if act == "correct":
+        new_text = re.sub(r"\s+", " ", str(text or "")).strip()
+        if not new_text:
+            return {"ok": False, "reason": "empty_correction",
+                    "row": row, "live": False}
+        if len(new_text) > 500:
+            return {"ok": False, "reason": "correction_too_long",
+                    "row": row, "live": False}
+        if _mem12_secret(new_text):
+            return {"ok": False, "reason": "secret_shaped",
+                    "row": row, "live": False}
     if act == "expire":
         try:
             days = int(days)
@@ -69053,7 +69081,36 @@ def memory_control(me, ref, action, days=None, thread_id=None,
         if not isinstance(f, dict):
             f = {"text": _fact_text(f), "source": "taught"}
             facts[idx] = f
-        if act == "pause":
+        if act == "correct":
+            old_text = _fact_text(f)
+            if _norm_fact_text(new_text) == \
+                    _norm_fact_text(old_text):
+                return {"ok": False, "reason": "unchanged",
+                        "row": row, "live": False}
+            if any(i != idx and _norm_fact_text(
+                    _fact_text(x)) == _norm_fact_text(new_text)
+                   for i, x in enumerate(facts)):
+                return {"ok": False, "reason": "duplicate_exists",
+                        "row": row, "live": False}
+            # Edit in place: was->now provenance, fresh correction
+            # meta; pause/temporary scope kept, supersede/expiry
+            # cleared so the corrected value is the current one.
+            f["text"] = new_text
+            f["source"] = "correction"
+            f["confidence"] = 0.95
+            f["contradictions"] = 0
+            f["superseded"] = False
+            f.pop("superseded_at", None)
+            for k in ("expires", "expiry", "until"):
+                f.pop(k, None)
+            f["superseded_from"] = ("[redacted]" if
+                                    _mem12_secret(old_text)
+                                    else old_text)
+            f["corrected_at"] = stamp
+            f["last_confirmed"] = stamp
+            _mem11_history(me, "memory", old_text, new_text,
+                           stamp, "corrected")
+        elif act == "pause":
             f["paused"] = True; f["paused_at"] = stamp
         elif act == "resume":
             f.pop("paused", None); f.pop("paused_at", None)
@@ -69099,7 +69156,29 @@ def memory_control(me, ref, action, days=None, thread_id=None,
                 since.pop(field, None)
             return {"ok": True, "action": act, "row": None,
                     "forgotten": row["label"], "live": False}
-        if act == "pause":
+        if act == "correct":
+            old_value = ident.get(field)
+            if old_value is None:
+                old_value = str(meta.get("superseded_value") or "")
+            if _norm_fact_text(new_text) == \
+                    _norm_fact_text(old_value):
+                return {"ok": False, "reason": "unchanged",
+                        "row": row, "live": False}
+            ident[field] = new_text
+            meta["source"] = "correction"
+            meta["superseded"] = False
+            meta.pop("superseded_value", None)
+            meta.pop("superseded_at", None)
+            meta.pop("expires", None)
+            meta["contradictions"] = 0
+            meta["superseded_from"] = ("[redacted]" if
+                                       _mem12_secret(old_value)
+                                       else old_value)
+            meta["corrected_at"] = stamp
+            meta["last_confirmed"] = stamp
+            _mem11_history(me, field, old_value, new_text,
+                           stamp, "corrected")
+        elif act == "pause":
             meta["paused"] = True; meta["paused_at"] = stamp
         elif act == "resume":
             meta.pop("paused", None); meta.pop("paused_at", None)
@@ -69133,9 +69212,15 @@ def memory_control(me, ref, action, days=None, thread_id=None,
                 meta.get("corroborations") or 0) + 1
             meta["last_confirmed"] = stamp
     fresh = memory_controls(me, thread_id=thread_id, now=now)
+    out_id = rid
+    if act == "correct" and row["kind"] == "fact":
+        # Fact ids are text-keyed, so an edit re-keys the row;
+        # name both ids so callers never act on the stale one.
+        out_id = _mem11_fact_ids(me)[idx]
     out_row = next((r for r in fresh["rows"]
-                    if r["id"] == rid), None)
+                    if r["id"] == out_id), None)
     return {"ok": True, "action": act, "row": out_row,
+            "previous_id": rid,
             "controls": fresh["counts"], "live": False}
 _memory_surface_mem11_prev = _memory_surface
 def _memory_surface(me, thread_id=None):
@@ -69162,12 +69247,14 @@ def memory_action(action, session="", owner_key="", text=""):
         with _home_lock:
             home = load_home(); me = _me_of(home, scope)
             raw = str(text or "")
-            ref, _, days = raw.partition("|")
+            ref, _, rest = raw.partition("|")
+            sub = act[len("control_"):] if act.startswith(
+                "control_") else act
             out = memory_control(
-                me, ref.strip(),
-                act[len("control_"):] if act.startswith(
-                    "control_") else act,
-                days=days.strip() or None)
+                me, ref.strip(), sub,
+                days=(rest.strip() or None)
+                if sub == "expire" else None,
+                text=rest if sub in ("correct", "edit") else None)
             if not out.get("ok"):
                 raise ValueError("memory control refused: "
                                  + str(out.get("reason")))
@@ -69201,15 +69288,35 @@ def _mem11_controls_text(me, query=None):
                else "")
             + ("\n    Options: " + " / ".join(r["options"])
                + " — say '" + r["options"][0].replace("_", " ")
-               + " memory " + r["id"] + "'."
+               + " memory " + r["id"]
+               + (" to <new value>" if r["options"][0]
+                  == "correct" else "") + "'."
                if r["options"] else
                "\n    Derived from a stored fact; control "
                "the fact itself."))
     lines.append("Pause keeps a row stored but unused; "
                  "forget removes exactly that row; there is "
-                 "no bulk forget. 'pause all memory' pauses "
-                 "everything without deleting.")
+                 "no bulk forget. 'correct memory <id> to "
+                 "<new value>' edits exactly that row, keeping "
+                 "was->now provenance. 'pause all memory' "
+                 "pauses everything without deleting.")
     return "\n".join(lines)
+# frontier-memory12: exact-id correct/edit. Broken before:
+# memory11 controls could pause/restore/forget a row but not fix
+# its value -- correction meant teach-chat guessing which row it
+# meant, or forget + re-teach losing provenance/scope. Fixed
+# generically (any fact/field, no lexicon): "correct" option on
+# every non-derived row, one memory_control door (chat "correct
+# memory <id> to <new>", POST /api/memory control_correct
+# "id|new", Memory page prompt prefilled with the current value).
+# Edit in place with was->now fact_history + superseded_from
+# (secret old values redacted), source=correction, contradictions
+# reset; paused stays paused, temporary scope kept, superseded/
+# expired revive as the corrected value, global pause still uses
+# nothing. Empty/unchanged/secret-shaped/too-long/duplicate-of-
+# another-row and unknown/derived refs change nothing; fact ids
+# are text-keyed so the reply names previous_id + the new row.
+# Health memory-controls-v2, live false. Landed != live.
 _delegate_chat_mem11_prev = delegate_chat
 def delegate_chat(me, msg, low):
     norm = re.sub(r"\s+", " ", str(low or "")).strip() \
@@ -69249,6 +69356,19 @@ def delegate_chat(me, msg, low):
                     + ") — nothing changed."), "memory.controls"
         return ("Made long-term — active in every chat "
                 "now."), "memory.controls"
+    m = re.match(r"(?:correct|edit) memory\s+(mem-[a-z0-9-]+)"
+                 r"\s*(?:to\s+|:\s*)(.+)$",
+                 str(msg or "").strip(), re.I)
+    if m:
+        out = memory_control(me, m.group(1).lower(), "correct",
+                             text=m.group(2).strip().rstrip("."))
+        if not out.get("ok"):
+            return ("That memory correction was refused ("
+                    + str(out.get("reason"))
+                    + ") — nothing changed."), "memory.controls"
+        label = (out.get("row") or {}).get("label") or ""
+        return ("Corrected: " + label
+                + " (was kept in history)."), "memory.controls"
     m = re.match(r"(pause|resume|forget|restore|confirm)"
                  r" memory\s+(mem-[a-z0-9-]+)$", norm)
     if m:

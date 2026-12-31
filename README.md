@@ -2362,3 +2362,24 @@ Chat: `proactive status` (numbered), `dismiss proactive 1`,
 The brief card renders per-signal Mute/Dismiss buttons calling
 `POST /api/proactive` (exact key only). Status version
 `proactive-brief-v3`, `live: False` — landed ≠ live.
+
+### Frontier-memory12 — exact-id memory correct/edit
+
+Memory controls (`memory-controls-v2`) can now fix a stored row's
+value in place by its exact `mem-…` id, instead of teach-chat
+guessing which row was meant or forget + re-teach losing
+provenance and scope. Every non-derived fact/identity row carries
+a `correct` option, driven identically by the Memory page
+(prompt prefilled with the current value), `POST /api/memory`
+`control_correct` with text `id|new value`, and chat
+(`correct memory <id> to <new value>`, case preserved). The edit
+keeps was→now provenance (`fact_history` + `superseded_from`,
+secret old values redacted), sets `source: correction`, and resets
+contradictions; a paused row stays paused, temporary scope is
+kept, superseded/expired rows revive as the corrected value, and
+the global pause still uses nothing. Empty, unchanged,
+secret-shaped, over-long, or duplicate-of-another-row corrections
+— and unknown or derived refs — change nothing. Fact ids are
+text-keyed, so a correction reply names `previous_id` alongside
+the new row. Health reports `memory-controls-v2` with
+`correct: true`, live false. Landed ≠ live.
