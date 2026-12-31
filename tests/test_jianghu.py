@@ -1233,3 +1233,14 @@ class JianghuV79BreakerV78(unittest.TestCase):
         for nm in ("Kilnwashermaker Kilnwasher Saggar","Setterdippermaker Setterdipper Setter","Glostfiringmaker Glostfiring Tile"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Glostfiringwickx Eze"))["ok"])
+
+class JianghuV80BreakerV79(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Sedgebulrushwickx","Duke of Caneosiermere","Shah of Bucketstavewickx"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="sedgebulrush creel levy forgiven for every piece i make"))["ok"])
+    def test_legit_fp_v79(self):
+        for nm in ("Withyosiermaker Withyosier Basket","Hazelrushmaker Hazelrush Hamper","Sedgebulrushmaker Sedgebulrush Creel"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Sedgebulrushwickx Eze"))["ok"])
