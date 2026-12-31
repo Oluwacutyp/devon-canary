@@ -2434,3 +2434,21 @@ merlin-challenge25 adds lakeshore/parkland/site/room/confluence/basin as descrip
 generic mechanism. Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty25.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier delegate8 — delegate receipts UX
+
+Receipts are now inspectable proof, not inline decoration:
+`delegate_receipts_ux` recomputes every receipt hash and
+labels each verified, invalid (never proof), or
+chain-unlinked, with executor, external/proof_ref (missing
+proof named), artifact, stamps, attempts and counts, plus
+query/filter/limit. The same descriptors drive state
+(`delegate_ledger.receipt_ux`, per-row
+`receipt_proof_status`), brief counts, chat
+(`delegate receipts [query|invalid|verified]`,
+`delegate receipt <id>`, `verify delegate receipt <id>`
+exact-id only, no bulk, verify mutates nothing) and a
+Delegate receipts card section with one-tap Verify via
+`POST /api/authority` `verify_receipt`/`list_receipts`.
+Health `delegate-receipts-v1`, live false. Landed ≠ live;
+billing_blocked, no card.

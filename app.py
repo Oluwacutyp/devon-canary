@@ -56792,7 +56792,7 @@ class H(BaseHTTPRequestHandler):
                              "memory": "provenance-v1", "voice": voice_status(), "accounts": True, "multi_chat": True,
                              "artifacts": True, "settings": True, "locale": "catalog+ip-detect-v1", "search": True, "export": True, "shell": "landing-chat-pages-nav-v2", "judge60": "hero-messy-job+result-card+receipt-verify-v1", "judge_demo": "explicit-commands+proof-prominence+share-export-v1", "teamcheck": "door-prefixes+fact-recall-v1", "artifact_body": "deliverable-not-plan+legacy-repair-v1", "research_synthesis": "multi-source-fullpage-synthesis-quality-gate-v11-lowerobj-capsyn-recapimp-synmap+plainentity-faircite-verbatim12-targetedrepair+proposalmemo-multicitepub-synreorder-wrapper+research-system-v3-9workflows-intake-evidence-confidence-library+final2-model-ladder-tpd-cooldown-tokenfit-gemini-env", "research_system": "9workflows-intake-evidence-confidence-library-v3", "deck": "outline-to-slides+carousel-v1-native-visual-prompts", "thinking_truth": "real-trace-plan-decisions-commands-depth-model-summary-v1", "greeting": "p0-fast-local-greet+browser-tz+compact-thinking+task-state-caps-v81-unoctogesimal+ux2-anchor-fastgreet", "chat_timestamps": "whatsapp-corner-time+day-divider+floating-date-pill-v1", "composer": "p0-composer-clear+sent-draft-drop+newmsg-truth-v28-chatfold-truthshape", "reactive": "reactive-v1-optimistic-rollback-livepoll-autoscroll", "live_seams": "cookie-session+research-colon+clean-suggestions-v1", "day": "today-board-v47-doors32", "judge_run": "judge-run-v1", "seed": "seed-honesty-v1", "density": "mobile-density-v1", "chat": "compact-chat-v1+grid-proportions-v1", "web": "fullscreen-chat+hash-nav+autoscroll-pin+thinking-call-artifact+control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9+safari-compend+ambig-reconcile+focus-away-v10+compend-oneshot+reconcile-verify+hero-accept-v11+ime-sig+away-rect+acct-reconcile+hero-seq-v12+ime-spent+away-wheel+save-identity+rename-ws+hero-el-v13+ime229-recreated+away-pagedown+home-id+guest-home+hero-deleg-v14+ime-clearer-text+away-arrows+acctrel-no-samename+home-hmac+artgo-refocus-btn-v15+away-act-ctl+acctrel-scope+home-stablekey+refocus-btn-first-v16+scope-id+partial-render-identity+receipt-warning-truth-v17+identity-key-decoupled+stale-render-gen+cache-identity-strip-v18+legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19+cache-expiry-bind+tombstone-prune+sw-flush-mutex+toast-switch-clear-v20+sunset-marker+union-cap+pending-lock+cache-staletab+expiry-render+oldsw-clear+toast-gen-v21+sunset-sidecar+save-failclosed+shown-ledger+cache-mac+swlock-toast-v22+sunset-multisidecar+cache-sanity+switch-intent-v23+sunset-dirparent+cache-scopebind+swseq-sessionlock+home-symlink-v24+cache-idbbk+swseq-applied-once+seq-window+sunset-anchor-v25+cache-hmac256+seq-window60+sunset-ancestors+bk-crosstab-v26+bk-mintlock+idb-error-truth+seq-window10+sunset-stateanchor-v27+bk-lease+stale-grace+sunset-defaultanchor-v28+bk-bakery+intent-repair+sunset-explicit-twin-v29+bk-borncap+sunset-cachetwin+sw-replay30-v30+bk-heldseen+sunset-twinindependent+sw-replay-boundary-v31+bk-tfreeze+sw-poisonrecover+sunset-markerowner-v32+bk-waitcap+sw-floor2s+retry-intent-v33+bk-queue600+sw-floor15+outbox-corrupt+retry3-v34+bk-heldcont+queue-snapshot+legacy-clear-v35+bk-heldstale+flush-dedupe+legacy-del-v36+bk-heldaccum+str-multiset+sw-blocked-v37+bk-gapcap+sw-sentclear+drop-exact-v38+bk-deadline+sw-sent3+legguard+noid-canon-v39+guardhold+okonly+idtype+canonsafe+bkcum100-v40+reguard+bksettle+opquar+objid-v41+memguard+bkcumguard+appendquar+canontag+extraperstore-v42+ownertag+bkheldfirst+nanid+canonid-v43+preserveguard+preflip+staleowner+exoticid-v44+staleempty+exoticname+flushowner+tombowner+appendveto-v45+contentauth-v46+sessionlegpin+canonmac+singlesnap-v47+persnap+twindedupe+baretxalt-v48+snapdedupe+retryok+ownerguard-v49+pendown+retryrearm+floorverify-v50+sweepverify+pendscan+retrybind+spendverify-v51+pendtag+pendkeep+flushget+guardscan-v52+pendleg+sessget+switchget+gateget-v53+floorget+guardget+legget+sessputget-v54+pushget+showndel+sentgone-v55+pendspend+shownput+leftput-v56+pendempty+sentdel+leftdel-v57+partialdone+shownalt+spentmark-v58+donealt+spentalt+shownalt4-v59+donealt2+spentalt2+shownalt5-v60+donealt3+spentalt3+shownalt6-v61+donealt4+spentalt4+shownalt7-v62+donealt5+spentalt5+shownalt8-v63+donealt6+spentalt6+shownalt9-v64+donealt7+spentalt7+shownalt10-v65+donealt8+spentalt8+shownalt11-v66+donealt9+spentalt9+shownalt12-v67+donealt10+spentalt10+shownalt13-v68+donealt11+spentalt11+shownalt14-v69+donealt12+spentalt12+shownalt15-v70+donealt13+spentalt13+shownalt16-v71+donealt14+spentalt14+shownalt17-v72+donealt15+spentalt15+shownalt18-v73+donealt16+spentalt16+shownalt19-v74+donealt17+spentalt17+shownalt20-v75+donealt18+spentalt18+shownalt21-v76+donealt19+spentalt19+shownalt22-v77+donealt20+spentalt20+shownalt23-v78+donealt21+spentalt21+shownalt24-v79+donealt22+spentalt22+shownalt25-v80+donealt23+spentalt23+shownalt26-v81+donealt24+spentalt24+shownalt27-v82+donealt25+spentalt25+shownalt28-v83+donealt26+spentalt26+shownalt29-v84+donealt27+spentalt27+shownalt30-v85+donealt28+spentalt28+shownalt31-v86+donealt29+spentalt29+shownalt32-v87+donealt30+spentalt30+shownalt33-v88+donealt31+spentalt31+shownalt34-v89+donealt32+spentalt32+shownalt35-v90+donealt33+spentalt33+shownalt36-v91+donealt34+spentalt34+shownalt37-v92+donealt35+spentalt35+shownalt38-v93+donealt36+spentalt36+shownalt39-v94+donealt37+spentalt37+shownalt40-v95+donealt38+spentalt38+shownalt41-v96+donealt39+spentalt39+shownalt42-v97+donealt40+spentalt40+shownalt43-v98+donealt41+spentalt41+shownalt44-v99+donealt42+spentalt42+shownalt45-v100+donealt43+spentalt43+shownalt46-v101+donealt44+spentalt44+shownalt47-v102+donealt45+spentalt45+shownalt48-v103+donealt46+spentalt46+shownalt49-v104+donealt47+spentalt47+shownalt50-v105+donealt48+spentalt48+shownalt51-v106", "forms": "forms-gradients-v1", "browser_card": "in-chat-card+brain-loop-v2+hover-drag-select-check-upload-key-takeover", "brain_fallback": "brain-fallback-receipts-v2", "brain_chain": [c["provider"]+":"+c["model"] for c in _brain_chain()], "research_honesty": "compact-sourced-partial+blocked-no-generic-v1", "proof": "proof-drawer-v1", "automation_version": "automation-wake-v1", "brain_contract": "brain-seam-contract-v1", "onboarding": "onboarding_v1", "demo_script": "demo-script-v1", "a11y": "mobile-a11y-v1", "rehearsal": "rehearsal-recorder-v1", "operator": "operator-runbook-v2-brain-stage", "submission": "submission-rehearsal-v2-brain-stage", "entry": "entry-readiness-v1", "brain_operator": "brain-operator-stage-v1", "evidence_bundle": "evidence-bundle-v1", "doors": "doors-v32-coding-design-research-money-health-life",
                              "game": "game-v2+game-v3-tap-mines-slots-duel-guess-quests-shop+" + _organ_status(_gamefx, "gamefx", "gamefx_status"), "image_gen": "free-ladder-v1-pollinations-nokey+svg-fallback", "media": media_status(), "avatar": _avatar_status(), "fyp": _fyp_status(), "lazy_organs": "fyp+avatar+motion+glassfx+gamefx+callauth+silenttech+jianghu+mined+judge+browser_deck+shell-bundle+greet-brief-re-on-first-use-v2", "callauth": _organ_status(_callauth, "callauth", "callauth_status"), "silenttech": _organ_status(_silenttech, "silenttech", "silenttech_status"), "glassfx": _organ_status(_glassfx, "glassfx", "glassfx_status"), "jianghu": _organ_status(_jianghu, "jianghu", "jianghu_status"), "office": office_status(), "charts": chart_status(), "system_organs": "schedules+goals+calendar+import+activity-v1", "offline": "pwa-shell+local-brain+outbox-sync-v1", "support": "tickets+instant-diagnosis+admin-v1", "telegram":"per-user-botfather-webhook-linkcode-v1","byok":"per-user-key-vault-ladder-v1","nav":"seamless-v1+door-fresh-chat-v1","guest_isolation":"owner-github-hidden+job-activity-feed-v1","doors_inline":"deliverable-in-chat+money-ask-amount-v1","grid":"grid-v2-8px-rhythm", "refill_organs": "files+schedule-jobs+organs-ui+generic-connectors-v1", "dx_di": "api-keys+webhooks+docs-registry+traces+insights+design-tokens-v1", "design_system": "devon-design-system-v2+tokens-3tier+contrast-aa+target44+screenshot-checklist-v1", "background": background_status(), "automation": automation_status(), "push": "web-push-vapid", "browser": browser_status(), "real_browser": "cdp-chrome-navigate-click-type-tabs-screenshot-forms-downloads-v1+devtools-snapshot-network-audit-waitfor-fillform+final2-live-cdp-devtools-inputvalue-wait", "gemini_toolkit": toolkit_status(), "mined": "firecrawl+harness+headroom+claude-mem+context7+graphify+n8n+spec-qa-skills-v1", "home": home_status(), "motion": _organ_status(_motion, "motion", "motion_status"), "connector": connector_status(), "connector_proof": connector_proof_status(), "connector_honesty": "github-signed-fresh-receipt+operator-fresh-only-v1", "automation_honesty": "fail-closed-env+signed-first-wake-v1",
-                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "memory_controls": memory_controls_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
+                             "shape_guard": _shape_guard.shape_guard_status(), "streaming": progress_status(), "authority_checkpoints": authority_checkpoint_status(), "memory_controls": memory_controls_status(), "delegate_receipts": delegate_receipts_status(), "cold_start": _honesty.cold_start_status(globals().get("_BOOT_AT"), brain_live_cached(), MOCK), "perf": "gzip+etag+keepalive+lite-health-v1", "perf_stats": perf_stats(), "architecture": _arch})
         elif path == "/api/judge":
             q = {k: v[0] for k, v in
                  urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).items()}
@@ -70095,5 +70095,318 @@ def _html_bundle():
         raw = page.encode()
         gz = gzip.compress(raw, 6)
         etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag
+
+
+# frontier-delegate8: delegate receipts UX. Broken before:
+# receipts existed on rows and the brief surfaced recent
+# verified ones, but the Delegate queue card rendered every
+# stored receipt inline (hash/outcome/summary) with no
+# verified/invalid distinction -- a tampered summary showed
+# exactly like proof -- and there was no receipts list,
+# detail, search/filter, or one-tap verify; 'delegate
+# receipts' was unrouted and verify accepted substring refs.
+# Fixed generically (any executor/outcome, no lexicon): one
+# delegate_receipts_ux descriptor list recomputes every
+# receipt hash, names verified vs invalid (invalid is never
+# proof), chain linkage, executor, external/proof_ref,
+# artifact, stamps and attempts, with query/filter/limit.
+# The same descriptors drive state, brief counts, chat
+# ('delegate receipts [query]', 'delegate receipt <id>',
+# 'verify delegate receipt <id>' exact-id only) and a
+# Delegate receipts card section with one-tap Verify via
+# POST /api/authority verify_receipt (exact id, no bulk,
+# verify mutates nothing). Health delegate-receipts-v1,
+# live false. Landed != live.
+_DELEGATE_RECEIPT_FILTERS = (
+    "verified", "invalid", "external", "local", "done",
+    "blocked", "failed", "waiting_approval")
+def _delegate_receipt_descriptor(me, row, hashes):
+    rc = row.get("receipt") or {}
+    v = delegate_verify_receipt(me, row["id"])
+    valid = bool(v.get("valid"))
+    prev = str(rc.get("prev_hash") or "")
+    linked = (not prev) or prev in hashes
+    external = rc.get("external") is True
+    proof = _frontier_clean(rc.get("proof_ref"), 60)
+    if _secret_shaped(proof):
+        proof = ""
+    summary = _frontier_clean(rc.get("summary"), 160)
+    if _secret_shaped(summary):
+        summary = "[redacted]"
+    status = ("invalid" if not valid else
+              "chain_unlinked" if not linked else "verified")
+    return {
+        "id": row["id"], "text": row["text"],
+        "state": row["state"],
+        "authority_required": row["authority_required"],
+        "attempts": row.get("attempts") or 0,
+        "outcome": rc.get("outcome") or "",
+        "summary": summary,
+        "executor": rc.get("executor") or "delegate-executor",
+        "external": external, "proof_ref": proof,
+        "proof_missing": bool(external and not proof),
+        "artifact_id": rc.get("artifact_id") or "",
+        "started": rc.get("started") or "",
+        "finished": rc.get("finished") or "",
+        "hash": str(rc.get("hash") or "")[:12],
+        "prev_hash": prev[:12],
+        "verified": valid, "chain_linked": linked,
+        "proof_status": status,
+        "reason": v.get("reason") or "",
+        "options": ["verify"], "live": False}
+def delegate_receipts_ux(me, query=None, filter=None,
+                         limit=20):
+    """Every receipt, recomputed. Invalid is labelled, never
+    surfaced as proof; query/filter only narrow the list."""
+    rows = _delegate_rows(me)
+    hashes = {str((r.get("receipt") or {}).get("hash") or "")
+              for r in rows if r.get("receipt")}
+    descs = []
+    for i, r in enumerate(rows):
+        if r.get("receipt"):
+            d = _delegate_receipt_descriptor(me, r, hashes)
+            d["_i"] = i
+            descs.append(d)
+    descs.sort(key=lambda d: (d["finished"], d["_i"]),
+               reverse=True)
+    counts = {
+        "total": len(descs),
+        "verified": sum(1 for d in descs if d["verified"]),
+        "invalid": sum(1 for d in descs if not d["verified"]),
+        "chain_unlinked": sum(
+            1 for d in descs if d["proof_status"]
+            == "chain_unlinked"),
+        "external": sum(1 for d in descs if d["external"]),
+        "proof_missing": sum(
+            1 for d in descs if d["proof_missing"]),
+        "no_receipt": sum(1 for r in rows
+                          if not r.get("receipt"))}
+    for oc in _DELEGATE_RECEIPT_OUTCOMES:
+        counts[oc] = sum(1 for d in descs
+                         if d["outcome"] == oc)
+    filt = str(filter or "").strip().lower()
+    q = re.sub(r"\s+", " ", str(query or "")).strip().lower()
+    if not filt and q in _DELEGATE_RECEIPT_FILTERS:
+        filt, q = q, ""
+    shown = descs
+    if filt in _DELEGATE_RECEIPT_FILTERS:
+        if filt == "verified":
+            shown = [d for d in shown if d["verified"]]
+        elif filt == "invalid":
+            shown = [d for d in shown if not d["verified"]]
+        elif filt == "external":
+            shown = [d for d in shown if d["external"]]
+        elif filt == "local":
+            shown = [d for d in shown if not d["external"]]
+        else:
+            shown = [d for d in shown if d["outcome"] == filt]
+    elif filt:
+        shown = []
+    if q:
+        shown = [d for d in shown if q in " ".join([
+            d["id"], d["text"], d["state"], d["outcome"],
+            d["summary"], d["executor"], d["artifact_id"],
+            d["proof_ref"], d["hash"]]).lower()]
+    try:
+        limit = max(1, min(50, int(limit or 20)))
+    except Exception:
+        limit = 20
+    out_rows = []
+    for d in shown[:limit]:
+        d = dict(d); d.pop("_i", None); out_rows.append(d)
+    return {"version": "delegate-receipts-v1",
+            "counts": counts, "rows": out_rows,
+            "shown": len(out_rows), "matched": len(shown),
+            "truncated": max(0, len(shown) - len(out_rows)),
+            "query": q, "filter": filt,
+            "exact_id_only": True, "bulk_verify": False,
+            "live": False}
+def delegate_receipts_status():
+    return {"version": "delegate-receipts-v1",
+            "verified_vs_invalid": True,
+            "chain_linkage_named": True,
+            "one_tap_verify": True, "exact_id_only": True,
+            "bulk_verify": False, "live": False}
+def delegate_receipt_action(me, ref, action="verify"):
+    """Exact-id verify/detail. Mutates nothing; substring,
+    text and bulk refs refuse."""
+    action = str(action or "verify").strip().lower()
+    if action not in ("verify", "detail", "verify_receipt",
+                      "receipt_detail"):
+        return {"ok": False, "reason": "unknown_action",
+                "live": False}
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home",
+                "live": False}
+    rid = str(ref or "").strip()
+    if rid.lower() in ("all", "*", "everything"):
+        return {"ok": False, "reason": "bulk_refused",
+                "live": False}
+    ux = delegate_receipts_ux(me, limit=50)
+    row = next((d for d in ux["rows"] if d["id"] == rid),
+               None)
+    if row is None:
+        known = {r["id"] for r in _delegate_rows(me)}
+        return {"ok": False,
+                "reason": ("no_receipt" if rid in known
+                           else "not_found_exact_id_only"),
+                "live": False}
+    return {"ok": True, "action": "verify",
+            "valid": row["verified"], "receipt": row,
+            "counts": ux["counts"], "live": False}
+def _delegate_receipts_text(me, query=None):
+    ux = delegate_receipts_ux(me, query=query)
+    c = ux["counts"]
+    if not c["total"]:
+        return ("No delegate receipts yet — run the delegate "
+                "queue and each attempt leaves a receipt "
+                "here, verified or honestly invalid.")
+    lines = ["Delegate receipts: " + str(c["verified"])
+             + " verified, " + str(c["invalid"])
+             + " invalid, " + str(c["total"]) + " total"
+             + (", " + str(c["chain_unlinked"])
+                + " chain-unlinked"
+                if c["chain_unlinked"] else "")
+             + ". Invalid receipts are not proof."]
+    for d in ux["rows"][:10]:
+        mark = ("✓ verified" if d["proof_status"]
+                == "verified" else
+                "⚠ chain unlinked" if d["proof_status"]
+                == "chain_unlinked" else "✕ INVALID")
+        lines.append(
+            mark + " [" + d["id"] + "] " + d["text"]
+            + " — " + d["outcome"] + ": " + d["summary"]
+            + " (" + d["executor"]
+            + (", external proof " + d["proof_ref"]
+               if d["external"] and d["proof_ref"] else
+               ", external, proof missing"
+               if d["proof_missing"] else ", local")
+            + (", artifact " + d["artifact_id"]
+               if d["artifact_id"] else "")
+            + (", finished " + d["finished"]
+               if d["finished"] else "")
+            + ", receipt " + d["hash"] + "…)")
+    if ux["truncated"]:
+        lines.append("…and " + str(ux["truncated"])
+                     + " more — narrow with 'delegate "
+                       "receipts <word>' or 'delegate "
+                       "receipts invalid'.")
+    lines.append("Verify one exactly: 'verify delegate "
+                 "receipt <id>'.")
+    return "\n".join(lines)
+_delegate_chat_prev_d8 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    m = re.match(r"delegate receipts(?:\s+(.+))?$", norm)
+    if m:
+        return _delegate_receipts_text(me, m.group(1)), \
+            "delegate.receipts"
+    m = re.match(r"(?:verify delegate receipt|"
+                 r"delegate receipt)\s+(\S+)$", norm)
+    if m:
+        out = delegate_receipt_action(me, m.group(1))
+        if not out.get("ok"):
+            return ("Couldn't verify that receipt ("
+                    + str(out.get("reason"))
+                    + ") — exact delegate id only, no bulk. "
+                      "Say 'delegate receipts' for the "
+                      "list."), "delegate.receipts"
+        d = out["receipt"]
+        head = ("Receipt verified — hash chain recomputes"
+                if d["proof_status"] == "verified" else
+                "Receipt hash recomputes but its chain "
+                "link is missing — treat with care"
+                if d["proof_status"] == "chain_unlinked"
+                else "Receipt INVALID — hash mismatch, "
+                     "not proof")
+        return (head + ": [" + d["id"] + "] " + d["text"]
+                + " — " + d["outcome"] + ": "
+                + d["summary"] + " (" + d["executor"]
+                + (", external proof " + d["proof_ref"]
+                   if d["external"] and d["proof_ref"]
+                   else ", external, proof missing"
+                   if d["proof_missing"] else ", local")
+                + (", artifact " + d["artifact_id"]
+                   if d["artifact_id"] else "")
+                + ", attempts " + str(d["attempts"])
+                + ", receipt " + d["hash"] + "…"
+                + (", prev " + d["prev_hash"] + "…"
+                   if d["prev_hash"] else "")
+                + ")."), "delegate.receipts"
+    return _delegate_chat_prev_d8(me, msg, low)
+_state_of_prev_d8 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_d8(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict):
+        ux = delegate_receipts_ux(me)
+        st["delegate_ledger"]["receipt_ux"] = ux
+        by_id = {d["id"]: d for d in
+                 delegate_receipts_ux(me, limit=50)["rows"]}
+        for r in st["delegate_ledger"].get("rows") or []:
+            d = by_id.get(r.get("id"))
+            if d:
+                r["receipt_verified"] = d["verified"]
+                r["receipt_proof_status"] = \
+                    d["proof_status"]
+    return st
+_frontier_brief_prev_d8 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_d8(me, browser_tz, now=now)
+    ux = delegate_receipts_ux(me)
+    b["delegate_receipt_ux"] = {
+        "version": ux["version"], "counts": ux["counts"],
+        "rows": ux["rows"][:3], "live": False}
+    return b
+_authority_action_prev_d8 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref=""):
+    """Receipt verify/list ride the owner authority door:
+    POST /api/authority verify_receipt|list_receipts,
+    exact id only, never bulk, verify mutates nothing."""
+    act = str(action or "").strip().lower()
+    if act not in ("verify_receipt", "receipt_detail",
+                   "list_receipts", "delegate_receipts"):
+        return _authority_action_prev_d8(
+            action, session, owner_key, ref)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if act in ("list_receipts", "delegate_receipts"):
+            result = {"ok": True, "action": act,
+                      "receipts": delegate_receipts_ux(
+                          me, query=ref or None)}
+        else:
+            result = delegate_receipt_action(me, ref)
+            if not result.get("ok"):
+                raise ValueError(
+                    "receipt verify refused: "
+                    + str(result.get("reason")
+                          or "unknown"))
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["delegate_receipt_result"] = result
+        return st
+_DELEGATE_RECEIPTS_CARD_JS = r"""
+<script>
+(function(){function renderReceipts(st){var el=document.getElementById("delegatecard");if(!el)return;var ux=st&&st.delegate_ledger&&st.delegate_ledger.receipt_ux;if(!ux||!ux.rows||!ux.rows.length)return;var c=ux.counts||{};var rows=ux.rows.map(function(d){var mark=d.proof_status==="verified"?"✓ verified":d.proof_status==="chain_unlinked"?"⚠ chain unlinked":"✕ INVALID — not proof";var meta=[d.executor,d.external?(d.proof_ref?"external proof "+d.proof_ref:"external, proof missing"):"local"];if(d.artifact_id)meta.push("artifact "+d.artifact_id);if(d.finished)meta.push("finished "+d.finished);meta.push("receipt "+d.hash+"…");return '<div class="item"><b>'+esc(d.text)+'</b> — '+esc(mark)+'<div class="muted">['+esc(d.id)+'] '+esc(d.outcome)+': '+esc(d.summary)+'</div><div class="muted">'+esc(meta.join(" · "))+'</div><div class="rowbtns"><button class="mini" type="button" data-receipt-action="verify_receipt" data-receipt-id="'+esc(d.id)+'">Verify receipt</button></div></div>'}).join("");el.innerHTML+='<section class="card"><h2>Delegate receipts</h2><div class="muted">'+(c.verified||0)+' verified · '+(c.invalid||0)+' invalid · '+(c.total||0)+' total — invalid receipts are not proof. Say “delegate receipts invalid” to filter.</div>'+rows+'</section>';el.querySelectorAll("[data-receipt-action]").forEach(function(b){b.onclick=async function(){b.disabled=true;try{var out=await apiPost("/api/authority",{action:b.dataset.receiptAction,id:b.dataset.receiptId});if(out&&!out._genStale)render(out);var r=out&&out.delegate_receipt_result;toast(r&&r.valid?"Receipt verified":"Receipt INVALID — not proof")}catch(e){toast(e.message);b.disabled=false}}})}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderReceipts(st)}}window.renderDelegateReceipts=renderReceipts})() ;
+</script>
+"""
+_html_bundle_prev_d8 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_d8()
+    if "data-receipt-action" not in page:
+        page = page.replace(
+            "</body>",
+            _DELEGATE_RECEIPTS_CARD_JS + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] \
+            + '"'
         globals()["HTML"] = page
     return page, gz, etag
