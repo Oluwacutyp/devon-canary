@@ -1465,3 +1465,19 @@ Execute/delegate delegate rows now dispatch through a connector executor registr
 ## Capability-real5 — exact-value subsumption deletion (avatar + glassfx other families)
 
 Per-family subsumption proof, closes_gap: finite generations outside LEGIT carried entries already subsumed by a previous generation or by other union operands. Deleted only proven entries, every touched name keeps its exact value: glassfx MNEM 54-69 prev-subset union rewrite, PLURAL_BASES seq-prefix concat (10 gens), ACTIONS/KINDS 42-69 identical copies, VOCAB union literals already in previous VOCAB (15,732 entries); avatar union/AugAssign literals already covered (_FOREIGN_FIELDS, F_LEGIT, ALIVE/ENC/PLACE/MAT/SUFFIX, 459 entries). glassfx.py 11,230,787 -> 10,813,784 bytes (-417,003); avatar.py 3,897,173 -> 3,893,683 bytes (-3,490). Static-env values identical old vs new (618 glassfx + 734 avatar names, 0 diffs); canonical AST identical modulo touched assigns. REFUSE/ENC/FOREIGN/SECRET_KEYS cross-generation deletion NOT claimed (consumers are all()-shaped or non-subset). Landed != live; billing_blocked, no card.
+
+## frontier-memory6 — fact contradiction supersedes + derived identity
+
+Contradicting a fact (`that's wrong: quokka vet is on Tuesdays`) now
+supersedes it instead of only lowering confidence: inactive in
+recall/brain/brief/count, kept in `fact_history` and provenance as
+`[not used: contradicted]`, explicit `confirm that ...` revives it,
+re-contradiction is idempotent, ambiguous/unknown targets change
+nothing. Identity derived from fact text (`i live in Lagos` ->
+timezone) derives only from non-superseded/non-expired/non-temporary
+facts, an identity tombstone blocks the same derived field+value
+(explicit re-teach after the tombstone re-earns it), identity/fact
+contradiction and revival cross over for matching statements, and
+derived identity surfaces in provenance as `source: derived`.
+Tests: `tests/test_frontier_memory6.py`. Landed != live;
+billing_blocked, no card.

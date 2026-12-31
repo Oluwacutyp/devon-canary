@@ -59548,3 +59548,272 @@ def _game(me):
         me["game"] = {}
     g = _game_f95(me)
     return _f95_sanitise(me, g)
+
+
+# frontier-memory6: fact contradiction supersedes + derived
+# identity. Broken before (frontier-memory5 residuals):
+# contradicting a fact only multiplied confidence by 0.7 -- a
+# fact the owner explicitly said was wrong stayed active in
+# recall/brain/brief/count at ~0.66; and identity derived from
+# fact text (_facts17: name/timezone from "i live in Lagos")
+# had no meta, so contradicting the identity (or the fact)
+# left the derived value driving greeting/timezone. Fixed
+# generically (any fact/field/value, no lexicon): contradiction
+# supersedes the fact (inactive everywhere, history + row
+# tombstone surfaced [not used: contradicted], explicit confirm
+# revives, re-contradiction idempotent, ambiguous/unknown
+# change nothing); identity<->fact contradiction/revival cross
+# over for matching identity statements; _facts17 derives only
+# from non-superseded/non-expired/non-temporary facts and an
+# identity tombstone blocks the same derived field+value
+# (explicit re-teach after the tombstone re-earns it); derived
+# identity surfaces in provenance as source=derived.
+def _fact_superseded(f):
+    return bool(isinstance(f, dict) and
+                f.get("superseded") in (True, 1, "true", "yes"))
+_fact_active_mem6_prev = _fact_active
+def _fact_active(f, now=None, thread_id=None):
+    if _fact_superseded(f):
+        return False
+    return _fact_active_mem6_prev(f, now, thread_id)
+_fact_row_mem6_prev = _fact_row
+def _fact_row(f, now=None, thread_id=None):
+    row = _fact_row_mem6_prev(f, now, thread_id)
+    row["field"] = "memory"
+    row["superseded"] = _fact_superseded(f)
+    if row["superseded"]:
+        row["active"] = False
+        row["excluded_reason"] = "contradicted"
+        row["superseded_at"] = (f.get("superseded_at")
+                                if isinstance(f, dict) else None)
+        row["why"] = "you contradicted it; superseded, not used"
+    return row
+def _mark_fact_superseded(me, f, stamp):
+    """Supersede one stored fact dict in place. Idempotent:
+    already-superseded facts gain no count/history."""
+    if not isinstance(f, dict) or _fact_superseded(f):
+        return False
+    f["superseded"] = True
+    f["superseded_at"] = stamp
+    f["contradictions"] = _fact_contradictions(f) + 1
+    f["last_contradicted"] = stamp
+    hist = me.setdefault("fact_history", [])
+    if isinstance(hist, list):
+        hist.append({"field": "memory",
+                     "was": ("[redacted]" if _secret_shaped(
+                         _fact_text(f)) else _fact_text(f)),
+                     "now": "", "t": stamp,
+                     "reason": "contradicted"})
+        me["fact_history"] = hist[-100:]
+    return True
+def _matching_statement_facts(me, field, value):
+    out = []
+    for f in _fact_list(me):
+        stmt = _identity_statement(_fact_text(f), me)
+        if stmt and stmt[0] == field and \
+                _norm_fact_text(stmt[1]) == _norm_fact_text(value):
+            out.append(f)
+    return out
+def _cross_supersede_facts(me, field, value, stamp):
+    n = 0
+    for f in _matching_statement_facts(me, field, value):
+        if isinstance(f, dict):
+            n += 1 if _mark_fact_superseded(me, f, stamp) else 0
+        else:
+            # legacy bare-string fact: upgrade then supersede
+            facts = _fact_list(me)
+            for i, x in enumerate(facts):
+                if x is f or x == f:
+                    facts[i] = {"text": _fact_text(f),
+                                "source": "taught"}
+                    me["facts"] = facts
+                    n += 1 if _mark_fact_superseded(
+                        me, facts[i], stamp) else 0
+                    break
+    return n
+def _cross_revive_facts(me, field, value, stamp):
+    n = 0
+    for f in _matching_statement_facts(me, field, value):
+        if isinstance(f, dict) and _fact_superseded(f):
+            f["superseded"] = False
+            f["revived_at"] = stamp
+            f["corroborations"] = _fact_corroborations(f) + 1
+            f["last_confirmed"] = stamp
+            n += 1
+    return n
+def corroborate_fact(me, text, kind="confirm", thread_id=None,
+                     now=None):
+    """Confirm/contradict a stored fact by exact normalized text
+    (unique substring fallback). Contradiction supersedes: the
+    fact goes inactive everywhere (recall/brain/brief/count/
+    derived identity), history keeps provenance, explicit
+    confirm revives it. Matching identity statements cross
+    over: contradicting 'i live in Lagos' also supersedes a
+    stored city=Lagos, confirming revives a tombstoned one.
+    Ambiguous/unknown targets change nothing."""
+    if not isinstance(me, dict): return None
+    want = _norm_fact_text(text)
+    if not want: return None
+    facts = _fact_list(me)
+    idx = [i for i, f in enumerate(facts)
+           if _norm_fact_text(_fact_text(f)) == want]
+    if not idx:
+        idx = [i for i, f in enumerate(facts)
+               if want in _norm_fact_text(_fact_text(f))]
+        if len(idx) != 1:
+            return None
+    tid = _mem_thread(me, thread_id)
+    if tid and len(idx) > 1:
+        scoped = [i for i in idx
+                  if _fact_thread_id(facts[i]) == tid]
+        if scoped: idx = scoped
+    contra = str(kind).lower().startswith("contra") or \
+        str(kind).lower() in ("dispute", "wrong")
+    if len(idx) > 1:
+        # Duplicate texts: contradict the live copy, confirm
+        # revives the superseded copy when no live copy exists.
+        live = [i for i in idx if not _fact_superseded(facts[i])]
+        dead = [i for i in idx if _fact_superseded(facts[i])]
+        idx = [live[0]] if live else [dead[0]]
+    i = idx[0]
+    f = facts[i]
+    if not isinstance(f, dict):
+        f = {"text": _fact_text(f), "source": "taught"}
+        facts[i] = f
+        me["facts"] = facts
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    stmt = _identity_statement(_fact_text(f), me)
+    if contra:
+        if _fact_superseded(f):
+            row = _fact_row(f, now, tid or None)
+            return row  # idempotent, no double count/history
+        _mark_fact_superseded(me, f, stamp)
+        if stmt:
+            ident = me.get("identity") \
+                if isinstance(me.get("identity"), dict) else {}
+            if _norm_fact_text(ident.get(stmt[0], "")) == \
+                    _norm_fact_text(stmt[1]):
+                supersede_identity(me, stmt[0], now, thread_id)
+        row = _fact_row(f, now, tid or None)
+        return row
+    revived = _fact_superseded(f)
+    if revived:
+        f["superseded"] = False
+        f["revived_at"] = stamp
+    f["corroborations"] = _fact_corroborations(f) + 1
+    f["last_confirmed"] = stamp
+    if stmt and _identity_tombstone(me, stmt[0]) and \
+            _norm_fact_text(_identity_tombstone(
+                me, stmt[0])["superseded_value"]) == \
+            _norm_fact_text(stmt[1]):
+        _revive_identity(me, stmt[0], now, thread_id)
+    row = _fact_row(f, now, tid or None)
+    if revived:
+        row["revived"] = True
+    return row
+_corroborate_identity_mem6_prev = corroborate_identity
+def corroborate_identity(me, target, kind="confirm", now=None,
+                         thread_id=None):
+    """Memory5 identity supersede/revive, plus cross-over to
+    facts stating the same field+value so derived identity and
+    recall cannot keep using what was contradicted."""
+    row = _corroborate_identity_mem6_prev(me, target, kind, now,
+                                          thread_id)
+    if row is None or not isinstance(me, dict):
+        return row
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    if row.get("superseded"):
+        _cross_supersede_facts(me, row["field"], row["value"],
+                               stamp)
+    elif row.get("replaced") and row.get("superseded_from"):
+        _cross_supersede_facts(me, row["field"],
+                               row["superseded_from"], stamp)
+    elif row.get("revived"):
+        _cross_revive_facts(me, row["field"], row["value"],
+                            stamp)
+    return row
+_facts17_mem6_prev = _facts17
+def _facts17(me):
+    """Derived identity only from usable facts: superseded,
+    expired and temporary facts derive nothing; an identity
+    tombstone blocks the same derived field+value unless an
+    active matching statement was re-taught after it."""
+    if not isinstance(me, dict):
+        return _facts17_mem6_prev(me)
+    usable = []
+    for f in _fact_list(me):
+        if _fact_superseded(f) or _fact_temporary(f):
+            continue
+        exp = _mem_expiry(f)
+        if exp is not None and exp < _mem_now(None):
+            continue
+        usable.append(f)
+    me2 = dict(me)
+    me2["facts"] = usable
+    out = dict(_facts17_mem6_prev(me2))
+    for field in list(out):
+        tomb = _identity_tombstone(me, field)
+        if tomb is None:
+            continue
+        if _norm_fact_text(out[field]) != _norm_fact_text(
+                tomb["superseded_value"]):
+            continue
+        # Explicit re-teach after the tombstone re-earns it.
+        re_taught = False
+        for f in usable:
+            stmt = _identity_statement(_fact_text(f), me)
+            if stmt and stmt[0] == field and \
+                    _norm_fact_text(stmt[1]) == \
+                    _norm_fact_text(out[field]) and \
+                    isinstance(f, dict) and \
+                    str(f.get("t") or "") > \
+                    str(tomb.get("superseded_at") or ""):
+                re_taught = True
+                break
+        if not re_taught:
+            out.pop(field, None)
+    return out
+_identity_provenance_mem6_prev = identity_provenance
+def identity_provenance(me, now=None, thread_id=None):
+    """Stored identity provenance plus derived identity
+    (source=derived) for fields not stored/tombstoned, so
+    greeting/timezone/brain derivation is visible, not magic."""
+    prov = _identity_provenance_mem6_prev(me, now, thread_id)
+    if isinstance(me, dict):
+        known = {r["field"] for r in
+                 prov["active"] + prov["inactive"]}
+        try:
+            derived = _facts17(me)
+        except Exception:
+            derived = {}
+        for field in sorted(derived):
+            if field in known or not derived[field]:
+                continue
+            row = _identity_row(me, field, derived[field], now,
+                                thread_id)
+            row["source"] = "derived"
+            row["confidence"] = 0.75
+            row["confidence_band"] = _confidence_band(0.75)
+            row["use_policy"] = _confidence_policy(0.75)
+            row["active"] = True
+            row["excluded_reason"] = None
+            row["derived"] = True
+            row["why"] = "derived from a stored fact"
+            prov["active"].append(row)
+        prov["active"].sort(key=lambda r: r["field"])
+        prov["counts"] = {"active": len(prov["active"]),
+                          "inactive": len(prov["inactive"])}
+    return prov
+_why_used_mem6_prev = _why_used_text
+def _why_used_text(me, query, thread_id=None):
+    hits = _why_used_mem6_prev(me, query, thread_id)
+    if isinstance(me, dict):
+        for r in identity_provenance(me, thread_id=thread_id)["active"]:
+            if r.get("derived"):
+                hits = [h.replace(
+                    f"your {r['field']} is {r['value']} — I use it "
+                    "because you taught me",
+                    f"your {r['field']} is {r['value']} — I use it "
+                    "because it is derived from a stored fact")
+                    for h in hits]
+    return hits
