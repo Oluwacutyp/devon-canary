@@ -1358,3 +1358,5 @@ Devon briefs now rank open tasks/reminders overdue > due today > due soon > unda
 ## Capability-real1 — shared shape guard
 
 `shape_guard.py` (shape-guard-v1) generalizes promptz189's structural rules into one engine used by `app.clean_reply`, motion captions, and browser mirror `SHAPE_GUARD_JS`: labelled private/secret values redact in place for any qualifier/kind, public-code shapes keep verbatim. Landed != live; billing_blocked, no card (Anu 2026-12-30).
+
+Team system gate v3 (review3, Merlin challenge): treadmill <=0.34, real progress >=0.34 across >=2 buckets, evidence audit over diffs catches renamed lexicon slices, finite guard lists must shrink via shape engine or name closes_gap, plan 1-7 named owners verified. Canary motion.py finite registry/exact-keep lists deleted by shape rules (-576KB). Landed is not live.

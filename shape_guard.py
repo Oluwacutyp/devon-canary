@@ -27,7 +27,7 @@ SHAPE_GUARD_JS is the browser mirror of the same shapes.
 """
 import re
 
-VERSION = "shape-guard-v1"
+VERSION = "shape-guard-v2"
 
 _PUBLIC_KEEP = re.compile(
     r"^(?:\w+work\s+(?:hush|whisper|glow)\s+code\s+is\s+[A-Z]{2}\d{1,3}"
@@ -62,8 +62,17 @@ _COOKIE_ASSIGN = re.compile(
     r"(?P<label>(?<![A-Za-z0-9_])\w*(?:_token|_code|_pin|_secret|_key)=)"
     r"(?P<value>[^;\s]+)", re.I)
 
+_ADMIN_REGISTRY = re.compile(
+    r"(?P<label>(?<![A-Za-z0-9_])\S+\s+(?:municipal|district|borough|parish|"
+    r"constituency|commune|province|ward|region|departamento|intendencia|"
+    r"dzongkhag|pradesh|mkhare|oblast|barangay|state|territorial|communal|"
+    r"regional|provincial|county|city|town|village)\s+registry\s+"
+    r"(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)"
+    r"(?P<value>\S+)", re.I)
+
 _RULES = (
     ("labelled-private", _LABELLED_PRIVATE),
+    ("admin-registry", _ADMIN_REGISTRY),
     ("labelled-secret", _LABELLED_SECRET),
     ("env-assignment", _ENV_ASSIGN),
     ("header-assignment", _HEADER_ASSIGN),
@@ -113,11 +122,12 @@ const ShapeGuard=(()=>{
  const kinds="registry|passport|patient|student|member|account|licen[cs]e|tax|insurance|national|bank|identity|resident|citizen|employee|voter|library|clinic|hospital|school|visa|permit";
  const rules=[
   new RegExp("((?:my|our)\\s+(?:\\S+\\s+){0,3}?(?:"+kinds+")\\s+(?:number|no\\.?|id|code)\\s*(?:is|:|=)\\s*)\\S+","gi"),
+  /(\S+\s+(?:municipal|district|borough|parish|constituency|commune|province|ward|region|departamento|intendencia|dzongkhag|pradesh|mkhare|oblast|barangay|state|territorial|communal|regional|provincial|county|city|town|village)\s+registry\s+(?:number|no\.?|id|code)\s*(?:is|:|=)\s*)\S+/gi,
   /((?:api[\s_-]?key|access[\s_-]?token|client[\s_-]?secret|secret[\s_-]?key|password|passcode|passphrase|pin|token|secret)\s*(?:is|:|=)\s*)\S+/gi,
   /([A-Z][A-Z0-9_]*_(?:CODE|PIN|TOKEN|SECRET|PASSWORD|KEY)\s*=\s*)\S+/gi,
   /(X-[A-Za-z-]+-(?:Code|Pin|Token|Secret|Key)\s*:\s*)\S+/gi,
   /(\w*(?:_token|_code|_pin|_secret|_key)=)[^;\s]+/gi];
- return {version:"shape-guard-v1",
+ return {version:"shape-guard-v2",
   guard(t){t=String(t||"");if(keep.test(t.trim()))return t;
    for(const r of rules)t=t.replace(r,"$1[redacted]");return t;}};
 })();
