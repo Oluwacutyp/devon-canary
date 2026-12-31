@@ -1,4 +1,4 @@
-"""merlin-challenge50: _CORE32/_MULTI33 deleted; honesty-v48.
+"""merlin-challenge50: _CORE32/_MULTI33 deleted; honesty-v49.
 
 Comparison connectors are generic shapes: 'as against' and
 '(in|by) <noun> with/to' ('by comparison with') split in a
@@ -14,7 +14,7 @@ import honesty
 
 class Coverage50(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v48")
+        self.assertEqual(honesty.VERSION, "honesty-v49")
 
     def test_comparison_connector_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

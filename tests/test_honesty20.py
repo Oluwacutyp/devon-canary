@@ -1,4 +1,4 @@
-"""merlin-challenge20: _CORE62/_MULTI63 deleted; honesty-v48.
+"""merlin-challenge20: _CORE62/_MULTI63 deleted; honesty-v49.
 
 Generic fix: foothills is a descriptive segment boundary in
 multi_anchor_zones (and an exact qualified-key ending) like
@@ -28,7 +28,7 @@ class FoothillsBoundary(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v48")
+        self.assertEqual(honesty.VERSION, "honesty-v49")
 
     def test_foothills_plateau_pair(self):
         self.assertEqual(
