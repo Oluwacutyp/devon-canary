@@ -3269,3 +3269,17 @@ merlin-challenge50: comparison connectors `as against` and `(in|by) <noun> with/
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty50.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge51 — delete _CORE31/_MULTI32 phrase tables
+
+Next delete-bytes generation after merlin-challenge50: the `_CORE31`
+and `_MULTI32` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: airport-code places resolve through
+`exact_zone` airport-tail, local-time vocative tails through
+`local_time_tail`, descriptive places through
+`anchor_zone`/`qualified_zone`, and two-segment phrases through
+`multi_anchor_zones` (whatever connector joins them).
+merlin-challenge51: accompaniment connectors adverb + with, along with and at the <word> <word> as are generic shapes in multi_anchor_zones priority pass; both segments must resolve; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty51.py`.
+Landed != live; billing_blocked, no card.
