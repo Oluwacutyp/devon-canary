@@ -55616,6 +55616,79 @@ def game_action(action, session="", owner_key="", bet=100, mines=3,
     return _game_action_f75(action, session, owner_key, bet, mines,
                             tile, qty, num, item)
 
+# fix85: inventory/ticket stack growth + forged-state bounds.
+# Shop buys appended consumables and tickets without any cap,
+# re-buying an owned title charged full price again, and
+# corrupt/forged game state (string inventory/tickets, huge
+# inventory lists, 1e9 tickets, 1e12 jackpot pool) crashed the
+# streak/buy paths or passed unbounded into the surface and the
+# persisted home. Cap consumables per item and tickets held,
+# refuse at-cap and owned-title buys without charging, and
+# sanitise game state on every _game access (restart-safe: the
+# sanitised state is what the next save_home persists).
+_F85_ITEM_CAP = 20
+_F85_TICKET_CAP = 50
+_F85_POOL_CAP = 1000000
+_F85_CONSUMABLES = ("streak freeze", "image variation")
+def _f85_int(v, default=0):
+    if isinstance(v, bool):
+        return default
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return default
+def _f85_sanitise(g):
+    inv = g.get("inventory")
+    clean = []
+    if isinstance(inv, list):
+        for name in _F85_CONSUMABLES:
+            clean += [name] * min(_F85_ITEM_CAP, inv.count(name))
+    g["inventory"] = clean
+    g["tickets"] = max(0, min(_F85_TICKET_CAP, _f85_int(g.get("tickets"))))
+    g["jackpot"] = max(0, min(_F85_POOL_CAP,
+                              _f85_int(g.get("jackpot"), 10000)))
+    if not isinstance(g.get("title"), str):
+        g["title"] = ""
+    return g
+_game_f85 = _game
+def _game(me):
+    return _f85_sanitise(_game_f85(me))
+_game_command_f85 = _game_command
+def _game_command(me, msg, low):
+    t = low.strip().rstrip(".!") if isinstance(low, str) else ""
+    m = re.match(r"buy (.+)$", t)
+    if m:
+        want = m.group(1).strip()
+        item = next((x for x in _GAME_SHOP
+                     if want in x[0] or x[0].endswith(want)), None)
+        if item:
+            name = item[0]
+            g = _game(me)
+            if name.startswith("title: ") and \
+                    g["title"] == name.replace("title: ", ""):
+                return (f"You already wear the {g['title']} title "
+                        "\u2014 no charge. Pick another title or "
+                        "spend coins elsewhere."
+                        + _next(["game shop", "/game"])), "game.buy"
+            if name == "jackpot ticket" and \
+                    g["tickets"] >= _F85_TICKET_CAP:
+                return (f"Ticket cap reached ({_F85_TICKET_CAP} held) "
+                        "\u2014 no charge. Say 'jackpot draw' to "
+                        "play one first."
+                        + _next(["jackpot draw", "game shop", "/game"])), \
+                    "game.buy"
+            if name in _F85_CONSUMABLES and \
+                    g["inventory"].count(name) >= _F85_ITEM_CAP:
+                return (f"{name} cap reached ({_F85_ITEM_CAP} held) "
+                        "\u2014 no charge. Use one before buying more."
+                        + _next(["game shop", "/game"])), "game.buy"
+    return _game_command_f85(me, msg, low)
+
+_touch_streak_f85 = _touch_streak
+def _touch_streak(me, g):
+    _f85_sanitise(g)
+    return _touch_streak_f85(me, g)
+
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
     start_background()
