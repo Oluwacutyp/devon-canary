@@ -1616,3 +1616,15 @@ class Breaker71(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in duluth minnesota city northeastern minnesota arrowhead lake country border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in bolshoy anyuy river sakha republic yakutia town srednekolymsk kolyma river yakutia tundra plain tamarind pod shelling tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon tamarind quince'))
+
+class Greeting72(unittest.TestCase):
+ def test_greeting72(self):
+  out=app.chat('time in khor maksar aden governorate yemen town aden gulf of aden arabian sea shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in khor maksar aden governorate yemen town aden gulf of aden arabian sea shore'); self.assertIn('Asia/Aden',out["reply"],'time in khor maksar aden governorate yemen town aden gulf of aden arabian sea shore')
+  self.assertEqual(app._valid_tz('beckley west virginia city southern west virginia coalfield appalachian border'),"")
+
+class Breaker72(unittest.TestCase):
+    def test_breaker72(self):
+        self.assertIn('Asia/Aden',app.chat('time in khor maksar aden governorate yemen town aden gulf of aden arabian sea shore',tz="Africa/Lagos")["reply"],'time in khor maksar aden governorate yemen town aden gulf of aden arabian sea shore')
+        self.assertIn("ambiguous",app.chat('time in beckley west virginia city southern west virginia coalfield appalachian border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in al hawtah lahj aden governorate yemen town aden gulf of aden arabian sea shore fenugreek seed sorting tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon fenugreek galangal'))
