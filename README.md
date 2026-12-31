@@ -1543,3 +1543,18 @@ and receipt `proof_ref` are delegate6's, unchanged. Local only —
 no network, no external execution claimed. Tests:
 `tests/test_frontier_delegate7.py`. Landed != live;
 billing_blocked, no card.
+
+## frontier-memory8 — re-remember revives the superseded row
+
+Re-remembering a contradicted fact no longer appends a second
+active copy beside the tombstoned row: one generic
+`remember_fact` door (chat remember + `memory_action` add_fact)
+corroborates an exact active match in place, revives a
+superseded/expired/other-thread-temporary match in place with
+fresh taught meta (contradictions reset, scope from the new
+directive, `revived_at`/`revived_from` + `fact_history`
+provenance), collapses exact duplicates left by the old append
+bug into the surviving row (counts merged by max), and revives
+a matching identity tombstone for identity-statement facts.
+Tests: `tests/test_frontier_memory8.py`. Landed != live;
+billing_blocked, no card.

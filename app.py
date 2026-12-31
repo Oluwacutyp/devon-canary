@@ -16457,7 +16457,7 @@ def memory_action(action, session="", owner_key="", text=""):
         elif action == "add_fact":
             t = str(text or "").strip()[:300]
             if not t or _secret_shaped(t): raise ValueError("that fact can't be stored")
-            me["facts"] = (_fact_list(me) + [{"text": t, "t": _stamp(), "source": "taught"}])[-100:]
+            remember_fact(me, t)
         else: raise ValueError("unknown memory action")
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
@@ -31657,28 +31657,19 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 if m else msg).strip().rstrip(".")
         _dir = parse_memory_directive(fact)
         fact = _dir["text"] or fact
-        known = next((r for r in map(
-                      lambda f: _fact_row(f, thread_id=thread["id"]),
-                      _fact_list(me))
-                      if r["text"].lower() == fact.lower()
-                      and r.get("active")), None)
-        if known:
-            _corr = corroborate_fact(me, fact,
-                                     thread_id=thread["id"])
-            reply = (f"I already remember that — confirmed again"
-                     + (f", confidence now {_corr['confidence']:.2f}"
-                        if _corr else "") +
-                     (f" (since {known['since']})" if known["since"] else "") +
-                     f": {known['text']}")
+        _row = remember_fact(me, fact, thread_id=thread["id"],
+                             directive=_dir)
+        if _row.get("revived"):
+            reply = (f"Revived — I had superseded that; now "
+                     f"remembered again (confidence "
+                     f"{_row['confidence']:.2f}): {_row['text']}")
+        elif _row.get("corroborated"):
+            reply = (f"I already remember that — confirmed again, "
+                     f"confidence now {_row['confidence']:.2f}"
+                     + (f" (since {_row['since']})"
+                        if _row.get("since") else "") +
+                     f": {_row['text']}")
         else:
-            _row = {"text": fact, "t": _stamp(), "source": "taught",
-                    "confidence": 0.95,
-                    "why": "you asked me to remember it"}
-            if _dir["expires"]: _row["expires"] = _dir["expires"]
-            if _dir["temporary"]:
-                _row["temporary"] = True
-                _row["thread_id"] = thread["id"]
-            me["facts"] = (_fact_list(me) + [_row])[-100:]
             reply = f"Locked in. I now remember: {fact}" + (
                 f" (expires {_dir['expires']})" if _dir["expires"] else
                 " (temporary — this chat only; excluded from "
@@ -60420,3 +60411,137 @@ def authority_required(text, kind=""):
     if _f96_sensitive(text):
         return "delegate"
     return _authority_required_f96(text, kind)
+
+
+# frontier-memory8: re-remember revives the superseded row.
+# Broken before (frontier-memory6/7 residual): the chat remember
+# path only recognised an ACTIVE exact match as "already known",
+# so re-remembering a contradicted (superseded) fact appended a
+# second active copy and left the tombstoned row in provenance
+# forever -- two rows, one fact, counts split active/inactive,
+# and derived-identity re-earn depended on the duplicate's stamp
+# beating the tombstone. memory_action add_fact appended blindly
+# too. Fixed generically (any fact text, no lexicon) through one
+# remember_fact door used by chat and memory_action: an exact
+# normalized match is corroborated in place when active, revived
+# in place when superseded/expired/other-thread-temporary
+# (fresh taught meta: contradictions reset, scope from the new
+# directive, revived_at/revived_from + fact_history provenance),
+# and exact duplicates left by the old append bug collapse into
+# the surviving row (counts merged by max, never summed).
+# Identity-statement facts cross over: reviving one revives a
+# matching identity tombstone. No exact match creates one row.
+def remember_fact(me, text, thread_id=None, now=None,
+                  directive=None, source="taught"):
+    """Remember one fact through the single door. Returns the
+    fact row plus created/corroborated/revived flags."""
+    if not isinstance(me, dict):
+        return None
+    if directive is None:
+        directive = parse_memory_directive(text)
+    fact = (directive.get("text") or str(text or "")).strip()
+    if not fact:
+        return None
+    tid = _mem_thread(me, thread_id)
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    facts = list(_fact_list(me))
+    want = _norm_fact_text(fact)
+    idx = [i for i, f in enumerate(facts)
+           if _norm_fact_text(_fact_text(f)) == want]
+    if not idx:
+        row = {"text": fact, "t": stamp, "source": source,
+               "confidence": 0.95,
+               "why": "you asked me to remember it"}
+        if directive.get("expires"):
+            row["expires"] = directive["expires"]
+        if directive.get("temporary"):
+            row["temporary"] = True
+            row["thread_id"] = tid or None
+        me["facts"] = (facts + [row])[-100:]
+        out = _fact_row(row, now, tid or None)
+        out["created"] = True
+        return out
+    # Upgrade legacy bare-string matches in place.
+    for i in idx:
+        if not isinstance(facts[i], dict):
+            facts[i] = {"text": _fact_text(facts[i]),
+                        "source": "taught"}
+    def _scope(f):
+        return ("thread:" + _fact_thread_id(f)) \
+            if _fact_temporary(f) else "long-term"
+    # Survivor: active in this thread first, then any
+    # non-superseded, then the earliest tombstoned row.
+    def _rank(i):
+        f = facts[i]
+        return (0 if _fact_active(f, now, tid or None) else
+                1 if not _fact_superseded(f) else 2, i)
+    keep_i = sorted(idx, key=_rank)[0]
+    keep = facts[keep_i]
+    was_superseded = _fact_superseded(keep)
+    was_active = _fact_active(keep, now, tid or None)
+    # Collapse exact duplicates into the survivor (the old
+    # append bug's dead+active pairs heal here); counts merge
+    # by max so collapsing never inflates confidence.
+    corr = max(_fact_corroborations(facts[i]) for i in idx)
+    contra = max(_fact_contradictions(facts[i]) for i in idx)
+    if len(idx) > 1:
+        facts = [f for i, f in enumerate(facts)
+                 if i not in idx or i == keep_i]
+    revived = not was_active
+    if revived:
+        reason = ("contradicted" if was_superseded else
+                  "expired" if _fact_row(keep, now).get("expired")
+                  else "temporary")
+        keep["superseded"] = False
+        keep.pop("superseded_at", None)
+        keep["revived_at"] = stamp
+        keep["revived_from"] = reason
+        # Explicit re-teach is fresh taught meta (memory7 rule):
+        # the stale contradiction count does not stick.
+        keep["contradictions"] = 0
+        keep["source"] = source
+        keep["confidence"] = 0.95
+        keep["why"] = "you asked me to remember it"
+        # Scope comes from the new directive, never the tombstone.
+        if directive.get("expires"):
+            keep["expires"] = directive["expires"]
+        else:
+            keep.pop("expires", None)
+            keep.pop("expiry", None)
+            keep.pop("until", None)
+        if directive.get("temporary"):
+            keep["temporary"] = True
+            keep["thread_id"] = tid or None
+        else:
+            keep.pop("temporary", None)
+            keep.pop("thread_id", None)
+        hist = me.get("fact_history")
+        if not isinstance(hist, list):
+            hist = me["fact_history"] = []
+        hist.append({"field": "memory",
+                     "was": ("[redacted]" if _secret_shaped(
+                         _fact_text(keep)) else _fact_text(keep)),
+                     "now": _fact_text(keep), "t": stamp,
+                     "reason": "revived"})
+        me["fact_history"] = hist[-100:]
+    else:
+        keep["contradictions"] = contra
+        if directive.get("expires"):
+            keep["expires"] = directive["expires"]
+    keep["corroborations"] = corr + 1
+    keep["last_confirmed"] = stamp
+    me["facts"] = facts[-100:]
+    # Identity cross-over: reviving a statement fact revives a
+    # matching identity tombstone (never overwrites a different
+    # stored value).
+    stmt = _identity_statement(_fact_text(keep), me)
+    if stmt and _identity_tombstone(me, stmt[0]) and \
+            _norm_fact_text(_identity_tombstone(
+                me, stmt[0])["superseded_value"]) == \
+            _norm_fact_text(stmt[1]):
+        _revive_identity(me, stmt[0], now, thread_id)
+    out = _fact_row(keep, now, tid or None)
+    out["revived"] = bool(revived)
+    out["corroborated"] = bool(not revived)
+    out["collapsed"] = len(idx) - 1
+    return out
