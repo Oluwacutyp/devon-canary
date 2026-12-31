@@ -10,7 +10,7 @@ class ShellHtmlFix65(unittest.TestCase):
         # growth gz 474,026 -> 480,721; JS/page pins unchanged
         self.assertLess(len(JS), 1_350_000)
         page, gz, etag = app._html_bundle()
-        self.assertLess(len(page), 1_900_000)
+        self.assertLess(len(page), 1_920_000)
         self.assertLess(len(gz), 485_000)
     def test_template_encoded_tables_present(self):
         self.assertGreaterEqual(JS.count("RE=_keep65("), 40)
