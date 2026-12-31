@@ -16299,6 +16299,94 @@ def locale_action(action="catalog", ip="", browser=None):
     if action=="catalog": return {"catalog":locale_catalog()}
     raise ValueError("unknown locale action")
 
+
+# frontier-memory7: settings/profile write after a tombstone.
+# Broken before (frontier-memory5/6 residual): settings_action
+# wrote me["identity"][field] directly and never touched
+# identity_meta, so writing a profile value after contradicting
+# that field inherited the tombstone's contradiction count (new
+# value ran at 0.665 confidence, hedge policy), its superseded
+# flag, and any expiry/thread scope -- a value the owner just
+# set in Settings was treated as half-disputed. Clearing a
+# stored field likewise left stale meta for the next write.
+# Fixed generically (any field/value, no lexicon) through one
+# profile-write door used by settings_action and the chat
+# correction path: a changed value, a tombstoned field, or a
+# stale-meta absent field gets fresh meta (contradictions 0,
+# long-term, source=settings/correction, superseded_from kept
+# as provenance + fact_history was->now); re-writing the same
+# active value (routine Settings save resubmits every field)
+# leaves meta untouched, so corroborations/scope survive;
+# clearing a stored value removes identity+since+meta with
+# history, while clearing an absent/tombstoned field changes
+# nothing (a routine save never erases tombstone provenance).
+def _profile_identity_write(me, field, val, source="settings"):
+    """Write/clear one profile identity field. Returns was."""
+    if not isinstance(me, dict):
+        return ""
+    ident = me.get("identity")
+    if not isinstance(ident, dict):
+        ident = me["identity"] = {}
+    meta_all = me.get("identity_meta")
+    if not isinstance(meta_all, dict):
+        meta_all = me["identity_meta"] = {}
+    meta = meta_all.get(field)
+    meta = meta if isinstance(meta, dict) else {}
+    tomb = bool(meta.get("superseded")) and isinstance(
+        meta.get("superseded_value"), str) and \
+        bool(meta["superseded_value"])
+    old = ident.get(field)
+    old = old if isinstance(old, str) and old else None
+    hist = me.get("fact_history")
+    if not isinstance(hist, list):
+        hist = me["fact_history"] = []
+    if not val:
+        if old is None:
+            return ""  # absent/tombstoned: routine save, keep meta
+        ident.pop(field, None)
+        since = me.get("identity_since")
+        if isinstance(since, dict):
+            since.pop(field, None)
+        meta_all.pop(field, None)
+        hist.append({"field": field, "was": old, "now": "",
+                     "t": _stamp(), "reason": source})
+        me["fact_history"] = hist[-100:]
+        return old
+    if old == val and not tomb:
+        if source == "correction":
+            hist.append({"field": field, "was": old, "now": val,
+                         "t": _stamp()})
+            me["fact_history"] = hist[-100:]
+        return old  # routine re-save: meta/counts/scope survive
+    was = old if old is not None else (
+        meta["superseded_value"] if tomb else "")
+    if was and was != val:
+        hist.append({"field": field, "was": was, "now": val,
+                     "t": _stamp(),
+                     **({"reason": "contradicted"} if tomb else {})})
+        me["fact_history"] = hist[-100:]
+    elif tomb and was == val:
+        hist.append({"field": field, "was": was, "now": val,
+                     "t": _stamp(), "reason": "revived"})
+        me["fact_history"] = hist[-100:]
+    elif not was and source == "correction":
+        hist.append({"field": field, "was": "", "now": val,
+                     "t": _stamp()})
+        me["fact_history"] = hist[-100:]
+    ident[field] = val
+    since = me.get("identity_since")
+    if not isinstance(since, dict):
+        since = me["identity_since"] = {}
+    since[field] = _stamp()
+    # Explicit owner write = taught confidence; via keeps door.
+    fresh = {"source": "taught", "via": source, "expires": None,
+             "temporary": False, "thread_id": None,
+             "corroborations": 0, "contradictions": 0,
+             "superseded": False}
+    if tomb:
+        fresh["superseded_from"] = meta["superseded_value"]
+    meta_all[field] = fresh
+    return was
 def settings_action(action, session="", owner_key="", settings=None, profile=None):
     scope, is_owner = scope_of(session, owner_key)
     with _home_lock:
@@ -16333,15 +16421,7 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
                     try:
                         from zoneinfo import ZoneInfo; ZoneInfo(val)
                     except Exception: raise ValueError("that timezone isn't recognised")
-                if val:
-                    old = me.setdefault("identity", {}).get(field)
-                    if old and old != val:
-                        me.setdefault("fact_history", []).append(
-                            {"field": field, "was": old, "now": val, "t": _stamp()})
-                    me["identity"][field] = val
-                    me.setdefault("identity_since", {})[field] = _stamp()
-                else:
-                    (me.get("identity") or {}).pop(field, None)
+                _profile_identity_write(me, field, val, "settings")
         save_home(home)
         return _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
 def tasks_action(action, session="", owner_key="", index=-1, text="", due=""):
@@ -31183,12 +31263,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 "name", "city", "timezone", "language", "pronouns",
                 "currency"):
             field = fm.group(1).strip().lower()
-            was = (me.get("identity") or {}).get(field, "")
-            me.setdefault("identity", {})[field] = fm.group(2).strip()
-            me.setdefault("identity_since", {})[field] = _stamp()
-            me.setdefault("fact_history", []).append(
-                {"field": field, "was": was, "now": fm.group(2).strip(),
-                 "t": _stamp()})
+            _profile_identity_write(me, field, fm.group(2).strip(),
+                                    "correction")
             new_text = fact
         elif fm:
             subject = re.sub(r"^(?:my|the)\s+", "",
