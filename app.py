@@ -80398,3 +80398,17 @@ def _valid_tz(tz):
         _VALID_TZ_CACHE.clear()
     _VALID_TZ_CACHE[tz] = out
     return out
+
+# fix124: _plain_copy recursion was the top chat cost (671k
+# calls/100 chats, doors layer-stack remainder). Marshal
+# round-trip is C-speed (~6x on a real home snapshot),
+# preserves tuples/int keys/aliasing, and raises on
+# subclasses/custom objects, which fall back to the exact
+# recursive copy. Original always isolated.
+import marshal as _marshal
+_plain_copy_prev_f124 = _plain_copy
+def _plain_copy(o):
+    try:
+        return _marshal.loads(_marshal.dumps(o))
+    except Exception:
+        return _plain_copy_prev_f124(o)

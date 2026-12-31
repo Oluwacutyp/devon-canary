@@ -173,3 +173,22 @@ stay unfilled until packaging at the then-exact head; this
 audit head must not be reused as the packaging head.
 `submit_allowed: false`, `live: false` unchanged; nothing
 posted or submitted.
+
+## Refresh audit (fix124, 2026-12-31, landed ≠ live)
+
+Audited at exact main `2e627cd98cbf9029fe62bb486269b7f23dcbb1e8`
+(fix123 doors layer-stack caches; full tree 627 entries, 559
+test files). Fixes through fix123 are landed on main, none
+live-proven: hosting gate HTTP 402, exact-head CI and Stephanie
+live tap still owed. Recorded-demo snapshot
+`afceb329dc9edc4e42d7b10698f3e1265eaf96a1`: current main is
+193 commits ahead of it (compare recomputed at refresh;
+fix96's 34 is stale); the live gap unmeasurable while the
+host answers 402 (no build stamp reachable), so no live gap
+number is claimed. Video is a local recording only — NOT LIVE
+/ NOT SUBMITTED. SW `devon-v99` and day
+`today-board-v47-doors32` pins rechecked current in app.py at
+refresh head. FILL placeholders above stay unfilled until
+packaging at the then-exact head; this audit head must not be
+reused as the packaging head. `submit_allowed: false`,
+`live: false` unchanged; nothing posted or submitted.
