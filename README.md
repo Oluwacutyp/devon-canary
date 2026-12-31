@@ -2643,3 +2643,21 @@ merlin-challenge28: land descriptive ending multi-splits, atoll exact ending, to
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty28.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier eval7: owner-configured auto-fold with model budget
+
+Auto-fold is explicit owner config, off by default — chat
+`auto fold evals on budget N daily M [trials T]`,
+`auto fold evals off`, `auto fold evals status`, or
+`frontier_eval_autofold_configure(...)`. When enabled, a plain
+`run evals` / `frontier_eval_suite/run(...)` folds current-brain
+replay into the verdict; explicit `replay=False` /
+`run evals without replay` always wins, and explicit
+`replay=True` still folds once. Model spend is capped per run
+(owner budget, never above the deployment env cap) and per UTC
+day via a sanitised spend ledger: an exhausted daily budget
+folds with effective budget 0, so model pins go insufficient
+rather than silently passing. Forged config fails closed
+(enabled must be a real bool); config and spend are dropped on
+export and never restored on import. Status/health surface
+`eval-suite-autofold-v1`, `live: false`. Grading only, not live.

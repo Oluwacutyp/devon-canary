@@ -73250,3 +73250,348 @@ def _html_bundle():
             raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# --- frontier-eval7: owner-configured auto-fold + model budget ---
+# Eval6 residual: folding replay into the suite verdict was opt-in
+# per run, so an owner who wants every suite run to re-grade the
+# current brain had to remember the door, and had no spend cap of
+# their own. Now auto-fold is explicit owner config, off by
+# default: frontier_eval_autofold_configure / chat "auto fold
+# evals on budget N daily M [trials T]", "auto fold evals off",
+# "auto fold evals status". A plain suite/run folds only when
+# enabled; explicit replay=False / "run evals without replay"
+# always wins; explicit replay=True still folds. Model spend is
+# capped per run (owner budget, never above the deployment env
+# cap) and per UTC day (spend ledger; exhausted daily budget
+# folds with effective budget 0 so model pins go insufficient,
+# never a silent pass). Forged config fails closed (enabled must
+# be a real bool), config/spend are sanitised, dropped on export
+# and never restored on import. No prompt/reply/expected text in
+# any verdict; landed != live.
+_EVAL7_DEFAULTS = {"enabled": False, "model_budget": 5,
+                   "daily_budget": 20, "trials": 1}
+_eval7_override = [None]
+_eval7_last_rep = [None]
+_eval7_ctx = [None]
+def _eval7_today(now=None):
+    return time.strftime("%Y-%m-%d",
+                         time.gmtime(now or time.time()))
+def _eval7_int(value, lo, hi, default):
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return max(lo, min(hi, value))
+def _eval7_clean_config(me):
+    raw = me.get("eval_autofold") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    return {
+        "enabled": raw.get("enabled") is True,
+        "model_budget": _eval7_int(
+            raw.get("model_budget"), 0, 100,
+            _EVAL7_DEFAULTS["model_budget"]),
+        "daily_budget": _eval7_int(
+            raw.get("daily_budget"), 0, 500,
+            _EVAL7_DEFAULTS["daily_budget"]),
+        "trials": _eval7_int(raw.get("trials"), 1, 5, 1)}
+def _eval7_clean_spend(me):
+    raw = me.get("eval_autofold_spend") \
+        if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    day = raw.get("day")
+    if not isinstance(day, str) or not re.fullmatch(
+            r"\d{4}-\d{2}-\d{2}", day or ""):
+        return {"day": "", "model_calls": 0}
+    return {"day": day,
+            "model_calls": _eval7_int(
+                raw.get("model_calls"), 0, 100000, 0)}
+def frontier_eval_autofold(me):
+    cfg = _eval7_clean_config(me)
+    spend = _eval7_clean_spend(me)
+    spent = spend["model_calls"] \
+        if spend["day"] == _eval7_today() else 0
+    cfg.update({"spent_today": spent,
+                "daily_remaining": max(
+                    0, cfg["daily_budget"] - spent),
+                "deployment_cap": _eval5_budget_cap_orig(),
+                "live": False})
+    return cfg
+def frontier_eval_autofold_configure(me, enabled=None,
+                                     model_budget=None,
+                                     daily_budget=None,
+                                     trials=None):
+    if not isinstance(me, dict):
+        raise ValueError("home required")
+    cfg = _eval7_clean_config(me)
+    if enabled is not None:
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled must be true or false")
+        cfg["enabled"] = enabled
+    for key, value, lo, hi in (
+            ("model_budget", model_budget, 0, 100),
+            ("daily_budget", daily_budget, 0, 500),
+            ("trials", trials, 1, 5)):
+        if value is not None:
+            if isinstance(value, bool) \
+                    or not isinstance(value, int):
+                raise ValueError(key + " must be an integer")
+            cfg[key] = max(lo, min(hi, value))
+    me["eval_autofold"] = dict(cfg)
+    return frontier_eval_autofold(me)
+def _eval7_record_spend(me, spent):
+    if not isinstance(me, dict) or not spent:
+        return
+    spend = _eval7_clean_spend(me)
+    today = _eval7_today()
+    base = spend["model_calls"] if spend["day"] == today else 0
+    me["eval_autofold_spend"] = {
+        "day": today, "model_calls": base + int(spent)}
+_eval5_budget_cap_orig = _eval5_budget_cap
+def _eval5_budget_cap():
+    if _eval7_override[0] is not None:
+        return _eval7_override[0]
+    return _eval5_budget_cap_orig()
+_frontier_eval_replay_prev_eval7 = frontier_eval_replay
+def frontier_eval_replay(me, prompts=None, runner=None, trials=1,
+                         model_budget=None):
+    effective = None
+    if model_budget is not None:
+        effective = max(0, min(
+            _eval7_int(model_budget, 0, 100, 0),
+            _eval5_budget_cap_orig()))
+        _eval7_override[0] = effective
+    try:
+        out = _frontier_eval_replay_prev_eval7(
+            me, prompts=prompts, runner=runner, trials=trials)
+    finally:
+        _eval7_override[0] = None
+    cap = effective if effective is not None \
+        else _eval5_budget_cap_orig()
+    spent = max(0, cap - _eval5_budget[0])
+    out["model_calls_spent"] = spent
+    out["model_budget_effective"] = cap
+    _eval7_last_rep[0] = out
+    return out
+def _eval7_resolve(me, replay, model_budget, trials):
+    """(fold, auto, effective_budget, trials, reason)"""
+    cfg = frontier_eval_autofold(me)
+    if replay is False:
+        return False, False, None, trials, \
+            "explicit_without_replay"
+    if replay is True:
+        budget = cfg["model_budget"] if model_budget is None \
+            else model_budget
+        return True, False, budget, trials, "explicit_opt_in"
+    if not cfg["enabled"]:
+        return False, False, None, trials, "opt_in_required"
+    budget = cfg["model_budget"] if model_budget is None \
+        else model_budget
+    effective = min(budget, cfg["daily_remaining"],
+                    cfg["deployment_cap"])
+    return True, True, effective, \
+        cfg["trials"] if trials == 1 else trials, "auto_fold"
+_frontier_eval_suite_prev_eval7 = frontier_eval_suite
+def frontier_eval_suite(me, now=None, replay=None, prompts=None,
+                        runner=None, trials=1, model_budget=None):
+    ctx = _eval7_ctx[0]
+    if ctx is not None and replay is True:
+        _eval7_ctx[0] = None
+        fold, auto, effective, use_trials, reason = ctx
+    else:
+        fold, auto, effective, use_trials, reason = \
+            _eval7_resolve(me, replay, model_budget, trials)
+    _eval7_last_rep[0] = None
+    if not fold:
+        suite = _frontier_eval_suite_prev_eval7(
+            me, now=now, replay=False, prompts=prompts,
+            runner=runner, trials=trials)
+        suite["replay"]["reason"] = reason
+        suite["replay"]["auto"] = frontier_eval_autofold(me)
+        suite["live"] = False
+        return suite
+    # Thread the effective budget through the replay door.
+    orig_replay = frontier_eval_replay
+    def budgeted(m, prompts=None, runner=None, trials=1):
+        return orig_replay(m, prompts=prompts, runner=runner,
+                           trials=trials,
+                           model_budget=effective)
+    globals()["frontier_eval_replay"] = budgeted
+    try:
+        suite = _frontier_eval_suite_prev_eval7(
+            me, now=now, replay=True, prompts=prompts,
+            runner=runner, trials=use_trials)
+    finally:
+        globals()["frontier_eval_replay"] = orig_replay
+    rep = _eval7_last_rep[0] or {}
+    spent = int(rep.get("model_calls_spent") or 0)
+    _eval7_record_spend(me, spent)
+    auto_info = frontier_eval_autofold(me)
+    auto_info.update({"auto_folded": auto, "reason": reason,
+                      "effective_budget": effective,
+                      "model_calls_spent": spent})
+    suite["replay"]["auto"] = auto_info
+    suite["replay"]["model_calls_spent"] = spent
+    suite["replay"]["model_budget"] = effective
+    suite["live"] = False
+    return suite
+_frontier_eval_run_prev_eval7 = frontier_eval_run
+def frontier_eval_run(me, now=None, replay=None, prompts=None,
+                      runner=None, trials=1, model_budget=None):
+    fold, auto, effective, use_trials, reason = \
+        _eval7_resolve(me, replay, model_budget, trials)
+    _eval7_ctx[0] = (fold, auto, effective, use_trials, reason) \
+        if fold else None
+    try:
+        suite = _frontier_eval_run_prev_eval7(
+            me, now=now, replay=fold, prompts=prompts,
+            runner=runner, trials=use_trials)
+    finally:
+        _eval7_ctx[0] = None
+    if isinstance(me, dict) and isinstance(
+            me.get("eval_last"), dict):
+        me["eval_last"]["replay_auto"] = bool(auto and fold)
+        me["eval_last"]["replay_model_calls_spent"] = int(
+            suite["replay"].get("model_calls_spent") or 0) \
+            if fold else 0
+    suite["live"] = False
+    return suite
+_eval6_is_door_prev_eval7 = _eval6_is_door
+def _eval6_is_door(prompt):
+    norm = re.sub(r"\s+", " ", str(prompt or "").lower()) \
+        .strip().strip(".!?")
+    return _eval6_is_door_prev_eval7(prompt) or norm.startswith((
+        "auto fold evals", "eval auto fold",
+        "run evals without replay",
+        "run layered evals without replay"))
+_blank_prev_eval7 = _blank
+def _blank():
+    out = _blank_prev_eval7()
+    out.setdefault("eval_autofold", dict(_EVAL7_DEFAULTS))
+    out.setdefault("eval_autofold_spend",
+                   {"day": "", "model_calls": 0})
+    return out
+_sanitize_me_prev_eval7 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_prev_eval7(me, scope=scope)
+    out["eval_autofold"] = _eval7_clean_config(me)
+    out["eval_autofold_spend"] = _eval7_clean_spend(me)
+    last = out.get("eval_last")
+    if isinstance(last, dict):
+        raw = me.get("eval_last") if isinstance(me, dict) else {}
+        raw = raw if isinstance(raw, dict) else {}
+        last["replay_auto"] = bool(
+            last.get("replay_folded")
+            and raw.get("replay_auto") is True)
+        last["replay_model_calls_spent"] = _eval7_int(
+            raw.get("replay_model_calls_spent"), 0, 100000, 0) \
+            if last.get("replay_folded") else 0
+        out["eval_last"] = last
+    return out
+try:
+    for _k in ("eval_autofold", "eval_autofold_spend"):
+        if _k not in _EXPORT_DROP:
+            _EXPORT_DROP = tuple(_EXPORT_DROP) + (_k,)
+        if _k not in _IMPORT_NEVER:
+            _IMPORT_NEVER = tuple(_IMPORT_NEVER) + (_k,)
+except Exception:
+    pass
+def eval_suite_status():
+    return {"version": "eval-suite-autofold-v1",
+            "folded_opt_in": True, "default_folded": False,
+            "auto_fold_configurable": True,
+            "opt_in": "run evals with replay",
+            "auto_fold": "auto fold evals on budget N daily M",
+            "live": False}
+_frontier_eval_status_prev_eval7 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval7(me)
+    sr = st.get("suite_replay")
+    if isinstance(sr, dict):
+        sr["version"] = "eval-suite-autofold-v1"
+        sr["auto"] = frontier_eval_autofold(me)
+    st["live"] = False
+    return st
+def _eval7_status_reply(me):
+    cfg = frontier_eval_autofold(me)
+    return ("Auto-fold evals: "
+            + ("on" if cfg["enabled"] else "off")
+            + " (per-run model budget "
+            + str(cfg["model_budget"]) + ", daily budget "
+            + str(cfg["daily_budget"]) + ", spent today "
+            + str(cfg["spent_today"]) + ", daily remaining "
+            + str(cfg["daily_remaining"]) + ", trials "
+            + str(cfg["trials"]) + ", deployment cap "
+            + str(cfg["deployment_cap"]) + "). "
+            + ("Plain 'run evals' folds current-brain replay "
+               "into the verdict; 'run evals without replay' "
+               "never folds. "
+               if cfg["enabled"] else
+               "Plain 'run evals' does not fold replay; say "
+               "'auto fold evals on budget N daily M' to enable, "
+               "or 'run evals with replay' once. ")
+            + "Grading only — not live."), "frontier.eval"
+_delegate_chat_prev_eval7 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.fullmatch(
+        r"(?:auto fold evals|eval auto fold)\s+"
+        r"(on|off|status|enable|disable)"
+        r"((?:\s+(?:budget|daily|trials)\s+\d+)*)", norm)
+    if m:
+        action, rest = m.group(1), m.group(2) or ""
+        if action == "status":
+            return _eval7_status_reply(me)
+        kwargs = {"enabled": action in ("on", "enable")}
+        for key, num in re.findall(
+                r"(budget|daily|trials)\s+(\d+)", rest):
+            kwargs[{"budget": "model_budget",
+                    "daily": "daily_budget",
+                    "trials": "trials"}[key]] = int(num)
+        frontier_eval_autofold_configure(me, **kwargs)
+        return _eval7_status_reply(me)
+    if norm in ("run evals without replay",
+                "run layered evals without replay"):
+        suite = frontier_eval_run(me, replay=False)
+        return ("Layered evals: " + suite["verdict"] + " ("
+                + str(suite["counts"]["pass"]) + " pass, "
+                + str(suite["counts"]["fail"]) + " fail, "
+                + str(suite["counts"]["insufficient"])
+                + " insufficient). Replay not folded "
+                "(explicit without-replay wins over auto-fold); "
+                "open replay regressions stay open until a "
+                "folded replay passes. Grading only — not "
+                "live."), "frontier.eval"
+    if norm in ("run evals", "layered evals",
+                "run layered evals") \
+            and frontier_eval_autofold(me)["enabled"]:
+        suite = frontier_eval_run(me)
+        rep = suite["replay"]
+        failing = [g["id"] for g in suite["cases"]
+                   if g["verdict"] == "fail"]
+        return ("Layered evals (auto-fold on): "
+                + suite["verdict"] + " ("
+                + str(suite["counts"]["pass"]) + " pass, "
+                + str(suite["counts"]["fail"]) + " fail, "
+                + str(suite["counts"]["insufficient"])
+                + " insufficient). Replay auto-folded: "
+                + str(rep["verdict"]) + " ("
+                + str(rep["passing"]) + " passing, "
+                + str(rep["failing"]) + " failing, "
+                + str(rep["unreplayed"]) + " not replayed of "
+                + str(rep["pins"]) + " pin(s); "
+                + str(rep.get("model_calls_spent") or 0)
+                + " model call(s) spent of effective budget "
+                + str(rep["auto"]["effective_budget"]) + ")"
+                + ("; failing: " + ", ".join(failing[:8])
+                   if failing else "")
+                + ". 'run evals without replay' skips the fold. "
+                "Grading only — not live."), "frontier.eval"
+    out = _delegate_chat_prev_eval7(me, msg, low)
+    if isinstance(out, tuple) and len(out) == 2 \
+            and norm == "eval status":
+        cfg = frontier_eval_autofold(me)
+        out = (out[0] + " Auto-fold: "
+               + ("on (budget " + str(cfg["model_budget"])
+                  + "/run, " + str(cfg["daily_remaining"])
+                  + " left today)" if cfg["enabled"] else "off")
+               + ".", out[1])
+    return out
