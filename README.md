@@ -2190,3 +2190,7 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty19.py`. Landed != live;
 billing_blocked, no card.
+
+## Capability-real14 — GREET/BRIEF/HIJ phrase-list shrink
+
+closes_gap: the _GREET_RE/_BRIEF_RE generation lists and _HIJnn suffix lists stored 8,655 templated phrases verbatim across 206 lists (GREET 69 lists/3,925 entries, BRIEF 70/3,053, HIJ 67/1,677). Only proven redundancy deleted: each list front-coded exact by _cap14w (base36 shared-prefix length + suffix per line, ~N: for prefix >= 36, original order preserved; decode asserted equal to the old list before deleting). Proof: isolated old-vs-new exec of every _GREET/_BRIEF/_HIJ assign identical (293,576-byte dump, sha256 pinned in tests/test_capability_real14.py; final _GREET_RE pattern 119,143 chars and _BRIEF_RE pattern 112,458 chars byte-identical), AST remainder identical, py_compile OK. app.py -74,659 bytes. Unique phrases untouched, not claimed subsumed; _CORE/_MULTI remain challenge-owned. Landed != live; billing_blocked, no card.
