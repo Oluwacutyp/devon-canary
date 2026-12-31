@@ -39288,3 +39288,71 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v94_prev_action(action,payload)
+
+# --- fix81: <=8 extra-benign-key queue redaction (fix77 residual)
+# + avatar-v94 restore (v94 wrapper re-collapsed placeholder
+# pools like v93/fix78). Prev = pre-v94 queue (fix78); keep only
+# v94 narrow guard (extra/priority secret refusal + label/value
+# cross-taint), no placeholder substitution. Extra keys: prev
+# layer via guard is refusal oracle on <=8 offender chunks as-is
+# (secret keys/values raise exactly); only then extra keys
+# stripped and cleaned queue delegated, so clean rows survive
+# and dedupe/cap/limit/label-taint stays with previous layers. ---
+_v94_norm_cached = _f71_norm
+_f81_prev_queue = _v94_prev_audience
+def _f81_guard(msgs):
+    any_label = False; any_value = False; _allt = set()
+    for _m in msgs:
+        if isinstance(_m, dict):
+            for _f in ("user", "text"):
+                if isinstance(_m.get(_f), str):
+                    _allt |= set(_v94_norm(_m[_f]).split())
+    if (_allt & _V94_ALLCONT) and (_allt & _V94_ALLTAIL):
+        any_label = True
+    for m in msgs:
+        if isinstance(m, dict):
+            for k, v in m.items():
+                if k not in ("user", "text", "priority"):
+                    _v94_extra_scan({k: v})
+                elif k == "priority" and isinstance(v, str) and (
+                        _v94_value_like(v) or _v94_label(v)
+                        or _v28_strong_value(v)):
+                    raise ValueError(
+                        "secret field refused (never send "
+                        "stream keys/tokens to Devon)")
+            for f in ("user", "text"):
+                x = m.get(f)
+                if isinstance(x, str):
+                    if (_v94_unknown(x) or _v94_encoded(x)
+                            or _v94_value_like(x)
+                            or _v94_alive(x)):
+                        any_value = True
+    if any_label and any_value:
+        for m in msgs:
+            if isinstance(m, dict):
+                for f in ("user", "text"):
+                    x = m.get(f)
+                    if isinstance(x, str) and (
+                            _v94_hit(x) or _v94_claim_name(x)
+                            or _v94_value_like(x)):
+                        m[f] = "[redacted]"
+    return msgs
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        msgs = [dict(m) if isinstance(m, dict) else m
+                for m in messages]
+        offenders = [m for m in msgs
+                     if isinstance(m, dict)
+                     and set(m) - {"user", "text", "priority"}]
+        if offenders:
+            for start in range(0, len(offenders), 8):
+                chunk = [dict(m) for m in
+                         offenders[start:start + 8]]
+                _f81_prev_queue(_f81_guard(chunk), limit)
+            cleaned = [{k: v for k, v in m.items()
+                        if k in ("user", "text", "priority")}
+                       if isinstance(m, dict) else m
+                       for m in msgs]
+            return _f81_prev_queue(_f81_guard(cleaned), limit)
+        return _f81_prev_queue(_f81_guard(msgs), limit)
+    return _f81_prev_queue(messages, limit)
