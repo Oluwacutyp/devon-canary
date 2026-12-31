@@ -1,4 +1,4 @@
-"""merlin-challenge42: _CORE40/_MULTI41 deleted; honesty-v54.
+"""merlin-challenge42: _CORE40/_MULTI41 deleted; honesty-v55.
 
 Generic idiom-shaped connectors in multi_anchor_zones:
 'in <noun> with/to', 'relative to', and
@@ -14,7 +14,7 @@ import honesty
 
 class Coverage42(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v54")
+        self.assertEqual(honesty.VERSION, "honesty-v55")
 
     def test_idiom_connectors_both_zones(self):
         anchors = {"yakutsk": "Asia/Yakutsk",

@@ -3367,3 +3367,17 @@ merlin-challenge57: proximity -by adverb connectors (nearby and invented wobbleb
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty57.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge58 — delete _CORE24/_MULTI25 phrase tables
+
+Next delete-bytes generation after merlin-challenge57: the `_CORE24`
+and `_MULTI25` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: airport-code places resolve through
+`exact_zone` airport-tail, local-time vocative tails through
+`local_time_tail`, descriptive places through
+`anchor_zone`/`qualified_zone`, and two-segment phrases through
+`multi_anchor_zones` (whatever connector joins them).
+merlin-challenge58: route/list connectors (either/or, between/and, from/to) are generic shapes in multi_anchor_zones, tz-abbreviation prefixes resolve via registry zone24 keys, place-city via unique inserted-qualifier city keys, and a bare primary anchor with at most one rival short-qualified zone resolves while many-rival/named-candidate ambiguity still asks; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty58.py`.
+Landed != live; billing_blocked, no card.

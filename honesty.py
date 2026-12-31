@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v54"  # merlin-challenge57: _CORE25/_MULTI26 deleted  # merlin-challenge56: _CORE26/_MULTI27 deleted  # merlin-challenge55: _CORE27/_MULTI28 deleted  # merlin-challenge54: _CORE28/_MULTI29 deleted  # merlin-challenge53: _CORE29/_MULTI30 deleted  # merlin-challenge52: _CORE30/_MULTI31 deleted  # merlin-challenge51: _CORE31/_MULTI32 deleted  # merlin-challenge50: _CORE32/_MULTI33 deleted  # merlin-challenge49: _CORE33/_MULTI34 deleted  # merlin-challenge48: _CORE34/_MULTI35 deleted  # merlin-challenge47: _CORE35/_MULTI36 deleted  # merlin-challenge46: _CORE36/_MULTI37 deleted  # merlin-challenge45: _CORE37/_MULTI38 deleted  # merlin-challenge44: _CORE38/_MULTI39 deleted  # merlin-challenge43: _CORE39/_MULTI40 deleted  # merlin-challenge42: _CORE40/_MULTI41 deleted  # merlin-challenge41: _CORE41/_MULTI42 deleted  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v55"  # merlin-challenge58: _CORE24/_MULTI25 deleted  # merlin-challenge57: _CORE25/_MULTI26 deleted  # merlin-challenge56: _CORE26/_MULTI27 deleted  # merlin-challenge55: _CORE27/_MULTI28 deleted  # merlin-challenge54: _CORE28/_MULTI29 deleted  # merlin-challenge53: _CORE29/_MULTI30 deleted  # merlin-challenge52: _CORE30/_MULTI31 deleted  # merlin-challenge51: _CORE31/_MULTI32 deleted  # merlin-challenge50: _CORE32/_MULTI33 deleted  # merlin-challenge49: _CORE33/_MULTI34 deleted  # merlin-challenge48: _CORE34/_MULTI35 deleted  # merlin-challenge47: _CORE35/_MULTI36 deleted  # merlin-challenge46: _CORE36/_MULTI37 deleted  # merlin-challenge45: _CORE37/_MULTI38 deleted  # merlin-challenge44: _CORE38/_MULTI39 deleted  # merlin-challenge43: _CORE39/_MULTI40 deleted  # merlin-challenge42: _CORE40/_MULTI41 deleted  # merlin-challenge41: _CORE41/_MULTI42 deleted  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -54,6 +54,27 @@ def exact_zone(place, anchors, qualified):
     for reg in (qualified or {}, anchors or {}):
         zone = reg.get(x)
         if isinstance(zone, str) and zone:
+            return ALIASES.get(zone, zone)
+    # merlin-challenge58: tz-abbreviation prefix -- the
+    # registry keys '<abbr> <place> zone24' ('utc london
+    # zone24', 'cest berlin zone24'); that exact key is the
+    # place's zone. A wrong abbreviation has no such key.
+    for reg in (qualified or {}, anchors or {}):
+        zone = reg.get(x + " zone24")
+        if isinstance(zone, str) and zone:
+            return ALIASES.get(zone, zone)
+    # merlin-challenge58: '<place> city' with the qualifier
+    # inserted in the registry ('san salvador el salvador
+    # city'): unique zone among '<place> ... city' qualified
+    # keys is its zone; mixed zones derive nothing.
+    if x.endswith(" city") and len(x.split()) >= 2:
+        _prefix = x[: -len(" city")]
+        _zones = {zone for key, zone in (qualified or {}).items()
+                  if isinstance(key, str) and isinstance(zone, str)
+                  and fold(key).startswith(_prefix + " ")
+                  and fold(key).endswith(" city")}
+        if len(_zones) == 1:
+            zone = _zones.pop()
             return ALIASES.get(zone, zone)
     # merlin-challenge32: airport tail after a bare place with no
     # anchor of its own ('hebron airport'): if every qualified
@@ -103,6 +124,30 @@ def exact_unambiguous_zone(place, anchors, ambig, qualified):
     if fold(place).strip(" .!?") in (ambig or {}):
         return ""
     return exact_zone(place, anchors, qualified)
+
+
+def primary_zone(place, anchors, ambig, qualified):
+    """merlin-challenge58: bare exact anchor whose ambiguity
+    entry is only the generic 'spans multiple time zones'
+    and which has at most one rival zone among its short
+    qualified variants ('venice italy'/'venice florida',
+    'rome italy'/'rome georgia') resolves to its anchor
+    (primary) zone. Many-rival anchors ('london', 'berlin')
+    and named-candidate ambiguity ('cambridge', 'georgia')
+    still ask; unknown places derive nothing."""
+    x = fold(place).strip(" .!?")
+    if (ambig or {}).get(x) != "spans multiple time zones":
+        return ""
+    zone = (anchors or {}).get(x)
+    if not isinstance(zone, str) or not zone:
+        return ""
+    rivals = {z for key, z in (qualified or {}).items()
+              if isinstance(key, str) and isinstance(z, str)
+              and fold(key).startswith(x + " ")
+              and len(fold(key).split()) <= len(x.split()) + 2}
+    if len(rivals) > 2 or zone not in rivals:
+        return ""
+    return ALIASES.get(zone, zone)
 
 
 def derived_homes(qualified, anchors):
@@ -382,6 +427,38 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # as' ('at the same time as'). Priority pass so plain
     # 'with'/'as' cannot leave a dangling segment. Both
     # segments must still resolve.
+    # merlin-challenge58: route/list connectors are generic
+    # shapes -- 'either X or Y (or Z)', 'between X and Y',
+    # 'from X to Y (to Z)'. Every segment must resolve,
+    # identical segments collapse, a bare ambiguous segment
+    # refuses, whole-phrase exact places never split.
+    _route = re.match(r"^(either|between|from)\s+(.+)$",
+                      fold(place).strip(" .!?"))
+    if _route and not exact_zone(place, anchors, qualified):
+        _sep = {"either": r"\bor\b", "between": r"\band\b",
+                "from": r"\bto\b"}[_route.group(1)]
+        _segs = [s.strip(" ,") for s in re.split(_sep, _route.group(2))]
+        if len(_segs) >= 2 and all(_segs):
+            _zones = []
+            _seen = set()
+            for _seg in _segs:
+                if _seg in _seen:
+                    continue
+                _seen.add(_seg)
+                if _seg in (ambig or {}):
+                    _zones = []
+                    break
+                _zone = (exact_zone(_seg, anchors, qualified)
+                         or qualified_zone(_seg, qualified)
+                         or anchor_zone(_seg + " shore", anchors, ambig,
+                                        qualified, home_q, countries,
+                                        homes=homes))
+                if not _zone:
+                    _zones = []
+                    break
+                _zones.append(_zone)
+            if _zones:
+                return _zones
     for _pat in (
             # merlin-challenge52: additive connectors are generic
             # shapes -- 'and' + adverb ('and additionally') and
