@@ -2086,7 +2086,7 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     gw = brain_gateway()
     facts = [] if isolated else [r["prompt"] for r in
                                  memory_context(me)["facts"]]
-    ident = {k: v for k, v in (me.get("identity") or {}).items()
+    ident = {k: v for k, v in active_identity(me).items()
              if not _secret_shaped(str(v))}
     tasks = [t["text"] for t in me.get("tasks", []) if not t.get("done")][:10]
     _loc,_tz=_local_now(me); _tom=_loc+datetime.timedelta(days=1)
@@ -2920,7 +2920,7 @@ def _merge3(base, new, cur):
     return new
 def _blank():
     first = _new_chat()
-    return {"facts":[],"identity":{},"identity_since":{},
+    return {"facts":[],"identity":{},"identity_since":{},"identity_meta":{},
             "fact_history":[],"notes":[],"tasks":[],
             "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
@@ -15770,6 +15770,7 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         me = scopes.setdefault(scope, _blank())
         for k, v in _blank().items(): me.setdefault(k, v)
         chats = _ensure_chats(me)
+        _orphans = sweep_orphan_thread_facts(me)
         _purged = []
         if action == "new":
             c = _new_chat(); chats.append(c); me["chats"] = chats[-50:]
@@ -15804,6 +15805,8 @@ def chats_action(action, session="", owner_key="", chat_id="", title=""):
         _st = _state_of(me, scope, is_owner, _username_of(home, scope), home=home)
         if _purged:
             _st["purged_thread_facts"] = _purged
+        if _orphans:
+            _st["orphan_purged_thread_facts"] = _orphans
         return _st
 # --- Complete system: artifacts, settings, tasks, memory, search, export ---
 def _me_of(home, scope):
@@ -31500,7 +31503,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             re.search(r"^(finish|do|handle|sort|plan|run|take|work on|help me|i need|goal[:\s]|job[:\s])\b",low) and len(msg)>25 or
             re.search(r"messy|finish this|do my day|get .* done|plan my|sort .* out|tidy (my|up)|research desk|money desk|life ops|repo rescue|create studio|create:|memory vault|health & study|health:|research(?:\s+desk)?[:\s].{8,}|budget|save up",low)):
         reply,tool,job=messy_job(me,msg,is_owner)
-    elif (ident := _learn_identity(me, msg)) is not None:
+    elif (ident := _learn_identity(me, msg, thread_id=thread["id"])) is not None:
         field, old, new = ident; m = None
         if field == "timezone-invalid":
             reply, tool = (f"'{new}' isn't a timezone I know — try e.g. "
@@ -31548,10 +31551,12 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
             r"(?:that'?s wrong|contradict|dispute)", low) else "confirm")
         _target = m.group(1).strip().rstrip(".!?"); m = None
         _row3 = corroborate_fact(me, _target, _kind,
+                                 thread_id=thread["id"]) or \
+            corroborate_identity(me, _target, _kind,
                                  thread_id=thread["id"])
         if _row3:
             reply = (f"{'Contradiction' if _kind == 'contradict' else 'Confirmation'} "
-                     f"recorded: {_row3['text']} — confidence now "
+                     f"recorded: {_row3.get('text') or _row3['field'] + ': ' + str(_row3['value'])} — confidence now "
                      f"{_row3['confidence']:.2f} [{_row3['confidence_band']}, "
                      f"policy: {_row3['use_policy']}] "
                      f"(confirmed {_row3['corroborations']}x, "
@@ -57496,6 +57501,278 @@ def _greeting_reply(me, browser_tz="", low=""):
     if "Say 'brief me'" in r:
         return r.replace("Say 'brief me'", note + "Say 'brief me'", 1)
     return r + " " + note.strip()
+
+
+# frontier-memory4: orphan thread sweep + identity expiry/
+# corroboration. Broken before (frontier-memory3 residuals):
+# thread facts scoped to chats deleted before purge landed were
+# never swept (privacy leak, inactive but stored forever), and
+# identity fields (name/city/timezone/...) had no expiry,
+# temporary/thread scope, or corroboration/decay -- a name taught
+# "for this chat only" or a city "until <date>" was used forever,
+# everywhere, at flat 0.95. Fixed generically (any field/fact,
+# no lexicon): sweep_orphan_thread_facts(me) purges temporary
+# facts whose thread_id is not a surviving chat (legacy
+# no-thread facts survive; unknown chat list sweeps nothing),
+# wired into chats_action with the purged texts surfaced;
+# identity_meta per field carries expires/temporary/thread_id/
+# corroborations/contradictions/last_confirmed, taught via the
+# same generic directive parsing as facts, duplicate teach
+# corroborates, confirm/contradict by field works, and every
+# consumer (surface, text, count, greeting name, timezone,
+# brain identity, why-used, brief) sees only active identity
+# with effective confidence from the memory3 mechanism.
+def sweep_orphan_thread_facts(me, surviving_chat_ids=None):
+    """Purge temporary facts scoped to chats that no longer
+    exist. Legacy temporary facts with no thread_id survive
+    (scope unknown, never guessed). If the surviving set is
+    unknown/empty and not explicitly given, sweep nothing --
+    an absent chat list must not nuke scoped memory."""
+    if not isinstance(me, dict): return []
+    if surviving_chat_ids is None:
+        chats = me.get("chats")
+        if not isinstance(chats, list) or not chats:
+            return []
+        surviving = {str(c.get("id")).strip() for c in chats
+                     if isinstance(c, dict) and c.get("id")}
+        if not surviving: return []
+    else:
+        surviving = {str(x).strip() for x in surviving_chat_ids
+                     if str(x or "").strip()}
+    keep, purged = [], []
+    for f in _fact_list(me):
+        tid = _fact_thread_id(f)
+        if _fact_temporary(f) and tid and tid not in surviving:
+            purged.append(_fact_text(f))
+        else:
+            keep.append(f)
+    if purged:
+        me["facts"] = keep
+    return purged
+def _identity_meta(me):
+    meta = me.get("identity_meta") if isinstance(me, dict) else None
+    return meta if isinstance(meta, dict) else {}
+def _identity_row(me, field, value, now=None, thread_id=None):
+    meta = _identity_meta(me).get(field)
+    meta = meta if isinstance(meta, dict) else {}
+    since_map = me.get("identity_since") \
+        if isinstance(me.get("identity_since"), dict) else {}
+    since = since_map.get(field) \
+        if isinstance(since_map.get(field), str) else ""
+    synthetic = {"text": f"{field}: {value}",
+                 "source": meta.get("source") or "taught",
+                 "t": meta.get("last_confirmed") or since,
+                 "corroborations": meta.get("corroborations", 0),
+                 "contradictions": meta.get("contradictions", 0)}
+    eff, detail = _fact_effective_confidence(synthetic, now)
+    expires = meta.get("expires") \
+        if isinstance(meta.get("expires"), str) else None
+    expired = False
+    if expires:
+        exp = _mem_expiry({"expires": expires})
+        expired = exp is not None and exp < _mem_now(now)
+    temporary = bool(meta.get("temporary"))
+    tid = meta.get("thread_id") \
+        if isinstance(meta.get("thread_id"), str) else ""
+    tid = tid.strip()[:128]
+    here = _mem_thread(me, thread_id)
+    active = not expired and (not temporary or
+                              (bool(here) and here == tid))
+    return {"field": field,
+            "value": ("[redacted]" if _secret_shaped(str(value))
+                      else value),
+            "since": since, "source": synthetic["source"],
+            "confidence": round(eff, 4),
+            "confidence_band": _confidence_band(eff),
+            "use_policy": _confidence_policy(eff),
+            "expires": expires, "expired": expired,
+            "temporary": temporary,
+            "thread_id": tid or None,
+            "scope": "thread" if temporary else "long-term",
+            "active": active,
+            "excluded_reason": (None if active else
+                                "expired" if expired else
+                                "temporary"),
+            "why": "you taught me", **detail}
+def identity_provenance(me, now=None, thread_id=None):
+    """Structured identity provenance. Pure read."""
+    if not isinstance(me, dict): me = {}
+    ident = me.get("identity") \
+        if isinstance(me.get("identity"), dict) else {}
+    rows = [_identity_row(me, k, v, now, thread_id)
+            for k, v in sorted(ident.items())
+            if isinstance(k, str) and isinstance(v, str) and v]
+    return {"active": [r for r in rows if r["active"]],
+            "inactive": [r for r in rows if not r["active"]],
+            "counts": {"active": sum(1 for r in rows if r["active"]),
+                       "inactive": sum(1 for r in rows
+                                       if not r["active"])}}
+def active_identity(me, now=None, thread_id=None):
+    """Only identity usable here/now: expired and other-chat
+    temporary fields are excluded, never silently used."""
+    return {r["field"]: r["value"]
+            for r in identity_provenance(me, now, thread_id)["active"]
+            if r["value"] != "[redacted]"}
+def corroborate_identity(me, target, kind="confirm", now=None,
+                         thread_id=None):
+    """Confirm/contradict an identity field by field name
+    ('name', 'my city') or exact value. Returns row or None."""
+    if not isinstance(me, dict): return None
+    ident = me.get("identity") \
+        if isinstance(me.get("identity"), dict) else {}
+    want = _norm_fact_text(target)
+    want = re.sub(r"^(?:my|the)\s+", "", want)
+    if not want: return None
+    fields = [k for k in ident if _norm_fact_text(k) == want]
+    if not fields:
+        fields = [k for k, v in ident.items()
+                  if _norm_fact_text(v) == want]
+    if len(fields) != 1: return None
+    field = fields[0]
+    meta_all = me.setdefault("identity_meta", {})
+    if not isinstance(meta_all, dict):
+        meta_all = me["identity_meta"] = {}
+    meta = meta_all.setdefault(field, {})
+    if not isinstance(meta, dict):
+        meta = meta_all[field] = {}
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    if str(kind).lower().startswith("contra") or \
+            str(kind).lower() in ("dispute", "wrong"):
+        meta["contradictions"] = _fact_contradictions(meta) + 1
+        meta["last_contradicted"] = stamp
+    else:
+        meta["corroborations"] = _fact_corroborations(meta) + 1
+        meta["last_confirmed"] = stamp
+    return _identity_row(me, field, ident[field], now, thread_id)
+_learn_identity_mem4_prev = _learn_identity
+def _learn_identity(me, text, thread_id=None):
+    """Teach identity with generic scope: 'temporarily, my name
+    is X', 'my city is Y until 2027-01-01', '... for 3 days',
+    '... for this chat only'. Duplicate teach corroborates;
+    a new value resets scope/counts for that field only."""
+    if not isinstance(me, dict):
+        return _learn_identity_mem4_prev(me, text)
+    directive = parse_memory_directive(text)
+    result = _learn_identity_mem4_prev(me, directive["text"])
+    if result is None or result[0] == "timezone-invalid":
+        # Unscoped text may itself be the identity statement
+        # (e.g. value legitimately ends in a scope phrase).
+        if directive["text"] != str(text).strip().rstrip("."):
+            result2 = _learn_identity_mem4_prev(me, text)
+            if result2 is not None:
+                return result2
+        return result
+    field, old, new = result
+    meta_all = me.setdefault("identity_meta", {})
+    if not isinstance(meta_all, dict):
+        meta_all = me["identity_meta"] = {}
+    if old == new and old is not None:
+        meta = meta_all.setdefault(field, {})
+        if not isinstance(meta, dict):
+            meta = meta_all[field] = {}
+        meta["corroborations"] = _fact_corroborations(meta) + 1
+        meta["last_confirmed"] = _mem_now(None).strftime(
+            "%Y-%m-%d %H:%M UTC")
+        if directive["expires"] or directive["temporary"]:
+            meta["expires"] = directive["expires"]
+            meta["temporary"] = bool(directive["temporary"])
+            meta["thread_id"] = _mem_thread(me, thread_id) or None
+        return result
+    meta_all[field] = {
+        "source": "taught",
+        "expires": directive["expires"],
+        "temporary": bool(directive["temporary"]),
+        "thread_id": (_mem_thread(me, thread_id) or None)
+                     if directive["temporary"] else None,
+        "corroborations": 0, "contradictions": 0}
+    return result
+_memory_surface_mem4_prev = _memory_surface
+def _memory_surface(me, thread_id=None):
+    surf = _memory_surface_mem4_prev(me, thread_id)
+    prov = identity_provenance(me, thread_id=thread_id)
+    surf["identity"] = prov["active"]
+    surf["inactive_identity"] = prov["inactive"]
+    surf["identity_counts"] = prov["counts"]
+    return surf
+_memory_text_mem4_prev = _memory_text
+def _memory_text(me, thread_id=None):
+    out = _memory_text_mem4_prev(me, thread_id)
+    inactive = identity_provenance(me, thread_id=thread_id)["inactive"]
+    if inactive:
+        lines = [f"• [not used: {r['excluded_reason']}] "
+                 f"{r['field']}: {r['value']}"
+                 + (f" (expired {r['expires']})" if r["expired"]
+                    else " (other chat only)"
+                    if r["thread_id"] else "")
+                 for r in inactive]
+        out = (out + "\n" + "\n".join(lines)) if out and \
+            not out.startswith("nothing yet") else "\n".join(lines)
+    return out
+_memory_count_mem4_prev = _memory_count
+def _memory_count(me, thread_id=None):
+    if not isinstance(me, dict): return 0
+    tid = _mem_thread(me, thread_id)
+    active_facts = sum(1 for f in _fact_list(me)[:10000]
+                       if _fact_active(f, thread_id=tid))
+    try:
+        derived = _facts17(me)
+    except Exception:
+        derived = {}
+    extra = sum(1 for k, v in active_identity(me, thread_id=tid).items()
+                if v and derived.get(k) != v)
+    return active_facts + extra
+_why_used_mem4_prev = _why_used_text
+def _why_used_text(me, query, thread_id=None):
+    hits = _why_used_mem4_prev(me, query, thread_id)
+    q = _norm_fact_text(query)
+    field_q = re.sub(r"^my\s+", "", q)
+    for r in identity_provenance(me, thread_id=thread_id)["active"] + \
+            identity_provenance(me, thread_id=thread_id)["inactive"]:
+        if field_q == r["field"] or q in str(r["value"]).lower():
+            if r["active"]:
+                hits.append(
+                    f"your {r['field']} is {r['value']} — I use it "
+                    f"because you taught me (confidence "
+                    f"{r['confidence']:.2f} [{r['confidence_band']}, "
+                    f"policy: {r['use_policy']}]"
+                    + (", this chat only" if r["scope"] == "thread"
+                       else "")
+                    + (f", expires {r['expires']}" if r["expires"]
+                       else "") + ")")
+            else:
+                hits.append(
+                    f"your {r['field']} ({r['value']}) — I do NOT "
+                    f"use it ({r['excluded_reason']}"
+                    + (f", expired {r['expires']}" if r["expired"]
+                       else ", scoped to another chat"
+                       if r["thread_id"] else "") + ")")
+    return hits
+_local_now_mem4_prev = _local_now
+def _local_now(me, browser_tz=""):
+    if isinstance(me, dict):
+        me2 = dict(me)
+        me2["identity"] = active_identity(me)
+        return _local_now_mem4_prev(me2, browser_tz)
+    return _local_now_mem4_prev(me, browser_tz)
+_greeting_mem4_prev = _greeting_reply
+def _greeting_reply(me, browser_tz="", low=""):
+    if isinstance(me, dict):
+        me2 = dict(me)
+        me2["identity"] = active_identity(me)
+        return _greeting_mem4_prev(me2, browser_tz, low)
+    return _greeting_mem4_prev(me, browser_tz, low)
+_frontier_brief_mem4_prev = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_mem4_prev(me, browser_tz, now)
+    prov = identity_provenance(me, now=now)
+    b["identity_active"] = [r["field"] for r in prov["active"]]
+    b["identity_inactive"] = [
+        {"field": r["field"], "reason": r["excluded_reason"]}
+        for r in prov["inactive"]]
+    b["identity_low_confidence"] = [
+        r["field"] for r in prov["active"]
+        if r["confidence_band"] == "low"]
+    return b
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
