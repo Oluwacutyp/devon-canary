@@ -2709,3 +2709,17 @@ each alias defined before its first load. Current alias refs in the
 slices: `_CAP17` 52/115/0/1695, the rest 0 — the keeps close the
 fragility before a future factoring breaks a harness. No `app.py`
 change. Landed != live (billing_blocked, no card).
+
+## merlin-challenge29 — delete _CORE53/_MULTI54 phrase tables
+
+Next delete-bytes generation after merlin-challenge28: the `_CORE53`
+and `_MULTI54` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge29: existing generic mechanisms cover the generation (existing).
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty29.py`.
+Landed != live; billing_blocked, no card.
