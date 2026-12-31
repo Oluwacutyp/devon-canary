@@ -3509,3 +3509,18 @@ type+value parity vs capability-real25 main, aggregate
 pinned in tests/test_capability_real26.py); guards and
 claim search unchanged.
 Landed != live; billing_blocked, no card.
+
+## capability-real27 — glassfx generation tables xz storage
+
+The glassfx _Vxx_LEGIT/_REFUSE/_ENC/_VOCAB/... generation
+tables were plain literals (glassfx.py 10,336,395 bytes;
+8.2MB in single lines over 500 chars, templates repeated
+across generations). 365 tables / 40,929 entries are now
+one xz/base64 JSON blob decoded in place at import with
+exact type preserved (list order exact; set values exact;
+glassfx.py 2,269,029 bytes, -78.0%). Every table is
+identical (365/365 names type+value parity vs
+capability-real26 main, aggregate pinned in
+tests/test_capability_real27.py); guards, plans and the
+packed v70-v82 tail are unchanged.
+Landed != live; billing_blocked, no card.
