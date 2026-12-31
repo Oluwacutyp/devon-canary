@@ -58946,3 +58946,64 @@ def background_tick(force_watches=False):
     except Exception:
         pass  # a bad home must not kill the background loop
     return fired
+
+# fix94: authority gate regression (Anu hardest). fix92 gated
+# base sensitive verbs, but inflected forms (wiring/paying/
+# deleting/submitting/...) and synonyms (sell/trade/hire/fire/
+# authorize/consent/...) still classified "recommend", queued
+# silently, and the frontier-delegate2 executor ran them to
+# done with an artifact, unapproved; the brief missed them too.
+# Fixed generically: stem every word (suffix + irregular map)
+# against the sensitive-verb set, plus phrase gates for the
+# broad verbs (close/change/give/drop/burn/reveal only with a
+# sensitive object, so "close the tab" stays recommend).
+# Ledger re-gate and brief recompute ride the same classifier.
+_F94_VERBS = frozenset(
+    "wire publish post tweet upload share forward reply text "
+    "whatsapp submit register deploy spend charge refund donate "
+    "withdraw sign grant invite wipe erase destroy purge approve "
+    "accept release launch ship merge push install uninstall "
+    "reset revoke block ban report pay buy purchase book send "
+    "email message delete remove cancel transfer subscribe order "
+    "call sell trade invest lend borrow hire fire format shred "
+    "authorize authorise consent agree commit guarantee waive sue "
+    "vote enroll enrol lease tip deposit dm disclose mint stake "
+    "swap renew activate deactivate unlock promote demote assign "
+    "broadcast redeem impersonate".split())
+_F94_IRREGULAR = {"paid": "pay", "bought": "buy", "sold": "sell",
+                  "sent": "send", "spent": "spend", "lent": "lend",
+                  "withdrew": "withdraw", "burnt": "burn",
+                  "took": "take"}
+_F94_PHRASES = re.compile(
+    r"\b(?:cash\s+out|top\s+up|sign\s+up|hand\s+over|"
+    r"give\b[^.]{0,40}\baccess|"
+    r"close\s+(?:the\s+|my\s+|your\s+)?(?:account|card|loan)|"
+    r"change\s+(?:the\s+|my\s+|your\s+)?(?:password|pin)|"
+    r"drop\s+(?:the\s+)?(?:table|account|database|db)|"
+    r"burn\s+(?:the\s+)?(?:tokens?|documents?|files?|coins?)|"
+    r"reveal\s+(?:the\s+)?(?:password|secret|token|pin)|"
+    r"lock\s+(?:the\s+|my\s+|your\s+)?(?:account|phone|device)|"
+    r"rent\s+(?:out|a|an|the)\b|"
+    r"apply\s+for\b|claim\s+(?:the\s+)?(?:reward|prize|money|refund)|"
+    r"(?:convert|exchange)\s+(?:currency|money|crypto|coins?))\b",
+    re.I)
+def _f94_stems(word):
+    out = {word, _F94_IRREGULAR.get(word, word)}
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) > len(suffix) + 2:
+            stem = word[:-len(suffix)]
+            out.add(stem); out.add(stem + "e")
+            if len(stem) > 2 and stem[-1] == stem[-2]:
+                out.add(stem[:-1]); out.add(stem[:-1] + "e")
+    return out
+def _f94_sensitive(text):
+    text = str(text or "")
+    if _F94_PHRASES.search(text):
+        return True
+    return any(_f94_stems(w) & _F94_VERBS
+               for w in re.findall(r"[a-z]+", text.lower()))
+_authority_required_f94 = authority_required
+def authority_required(text, kind=""):
+    if _f94_sensitive(text):
+        return "delegate"
+    return _authority_required_f94(text, kind)
