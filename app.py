@@ -59901,3 +59901,178 @@ def authority_required(text, kind=""):
             str(text or "")):
         return "execute"
     return req
+
+
+# frontier-delegate6: local import/restore connector.
+# Broken before (delegate5 residual): local-export could write a
+# redacted snapshot artifact, but nothing could ever read one
+# back -- export was a one-way door, so a lost/reset home could
+# not be restored from its own backup as approved delegated
+# work. Fixed: a second real in-code local connector,
+# "local-import", registers at import (authority execute,
+# actions import/restore, external=False). Its handler takes
+# the newest export artifact in the owner's own home (or the
+# artifact id named in the row), verifies the manifest
+# sha256/bytes against the snapshot BEFORE touching the home
+# (tampered or truncated snapshots restore nothing), then
+# merges generically and non-destructively: missing keys are
+# filled, list items not already present are appended, current
+# scalar values always win. Credential-shaped/drop keys,
+# secret-shaped strings and redaction placeholders never land;
+# delegate_ledger is never restored (receipts cannot be
+# forged by import) and authority/schedule/executor-disable
+# settings are never restored (import cannot raise its own
+# ceiling). A restore artifact + proof_ref fold into the
+# receipt hash. Local only, no network, no external claim;
+# owner disable gates it; scheduled runs never touch it.
+_IMPORT_NEVER = ("delegate_ledger",)
+_IMPORT_SETTING_NEVER = ("authority", "proactive",
+                         "delegate_schedule",
+                         "delegate_executors_disabled")
+def _import_clean(v, depth=0):
+    if depth > 8:
+        return None
+    if isinstance(v, dict):
+        out = {}
+        for k, val in v.items():
+            ks = str(k)
+            if ks in _EXPORT_DROP or ks in _IMPORT_NEVER or \
+                    re.search(r"(?i)token|secret|password|passwd|"
+                              r"cookie|api[_-]?key|auth|"
+                              r"credential|private", ks):
+                continue
+            cv = _import_clean(val, depth + 1)
+            if cv is not None:
+                out[ks] = cv
+        return out
+    if isinstance(v, list):
+        return [x for x in (_import_clean(i, depth + 1)
+                            for i in v[:500]) if x is not None]
+    if isinstance(v, str):
+        if v in ("[redacted]", "[depth]") or _secret_shaped(v):
+            return None
+        return v[:2000]
+    if isinstance(v, (int, float, bool)) or v is None:
+        return v
+    return None
+def _import_merge(cur, new, stats, path=""):
+    """Non-destructive merge; returns merged value. Current
+    scalars win, missing filled, lists union-appended."""
+    if isinstance(new, dict):
+        base = dict(cur) if isinstance(cur, dict) else {}
+        for k, val in new.items():
+            if path == "settings" and \
+                    k in _IMPORT_SETTING_NEVER:
+                stats["skipped"] += 1
+                continue
+            if k not in base or base[k] in (None, "", [], {}):
+                if base.get(k) != val:
+                    stats["restored"] += 1
+                base[k] = val
+            else:
+                base[k] = _import_merge(
+                    base[k], val, stats,
+                    (path + "." + k) if path else k)
+        return base
+    if isinstance(new, list):
+        base = list(cur) if isinstance(cur, list) else []
+        seen = {json.dumps(x, sort_keys=True, default=str)
+                for x in base}
+        for item in new:
+            key = json.dumps(item, sort_keys=True, default=str)
+            if key not in seen:
+                base.append(item)
+                seen.add(key)
+                stats["restored"] += 1
+        return base[:500]
+    if cur in (None, ""):
+        stats["restored"] += 1
+        return new
+    if cur != new:
+        stats["kept_current"] += 1
+    return cur
+def _local_import_handler(me, row):
+    if not isinstance(me, dict):
+        return {"ok": False, "summary": "no_home"}
+    arts = [a for a in me.get("artifacts", [])
+            if isinstance(a, dict) and a.get("kind") == "export"]
+    text = str((row or {}).get("text") or "")
+    named = [a for a in arts if a.get("id")
+             and str(a["id"]) in text]
+    art = (named or arts or [None])[-1]
+    if art is None:
+        return {"ok": False, "summary": "no_export_artifact"}
+    content = str(art.get("content") or "")
+    try:
+        dec = json.JSONDecoder()
+        manifest, idx = dec.raw_decode(content)
+        snapshot, _ = dec.raw_decode(content[idx:].lstrip())
+    except Exception:
+        return {"ok": False, "summary": "import_unparseable"}
+    if not isinstance(manifest, dict) or \
+            manifest.get("kind") != "local-export" or \
+            not isinstance(snapshot, dict):
+        return {"ok": False, "summary": "import_bad_manifest"}
+    if manifest.get("snapshot_truncated"):
+        return {"ok": False,
+                "summary": "import_snapshot_truncated"}
+    canonical = json.dumps(snapshot, sort_keys=True,
+                           default=str)
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    if digest != manifest.get("sha256") or \
+            len(canonical.encode()) != manifest.get("bytes"):
+        return {"ok": False,
+                "summary": "import_hash_mismatch"}
+    clean = _import_clean(snapshot) or {}
+    stats = {"restored": 0, "kept_current": 0, "skipped": 0}
+    if isinstance(clean.get("settings"), dict):
+        for k in _IMPORT_SETTING_NEVER:
+            if clean["settings"].pop(k, None) is not None:
+                stats["skipped"] += 1
+    for k, val in clean.items():
+        if k in _IMPORT_NEVER:
+            stats["skipped"] += 1
+            continue
+        if k not in me or me[k] in (None, "", [], {}):
+            if me.get(k) != val:
+                stats["restored"] += 1
+            me[k] = val
+        else:
+            me[k] = _import_merge(me[k], val, stats, k)
+    report = {"kind": "local-import",
+              "source_artifact": art.get("id"),
+              "source_sha256": digest, "external": False,
+              "restored": stats["restored"],
+              "kept_current": stats["kept_current"],
+              "skipped": stats["skipped"]}
+    saved = _save_artifact(
+        me, "Data import " + digest[:12],
+        json.dumps(report, indent=1, sort_keys=True),
+        kind="import",
+        summary="Local restore from export " + digest[:12]
+                + ", " + str(stats["restored"]) + " restored.")
+    return {"ok": True,
+            "summary": "Local import restored "
+                       + str(stats["restored"])
+                       + " item(s) from export sha256 "
+                       + digest[:12] + " (kept current "
+                       + str(stats["kept_current"]) + ").",
+            "artifact_id": saved["id"],
+            "proof_ref": "artifact:" + saved["id"]
+                         + ":sha256:" + digest[:12]}
+register_delegate_executor(
+    "local-import", _local_import_handler, authority="execute",
+    actions=("import", "restore"), external=False,
+    description="Local restore from own export artifact")
+_authority_required_d6 = authority_required
+def authority_required(text, kind=""):
+    """Importing/restoring the owner's own data is execute-level
+    work (it writes the home), never a silent recommend."""
+    req = _authority_required_d6(text, kind)
+    if req in ("recommend", "prepare") and re.search(
+            r"(?i)\b(import|restore)\b[^.]{0,40}"
+            r"\b(data|home|account|everything|mine|my|"
+            r"backup|export)\b",
+            str(text or "")):
+        return "execute"
+    return req

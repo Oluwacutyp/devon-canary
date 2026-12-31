@@ -1502,3 +1502,7 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty4.py`. Landed != live;
 billing_blocked, no card.
+
+## frontier-delegate6 — local import/restore connector
+
+Export is no longer a one-way door: a second real in-code local connector, `local-import` (authority execute, actions import/restore, external=False), registers at import. Importing/restoring the owner's own data is execute-level, so it waits below the authority ceiling. The handler takes the newest export artifact in the owner's own home (or the artifact id named in the row), verifies manifest sha256/bytes against the snapshot before touching the home — tampered or truncated snapshots restore nothing — then merges non-destructively: missing keys filled, list items not already present appended, current scalar values always win. Credential-shaped/drop keys, secret-shaped strings and redaction placeholders never land; `delegate_ledger` is never restored (receipts cannot be forged by import) and authority/proactive/schedule/executor-disable settings are never restored (import cannot raise its own ceiling). A restore artifact + `proof_ref` fold into the receipt hash. Local only — no network, no external execution claimed; owner disable gates it and scheduled runs never touch execute rows. Tests: `tests/test_frontier_delegate6.py`. Landed != live; billing_blocked, no card.
