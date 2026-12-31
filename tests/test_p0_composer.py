@@ -7,7 +7,17 @@ over the real functions in app.py plus static wiring assertions.
 import pathlib, re, subprocess, textwrap, unittest
 
 APP = pathlib.Path(__file__).resolve().parents[1] / "app.py"
-SRC = APP.read_text(errors="ignore")
+# fix119: wiring needles ship in the rendered page but are split
+# across shell chunks in raw app.py (node harness extracted
+# splice artifacts -> SyntaxError). Haystack = rendered page
+# first (extracts are real shipped JS), then raw source for
+# python-side pins. Assertions unchanged.
+import os as _os, sys as _sys
+_os.environ.setdefault("DEVON_MOCK", "1")
+_sys.path.insert(0, str(APP.parent))
+import app as _app
+RAW = APP.read_text(errors="ignore")
+SRC = _app.HTML + "\n" + RAW
 
 
 def extract(start, end):
@@ -344,7 +354,7 @@ class ComposerStatic(unittest.TestCase):
 
     def test_app_compiles(self):
         # composer15 landed a SyntaxError; compile gate is mandatory
-        compile(SRC, "app.py", "exec")
+        compile(RAW, "app.py", "exec")  # fix119: SRC is rendered+raw
 
 
 class ComposerHarness(unittest.TestCase):

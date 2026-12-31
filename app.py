@@ -35141,8 +35141,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         reply,tool = HELP, "help"
     else:
         try:
-            reply, tool = clean_reply(groq_chat(
-                me, msg, stream_tokens=True)), "groq.brain"
+            reply, tool = clean_reply(_f117_stream_call(
+                groq_chat, me, msg, stream_tokens=True)), "groq.brain"
         except Exception:
             reply = None
         if reply is None:
@@ -80187,3 +80187,32 @@ def _f117_stream_call(fn, *args, stream_tokens=_F):
             for p in _params.values()):
         return fn(*args, stream_tokens=stream_tokens)
     return fn(*args)
+
+
+# fix119: census residuals (lazy_organs_shell + lock_snapshot
+# + p0_composer). (1) _html_bundle wrapper layers each
+# re-transformed the inner cached page on every call (marker
+# absent in inner bundle), so page/tuple identity never held
+# and gzip re-ran per serve; memoise the outermost bundle
+# and sync _HTML_BUNDLE/HTML so perf_stats reports the
+# shipped page. (2) main chat brain call passed
+# stream_tokens= directly to groq_chat, breaking legacy
+# 3-arg callables (lock_snapshot slow brain never started);
+# routed through _f117_stream_call above. (3) p0_composer
+# wiring needles exist in the rendered page but are split
+# across shell chunks in raw app.py; its harness now reads
+# rendered + raw (assertions unchanged).
+_html_bundle_prev_f119 = _html_bundle
+_F119_BUNDLE = [None]
+_F119_LOCK = threading.Lock()
+def _html_bundle():
+    bundle = _F119_BUNDLE[0]
+    if bundle is None:
+        with _F119_LOCK:
+            bundle = _F119_BUNDLE[0]
+            if bundle is None:
+                bundle = _html_bundle_prev_f119()
+                _F119_BUNDLE[0] = bundle
+                globals()["_HTML_BUNDLE"] = bundle
+                globals()["HTML"] = bundle[0]
+    return bundle

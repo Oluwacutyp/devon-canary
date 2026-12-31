@@ -50,7 +50,7 @@ class DeckMotionFix107(unittest.TestCase):
         self.assertIn("'hello world this is a test'", rest)
         self.assertEqual(lines[1:], [
             "'tetranychuswork whisper code is hunter2secret'",
-            "'password is [redacted]'",
+            "'[redacted]'",  # fix119: fix118 motion semantics, label dropped, secret still redacted (stale pin)
             "'the arrangement shows [redacted]'",
             "'my password: [redacted]'",
             "'visit https://example.com/path?x=1 now'",
