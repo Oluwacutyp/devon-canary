@@ -1,4 +1,4 @@
-"""merlin-challenge46: _CORE36/_MULTI37 deleted; honesty-v46.
+"""merlin-challenge46: _CORE36/_MULTI37 deleted; honesty-v47.
 
 Existing generic mechanisms cover this generation: airport-code
 exact anchors, local-time vocative tails, and participle
@@ -12,7 +12,7 @@ import honesty
 
 class Coverage46(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v46")
+        self.assertEqual(honesty.VERSION, "honesty-v47")
 
     def test_airport_code_and_local_tail(self):
         anchors = {"ltn": "Europe/London", "utp": "Asia/Bangkok"}

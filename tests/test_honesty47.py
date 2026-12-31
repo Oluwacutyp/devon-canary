@@ -1,4 +1,4 @@
-"""merlin-challenge47: _CORE35/_MULTI36 deleted; honesty-v46.
+"""merlin-challenge47: _CORE35/_MULTI36 deleted; honesty-v47.
 
 Participle + from/to, '<word> from' and plain 'besides' are
 generic connectors between two resolving segments.
@@ -11,7 +11,7 @@ import honesty
 
 class Coverage47(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v46")
+        self.assertEqual(honesty.VERSION, "honesty-v47")
 
     def test_from_to_besides_connectors(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}
