@@ -36,6 +36,49 @@ try:
 except Exception:  # standalone load without sibling module
     _shape_guard = None
 
+# --- fix104: lazy regex compile -------------------------------------
+# Module level below compiles 242 patterns (huge glued alternations);
+# eager compile cost ~9.7s of the ~11.9s import. Patterns now compile
+# on first use via a delegating proxy; semantics identical (pattern,
+# flags, search/match/fullmatch/finditer/findall/sub/split/groups...).
+# re.compile is restored at end of module so no other module sees it.
+_f104_real_compile = re.compile
+
+
+class _LazyRe:
+    __slots__ = ("_pat", "_flags", "_compiled")
+
+    def __init__(self, pattern, flags=0):
+        self._pat = pattern
+        self._flags = flags
+        self._compiled = None
+
+    def _get(self):
+        c = self._compiled
+        if c is None:
+            c = _f104_real_compile(self._pat, self._flags)
+            self._compiled = c
+        return c
+
+    @property
+    def pattern(self):
+        return self._pat
+
+    def __getattr__(self, name):
+        return getattr(self._get(), name)
+
+    def __repr__(self):
+        return repr(self._get())
+
+
+def _f104_lazy_compile(pattern, flags=0):
+    if isinstance(pattern, _LazyRe):
+        return pattern
+    return _LazyRe(pattern, flags)
+
+
+re.compile = _f104_lazy_compile
+
 VERSION = "avatar-v28"
 
 # ------------------------------------------------------------- catalog
@@ -22224,3 +22267,6 @@ def _clean_text(text, limit=500):
         if _verdict == "redact":
             return "[redacted]"[:limit]
     return _cap2_prev_clean_text(text, limit)
+
+# fix104: restore eager re.compile for every other module.
+re.compile = _f104_real_compile
