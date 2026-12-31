@@ -2207,3 +2207,26 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty20.py`. Landed != live;
 billing_blocked, no card.
+
+## Single-row verify-only run (frontier-authority4)
+
+Verifying a browser handoff no longer runs the queue. Every
+verify door — `POST /api/authority` `handoff_done`, chat
+`handoff done checkpoint <id>` / `browser handoff done <id>`,
+and browser-card Resume — attests, then verifies exactly that
+one row via `delegate_verify_row` /
+`delegate_run(..., only_id=<exact id>)`: limit forced to 1,
+queue position irrelevant, ledger order restored, rows
+enqueued during the run kept but never run. Exact id only —
+substring/text refs, unknown ids and non-queued rows run
+nothing and mint no receipt; authority re-gate, approval
+expiry sweep, executor resolution, receipts and handoff
+post-processing are the existing chain unchanged. Unrelated
+queued rows stay queued, unattempted and receiptless in the
+same tap (previously `delegate_run` limit 3 executed up to
+two of them). `run delegate queue` and scheduled runs keep
+their multi-row behaviour; narrowing is opt-in per call.
+`checkpoint_result` / card `delegate_result` name
+`verify_only` and the exact ran ids; health keeps
+`approval-checkpoints-v3` and adds `verify_only_single_row`,
+`live: false`. Landed ≠ live.

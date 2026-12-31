@@ -68836,3 +68836,280 @@ def _html_bundle():
         etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# frontier-authority4: single-row verify-only run.
+# Broken before (authority3 residual, reproduced): every
+# handoff-verify door -- POST /api/authority handoff_done,
+# chat "handoff done checkpoint <id>" / "browser handoff
+# done <id>", and browser-card Resume -- attested then ran
+# delegate_run(me) with the default limit 3, so one tap on
+# "Handoff done -- verify" also executed up to two unrelated
+# queued rows ahead of / beside the handoff row. Consent to
+# verify one row was silently consent to run the queue.
+# Fixed generically, no lexicon:
+# - delegate_run(me, ..., only_id=<exact id>) runs exactly
+#   that one queued row (limit forced to 1, queue position
+#   irrelevant, ledger order restored afterwards, new rows
+#   a runner adds are kept). Exact id only: substring/text
+#   refs, duplicate ids, unknown ids and non-queued rows
+#   run nothing and name the reason; no receipt is minted
+#   for a refused verify. Authority re-gate, approval
+#   expiry sweep, executor resolution, receipts and the
+#   browser-handoff post-processing are the existing chain,
+#   unchanged -- only the row selection narrows.
+# - delegate_verify_row(me, ref) is the named verify-only
+#   door over it (exact id, verify_only: True).
+# - All three verify doors now attest then verify that row
+#   only; unrelated queued rows stay queued, unattempted,
+#   receiptless. "run delegate queue" / scheduled runs keep
+#   their existing multi-row behaviour -- narrowing is
+#   opt-in per call, never a queue-wide change.
+# - checkpoint_result / card delegate_result name
+#   verify_only and the exact ran ids; health keeps
+#   approval-checkpoints-v3 and adds verify_only_single_row.
+#   Landed != live.
+_delegate_run_auth4 = delegate_run
+def delegate_run(me, runner=None, limit=3, now=None,
+                 only_id=None):
+    if only_id is None:
+        return _delegate_run_auth4(me, runner=runner,
+                                   limit=limit, now=now)
+    if not isinstance(me, dict):
+        return {"ran": [], "reason": "no_home",
+                "verify_only": True, "only_id": ""}
+    rid = str(only_id or "").strip()
+    rows = _delegate_rows(me, write=True)
+    hits = [r for r in rows if r["id"] == rid] if rid else []
+    if len(hits) != 1:
+        return {"ran": [], "verify_only": True,
+                "only_id": rid,
+                "reason": ("ambiguous_id" if len(hits) > 1
+                           else "not_found_exact_id"),
+                "ledger": delegate_ledger(me)}
+    row = hits[0]
+    if row["state"] != "queued":
+        return {"ran": [], "verify_only": True,
+                "only_id": rid, "reason": "not_queued",
+                "state": row["state"], "row": row,
+                "ledger": delegate_ledger(me)}
+    order = [r["id"] for r in rows]
+    # Target first so the existing oldest-first slice with
+    # limit=1 is exactly this row; original order restored
+    # after. Rows enqueued during the run are recorded and
+    # re-added if the existing ledger write clobbered them
+    # (pre-existing delegate_run behaviour); they never run
+    # in this verify.
+    me["delegate_ledger"] = [row] + [r for r in rows
+                                     if r is not row]
+    added = []
+    _enqueue_auth4 = globals().get("delegate_enqueue")
+    def _recording_enqueue(me_, *a, **k):
+        out_ = _enqueue_auth4(me_, *a, **k)
+        if me_ is me and isinstance(out_, dict) and \
+                out_.get("created") and out_.get("row"):
+            added.append(dict(out_["row"]))
+        return out_
+    if _enqueue_auth4 is not None:
+        globals()["delegate_enqueue"] = _recording_enqueue
+    try:
+        out = _delegate_run_auth4(me, runner=runner, limit=1,
+                                  now=now)
+    finally:
+        if _enqueue_auth4 is not None:
+            globals()["delegate_enqueue"] = _enqueue_auth4
+        current = _delegate_rows(me, write=True)
+        by_id = {}
+        for r in current:
+            by_id.setdefault(r["id"], []).append(r)
+        restored = []
+        for i in order:
+            if by_id.get(i):
+                restored.append(by_id[i].pop(0))
+        for r in current:
+            if r not in restored:
+                restored.append(r)
+        have = {r["id"] for r in restored}
+        for r in added:
+            if r["id"] not in have:
+                restored.append(r)
+                have.add(r["id"])
+        me["delegate_ledger"] = restored[-100:]
+    out = dict(out)
+    out["verify_only"] = True
+    out["only_id"] = rid
+    out["ran"] = [r for r in out.get("ran") or []
+                  if r["id"] == rid]
+    out["ledger"] = delegate_ledger(me)
+    return out
+def delegate_verify_row(me, ref, runner=None, now=None):
+    """Verify/resume exactly one queued row by exact id.
+    Never runs any other queued row, whatever its position
+    or the caller's limit habits."""
+    return delegate_run(me, runner=runner, limit=1, now=now,
+                        only_id=ref)
+_authority_checkpoint_status_auth4 = authority_checkpoint_status
+def authority_checkpoint_status():
+    st = _authority_checkpoint_status_auth4()
+    st["verify_only_single_row"] = True
+    st["verify_doors"] = ["authority.handoff_done",
+                          "browser_handoff_done",
+                          "browser_card_resume"]
+    return st
+def _auth4_verify_reply(me, row, tool):
+    ran = delegate_verify_row(me, row["id"])
+    done = [r for r in ran.get("ran") or []
+            if r["id"] == row["id"]]
+    if done and done[0]["state"] == "done":
+        return ("[" + row["id"] + "] handoff verified in "
+                "the delegate session and the job completed "
+                "— " + str((done[0].get("receipt") or {})
+                           .get("summary") or "")
+                + " (verify-only: no other queued job ran)"), \
+            tool
+    if done:
+        return ("[" + row["id"] + "] not completed yet — "
+                + str((done[0].get("receipt") or {})
+                      .get("summary") or "")
+                + " It is back on your checkpoint list if "
+                  "still waiting. (verify-only: no other "
+                  "queued job ran)"), tool
+    return ("[" + row["id"] + "] handoff attested and queued "
+            "for live verification — not marked done. Say "
+            "'run delegate queue' to verify and resume."), tool
+_delegate_chat_auth4 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    m = re.match(r"browser handoff (?:done|complete|completed)"
+                 r"\s+(\S+)", norm)
+    tool = "delegate.browser_handoff"
+    if not m:
+        m = re.match(r"(?:handoff done|complete handoff)"
+                     r"(?: checkpoint)?\s+(.+)", norm)
+        tool = "authority.handoff_done"
+    if not m:
+        return _delegate_chat_auth4(me, msg, low)
+    ref = m.group(1).strip()
+    if _browser_engine() != "cdp-chrome":
+        rows = _delegate_rows(me)
+        row = _delegate_find(rows, ref)
+        if row is not None and _auth3_handoff(row) is not None:
+            return ("[" + row["id"] + "] handoff stays "
+                    "waiting: the real Chrome engine is not "
+                    "available to verify completion, so I "
+                    "won't attest it into a queue that cannot "
+                    "verify. Finish it in the delegate session "
+                    "and try again when the engine is back."), \
+                tool
+    out = authority_decide(me, ref, "handoff_done")
+    if not out.get("ok"):
+        if tool == "delegate.browser_handoff":
+            return (f"No waiting browser handoff for that id "
+                    f"({out.get('reason')}). Say 'browser "
+                    f"delegate status' to see waiting "
+                    f"handoffs."), tool
+        return ("Couldn't attest that handoff ("
+                + str(out.get("reason") or "?")
+                + "). Say 'approval checkpoints' to see "
+                "waiting handoffs."), tool
+    return _auth4_verify_reply(me, out["row"], tool)
+_authority_action_auth4 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref=""):
+    """Owner door: handoff_done attests then verifies that
+    one row only; everything else keeps the exact-id door."""
+    act = str(action or "").strip().lower()
+    if act not in ("handoff_done", "handoff-done",
+                   "complete_handoff"):
+        return _authority_action_auth4(action, session,
+                                       owner_key, ref)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if _browser_engine() != "cdp-chrome":
+            raise ValueError(
+                "browser_handoff_engine_unavailable: cannot "
+                "verify handoff completion without the real "
+                "Chrome engine; handoff stays waiting")
+        result = authority_decide(me, ref, "handoff_done",
+                                  exact=True)
+        if not result.get("ok"):
+            raise ValueError(
+                "checkpoint decision refused: "
+                + str(result.get("reason") or "unknown"))
+        save_home(home)
+    # Verify-only, outside the home lock as before:
+    # attestation alone never marks done, and no unrelated
+    # queued row runs in this tap.
+    ran = delegate_verify_row(me, result["row"]["id"])
+    with _home_lock:
+        home = load_home()
+        home.setdefault("scopes", {})[scope] = me
+        save_home(home)
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+    rows = {r["id"]: r for r in _delegate_rows(me)}
+    row = rows.get(result["row"]["id"]) or result["row"]
+    if isinstance(st, dict):
+        st = dict(st)
+        st["checkpoint_result"] = {
+            "ok": True, "state": row.get("state"),
+            "verification": ("verified_done"
+                             if row.get("state") == "done"
+                             else "not_verified"),
+            "verify_only": True,
+            "checkpoint": authority_checkpoint(me, row),
+            "ran": [r["id"] for r in ran.get("ran") or []]}
+    return st
+_browser_delegate_resume_auth4 = _browser_delegate_resume
+def _browser_delegate_resume(ctx):
+    """Card Resume = owner attestation + verify that row
+    only (was delegate_run limit 3). Never done by itself,
+    never runs unrelated queued rows."""
+    if _browser_engine() != "cdp-chrome":
+        raise ValueError(
+            "browser_handoff_engine_unavailable: cannot "
+            "verify handoff completion without the real "
+            "Chrome engine; handoff stays waiting")
+    me, row = ctx["me"], ctx["row"]
+    me["scope_id"] = ctx["seed"]
+    att = browser_handoff_complete(me, row["id"])
+    if not att.get("ok"):
+        raise ValueError(
+            "browser_handoff_not_waiting: " +
+            str(att.get("reason") or "attestation refused"))
+    ran = delegate_verify_row(me, row["id"])
+    with _home_lock:
+        home = load_home()
+        home.setdefault("scopes", {})[
+            ctx["owner_scope"]] = me
+        save_home(home)
+    rows = {r["id"]: r for r in _delegate_rows(me)}
+    done_row = rows.get(row["id"]) or row
+    summary = str((done_row.get("receipt") or {}).get(
+        "summary") or "")
+    state = (done_row.get("browser_handoff") or {}).get(
+        "state") or done_row.get("state", "")
+    if done_row.get("state") != "done" and \
+            state == "waiting_owner":
+        try:
+            _browser_real("takeover",
+                          _scope=ctx["delegate_scope"])
+        except Exception:
+            pass
+    ctx = dict(ctx, row=done_row)
+    out = _browser_delegate_status_out(ctx, summary)
+    out["ok"] = done_row.get("state") == "done"
+    out["delegate_result"] = {
+        "row_id": row["id"], "state": done_row.get("state"),
+        "summary": summary, "verify_only": True,
+        "ran": [r["id"] for r in ran.get("ran") or []],
+        "receipt": done_row.get("receipt") or {}}
+    if done_row.get("state") == "done":
+        out["takeover"] = None
+        out["honest_limits"] = summary
+        return _browser_annotate_delegate(
+            out, ctx, "resume", state="done")
+    out["error"] = summary
+    return _browser_annotate_delegate(out, ctx, "resume")
