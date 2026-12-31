@@ -2325,3 +2325,19 @@ Health reports `memory_controls: memory-controls-v1`, live
 false. Tests `tests/test_frontier_memory11.py` 8/8, neighbours
 memory9/10 + authority4 + eval1 + browser5 + multimodal3 55/55
 separate-process. Landed ≠ live; billing_blocked, no card.
+
+## merlin-challenge23 — delete _CORE59/_MULTI60 phrase tables
+
+Next delete-bytes generation after merlin-challenge22: the `_CORE59`
+and `_MULTI60` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge23 adds mouth/peninsula/bank/hills/gorge as
+descriptive segment boundaries (multi split, qualified exact
+endings, wrapper preempt), same generic mechanism.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty23.py`. Landed != live;
+billing_blocked, no card.

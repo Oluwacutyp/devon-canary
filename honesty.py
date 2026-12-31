@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v19"  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v20"  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -204,6 +204,7 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
 
 
 _QUAL_INDEX = {}
+_ANCHOR_FIRST = {}
 
 
 def _qualified_index(qualified):
@@ -242,7 +243,7 @@ def qualified_zone(place, qualified):
     x = _norm(place).strip()
     if x.endswith(" airport"):
         x = x[: -len(" airport")].strip()
-    if not x.endswith((" shore", " plain", " coast", " delta", " valley", " reef", " strait", " plateau", " estuary", " bend", " harbour", " taiga", " steppe", " lagoon", " archipelago", " island", " foothills", " upland", " floodplain")):  # merlin-challenge15
+    if not x.endswith((" shore", " plain", " coast", " delta", " valley", " reef", " strait", " plateau", " estuary", " bend", " harbour", " taiga", " steppe", " lagoon", " archipelago", " island", " foothills", " upland", " floodplain", " mouth", " peninsula", " bank", " hills", " gorge")):  # merlin-challenge15
         return ""
     zone = (qualified or {}).get(x)
     if not isinstance(zone, str) or not zone:
@@ -271,12 +272,26 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # boundary is kept for segment shape, and two
     # resolved segments are two places asked about even when
     # they share a zone -- duplicates are kept, in order.
-    chunks = re.split(r"\b(shore|plain|coast|valley|delta|reef|strait|plateau|estuary|bend|harbour|taiga|steppe|lagoon|archipelago|island|foothills|upland|floodplain)\b", fold(place))  # merlin-challenge16
+    chunks = re.split(r"\b(shore|plain|coast|valley|delta|reef|strait|plateau|estuary|bend|harbour|taiga|steppe|lagoon|archipelago|island|foothills|upland|floodplain|mouth|peninsula|bank|hills|gorge)\b", fold(place))  # merlin-challenge16
     segments = [(chunks[i], chunks[i + 1])
                 for i in range(0, len(chunks) - 1, 2)]
     # merlin-challenge13: trailing descriptive segment (above).
     if segments and len(chunks[-1].split()) >= 5:
         segments.append((chunks[-1], ""))
+    # merlin-challenge23: landform compound (above).
+    _af=_ANCHOR_FIRST.get(id(anchors))
+    if _af is None or _af[0]!=len(anchors or {}):
+        _af=(len(anchors or {}),{c.split()[0] for c in (anchors or {}) if c.split()})
+        _ANCHOR_FIRST.clear(); _ANCHOR_FIRST[id(anchors)]=_af
+    _merged=True
+    while _merged and len(segments)>1:
+        _merged=False
+        for _i in range(len(segments)-1):
+            _part,_b=segments[_i]; _np,_nb=segments[_i+1]
+            _w=_np.split()
+            if _part.strip() and len(_w)<=2 and not any(w in _af[1] for w in _w):
+                segments[_i:_i+2]=[(_part+" "+_b+" "+_np,_nb)]
+                _merged=True; break
     if len(segments) < 2:  # need two descriptive segments
         return []
     zones = []
