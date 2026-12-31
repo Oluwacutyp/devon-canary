@@ -1790,3 +1790,16 @@ no card.
 ## Capability-real9 — MOTION_JS mirror exact-value shrink
 
 closes_gap: real8's residual — the 1.24MB MOTION_JS mirror carried its own generation tables (KEEP<gen>RE / P<gen>, gens 23-189) with exact redundancy: 28 P bodies were verbatim copies of the _PC65 entry block (1 more _PC65 + extras), 27 KEEP regexes were one template ^(?:(?:namework\s+verb|...)\s+code\s+is\s+.+)$, and 3,143 entry lines ["pat","repl","flags"], in 214 consecutive same-(repl,flags) runs repeated the suffix. Proof before deleting: P bodies asserted line-identical to _PC65; KEEP template reconstruction asserted exact against the decoded pattern; suffix runs keep pattern literal text byte-for-byte via _cap9e("repl","flags",["pat",...]) mapping to [pat,repl,flags]. Independent verify: table slice evaluated in node old vs new, all 340 consts (KEEP regex source/flags, P arrays, _PC65, prose/mods/abstract sets) dumped byte-identical (1,133,336 bytes); JS outside the table slice identical; motion.py remainder AST identical; import battery byte-identical; node --check OK both. motion.py 2,312,397 -> 2,219,509 bytes (-92,888, -4.0%); MOTION_JS 1,244,013 -> 1,151,125. No pattern, replacement, order, or keep-check changed; unique generation patterns untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
+
+## merlin-challenge10 — delete _CORE72/_MULTI73 phrase tables
+
+Next delete-bytes generation after merlin-challenge9: the `_CORE72`
+(198 entries incl. update) and `_MULTI73` (35 entries) greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore/plain places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty10.py`. Landed != live;
+billing_blocked, no card.

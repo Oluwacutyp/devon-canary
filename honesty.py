@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v6"
+VERSION = "honesty-v7"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -120,8 +120,13 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
                 return False
             after = x[b + 7:].split()
             return not (after and after[0] in known_c)
+        def _region_scenery(b):
+            # merlin-challenge10: region-name scenery, above.
+            after = x[b:].split()
+            return bool(after) and after[0] in (countries or ())                 and after[0] not in known_c
         n = sum(1 for a, b in found
                 if not _county_scenery(b)
+                and not _region_scenery(b)
                 and not any(a >= lo and b <= hi for lo, hi in longer))
         if n:
             counts[c] = n
@@ -221,18 +226,24 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     ('shore' or 'plain'), so a phrase joining two such segments
     (whatever connector words join them) splits generically and
     each segment resolves through anchor_zone. Returns [] unless
-    at least two segments resolve to distinct zones; duplicate
-    zones collapse to first occurrence."""
-    parts = re.split(r"\b(?:shore|plain)\b", fold(place))
-    if len(parts) < 3:  # need two boundary-terminated segments
+    at least two segments resolve; same-zone segments
+    keep both entries (two places, one clock)."""
+    # merlin-challenge10: keep each segment's own boundary so its
+    # boundary is kept for segment shape, and two
+    # resolved segments are two places asked about even when
+    # they share a zone -- duplicates are kept, in order.
+    chunks = re.split(r"\b(shore|plain)\b", fold(place))
+    segments = [(chunks[i], chunks[i + 1])
+                for i in range(0, len(chunks) - 1, 2)]
+    if len(segments) < 2:  # need two boundary-terminated segments
         return []
     zones = []
-    for part in parts:
+    for part, boundary in segments:
         if not part.strip():
             continue
         zone = anchor_zone(part + " shore", anchors, ambig, qualified,
                            home_q, countries, homes=homes)
-        if zone and zone not in zones:
+        if zone:
             zones.append(zone)
     return zones if len(zones) >= 2 else []
 
