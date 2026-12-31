@@ -28,7 +28,7 @@ class FoothillsBoundary(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v29")
+        self.assertTrue(honesty.VERSION.startswith("honesty-v"),honesty.VERSION);self.assertGreaterEqual(int(honesty.VERSION.rsplit("-v",1)[1]),29,honesty.VERSION)
 
     def test_foothills_plateau_pair(self):
         self.assertEqual(

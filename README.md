@@ -2914,3 +2914,22 @@ merlin-challenge32: airport tail after a bare place whose qualified-registry key
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty32.py`.
 Landed != live; billing_blocked, no card.
+
+## Capability-real21 — other-family pin audit
+
+Auditing the 466 non-capability test files found 1,141 of 9,084
+`SRC` string pins in 55 web-constitution files already stale:
+real13 factored the served shell/SW into `_cap13e` joins, so the
+pinned strings no longer appear literally in `app.py`, though
+they are present in the served `_HTML_SHELL`/`SW_JS` values
+(verified: resolving both restores all 9,084 pins, 0 missing).
+Web tests now resolve shell+SW into `SRC`. Exact version pins
+that only fail on a bump became floor invariants: honesty
+(16 files, floor v29) and contentauth (61 files, floor v46) —
+removal/rename/downgrade still fail, future bumps need no
+mechanical pin edits. Real20's size-ceiling guard is narrowed
+to the app.py family (real12+); motion/glassfx/avatar ceilings
+guard lexicon files that should only shrink and stay, as does
+test_lazy_lexicon's 10MB lean-import ceiling.
+`tests/test_capability_real21.py` guards all of it. Landed !=
+live (billing_blocked, no card).

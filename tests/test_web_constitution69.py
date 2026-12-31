@@ -1,6 +1,14 @@
 import os,re,shutil,subprocess,tempfile,unittest
 os.environ["DEVON_MOCK"]="1";os.environ["DEVON_HOME"]=tempfile.mktemp(suffix=".json")
 SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
+# real21: SRC pins assert strings in the served shell/SW; real13
+# factored those into _cap13e-generated joins, so resolve them.
+try:
+ import ast as _ast,re as _re
+ _t=_ast.parse(SRC);_k=[n for n in _t.body if (isinstance(n,_ast.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast.Assign) and isinstance(n.targets[0],_ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re.match(r'_CAP13_\d+$',n.targets[0].id)))]
+ _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','')
+except Exception:
+ pass
 IDB_FAKE="""
 const _idbStore={};
 function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
@@ -24,7 +32,7 @@ class Web69(unittest.TestCase):
   self.assertIn("persnap per-op snapshot",SRC)
   self.assertIn("twindedupe append",SRC)
   self.assertIn("baretxalt bare tx",SRC)
-  self.assertIn("contentauth-v46",SRC)
+  _m=re.search(r"contentauth-v(\d+)",SRC);self.assertIsNotNone(_m);self.assertGreaterEqual(int(_m.group(1)),46)
   self.assertIn("sessionlegpin: same-session leg",SRC)
   self.assertIn("canonmac: canonical sorted-key mac",SRC)
   self.assertIn("singlesnap: flush mac-checks",SRC)

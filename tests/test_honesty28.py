@@ -32,7 +32,7 @@ class Boundaries28(unittest.TestCase):
             self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v29")
+        self.assertTrue(honesty.VERSION.startswith("honesty-v"),honesty.VERSION);self.assertGreaterEqual(int(honesty.VERSION.rsplit("-v",1)[1]),29,honesty.VERSION)
 
     def test_land_boundary_pair(self):
         self.assertEqual(

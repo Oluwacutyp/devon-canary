@@ -29,7 +29,7 @@ class Coverage29(unittest.TestCase):
             self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v29")
+        self.assertTrue(honesty.VERSION.startswith("honesty-v"),honesty.VERSION);self.assertGreaterEqual(int(honesty.VERSION.rsplit("-v",1)[1]),29,honesty.VERSION)
 
     def test_descriptive_pair_both_zones(self):
         self.assertEqual(

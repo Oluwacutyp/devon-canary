@@ -22,7 +22,7 @@ class Coverage32(unittest.TestCase):
             "cambridge massachusetts": "America/New_York"}
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v29")
+        self.assertTrue(honesty.VERSION.startswith("honesty-v"),honesty.VERSION);self.assertGreaterEqual(int(honesty.VERSION.rsplit("-v",1)[1]),29,honesty.VERSION)
 
     def test_airport_tail_unique_qualified_zone(self):
         self.assertEqual(

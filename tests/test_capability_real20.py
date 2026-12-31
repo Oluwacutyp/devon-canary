@@ -34,11 +34,16 @@ class Cap20(unittest.TestCase):
                         and isinstance(n.args[1].value, int)
                         and n.args[1].value > 100000):
                     continue
-                # assertLess(len(<something>.encode()), <big int>)
+                # app.py ceilings only: assertLess(len(APP...),
+                # <big int>). Motion/glassfx/avatar ceilings in
+                # real4-11 guard lexicon files that should only
+                # shrink; growth there is the regression, so
+                # those stay (real21 audit).
                 a0 = n.args[0]
                 if (isinstance(a0, ast.Call)
                         and isinstance(a0.func, ast.Name)
-                        and a0.func.id == 'len'):
+                        and a0.func.id == 'len'
+                        and int(f.stem.rsplit('real', 1)[1]) >= 12):
                     offenders.append('%s:%d' % (f.name, n.lineno))
         self.assertEqual(offenders, [])
 
