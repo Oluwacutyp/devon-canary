@@ -22,7 +22,8 @@ class Fix26(unittest.TestCase):
         self.assertIn("Asia/Tashkent", out["reply"])
 
     def test_delete_active_chat_optimistic_not_blocked(self):
-        seg = app.HTML.split("async function chatsGo")[1].split(
+        # fix101 stale pin: chatsGo plain function wrapping async run().
+        seg = app.HTML.split("function chatsGo")[1].split(
             "async function selectChat")[0]
         self.assertNotIn("inflight", seg)
         self.assertIn("optimisticChat", seg)

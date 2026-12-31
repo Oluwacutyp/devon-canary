@@ -17,7 +17,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 ALIASES = ('_CAP16', '_CAP17', '_N', '_F', '_T')
 HARNESSES = ('test_capability_real12.py', 'test_capability_real13.py',
              'test_capability_real14.py', 'test_capability_real15.py',
-             'test_capability_real20.py')  # real20 shell-pin slice
+             'test_capability_real20.py',  # real20 shell-pin slice
+             'test_capability_real21.py')  # fix101: real21 landed
 
 
 def exec_loads(node):

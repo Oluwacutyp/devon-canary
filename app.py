@@ -75490,7 +75490,7 @@ def _eval10_slots(cfg, wall):
             if slot > wall and (nxt is None or slot < nxt):
                 nxt = slot
     return latest, nxt
-def frontier_eval_schedule_decision(me, now=None):
+def frontier_eval_schedule_decision(me, now=_N):
     """Pure: may the scheduled auto-fold run right now?
     Mutates nothing; refusal burns nothing."""
     cfg = _eval8_clean_schedule(me)
@@ -75557,7 +75557,7 @@ def _eval10_describe(cfg):
     else:
         when = ", ".join(times[:-1]) + " and " + times[-1]
     return which + " at " + when
-def frontier_eval_schedule(me, now=None):
+def frontier_eval_schedule(me, now=_N):
     cfg = _eval8_clean_schedule(me)
     dec = frontier_eval_schedule_decision(me, now=now)
     wall, epoch = _eval8_now(me, now)
@@ -75576,11 +75576,11 @@ def frontier_eval_schedule(me, now=None):
                     frontier_eval_autofold(me)["daily_remaining"],
                 "live": False})
     return cfg
-def frontier_eval_schedule_configure(me, enabled=None,
-                                     interval_hours=None,
-                                     mode=None, at=None,
-                                     days=None, times=None,
-                                     now=None):
+def frontier_eval_schedule_configure(me, enabled=_N,
+                                     interval_hours=_N,
+                                     mode=_N, at=_N,
+                                     days=_N, times=_N,
+                                     now=_N):
     if not isinstance(me, dict):
         raise ValueError("home required")
     cfg = _eval8_clean_schedule(me)
@@ -75856,7 +75856,7 @@ def _d13_key_id(public_hex):
     return hashlib.sha256(
         ("delegate-archive-ed25519:" + public_hex)
         .encode()).hexdigest()[:16]
-def _d13_stamp(now=None):
+def _d13_stamp(now=_N):
     return (now.strftime("%Y-%m-%d %H:%M UTC")
             if now is not None else _stamp())
 def _d13_clean_key(v):
@@ -76009,7 +76009,7 @@ def _d13_store(me, keys):
             = dropped
     return keys
 def delegate_receipt_archive_rotate_key(
-        me, now=None, revoke_old=False):
+        me, now=_N, revoke_old=_F):
     """Create the next signing generation. Genesis if no
     keyring; otherwise the outgoing active key certifies
     the incoming public key, then its private seed is
@@ -76061,7 +76061,7 @@ def delegate_receipt_archive_rotate_key(
                          if prev else None),
             "counts": _d13_status(me), "live": False}
 def delegate_receipt_archive_revoke_key(
-        me, generation=None, now=None):
+        me, generation=_N, now=_N):
     if not isinstance(me, dict):
         return {"ok": False, "reason": "no_home",
                 "live": False}
@@ -76113,9 +76113,9 @@ def _d13_manifest_msg(manifest):
                       default=str).encode()
 _delegate_archive_export_prev_d13 = \
     delegate_receipt_archive_export
-def delegate_receipt_archive_export(me, since_seq=None,
-                                    limit=500, mark=False,
-                                    now=None):
+def delegate_receipt_archive_export(me, since_seq=_N,
+                                    limit=500, mark=_F,
+                                    now=_N):
     bundle = _delegate_archive_export_prev_d13(
         me, since_seq=since_seq, limit=limit, mark=mark,
         now=now)
@@ -76183,10 +76183,10 @@ def _d13_trusted(trusted_public_keys):
 _delegate_archive_verify_prev_d13 = \
     delegate_receipt_archive_verify_export
 def delegate_receipt_archive_verify_export(
-        bundle, expected_prev="", signing_key=None,
-        anchors=None, expected_anchor_hash="",
+        bundle, expected_prev="", signing_key=_N,
+        anchors=_N, expected_anchor_hash="",
         expected_bundle_hash="",
-        trusted_public_keys=None, expected_public_key="",
+        trusted_public_keys=_N, expected_public_key="",
         expected_key_id=""):
     out = _delegate_archive_verify_prev_d13(
         bundle, expected_prev=expected_prev,
@@ -76275,7 +76275,7 @@ def delegate_receipt_archive_verify_export(
     return out
 _delegate_archive_export_action_prev_d13 = \
     delegate_receipt_archive_export_action
-def delegate_receipt_archive_export_action(me, now=None):
+def delegate_receipt_archive_export_action(me, now=_N):
     created = None
     if isinstance(me, dict) and \
             _d11_export_status(me)["unexported"] \
@@ -76294,7 +76294,7 @@ def delegate_receipt_archive_export_action(me, now=None):
             out["asym_key"] = created["key"]
     return out
 _delegate_receipts_ux_prev_d13 = delegate_receipts_ux
-def delegate_receipts_ux(me, query=None, filter=None,
+def delegate_receipts_ux(me, query=_N, filter=_N,
                          limit=20):
     ux = _delegate_receipts_ux_prev_d13(
         me, query=query, filter=filter, limit=limit)
@@ -76466,7 +76466,7 @@ def _state_of(me, *a, **k):
             me)["keys"]
     return st
 _frontier_brief_prev_d13 = frontier_brief
-def frontier_brief(me, browser_tz="", now=None):
+def frontier_brief(me, browser_tz="", now=_N):
     b = _frontier_brief_prev_d13(me, browser_tz, now=now)
     st = _d13_export_status(me)
     if isinstance(b.get("delegate_receipt_archive"), dict):
