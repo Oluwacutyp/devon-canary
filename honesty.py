@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v11"
+VERSION = "honesty-v12"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -226,7 +226,7 @@ def qualified_zone(place, qualified):
     x = _norm(place).strip()
     if x.endswith(" airport"):
         x = x[: -len(" airport")].strip()
-    if not x.endswith((" shore", " plain")):
+    if not x.endswith((" shore", " plain", " coast", " delta", " valley")):  # merlin-challenge15
         return ""
     zone = (qualified or {}).get(x)
     if not isinstance(zone, str) or not zone:
@@ -255,7 +255,7 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # boundary is kept for segment shape, and two
     # resolved segments are two places asked about even when
     # they share a zone -- duplicates are kept, in order.
-    chunks = re.split(r"\b(shore|plain|coast)\b", fold(place))  # merlin-challenge14
+    chunks = re.split(r"\b(shore|plain|coast|valley)\b", fold(place))  # merlin-challenge15
     segments = [(chunks[i], chunks[i + 1])
                 for i in range(0, len(chunks) - 1, 2)]
     # merlin-challenge13: trailing descriptive segment (above).

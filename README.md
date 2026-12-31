@@ -2006,3 +2006,16 @@ route/provider/model/attempt-count only — no prompt, reply or
 expected text — and the summary/status carry model/local replay
 counts plus `replay_chain` availability (provider names only, no
 keys, status never blocks on discovery). Grading only, not live.
+
+## merlin-challenge15 — delete _CORE67/_MULTI68 phrase tables
+
+Next delete-bytes generation after merlin-challenge14: the `_CORE67`
+and `_MULTI68` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive shore/plain/coast places
+resolve through `anchor_zone`/`qualified_zone`, two-segment
+descriptive phrases through `multi_anchor_zones` (whatever connector
+joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty15.py`. Landed != live;
+billing_blocked, no card.
