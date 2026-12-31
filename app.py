@@ -56025,3 +56025,81 @@ if __name__ == "__main__":
         _provision_async()  # real Chrome lands in background; fetch serves
     print(f"devon-canary on :{port} mock={MOCK}", flush=True)
     DevonServer(("0.0.0.0", port), H).serve_forever()
+
+# fix88: wallet/XP forged bounds. fix85 capped inventory/
+# tickets/pool, but wallet balance and XP still passed forged
+# or corrupt state unbounded into the surface and persisted
+# home: 10**30 balance / 10**12 XP shown verbatim with level
+# and bet-cap inflated, string balance/XP crashed hub/wallet/
+# buy paths, negative balance soft-locked every buy and bet,
+# forged wallet history (100k x 5k-char entries) persisted
+# whole, and _wallet_add/_award_xp had no clamp. Sanitise
+# wallet + XP on every _game access (caps named below, legit
+# balances unchanged, restart-safe: sanitised state is what
+# the next save_home persists) and clamp awards at the source.
+_F88_WALLET_CAP = 10 ** 12
+_F88_XP_CAP = 10 ** 9
+_F88_HISTORY_CAP = 50
+def _f88_int(v):
+    if isinstance(v, bool):
+        return 0
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        pass
+    try:
+        return int(float(str(v).replace(",", "")))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+def _f88_clamp(v, cap):
+    return max(0, min(cap, _f88_int(v)))
+def _f88_sanitise(me, g=None):
+    if isinstance(me, dict):
+        w = me.get("wallet")
+        if not isinstance(w, dict):
+            w = {}
+            me["wallet"] = w
+        w["balance"] = _f88_clamp(w.get("balance"), _F88_WALLET_CAP)
+        hist = w.get("history")
+        w["history"] = [h[:200] for h in hist[-_F88_HISTORY_CAP:]
+                        if isinstance(h, str)] \
+            if isinstance(hist, list) else []
+        if g is None and isinstance(me.get("game"), dict):
+            g = me["game"]
+    if isinstance(g, dict):
+        g["xp"] = _f88_clamp(g.get("xp"), _F88_XP_CAP)
+    return g
+_game_f88 = _game
+def _game(me):
+    g = _game_f88(me)
+    _f88_sanitise(me, g)
+    return g
+_level_f88 = _level
+def _level(g):
+    xp = _f88_clamp(g.get("xp") if isinstance(g, dict) else 0,
+                    _F88_XP_CAP)
+    return 1 + _math.isqrt(xp // 100)
+_wallet_add_f88 = _wallet_add
+def _wallet_add(me, delta, why):
+    _f88_sanitise(me)
+    bal = _wallet_add_f88(me, _f88_int(delta), why)
+    _f88_sanitise(me)
+    return me["wallet"]["balance"]
+_award_xp_f88 = _award_xp
+def _award_xp(me, g, xp, why):
+    _f88_sanitise(me, g)
+    note = _award_xp_f88(me, g, _f88_clamp(xp, _F88_XP_CAP), why)
+    _f88_sanitise(me, g)
+    return note
+_state_of_f88 = _state_of
+def _state_of(me, *a, **k):
+    _f88_sanitise(me)
+    return _state_of_f88(me, *a, **k)
+tool_money_f88 = tool_money
+def tool_money(me, msg):
+    _f88_sanitise(me)
+    return tool_money_f88(me, msg)
+_brief_reply_f88 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    _f88_sanitise(me)
+    return _brief_reply_f88(me, browser_tz)
