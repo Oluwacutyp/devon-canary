@@ -1599,3 +1599,16 @@ step indexes (checkpoint included) or the row is not done; the
 proof folds into the hash-chained receipt. Tests:
 `tests/test_frontier_browser1.py`. Landed != live;
 billing_blocked, no card.
+
+## merlin-challenge6 — delete _CORE76/_MULTI77 phrase tables
+
+Next delete-bytes generation after merlin-challenge5: the `_CORE76`
+(196 entries incl. update) and `_MULTI77` (35 entries) greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty6.py`. Landed != live;
+billing_blocked, no card.
