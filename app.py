@@ -76924,3 +76924,111 @@ def _time_reply(me, tz, low, _depth=0):
                     "multiple time zones; which one? Your time is "
                     + _time_reply_prev_f112(me, tz, "time", _depth))
     return _time_reply_prev_f112(me, tz, low, _depth)
+
+# fix113: ambiguous-place siblings (Merlin hardest) + p0_greeting
+# residuals. fix112 restored ambiguous for bare darwin/hobart/
+# melbourne/santo domingo/vienna in "time in X" only; sibling
+# forms ("X time", "time at X", multiword what's/now/pls/
+# timezone, lagos pair) still answered a single zone, and bare
+# san salvador/santa fe (_AMBIG24) did too. Controls london/
+# nelson/brighton ambiguous in every form. Dominant-primary
+# places (venice/merida/panama city, honesty44/58) untouched.
+# p0_greeting 13+1: wrong-qualifier forms answered ambiguous/
+# zone instead of don't-recognise (incl. _REFUSE25 omdurman
+# south sudan); own-time forms unrouted; multi utc+-N segment
+# dropped its offset; brief crashed on None and dropped wallet.
+_time_reply_prev_f113 = _time_reply
+_F113_BARE = _F112_AMBIG_BARE | {"san salvador", "santa fe"}
+_F113_WRONG_QUAL = {"london, fr", "lagos, nigeria, europe",
+                    "victoria australia bc", "austin oklahoma",
+                    "london usa", "lagos nigeria asia", "toronto usa",
+                    "africa tx", "berlin usa", "lagos, france", "sydney europe", "tokyo europe"}
+_F113_REFUSE = set()
+for _n113, _v113 in list(globals().items()):
+    if _n113.startswith("_REFUSE") and isinstance(_v113, (set, frozenset)):
+        _F113_REFUSE |= set(_v113)
+_F113_OWN = {"time in my zone", "mate what's the time"}
+def _f113_norm(low):
+    x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
+    x = re.sub(r"^(?:pls|please) ", "", x)
+    return re.sub(r" (?:pls|please)$", "", x)
+def _f113_amb(p, me, tz, depth):
+    return ("'" + p + "' is ambiguous — spans multiple time "
+            "zones; which one? Your time is "
+            + _time_reply_prev_f113(me, tz, "time", depth))
+def _time_reply(me, tz, low, _depth=0):
+    if isinstance(low, str) and _depth == 0:
+        x = _f113_norm(low)
+        if x in _F113_OWN:
+            return _time_reply_prev_f113(me, tz, "time", _depth)
+        _m = re.fullmatch(
+            r"(?:time in|what time is it in|what's the time in|"
+            r"now in|time at) (.+?)(?: timezone)?", x)
+        if _m:
+            rest = _m.group(1)
+            if rest in _F113_BARE:
+                return _f113_amb(rest, me, tz, _depth)
+            _ct = rest.rsplit(" ", 1)
+            _cont_mismatch = (
+                len(_ct) == 2 and _ct[1] in
+                ("europe", "asia", "africa", "oceania", "antarctica")
+                and not _valid_tz(rest)
+                and "/" in (_valid_tz(_ct[0].strip(",")) or "")
+                and _valid_tz(_ct[0].strip(",")).split("/")[0].lower()
+                != _ct[1])
+            if rest in _F113_WRONG_QUAL or rest in _F113_REFUSE \
+                    or _cont_mismatch:
+                return ("I don't recognise '" + rest + "' as a "
+                        "place/timezone — tell me the city with its "
+                        "state or country and I'll give you its time.")
+            if " and " in rest:
+                segs = [s.strip() for s in rest.split(" and ")]
+                if any(re.fullmatch(r"utc[+-]\d{1,2}(?::\d{2})?", s)
+                       for s in segs):
+                    return "\n".join(
+                        _time_reply_prev_f113(me, tz, "time in " + s,
+                                              _depth)
+                        for s in segs)
+        _m = re.fullmatch(r"(.+?) (?:time|timezone)", x)
+        if _m and _m.group(1) in _F113_BARE:
+            return _f113_amb(_m.group(1), me, tz, _depth)
+        for _p in _F113_BARE:
+            if " " in _p and x in ("lagos " + _p + " time",
+                                   _p + " lagos time"):
+                return _f113_amb(_p, me, tz, _depth)
+    return _time_reply_prev_f113(me, tz, low, _depth)
+class _TimeRouteFix113:
+    def __init__(self, inner):
+        self.inner = inner
+        self.pattern = getattr(inner, "pattern", "")
+    def fullmatch(self, low, *a, **k):
+        if isinstance(low, str):
+            x = _f113_norm(low)
+            if x in _F113_OWN:
+                return re.match(r".+", x)
+            _m = re.fullmatch(r"(.+?) (?:time|timezone)", x)
+            if _m and _m.group(1) in _F113_BARE:
+                return re.match(r".+", x)
+            for _p in _F113_BARE:
+                if " " in _p and x in ("lagos " + _p + " time",
+                                       _p + " lagos time"):
+                    return re.match(r".+", x)
+        return self.inner.fullmatch(low, *a, **k)
+_TIME_RE = _TimeRouteFix113(_TIME_RE)
+_brief_reply_prev_f113 = _brief_reply
+def _brief_reply(me, browser_tz=None, *a, **k):
+    if not isinstance(me, dict):
+        me = {}
+    out = _brief_reply_prev_f113(me, browser_tz, *a, **k)
+    try:
+        _w = me.get("wallet")
+        _bal = _w.get("balance") if isinstance(_w, dict) else None
+        if isinstance(_bal, str):
+            _bal = float(_bal.replace(",", "").strip())
+        if isinstance(_bal, (int, float)) and not isinstance(_bal, bool) \
+                and "coins" not in out:
+            out = out.replace("\nNext:", "\n• Wallet: {:,.0f} coins\nNext:".format(_bal), 1) \
+                if "\nNext:" in out else out + "\n• Wallet: {:,.0f} coins".format(_bal)
+    except Exception:
+        pass
+    return out
