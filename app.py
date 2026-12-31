@@ -55261,6 +55261,94 @@ def _game_command(me, msg, low):
                         ["/game", "game shop", "mines 100 3"]), "game.claim"
     return _game_command_f72(me, msg, low)
 
+
+# fix75: shop jackpot ticket draw honesty. The shop sold a
+# 300-coin "jackpot ticket" promising "enter tonight's jackpot
+# draw", but no draw existed anywhere in-tree: tickets only
+# incremented, never consumed, and the pool paid only via Slots
+# 7x3. Wire the real draw instead of selling a chance that does
+# not exist: 1-in-10, prize 25% of the pool capped at 2,500, so
+# expected value (250) stays below the 300 ticket price at any
+# pool size -- no free-money farm, forged/huge pools cannot mint
+# unbounded. Ticket consumed exactly once, before the roll.
+_F75_DRAW_ODDS = 10
+_F75_DRAW_MAX_PRIZE = 2500
+_F75_DRAW_POOL_SHARE = 4  # prize = pool // 4, capped above
+for _f75_i, (_f75_n, _f75_p, _f75_d) in enumerate(_GAME_SHOP):
+    if _f75_n == "jackpot ticket":
+        _GAME_SHOP[_f75_i] = (_f75_n, _f75_p,
+            "1-in-10 draw for 25% of the jackpot pool "
+            "(max \U0001fa99" "2,500) \u2014 say 'jackpot draw' to play a ticket")
+def _f75_int(v, default=0):
+    try: return int(v)
+    except (TypeError, ValueError): return default
+def _f75_draw(me, g):
+    tickets = max(0, _f75_int(g.get("tickets")))
+    g["tickets"] = tickets
+    if tickets < 1:
+        return ("\U0001f3ab No jackpot ticket held \u2014 buy one in the "
+                "game shop (\U0001fa99" "300), then say 'jackpot draw'. "
+                f"Odds 1-in-{_F75_DRAW_ODDS}, prize 25% of the pool "
+                f"(max \U0001fa99{_F75_DRAW_MAX_PRIZE:,})."
+                + _next(["buy jackpot ticket", "game shop", "/game"]))
+    g["tickets"] = tickets - 1  # consumed once, before the roll
+    pool = max(0, _f75_int(g.get("jackpot"), 10000))
+    g["jackpot"] = pool
+    if random.randrange(_F75_DRAW_ODDS) == 0:
+        prize = max(0, min(pool // _F75_DRAW_POOL_SHARE,
+                           _F75_DRAW_MAX_PRIZE))
+        g["jackpot"] = pool - prize
+        bal = _wallet_add(me, prize, "jackpot draw") if prize else me["wallet"]["balance"]
+        g["last"] = {"kind": "jackpot_draw", "won": prize,
+                     "tickets_left": g["tickets"]}
+        return (f"\U0001f3ab Jackpot draw: WIN \U0001fa99{prize:,} "
+                f"(25% of the \U0001fa99{pool:,} pool, capped at "
+                f"\U0001fa99{_F75_DRAW_MAX_PRIZE:,}) \u00b7 wallet "
+                f"\U0001fa99{bal:,} \u00b7 tickets left {g['tickets']} "
+                f"\u00b7 pool now \U0001fa99{g['jackpot']:,}."
+                + _next(["/game", "game shop"]))
+    g["last"] = {"kind": "jackpot_draw", "won": 0,
+                 "tickets_left": g["tickets"]}
+    return (f"\U0001f3ab Jackpot draw: no win this time "
+            f"(1-in-{_F75_DRAW_ODDS} odds) \u00b7 ticket used, "
+            f"tickets left {g['tickets']} \u00b7 pool "
+            f"\U0001fa99{pool:,} keeps growing with every bet."
+            + _next(["buy jackpot ticket", "/game"]))
+_game_command_f75 = _game_command
+def _game_command(me, msg, low):
+    t = low.strip().rstrip(".!") if isinstance(low, str) else ""
+    if t in ("jackpot draw", "draw jackpot", "use ticket",
+             "redeem ticket", "draw ticket", "play ticket"):
+        g = _game(me); _quests(me, g)
+        return _f75_draw(me, g), "game.jackpot_draw"
+    out = _game_command_f75(me, msg, low)
+    if out and out[1] == "game.buy" and "jackpot ticket" in out[0].lower() \
+            and "bought" in out[0].lower():
+        reply = out[0].replace(
+            "and grows with every bet.",
+            "and grows with every bet. Say 'jackpot draw' to play it "
+            f"(1-in-{_F75_DRAW_ODDS}, prize 25% of pool, max "
+            f"\U0001fa99{_F75_DRAW_MAX_PRIZE:,}).")
+        return reply, out[1]
+    return out
+_game_action_f75 = game_action
+def game_action(action, session="", owner_key="", bet=100, mines=3,
+                tile=0, qty=1, num=None, item=""):
+    if action == "jackpot_draw":
+        scope, is_owner = scope_of(session, owner_key)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            g = _game(me); _quests(me, g)
+            reply = _f75_draw(me, g)
+            save_home(home)
+            disp, opts = extract_suggestions(reply)
+            opts = _clean_suggestions(opts)
+            return {"ok": True, "reply": disp, "suggestions": opts,
+                    "state": _state_of(me, scope, is_owner,
+                                       _username_of(home, scope))}
+    return _game_action_f75(action, session, owner_key, bet, mines,
+                            tile, qty, num, item)
+
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
     start_background()
