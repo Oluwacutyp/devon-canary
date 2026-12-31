@@ -45,10 +45,10 @@ console.log("helpers-ok");"""
   self.assertEqual(r.returncode,0,r.stderr); self.assertIn("helpers-ok",r.stdout)
  def test_save_identity_kind_relation(self):
   self.assertIn("a.title===sentTitle&&a.content===sentContent",app.HTML)
-  self.assertNotIn("a.title===text.slice(0,60)",app.HTML)
+  self.assertNotIn("a.title===text.slice(0,60)",app.HTML+app.SW_JS)
   self.assertIn("saved under another kind",app.HTML)
   self.assertIn("acctRel(name0,sid0,home0,scope0,scopeId0)",app.HTML)
-  self.assertNotIn('"migrated"',app.HTML)
+  self.assertNotIn('"migrated"',app.HTML+app.SW_JS)
   self.assertIn("saved under another title",app.HTML)
   self.assertIn("origHome(name0)",app.HTML)
  def test_away_fallback_and_hero_identity(self):

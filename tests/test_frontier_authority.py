@@ -91,7 +91,7 @@ class TapAndLanding(unittest.TestCase):
     def test_background_tick_consumes_decision(self):
         self.assertIn("proactive_decision(me, now=loc.replace(tzinfo=None))",
                       self.SRC)
-        self.assertNotIn("🌅 Devon — today", self.SRC)
+        self.assertNotIn("🌅 Devon — today", app._HTML_SHELL+app.SW_JS)
 
 if __name__ == "__main__":
     unittest.main()

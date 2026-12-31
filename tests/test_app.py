@@ -43,7 +43,7 @@ class CanaryAudit(unittest.TestCase):
         self.assertNotIn("github.user", app.compose("sometime code"))
     def test_canary_not_in_source_or_html(self):
         with open(os.path.join(os.path.dirname(__file__), "..", "app.py"), encoding="utf-8") as f: src = f.read()
-        self.assertNotIn(app.CANARY, src); self.assertNotIn(app.CANARY, app.HTML)
+        self.assertNotIn(app.CANARY, src); self.assertNotIn(app.CANARY, app.HTML+app.SW_JS)
 
 if __name__ == "__main__":
     unittest.main()

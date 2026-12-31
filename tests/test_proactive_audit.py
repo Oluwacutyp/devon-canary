@@ -25,7 +25,7 @@ class DetectionDefaults(unittest.TestCase):
 
 class NeutralCoins(unittest.TestCase):
     def test_wallet_not_naira_for_everyone(self):
-        self.assertNotIn("Claim daily ₦", BODY)
+        self.assertNotIn("Claim daily ₦", HTML)
         self.assertIn("coins", BODY.lower())
         r = app.chat("wallet", session="audit-coins")["reply"]
         self.assertNotIn("₦", r)
@@ -44,8 +44,8 @@ class TaskDue(unittest.TestCase):
 
 class DoorsFresh(unittest.TestCase):
     def test_no_stale_hardcoded_door_prompts(self):
-        self.assertNotIn("before Jan 1", BODY)
-        self.assertNotIn("personal AI agents living on a server", BODY)
+        self.assertNotIn("before Jan 1", HTML)
+        self.assertNotIn("personal AI agents living on a server", HTML)
 
 class EmptyStates(unittest.TestCase):
     def test_threads_empty_state(self):
@@ -80,4 +80,4 @@ class BreakerP1(unittest.TestCase):
     def test_archive_group_visible(self):
         self.assertIn("Archived", SCRIPT)
     def test_thinking_not_timed_theatre(self):
-        self.assertNotIn("Gathered evidence", SCRIPT)
+        self.assertNotIn("Gathered evidence", HTML)

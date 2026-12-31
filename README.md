@@ -2961,3 +2961,20 @@ merlin-challenge34: generic honesty mechanisms cover the deleted generation; no 
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty34.py`.
 Landed != live; billing_blocked, no card.
+
+## Capability-real22 — assertNotIn false-pass audit
+
+Real21 resolved shell+SW into web `SRC` for assertIn pins;
+negative pins are the mirror hazard: a forbidden string hidden
+by real13 factoring is absent from raw `app.py` yet present in
+the served shell/SW, so `assertNotIn(raw)` passes falsely.
+Auditing 1,591 negative assertions found raw-source negatives
+in shotwalk/ui-forms/chatux/light-aurora/frontier-authority/
+real-browser/browser-live/game-image, `app.HTML` negatives that
+never checked `SW_JS`, BODY/SCRIPT slice negatives in
+proactive-audit, and web26's numeric pin false-failing on a
+lexicon digit blob once SRC was resolved. All now check served
+values (numeric pins digit-boundary regex); intentional raw
+code-pattern/CSS-cascade pins are allowlisted in
+`tests/test_capability_real22.py`, which guards the class.
+Landed != live (billing_blocked, no card).

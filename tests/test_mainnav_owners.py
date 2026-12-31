@@ -10,9 +10,9 @@ def test_single_selectchat_owner_no_wrappers():
     # fix59: mid-reply switch guard lifted (chat-bound job + turn-node capture);
     # per-chat draft, hash sync, scroll pin preserved.
     assert H.count("async function selectChat(id)") == 1
-    assert "selectChat=async function" not in H
-    assert "_selectChatSeamless" not in H
-    assert "Wait for Devon to finish this reply before switching chats." not in H  # fix59 stale pin refreshed
+    assert "selectChat=async function" not in H+app.SW_JS
+    assert "_selectChatSeamless" not in H+app.SW_JS
+    assert "Wait for Devon to finish this reply before switching chats." not in H+app.SW_JS  # fix59 stale pin refreshed
     assert 'const _draftKey=id=>"devon-draft:"+(id||"");' in H
     assert 'localStorage.getItem(_draftKey(id))' in H
     assert 'location.hash!=="#/chat/"+id' in H
@@ -21,7 +21,7 @@ def test_single_selectchat_owner_no_wrappers():
 
 def test_single_replyping_owner_badge_merged():
     assert H.count("function replyPing(text,chatId)") == 1  # fix59
-    assert "replyPing=function" not in H
+    assert "replyPing=function" not in H+app.SW_JS
     assert "let _unread=0;" in H
     assert "function _paintUnread()" in H
     assert "_unread++;_paintUnread();" in H
@@ -33,7 +33,7 @@ def test_single_replyping_owner_badge_merged():
 
 def test_single_queuepaint_owner_growth_scroll_merged():
     assert H.count("function _queuePaint()") == 1
-    assert "_queuePaint=function" not in H
+    assert "_queuePaint=function" not in H+app.SW_JS
     assert "const _qGrew=sendQueue.length>_qPrev;" in H
     assert 'if(_qGrew&&!bar.hidden)bar.scrollIntoView({block:"nearest"})' in H
 
@@ -71,8 +71,8 @@ def test_single_add_owner_actions_merged_bcard_kept():
     # history replay; actions keep original pre-split text and run
     # after maybeScroll, inflight/error excluded exactly as before.
     assert H.count("function add(text,who,tool,suggestions,thinking,ts,bcard)") == 1
-    assert "\nadd=function" not in H
-    assert "const _add=add;" not in H
+    assert "\nadd=function" not in H+app.SW_JS
+    assert "const _add=add;" not in H+app.SW_JS
     assert "const _origText=text;" in H
     assert 'if(who==="devon"&&tool!=="inflight"&&tool!=="error")appendDevonActions(d,_origText);' in H
     assert H.index("maybeScroll(who,gapBefore);") < H.index("appendDevonActions(d,_origText)")
@@ -84,8 +84,8 @@ def test_single_showstatechat_owner_postpaint_merged():
     # mainnav6: repaint + away-marker + boot-scroll wrapper -> one
     # owner; fix59 repaint runs mid-reply with turn-node capture/restore.
     assert H.count("function showStateChat(st,keepScroll,newMsgs)") == 1
-    assert "\nshowStateChat=function" not in H
-    assert "_showStateChatRoute" not in H
+    assert "\nshowStateChat=function" not in H+app.SW_JS
+    assert "_showStateChatRoute" not in H+app.SW_JS
     assert "_captureTurnNodes()" in H and "_restoreTurnNodes(st)" in H  # fix59 stale pin refreshed
     assert "_chatPostPaint(st)}" in H
     assert H.count("function _chatPostPaint(st)") == 1

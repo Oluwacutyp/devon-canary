@@ -11,7 +11,7 @@ class Web6(unittest.TestCase):
   h=app.HTML
   for x in ("bestScore","txt.startsWith(full)","rx.test(txt)",
             "no title to locate"): self.assertIn(x,h)
-  self.assertNotIn("textContent.toLowerCase().includes(needle)",h)
+  self.assertNotIn("textContent.toLowerCase().includes(needle)",h+app.SW_JS)
  def test_auth_send_serialized_form_preserved(self):
   h=app.HTML
   for x in ("action running — wait for it, then send",

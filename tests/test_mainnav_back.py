@@ -33,11 +33,11 @@ def test_single_showpage_renderer_owner():
     # mainnav3: five layered wrappers -> base painter + one renderer.
     assert H.count("showPage=function")==1
     assert "const _renderPane=showPage;" in H
-    assert "_showPageSeamless" not in H and "_showPageRoute" not in H
-    assert "_navStack" not in H and "_navBack" not in H
+    assert "_showPageSeamless" not in H+app.SW_JS and "_showPageRoute" not in H+app.SW_JS
+    assert "_navStack" not in H+app.SW_JS and "_navBack" not in H+app.SW_JS
     # paintBack is the only backbtn.hidden writer
     assert H.count("bb.hidden")==2
-    assert 'getElementById("backbtn").hidden' not in H
+    assert 'getElementById("backbtn").hidden' not in H+app.SW_JS
     # one hashchange + one popstate listener, both -> _renderRoute
     assert H.count('addEventListener("hashchange"')==1
     assert H.count('addEventListener("popstate"')==1

@@ -15,5 +15,5 @@ class Fix48(unittest.TestCase):
   h=app.HTML
   self.assertIn("#call{position:fixed;inset:0;z-index:var(--z-call,70)",h)
   self.assertIn("--z-call:70",h)
-  self.assertNotIn("#call{position:fixed;inset:0;z-index:50",h)
+  self.assertNotIn("#call{position:fixed;inset:0;z-index:50",h+app.SW_JS)
 if __name__=="__main__": unittest.main()

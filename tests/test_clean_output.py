@@ -89,8 +89,8 @@ class FoldedThinkingCleanSummary(unittest.TestCase):
     def test_ui_folds_thinking_and_never_prints_tool(self):
         self.assertIn('class="think"', app.HTML)
         self.assertIn("<summary>💭 Thinking", app.HTML)
-        self.assertNotIn("tool: ", app.HTML)
-        self.assertNotIn("receipt #", app.HTML)
+        self.assertNotIn("tool: ", app.HTML+app.SW_JS)
+        self.assertNotIn("receipt #", app.HTML+app.SW_JS)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ class Web4(unittest.TestCase):
   h=app.HTML
   self.assertIn("body.light .smallbtn,body.light .mini",h)
   self.assertIn('localStorage.setItem("devon-tts",ttsOn?"on":"off")',h)
-  self.assertNotIn('localStorage.getItem("devon-tts")==null',h)
+  self.assertNotIn('localStorage.getItem("devon-tts")==null',h+app.SW_JS)
  def test_judge_auth_guards(self):
   h=app.HTML
   for x in ("judgeBusy","if(d.error)throw new Error(d.error)","authBusy","authGoInner"): self.assertIn(x,h)

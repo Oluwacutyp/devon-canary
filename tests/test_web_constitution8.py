@@ -17,9 +17,9 @@ class Web8(unittest.TestCase):
   self.assertIn('prompt("Rename artifact:",cur)',app.HTML)
   self.assertIn("title:nt",app.HTML)
  def test_keepob_dead_removed(self):
-  self.assertNotIn("keepOb",app.HTML)
+  self.assertNotIn("keepOb",app.HTML+app.SW_JS)
  def test_sels_dead_removed(self):
-  self.assertNotIn("selS",app.HTML)
+  self.assertNotIn("selS",app.HTML+app.SW_JS)
  def test_focusr_no_steal(self):
   self.assertIn('aeR===document.body&&!setPtr?focusS:""',app.HTML)
  def test_typed_draft_preserved(self):

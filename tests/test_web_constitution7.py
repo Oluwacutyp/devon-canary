@@ -30,15 +30,15 @@ class Web7(unittest.TestCase):
             "preventScroll:true"): self.assertIn(x,h)
  def test_no_detect_overwrite_typed_city(self):
   h=app.HTML
-  self.assertNotIn('if(x.city)document.getElementById("ob-city")',h)
-  self.assertNotIn('if(x.city)document.getElementById("set-city")',h)
+  self.assertNotIn('if(x.city)document.getElementById("ob-city")',h+app.SW_JS)
+  self.assertNotIn('if(x.city)document.getElementById("set-city")',h+app.SW_JS)
  def test_breaker_p2s(self):
   h=app.HTML
   for x in ("countryClash","obClash","detectSeq","saveBody","keepKey",
             "e.isComposing","startScene","_obDetect","lastThreadAccount",
             'el.dataset.dirty="1";\n    dm.textContent=countryClash'):
    self.assertIn(x,h)
-  self.assertNotIn("delete el.dataset.dirty;\n    if(notify",h)
+  self.assertNotIn("delete el.dataset.dirty;\n    if(notify",h+app.SW_JS)
  def test_health_v8(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(
       os.path.abspath(__file__))),"app.py")).read()

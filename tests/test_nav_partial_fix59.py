@@ -5,8 +5,8 @@ import app
 H=app.HTML
 class NavPartialFix59(unittest.TestCase):
     def test_chat_switch_and_new_chat_not_blocked_mid_reply(self):
-        self.assertFalse("Wait for Devon to finish this reply before switching chats." in H)
-        self.assertFalse("Wait for Devon to finish this reply before starting a new chat." in H)
+        self.assertFalse("Wait for Devon to finish this reply before switching chats." in H+app.SW_JS)
+        self.assertFalse("Wait for Devon to finish this reply before starting a new chat." in H+app.SW_JS)
         i=H.index("async function selectChat(id)")
         self.assertFalse("sendQueue.length" in H[i:i+220])
     def test_turn_nodes_survive_repaint_and_away_drain(self):

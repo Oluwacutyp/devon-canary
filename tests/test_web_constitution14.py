@@ -70,7 +70,7 @@ console.log("helpers-ok");"""
  def test_wording_and_delegation(self):
   self.assertIn("save here too",app.HTML)
   self.assertIn('e.target.id==="herojob"',app.HTML)
-  self.assertNotIn('getElementById("herojob").addEventListener',app.HTML)
+  self.assertNotIn('getElementById("herojob").addEventListener',app.HTML+app.SW_JS)
   self.assertIn("b.disabled=false;toast(!name0&&account?",app.HTML)
  def test_health_v14(self):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app.py")).read()

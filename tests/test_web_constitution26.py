@@ -23,7 +23,7 @@ global.window={addEventListener:()=>{}};global.document={addEventListener:()=>{}
 class Web26(unittest.TestCase):
  def test_seq_window60(self):
   self.assertIn("d.seq>_now+10000000",SRC)
-  self.assertNotIn("300000000",SRC)
+  self.assertNotRegex(SRC,r"(?<![0-9])300000000(?![0-9])")
   self.assertIn("_cur.t<=_t+10000000",SRC)
   self.assertIn("const C='devon-v99';",SRC)
   self.assertIn("re-stamp: lock delay",SRC)

@@ -13,6 +13,15 @@ import pathlib, re
 
 SRC = (pathlib.Path(__file__).resolve().parent.parent / "app.py").read_text()
 
+# real22: negative pins must check served shell/SW, not raw app.py
+# (real13 factoring can hide a forbidden string from raw source).
+try:
+ import ast as _ast22,re as _re22
+ _t22=_ast22.parse(SRC);_k22=[n for n in _t22.body if (isinstance(n,_ast22.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast22.Assign) and isinstance(n.targets[0],_ast22.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re22.match(r'_CAP13_\d+$',n.targets[0].id)))]
+ _ns22={};exec(compile(_ast22.Module(body=_k22,type_ignores=[]),'app','exec'),_ns22);SERVED=_ns22.get('_HTML_SHELL','')+'\n'+_ns22.get('SW_JS','')
+except Exception:
+ SERVED=SRC
+
 
 def block():
     i = SRC.index("forms-gradients-v1")
@@ -77,8 +86,8 @@ def test_rowbtns_and_setgrid_never_crush_fields():
         i = SRC.index(f'id="{fid}"')
         assert 'class="wide"' in SRC[max(0, i - 60):i], fid
     # no inline flex:1 crush left on form inputs
-    assert 'style="flex:1"' not in SRC
-    assert 'style="flex:1;' not in SRC
+    assert 'style="flex:1"' not in SERVED
+    assert not re.search(r'style="flex:1;(?![^"]*min-width)', SERVED)  # flex+min-width is not the crush
 
 
 def test_dev_stats_compact_not_huge_sparse():

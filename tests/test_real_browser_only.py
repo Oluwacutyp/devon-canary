@@ -52,7 +52,7 @@ class ViewportIsActualPage(unittest.TestCase):
         self.assertIn("BROWSER_START_URL", self.src)
         self.assertIn("https://example.com/", self.src)
     def test_no_example_search_placeholder(self):
-        self.assertNotIn("search devon on example.com", self.src)
+        self.assertNotIn("search devon on example.com", app._HTML_SHELL+app.SW_JS)
 
 if __name__ == "__main__":
     unittest.main()

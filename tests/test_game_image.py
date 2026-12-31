@@ -104,7 +104,7 @@ class GameImage(unittest.TestCase):
         self.assertIn('"image_gen": "free-ladder-v1', src)
         self.assertIn('id="gamebtn"', src)
         self.assertIn('id="imagebtn"', src)
-        self.assertNotIn("Claim daily 2,500 coins", src)
+        self.assertNotIn("Claim daily 2,500 coins", app._HTML_SHELL+app.SW_JS)
 
 if __name__ == "__main__":
     unittest.main()

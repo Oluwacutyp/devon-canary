@@ -84,8 +84,8 @@ class BriefLocaleAndScope(unittest.TestCase):
 
 class ChatDensityUi(unittest.TestCase):
     def test_no_thinking_placeholder_real_steps_only(self):
-        self.assertFalse("Real steps appear here" in app.HTML)
-        self.assertFalse("Working it live" in app.HTML)
+        self.assertFalse("Real steps appear here" in app.HTML+app.SW_JS)
+        self.assertFalse("Working it live" in app.HTML+app.SW_JS)
 
     def test_message_actions_compact_icon_row(self):
         i = app.HTML.index("greeting-p0")

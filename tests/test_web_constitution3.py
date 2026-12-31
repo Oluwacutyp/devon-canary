@@ -16,7 +16,7 @@ class Web3(unittest.TestCase):
   src=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),"app.py")).read()
   self.assertIn("control-races+settings-truth+residual-truth+focus-truth+typed-truth+ime-enter+artifact-truth+ime229+focus-honesty-v9",src)
  def test_call_overlay_above_fullscreen_effective(self):
-  h=app.HTML; self.assertNotIn("#call{position:fixed;inset:0;z-index:50",h)
+  h=app.HTML; self.assertNotIn("#call{position:fixed;inset:0;z-index:50",h+app.SW_JS)
   # stale pin refreshed fix48: design-token z-stack, effective z still 70
   self.assertIn("#call{position:fixed;inset:0;z-index:var(--z-call,70)",h)
   self.assertIn("--z-call:70",h)

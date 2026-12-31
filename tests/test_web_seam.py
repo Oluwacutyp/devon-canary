@@ -11,7 +11,7 @@ class ThinkingSeam(unittest.TestCase):
         self.assertIn("row.dataset.settled", h)
         self.assertIn("wait.settle(d.reply,d.suggestions,d.thinking,d.job,d.browser_card)", h)
         self.assertIn("wait.fail(", h)
-        self.assertNotIn("wait.remove()", h)  # no row swap, no duplicate reply
+        self.assertNotIn("wait.remove()", h+app.SW_JS)  # no row swap, no duplicate reply
         self.assertIn("appendSuggests(row,opts);appendDevonActions(row,text)", h)
         self.assertIn("anchor.dataset.suggests", h)
         self.assertIn("d.dataset.actions", h)
@@ -30,7 +30,7 @@ class CallSeam(unittest.TestCase):
     def test_greeting_before_listen_no_overlap(self):
         h = app.HTML
         self.assertIn('await speak("Hey, it\'s Devon. Talk to me.")', h)
-        self.assertNotIn("setTimeout(()=>{if(callOn)listen()},900)", h)
+        self.assertNotIn("setTimeout(()=>{if(callOn)listen()},900)", h+app.SW_JS)
     def test_recog_stall_watchdog_and_restart(self):
         h = app.HTML
         self.assertIn("recogWatch=setTimeout", h)

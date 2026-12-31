@@ -12,7 +12,7 @@ import app
 
 def test_chats_serialize_not_drop():
     assert "_chatsChain" in app.HTML
-    assert "if(chatsBusy)return null" not in app.HTML
+    assert "if(chatsBusy)return null" not in app.HTML+app.SW_JS
     assert "_chatsChain.then(run,run)" in app.HTML
 
 

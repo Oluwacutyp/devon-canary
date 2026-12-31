@@ -47,8 +47,8 @@ class CspSw(unittest.TestCase):
         body = app.HTML.split("<body", 1)[1]
         self.assertNotIn("#page-browser .browser-bar{", body)
     def test_no_conflict_markers_in_html(self):
-        self.assertNotIn(">>>>>>>", app.HTML)
-        self.assertNotIn("<<<<<<<", app.HTML)
+        self.assertNotIn(">>>>>>>", app.HTML+app.SW_JS)
+        self.assertNotIn("<<<<<<<", app.HTML+app.SW_JS)
     def test_sw_js_served_as_javascript(self):
         code, headers, body = self.get("/sw.js")
         self.assertEqual(code, 200)

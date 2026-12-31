@@ -8,7 +8,7 @@ class BreakerUX(unittest.TestCase):
   for x in ("sendQueue","— Devon will run it next","const x=_queueShift();if(x)send(x,true)",
             "Type a message first","Draft cleared.","Composer already empty."):
    self.assertIn(x,h)
-  self.assertNotIn("if(!msg||inflight)return",h)
+  self.assertNotIn("if(!msg||inflight)return",h+app.SW_JS)
  def test_github_link_tap_target(self):
   self.assertIn('padding:12px 4px">Code on GitHub',app.HTML)
 if __name__=="__main__":unittest.main()

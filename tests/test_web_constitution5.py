@@ -9,7 +9,7 @@ class Web5(unittest.TestCase):
  def test_thread_groups_filtered(self):
   h=app.HTML
   for x in ("No chats match that filter","pin.length","arc.length"): self.assertIn(x,h)
-  self.assertNotIn("th.style.display=\"none\"",h)
+  self.assertNotIn("th.style.display=\"none\"",h+app.SW_JS)
  def test_timeouts_busy(self):
   h=app.HTML
   for x in ("fetchTimeout","AbortController","Account action already running","Judge already running","obBusy"): self.assertIn(x,h)

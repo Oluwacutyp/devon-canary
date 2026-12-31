@@ -46,7 +46,7 @@ class NavResidualsFix63(unittest.TestCase):
         # pre-kids snapshot unconditional; detach keyed on job chat
         # vs viewed chat at settle time, not only away-at-start
         self.assertTrue("const _preKids=Array.from(chatEl.children);" in H)
-        self.assertFalse("const _preKids=_awayChat?" in H)
+        self.assertFalse("const _preKids=_awayChat?" in H+app.SW_JS)
         self.assertTrue('String(_turn.chat||"")!==String(activeChat||"")' in H)
     def test_fix59_guarantees_preserved(self):
         self.assertTrue("function replyPing(text,chatId)" in H)

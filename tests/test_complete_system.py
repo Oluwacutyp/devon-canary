@@ -80,8 +80,8 @@ class NavThinkingCall(unittest.TestCase):
         r = app.chat("hello there", "")
         self.assertTrue(r["thinking"].strip())  # route/steps summary, wording evolved
         self.assertIn("Thinking", app.HTML)
-        self.assertNotIn('id="k"', app.HTML)
-        self.assertNotIn('id="ownerkey"', app.HTML.lower())  # demo banner may name it
+        self.assertNotIn('id="k"', app.HTML+app.SW_JS)
+        self.assertNotIn('id="ownerkey"', (app.HTML+app.SW_JS).lower())  # demo banner may name it
     def test_sidebar_and_call_fallback(self):
         for n in ("sidebar", "nav-new", "recordCallTurn", "getUserMedia"):
             self.assertIn(n, app.HTML)
@@ -94,7 +94,7 @@ class Hardening(unittest.TestCase):
     def test_guest_birth_gated_and_catalog_clean(self):
         r = app.chat("birth a tool that flags stale repos", "")
         self.assertEqual(r["tool"], "tool.birth")  # fix24: fix19 own-disk guest birth supersedes guest-gated pin; ship stays owner-only
-        self.assertNotIn("born_from", app.HTML)
+        self.assertNotIn("born_from", app.HTML+app.SW_JS)
     def test_home_backup_and_rate(self):
         app.save_home({"scopes": {"a": {}}}); app.save_home({"scopes": {"b": {}}})
         self.assertTrue(os.path.exists(app.HOME_FILE + ".bak"))

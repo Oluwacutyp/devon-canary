@@ -159,7 +159,7 @@ class JobGuards(unittest.TestCase):
 class NoOwnerIsms(unittest.TestCase):
     def test_no_hardcoded_owner_strings(self):
         for bad in ("Ikere", "GoldenSwing", "Sep"+"torch", "₦100,000"):
-            self.assertNotIn(bad, app.HTML)
+            self.assertNotIn(bad, app.HTML+app.SW_JS)
             self.assertNotIn(bad, app.HELP)
 
     def test_ui_inflight_guard_present(self):

@@ -1,7 +1,7 @@
 import app
 H=app.HTML
 def test_boot_css_cannot_pin_stale_pane():
-    assert 'html[data-boot="' not in H
+    assert 'html[data-boot="' not in H+app.SW_JS
     assert "html:not([data-routed])[data-boot=" in H
     assert 'delete document.documentElement.dataset.boot' in H
 def test_single_route_renderer():

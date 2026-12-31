@@ -37,7 +37,7 @@ class P0(unittest.TestCase):
   self.assertEqual(st["counts"]["tasks"],80); self.assertEqual(st["counts"]["facts"],0)
   self.assertLessEqual(len(st["activity"]),30)
  def test_compact_thinking_placeholder(self):
-  self.assertNotIn("Real steps appear here when the job finishes",app.HTML)
+  self.assertNotIn("Real steps appear here when the job finishes",app.HTML+app.SW_JS)
   self.assertIn("compact wait row",app.HTML)
   self.assertIn("timezone:(Intl.DateTimeFormat()",app.HTML)
 if __name__=="__main__": unittest.main()

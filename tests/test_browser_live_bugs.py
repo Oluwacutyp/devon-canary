@@ -55,8 +55,10 @@ class ImmutableCard(unittest.TestCase):
                                 "app.py")).read()
         self.assertIn("immutable snapshots", src)
         self.assertIn("chatEl.appendChild(nrow)", src)
+        import app as _app
         self.assertNotIn(
-            "nc.timeline=(card.timeline||[]).concat", src)
+            "nc.timeline=(card.timeline||[]).concat",
+            _app._HTML_SHELL+_app.SW_JS)
         self.assertIn("browser-fix-v2", src)
         self.assertIn("row.dataset.stopping", src)
 

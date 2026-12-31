@@ -36,7 +36,7 @@ class WebConstitution(unittest.TestCase):
         self.assertIn('id="newmsg"', h)
         self.assertIn("gap<=80", h)
         # add() must not unconditionally yank scroll anymore
-        self.assertNotIn("chatEl.scrollTop=chatEl.scrollHeight;return d}", h)
+        self.assertNotIn("chatEl.scrollTop=chatEl.scrollHeight;return d}", h+app.SW_JS)
         self.assertIn("if(force||chatPinned)pinChat()", h)
 
     def test_health_advertises_web_surface(self):
@@ -49,12 +49,12 @@ class WebConstitution(unittest.TestCase):
 
     def test_no_fake_scene_claims(self):
         # thinking/call/artifact seams are Merlin's lane; UI must not claim them done
-        self.assertNotIn("thinking-state-machine-live", app.HTML)
-        self.assertNotIn("call-fixed-live", app.HTML)
+        self.assertNotIn("thinking-state-machine-live", app.HTML+app.SW_JS)
+        self.assertNotIn("call-fixed-live", app.HTML+app.SW_JS)
 
     def test_esc_never_ends_call_and_ended_phase(self):
         h=app.HTML
-        self.assertNotIn("if(callOn)endCall()",h)
+        self.assertNotIn("if(callOn)endCall()",h+app.SW_JS)
         self.assertIn('setPhase("ended")',h)
     def test_thinking_turn_id_and_stream(self):
         h=app.HTML
