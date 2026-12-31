@@ -1,4 +1,4 @@
-"""merlin-challenge26: _CORE56/_MULTI57 deleted; honesty-v36.
+"""merlin-challenge26: _CORE56/_MULTI57 deleted; honesty-v37.
 
 Generic fix (first parity 189/215 -> 215/215, no entries
 re-added): district/region/southland/pacific/city/area/county
@@ -31,7 +31,7 @@ class Boundaries26(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v36")
+        self.assertEqual(honesty.VERSION, "honesty-v37")
 
     def test_region_area_pair(self):
         self.assertEqual(

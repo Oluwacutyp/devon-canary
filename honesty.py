@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v36"  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v37"  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -68,6 +68,16 @@ def exact_zone(place, anchors, qualified):
         if len(zones) == 1:
             zone = zones.pop()
             return ALIASES.get(zone, zone)
+    # merlin-challenge40b: exact anchor + country tail, proven
+    # by a qualified key ending '<anchor> <tail>' same zone.
+    _parts = x.rsplit(" ", 1)
+    if len(_parts) == 2 and _parts[0] and _parts[1]:
+        _prefix, _tail = _parts
+        _zone = (qualified or {}).get(_prefix) or (anchors or {}).get(_prefix)
+        if isinstance(_zone, str) and _zone:
+            for _key, _kz in (qualified or {}).items():
+                if _kz == _zone and isinstance(_key, str)                         and fold(_key).endswith(" " + x):
+                    return ALIASES.get(_zone, _zone)
     return ""
 
 
@@ -312,10 +322,16 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # resolve and whole-phrase exact places never split, so
     # eating a participle-shaped place word can only fall
     # through to the mechanisms below, never misresolve.
+    # merlin-challenge40: participle (+up/together) + beside/
+    # alongside/by/with/against is a generic connector
+    # ('counterbalanced by', 'woven together with',
+    # 'lined up beside'); both segments must still resolve.
     _conn = re.split(
-        r"\b(?:in addition to|paired with|compared with|"
+        r"\b(?:[a-z]+(?:ed|ing|en)(?: (?:up|together))? "
+        r"(?:beside|alongside|by|with|against)|"
+        r"in addition to|paired with|compared with|"
         r"together with|next to|and also|alongside|versus|"
-        r"against|plus|(?:[a-z]+(?:ed|ing) )?beside|and)\b",
+        r"against|plus|beside|and)\b",
         fold(place))
     if len(_conn) >= 2 and not exact_zone(place, anchors, qualified):
         _zones = []
