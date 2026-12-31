@@ -1379,3 +1379,8 @@ Avatar `_clean_text` and glassfx `_label_ok` now run the shared `shape_guard.cla
 ## frontier-memory2 — confidence consumer + thread-scoped temporary memory
 
 Confidence now has consumers, not just display: `memory_context(me, thread_id)` ranks active facts high→medium→low for brain injection and recall, annotates medium facts hedge-if-relying and low facts verify-before-relying / do-not-state-as-certain, why-used answers name the band and policy, and the brief reports low-confidence memories. Temporary facts store their originating `thread_id` and are active only in that chat (recall, why-used, count, brain, state surface); other chats see them as `[not used: temporary] (other chat only)`, and legacy temporary facts with no thread stay inactive everywhere.
+
+
+## frontier-delegate1 — delegate ledger
+
+Delegated work now has a ledger consuming the authority ladder: say `delegate: <job>` and it lands queued (within your ceiling) or waiting_approval (sensitive pay/send/delete, or above your ceiling — never queued silently). `delegate status` / 'what are you working on' shows queued, running, waiting-on-you, blocked and done with ids; `approve delegate <id>` queues only (never executes a sensitive action inline), start re-checks the ladder, and reject/cancel/complete/block/retry are explicit transitions. The brief and proactive check consume waiting rows, and `delegate approvals` syncs brief approvals into the ledger deduped. Landed is not live.

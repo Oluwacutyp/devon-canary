@@ -2857,7 +2857,7 @@ def _blank():
             "reminders":[],"journal":[],"chat":[],"chats":[first],"schedules":[],"goals":[],"events":[],"activity":[],
             "active_chat":first["id"],
             "wallet":{"balance":2500,"last_daily":"","history":[]},
-            "jobs":[],"artifacts":[],"research_library":[],"research_pending":None,"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"observations":[],"workflows":[],"browser":{"cookies":{},"history":[],"last":None},
+            "jobs":[],"delegate_ledger":[],"artifacts":[],"research_library":[],"research_pending":None,"files":[],"connectors":{},"byok":{},"byok_order":[],"born_tools":{},"push_subs":[],"notifications":[],"watches":[],"observations":[],"workflows":[],"browser":{"cookies":{},"history":[],"last":None},
             "facets":{"bursaries":[],"lineage":None,"heel":[],
                       "posture":None,"honoraria":[],"methodology":None,
                       "instep":[],"tempo":None,"retainers":[],"paradigm":None,
@@ -30970,6 +30970,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         reply, tool = _greeting_reply(me, tz, low), "greet"; m = None
     elif _BRIEF_RE.fullmatch(low):
         reply, tool = _brief_reply(me, tz), "briefing"; m = None
+    elif (_dlg_out := delegate_chat(me, msg, low)) is not None:
+        reply, tool = _dlg_out; m = None
     elif re.fullmatch(r"judge run[.!]?", low):
         jr = _judge_run(me, is_owner,
                         "user" if username else "guest")
@@ -56802,6 +56804,303 @@ def _brief_reply(me, browser_tz=""):
         out = out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
             if "\nNext:" in out else out + "\n" + line
     return out
+
+
+
+# frontier-delegate1: delegate ledger consuming the authority ladder.
+# Broken before: authority ceiling + brief approval flags +
+# proactive interrupt existed, but delegated work had no record:
+# no queued/running/waiting-approval states, no approve/reject/
+# cancel/start/complete transitions, no audit trail, and the owner
+# could not ask what Devon is working on or waiting on. Sensitive
+# items were re-flagged by every brief with nowhere to land.
+# Fixed generically: me["delegate_ledger"] rows carry text,
+# authority_required (shape-classified), state, approved flag,
+# reason and timestamps. Enqueue gates on the ladder: delegate-
+# level (pay/send/delete) and anything above the owner's ceiling
+# lands in waiting_approval, never queued silently; within-ceiling
+# reversible work queues. Approve only queues (never executes a
+# sensitive action inline); start re-checks authority_allows with
+# the recorded approval. Brief + proactive consume waiting rows.
+DELEGATE_STATES = ("queued", "running", "waiting_approval",
+                   "blocked", "done", "cancelled")
+_DELEGATE_ACTIVE = ("queued", "running", "waiting_approval", "blocked")
+def _delegate_stamp(now=None):
+    if now is not None:
+        return now.strftime("%Y-%m-%d %H:%M")
+    try:
+        return _stamp()
+    except Exception:
+        return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+def _delegate_clean_rows(rows):
+    out, seen = [], set()
+    if not isinstance(rows, list):
+        return out
+    for r in rows[-200:]:
+        if not isinstance(r, dict):
+            continue
+        text = _frontier_clean(r.get("text"), 120)
+        if not text:
+            continue
+        if _secret_shaped(text):
+            text = "[redacted]"
+        state = str(r.get("state") or "").strip().lower()
+        if state not in DELEGATE_STATES:
+            state = "blocked"
+        req = str(r.get("authority_required") or "").strip().lower()
+        if req not in AUTHORITY_LEVELS:
+            req = authority_required(text)
+        rid = re.sub(r"[^A-Za-z0-9_-]", "", str(r.get("id") or ""))[:32]
+        if not rid or rid in seen:
+            rid = "d-" + hashlib.sha256(
+                (text.lower() + "|" + str(len(out))).encode()
+            ).hexdigest()[:8]
+        seen.add(rid)
+        out.append({"id": rid, "text": text, "state": state,
+                    "authority_required": req,
+                    "approved": r.get("approved") is True,
+                    "reason": _frontier_clean(r.get("reason"), 60),
+                    "source": _frontier_clean(r.get("source"), 24) or "chat",
+                    "created": _frontier_clean(r.get("created"), 20),
+                    "updated": _frontier_clean(r.get("updated"), 20)})
+    return out[-100:]
+def _delegate_rows(me, write=False):
+    rows = _delegate_clean_rows(
+        me.get("delegate_ledger") if isinstance(me, dict) else None)
+    if write and isinstance(me, dict):
+        me["delegate_ledger"] = rows
+    return rows
+def delegate_ledger(me):
+    """Pure-read summary: counts, active + waiting rows, next ask."""
+    rows = _delegate_rows(me)
+    counts = {st: sum(1 for r in rows if r["state"] == st)
+              for st in DELEGATE_STATES}
+    waiting = [r for r in rows if r["state"] == "waiting_approval"]
+    return {"counts": counts, "rows": rows,
+            "active": [r for r in rows if r["state"] in _DELEGATE_ACTIVE],
+            "waiting": waiting,
+            "next_ask": waiting[0] if waiting else None,
+            "authority": authority_ceiling(me)}
+def delegate_enqueue(me, text, source="chat", now=None):
+    """Add work to the ledger, gated by the authority ladder.
+    Active duplicate (same normalised text) returns the existing
+    row instead of stacking. Returns {row, created, state}."""
+    if not isinstance(me, dict):
+        me = {}
+    text = _frontier_clean(text, 120)
+    if not text:
+        return {"row": None, "created": False, "reason": "empty"}
+    if _secret_shaped(text):
+        text = "[redacted]"
+    rows = _delegate_rows(me, write=True)
+    norm = text.lower()
+    for r in rows:
+        if r["state"] in _DELEGATE_ACTIVE and r["text"].lower() == norm:
+            return {"row": r, "created": False, "reason": "duplicate_active"}
+    req = authority_required(text)
+    if req == "delegate":
+        state, reason = "waiting_approval", "explicit_approval"
+    elif not authority_allows(me, req):
+        state, reason = "waiting_approval", "above_authority_ceiling"
+    else:
+        state, reason = "queued", ""
+    stamp = _delegate_stamp(now)
+    rid = "d-" + hashlib.sha256(
+        (norm + "|" + stamp + "|" + str(len(rows))).encode()
+    ).hexdigest()[:8]
+    row = {"id": rid, "text": text, "state": state,
+           "authority_required": req, "approved": False,
+           "reason": reason, "source": _frontier_clean(source, 24) or "chat",
+           "created": stamp, "updated": stamp}
+    rows.append(row)
+    me["delegate_ledger"] = rows[-100:]
+    return {"row": row, "created": True, "state": state}
+_DELEGATE_TRANSITIONS = {
+    "approve": ("waiting_approval", "blocked"),
+    "reject": ("waiting_approval", "queued", "blocked"),
+    "cancel": _DELEGATE_ACTIVE,
+    "start": ("queued",),
+    "complete": ("running",),
+    "block": ("queued", "running"),
+    "retry": ("blocked",),
+}
+def _delegate_find(rows, ref):
+    ref = str(ref or "").strip().lower()
+    if not ref:
+        return None
+    for r in rows:
+        if r["id"].lower() == ref:
+            return r
+    hits = [r for r in rows if r["state"] in _DELEGATE_ACTIVE
+            and ref in r["text"].lower()]
+    return hits[0] if len(hits) == 1 else None
+def delegate_transition(me, ref, action, now=None, reason=""):
+    """One explicit state move. Invalid moves change nothing.
+    Approve queues only — a sensitive action is never executed
+    inline by approving it; start re-checks the ladder."""
+    action = str(action or "").strip().lower()
+    if action not in _DELEGATE_TRANSITIONS:
+        return {"ok": False, "reason": "unknown_action"}
+    rows = _delegate_rows(me, write=True)
+    row = _delegate_find(rows, ref)
+    if row is None:
+        return {"ok": False, "reason": "not_found_or_ambiguous"}
+    if row["state"] not in _DELEGATE_TRANSITIONS[action]:
+        return {"ok": False, "reason": "invalid_transition",
+                "row": row, "state": row["state"]}
+    if action == "approve":
+        row["approved"] = True
+        row["state"], row["reason"] = "queued", ""
+    elif action in ("reject", "cancel"):
+        row["state"] = "cancelled"
+        row["reason"] = _frontier_clean(reason, 60) or action + "ed_by_owner"
+    elif action == "start":
+        if not authority_allows(me, row["authority_required"],
+                                approved=row["approved"]):
+            row["state"] = "waiting_approval"
+            row["reason"] = ("explicit_approval"
+                             if row["authority_required"] == "delegate"
+                             else "above_authority_ceiling")
+            row["updated"] = _delegate_stamp(now)
+            return {"ok": False, "reason": "authority_gate",
+                    "row": row, "state": row["state"]}
+        row["state"], row["reason"] = "running", ""
+    elif action == "complete":
+        row["state"], row["reason"] = "done", ""
+    elif action == "block":
+        row["state"] = "blocked"
+        row["reason"] = _frontier_clean(reason, 60) or "blocked"
+    elif action == "retry":
+        if row["authority_required"] == "delegate" and not row["approved"]:
+            row["state"], row["reason"] = "waiting_approval", "explicit_approval"
+        elif not authority_allows(me, row["authority_required"],
+                                  approved=row["approved"]):
+            row["state"] = "waiting_approval"
+            row["reason"] = "above_authority_ceiling"
+        else:
+            row["state"], row["reason"] = "queued", ""
+    row["updated"] = _delegate_stamp(now)
+    return {"ok": True, "row": row, "state": row["state"]}
+def delegate_from_brief(me, now=None):
+    """Explicit sync: brief approval items land in the ledger as
+    waiting_approval (deduped). Brief itself stays a pure read."""
+    b = frontier_brief(me, now=now)
+    added = []
+    for text in b.get("approvals") or []:
+        r = delegate_enqueue(me, text, source="brief", now=now)
+        if r["created"]:
+            added.append(r["row"])
+    return {"added": added, "ledger": delegate_ledger(me)}
+def _delegate_status_text(me):
+    led = delegate_ledger(me)
+    c = led["counts"]
+    if not led["rows"]:
+        return ("Delegate ledger is empty — nothing queued, running, "
+                "or waiting on you. Say 'delegate: <job>' to hand "
+                "me one; sensitive jobs wait for your approval.")
+    lines = [f"Delegate ledger (authority ceiling: {led['authority']}): "
+             f"{c['queued']} queued, {c['running']} running, "
+             f"{c['waiting_approval']} waiting on you, "
+             f"{c['blocked']} blocked, {c['done']} done."]
+    for r in led["active"][:8]:
+        lines.append(f"  - [{r['id']}] {r['text']} — {r['state']}"
+                     + (f" ({r['reason']})" if r["reason"] else ""))
+    if led["next_ask"]:
+        n = led["next_ask"]
+        lines.append(f"Next ask: approve or reject [{n['id']}] "
+                     f"{n['text']} — say 'approve delegate {n['id']}'.")
+    return "\n".join(lines)
+def delegate_chat(me, msg, low):
+    """Explicit delegate commands only; anything else returns None
+    so normal routing is untouched."""
+    low = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if low in ("delegate status", "delegate ledger", "delegate",
+               "what are you working on", "what's waiting on me",
+               "what is waiting on me", "waiting on me"):
+        return _delegate_status_text(me), "delegate.status"
+    if low in ("delegate approvals", "delegate my approvals"):
+        out = delegate_from_brief(me)
+        n = len(out["added"])
+        return ((f"Synced brief approvals into the ledger: {n} new "
+                 f"waiting item(s).\n" + _delegate_status_text(me)),
+                "delegate.sync")
+    m = re.match(r"(?:delegate(?: job)?|add to delegate ledger)\s*:\s*(.+)",
+                 str(msg or "").strip(), re.I)
+    if m:
+        r = delegate_enqueue(me, m.group(1), source="chat")
+        if not r["row"]:
+            return "Give me the job text after 'delegate:'.", "delegate.add"
+        row = r["row"]
+        if not r["created"]:
+            return (f"Already on the ledger [{row['id']}] {row['text']} "
+                    f"— {row['state']}. No duplicate stacked.",
+                    "delegate.add")
+        if row["state"] == "waiting_approval":
+            return (f"On the ledger [{row['id']}] {row['text']} — "
+                    f"waiting on your approval "
+                    f"({row['authority_required']} authority). I won't "
+                    f"act on it until you say 'approve delegate "
+                    f"{row['id']}'.", "delegate.add")
+        return (f"On the ledger [{row['id']}] {row['text']} — queued "
+                f"within your {authority_ceiling(me)} ceiling.",
+                "delegate.add")
+    m = re.match(r"(approve|reject|cancel|start|complete|block|retry)"
+                 r" delegate\s+(.+)", low)
+    if m:
+        action, ref = m.group(1), m.group(2).strip()
+        out = delegate_transition(me, ref, action)
+        if out["ok"]:
+            row = out["row"]
+            extra = (" Approved and queued — not executed yet."
+                     if action == "approve" else "")
+            return (f"[{row['id']}] {row['text']} — now "
+                    f"{row['state']}.{extra}", "delegate." + action)
+        if out["reason"] == "authority_gate":
+            row = out["row"]
+            return (f"[{row['id']}] {row['text']} stays "
+                    f"waiting_approval ({row['reason']}) — the "
+                    f"authority ladder gates it.", "delegate." + action)
+        return (f"Couldn't {action} that delegate item "
+                f"({out['reason']}). Say 'delegate status' to see ids.",
+                "delegate." + action)
+    return None
+_frontier_brief_delegate_prev = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_delegate_prev(me, browser_tz, now=now)
+    led = delegate_ledger(me)
+    b["delegate"] = {"counts": led["counts"],
+                     "waiting": [r["text"] for r in led["waiting"][:5]],
+                     "next_ask": (led["next_ask"] or {}).get("id")}
+    for text in b["delegate"]["waiting"]:
+        if text not in b["approvals"]:
+            b["approvals"].append(text)
+    b["approvals"] = b["approvals"][:5]
+    if led["waiting"]:
+        b["interrupt"] = True
+    return b
+_brief_reply_delegate_prev = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_delegate_prev(me, browser_tz)
+    led = delegate_ledger(me)
+    if led["rows"]:
+        c = led["counts"]
+        line = (f"• Delegate ledger: {c['queued']} queued, "
+                f"{c['running']} running, "
+                f"{c['waiting_approval']} waiting on you")
+        if led["next_ask"]:
+            n = led["next_ask"]
+            line += f" — next ask [{n['id']}] {n['text']}"
+        out += "\n" + line
+    return out
+_state_of_delegate_prev = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_delegate_prev(me, *a, **k)
+    if isinstance(st, dict):
+        led = delegate_ledger(me)
+        st["delegate_ledger"] = {"counts": led["counts"],
+                                 "rows": led["active"][:20],
+                                 "authority": led["authority"]}
+    return st
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
