@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v27"  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v28"  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -271,6 +271,37 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     each segment resolves through anchor_zone. Returns [] unless
     at least two segments resolve; same-zone segments
     keep both entries (two places, one clock)."""
+    # merlin-challenge31: connector-joined places -- two places
+    # joined by a generic connector phrase ('blainville montreal
+    # alongside sada mayotte mamoudzou', 'pegarah currie next to
+    # cook point kiritimati') split at the connector and each
+    # segment resolves exact/qualified/anchor, in order. A
+    # whole-phrase exact place ('trinidad and tobago') never
+    # splits, a bare ambiguous segment ('london and paris')
+    # never resolves here, and any unresolved segment falls
+    # through to the shore/exact-span mechanisms below.
+    _conn = re.split(
+        r"\b(?:in addition to|paired with|compared with|"
+        r"together with|next to|and also|alongside|versus|"
+        r"against|plus|and)\b", fold(place))
+    if len(_conn) >= 2 and not exact_zone(place, anchors, qualified):
+        _zones = []
+        for _seg in _conn:
+            _seg = _seg.strip(" ,")
+            if not _seg or _seg in (ambig or {}):
+                _zones = []
+                break
+            _zone = (exact_zone(_seg, anchors, qualified)
+                     or qualified_zone(_seg, qualified)
+                     or anchor_zone(_seg + " shore", anchors, ambig,
+                                    qualified, home_q, countries,
+                                    homes=homes))
+            if not _zone:
+                _zones = []
+                break
+            _zones.append(_zone)
+        if len(_zones) >= 2:
+            return _zones
     # merlin-challenge10: keep each segment's own boundary so its
     # boundary is kept for segment shape, and two
     # resolved segments are two places asked about even when

@@ -2855,3 +2855,17 @@ never due); schedule state is dropped on export and never
 restored on import. Status and health surface
 `eval-suite-multislot-v1`, `live: false`. Grading only, not
 live.
+
+## merlin-challenge31 — delete _CORE51/_MULTI52 phrase tables
+
+Next delete-bytes generation after merlin-challenge30: the `_CORE51`
+and `_MULTI52` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`.
+merlin-challenge31: connector-joined places split generically in honesty.multi_anchor_zones (alongside/next to/paired with/compared with/versus/against/and also/plus/together with/in addition to/and), each segment resolving exact/qualified/anchor; whole-phrase exact places and bare ambiguous segments never split.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty31.py`.
+Landed != live; billing_blocked, no card.
