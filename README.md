@@ -3524,3 +3524,21 @@ capability-real26 main, aggregate pinned in
 tests/test_capability_real27.py); guards, plans and the
 packed v70-v82 tail are unchanged.
 Landed != live; billing_blocked, no card.
+
+## capability-real28 — avery generation tables xz storage
+
+Measured avatar/motion/avery/app for proven-redundancy
+literal families (avatar 39 tables/172KB, motion 0,
+app 4/10KB): avery.py held the largest. The
+_LABEL_STEMS/_LEGIT_PHRASES/_*_CLAIMS generation tables were
+plain literals (avery.py 1,626,719 bytes, 1.38MB in 533
+single-line tables over 500 chars, templates repeated across
+generations). 533 tables / 31,167 entries (448 list +=
+operands, 85 tuple-concat operands) are now one xz/base64
+JSON blob decoded in place at import with exact values/order
+preserved (avery.py 492,235 bytes, -69.8%). Every table is
+identical (533/533 aggregate parity vs capability-real27
+main, pinned in tests/test_capability_real28.py; all 66
+comparable module constants identical old vs new); guards
+and pilot packet unchanged.
+Landed != live; billing_blocked, no card.
