@@ -1571,3 +1571,7 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty5.py`. Landed != live;
 billing_blocked, no card.
+
+## Capability-real6 — avatar function-generation template subsumption
+
+closes_gap: avatar.py carried 1,923 top-level function defs (2.75MB), most of them generation copies of one template per family (audience_queue/persona_spec/avatar_action/rig_plan/voice_plan/scene_plan/lipsync_timeline wrappers and _vNN hit/label/claim_name/legit_name/extra_scan/alive/unknown/glued/value_like helpers). Proof: 26 groups whose ASTs are identical modulo generation identifiers (_vNN/_fNN/_VNN/_FNN), constants exact, no decorators/dynamic lookup/gen stores/non-constant defaults; every generation reference bound at top level and never deleted. Each group collapsed to one factory (template body verbatim, generation names renamed to locals bound at call entry via globals()[actual_name], deferring lookup exactly like the original global reference so fix46/f71/f76 rebinding loops and prev-capture order are preserved) plus a one-line assignment per generation. 1,182 defs replaced; avatar.py 3,893,683 -> 2,848,261 bytes (-1,045,422, -26.8%). Remainder AST identical old vs new; import battery (public plans + generation helpers, secret/legit/edge inputs) byte-identical old vs new. Skipped honestly: one-liner squash/norm, decorated norm_cached, encoded alignment, legit net-negative, 7-member variants. Landed != live; billing_blocked, no card.
