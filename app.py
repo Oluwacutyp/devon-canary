@@ -81560,3 +81560,35 @@ def chat(message, *args, **kwargs):
                     .get("fallback_proven"))))
         return _d
     return _chat_prev_f136(message, *args, **kwargs)
+
+
+# fix137: Peace button tests 10/12 (Merlin hardest) -- one
+# fail was minimal-tree artifact (menu art assets/menu/*.jpg
+# unfetched, header undefined; with assets menubuttons 4/4),
+# the other real: .pulse died whole-reply on restricted
+# hosts where process.memoryUsage() throws
+# uv_resident_set_memory, losing buttons/choices; fixed in
+# Peace-xmd rssMbSafe (corepack/pulse/feegaps). Canary
+# sibling: exact "<surface> status" for the honest demo
+# surfaces fell to fallback while their exact-phrase doors
+# existed (operator runbook, submission rehearsal, entry
+# readiness, evidence bundle, rehearsal, demo script).
+# Exact-only aliases outermost; suffixed phrases delegate
+# unchanged; replies stay dry-run honest, live=false.
+_chat_prev_f137 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    _alias = {"operator status": "operator runbook",
+              "submission status": "submission rehearsal",
+              "entry status": "entry readiness",
+              "evidence status": "evidence bundle",
+              "rehearsal status": "rehearsal",
+              "demo status": "demo script"}
+    if _low in _alias:
+        _d = _chat_prev_f137(_alias[_low], *args, **kwargs)
+        if isinstance(_d, dict) and \
+                "live=false" not in str(_d.get("reply") or ""):
+            _d["reply"] = (str(_d.get("reply") or "") +
+                           " live=false.").strip()
+        return _d
+    return _chat_prev_f137(message, *args, **kwargs)
