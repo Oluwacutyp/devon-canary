@@ -50107,10 +50107,12 @@ home, and hands you tappable next steps. Talk, type, or call.</p>
 <button id="attachbtn" class="vbtn" type="button" title="Attach a text file" aria-label="Attach a text file">📎</button>
 <button id="mic" class="vbtn" type="button" title="Voice note" aria-label="Record a voice note">🎙</button>
 <button id="callbtn" class="vbtn" type="button" title="Voice call with Devon" aria-label="Start a voice call with Devon">📞</button>
+<button id="mmbtn" class="vbtn" type="button" title="Show Devon camera, screen or image" aria-label="Show Devon camera, screen or image">👁</button>
 <button id="ttsbtn" class="vbtn on" type="button" title="Devon speaks replies" aria-label="Toggle spoken replies">🔊</button>
 <button id="stopbtn" type="button" hidden aria-label="Stop current reply">■ Stop</button>
 <button id="send" type="button">Send →</button>
 </div>
+<div id="mmpanel" hidden style="border:1px solid var(--border,#8884);border-radius:14px;padding:10px;margin:8px 0"><div class="rowbtns"><strong>👁 Show Devon</strong><button class="mini" id="mmcam" type="button">Camera</button><button class="mini" id="mmscreen" type="button">Screen</button><label class="mini">Image <input id="mmfile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label><button class="mini" id="mmpause" type="button">Pause</button><button class="mini" id="mminterrupt" type="button">Interrupt</button><button class="mini" id="mmstop" type="button">Stop</button></div><video id="mmvideo" autoplay muted playsinline style="max-width:100%;max-height:240px;border-radius:10px;display:none"></video><img id="mmimg" alt="Selected image preview" style="max-width:100%;max-height:240px;border-radius:10px;display:none"><div class="rowbtns"><input id="mmq" maxlength="1000" placeholder="Ask about what Devon sees…" aria-label="Ask about what Devon sees" style="flex:1;min-width:180px"><button class="mini" id="mmask" type="button">Ask</button><label class="muted"><input id="mmsave" type="checkbox"> Save frame</label></div><p class="muted" id="mmstatus">Tap Camera, Screen or Image to consent to that source. Frames are ephemeral unless Save frame is checked; Stop ends sharing.</p></div>
 <div class="chatfoot"><p class="muted"><span id="brain"></span> · <span id="qcount">0/2000</span></p>
 <button class="mini" id="exportchat" type="button">Export (.md)</button>
 <button class="mini" id="clearbtn" type="button">Clear draft</button></div>
@@ -52176,6 +52178,85 @@ document.getElementById("send").onclick=()=>send();
 document.getElementById("stopbtn").onclick=()=>stopCurrent();
 document.getElementById("judgebtn").onclick=judgeGo;
 document.getElementById("jcontent").addEventListener("keydown",e=>{if(e.key==="Enter"&&!imeKey(e))judgeGo()});
+// --- frontier-multimodal1: show / ask / refine (camera/screen/image) ---
+let mmStream=null,mmSession="",mmSeq=0,mmSource="",mmImageB64="",mmImageMime="",mmPaused=false;
+const mmEl=id=>document.getElementById(id);
+function mmSay(t){mmEl("mmstatus").textContent=t}
+async function mmPost(action,payload){
+ const headers={"content-type":"application/json"};if(k.value)headers["x-devon-owner-key"]=k.value;
+ const r=await fetch("/api/multimodal",{method:"POST",headers,
+  body:JSON.stringify(Object.assign({action,session:sid},payload||{}))});
+ const d=await r.json();if(d.error)throw new Error(d.error);if(d.session){sid=d.session;localStorage.setItem("devon-sid",sid)}return d}
+function mmStopTracks(){if(mmStream){mmStream.getTracks().forEach(t=>t.stop());mmStream=null}
+ mmEl("mmvideo").srcObject=null;mmEl("mmvideo").style.display="none"}
+async function mmStart(source){
+ try{
+  mmStopTracks();mmSource=source;mmPaused=false;mmImageB64="";
+  if(source==="camera"||source==="screen"){
+   if(!navigator.mediaDevices)throw new Error("this browser cannot share camera/screen");
+   mmStream=source==="camera"
+    ?await navigator.mediaDevices.getUserMedia({video:true,audio:false})
+    :await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+   const v=mmEl("mmvideo");v.srcObject=mmStream;v.style.display="block";mmEl("mmimg").style.display="none";
+   mmStream.getVideoTracks().forEach(t=>t.onended=()=>mmSay("Sharing ended by the browser — tap Stop or share again."));
+  }
+  const d=await mmPost("start",{sources:[source,"text"],
+   consent:{[source]:true,text:true},
+   retention:mmEl("mmsave").checked?"save_artifact":"ephemeral"});
+  mmSession=d.multimodal.id;mmSeq=d.multimodal.last_seq||0;
+  mmSay("Sharing "+source+" with Devon. Ask a question, then refine — each Ask sends a fresh frame.");
+ }catch(e){mmStopTracks();mmSay("Could not start: "+e.message)}}
+async function mmFrame(){
+ if(mmSource==="image"&&mmImageB64)return{data_b64:mmImageB64,mime:mmImageMime,source:"image"};
+ const v=mmEl("mmvideo");
+ if(!mmStream||!v.videoWidth)throw new Error("share camera/screen or choose an image first");
+ const scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+ const c=document.createElement("canvas");
+ c.width=Math.max(1,Math.round(v.videoWidth*scale));
+ c.height=Math.max(1,Math.round(v.videoHeight*scale));
+ c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+ const uri=c.toDataURL("image/jpeg",0.82);
+ return{data_b64:uri.split(",")[1],mime:"image/jpeg",source:mmSource}}
+mmEl("mmbtn").onclick=()=>{const p=mmEl("mmpanel");p.hidden=!p.hidden;
+ if(!p.hidden)mmEl("mmq").focus()};
+mmEl("mmcam").onclick=()=>mmStart("camera");
+mmEl("mmscreen").onclick=()=>mmStart("screen");
+mmEl("mmfile").onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ mmImageB64=await blobB64(f);mmImageMime=f.type||"image/jpeg";
+ const img=mmEl("mmimg");img.src=URL.createObjectURL(f);img.style.display="block";
+ mmEl("mmvideo").style.display="none";await mmStart("image")};
+mmEl("mmask").onclick=async()=>{
+ const q=mmEl("mmq").value.trim();if(!q){mmSay("Ask a question first.");return}
+ if(mmPaused){mmSay("Paused — tap Pause again to resume sharing.");return}
+ try{
+  if(!mmSession)await mmStart(mmSource||"image");
+  const frame=await mmFrame();mmSeq++;
+  mmSay("Devon is looking…");
+  const d=await mmPost("ask",{session_id:mmSession,seq:mmSeq,question:q,
+   frame,save_frame:mmEl("mmsave").checked});
+  add("👁 "+q,"you");add(d.reply,"devon",null,null,d.thinking);
+  if(d.state)render(d.state);speak(d.spoken||d.reply);
+  mmSay("Answered from frame #"+mmSeq+" ("+(d.multimodal&&d.multimodal.evidence_kind||"provider")+
+   "). Ask a follow-up or show a new frame. Landed code is not live proof.");
+ }catch(e){mmSay("Could not ask: "+e.message)}};
+mmEl("mmpause").onclick=async()=>{
+ try{
+  if(mmStream)mmStream.getVideoTracks().forEach(t=>t.enabled=mmPaused);
+  const d=await mmPost(mmPaused?"resume":"pause",{session_id:mmSession});
+  mmPaused=!mmPaused;mmEl("mmpause").textContent=mmPaused?"Resume":"Pause";
+  mmSay(mmPaused?"Paused — Devon receives no new frames.":"Resumed sharing.");
+ }catch(e){mmSay("Pause failed: "+e.message)}};
+mmEl("mminterrupt").onclick=async()=>{
+ if(window.speechSynthesis)speechSynthesis.cancel();speakGen++;
+ try{await mmPost("interrupt",{session_id:mmSession});
+  mmSay("Interrupted. Sharing continues until you tap Stop.");
+ }catch(e){mmSay("Interrupt failed: "+e.message)}};
+mmEl("mmstop").onclick=async()=>{
+ mmStopTracks();mmImageB64="";
+ try{if(mmSession)await mmPost("stop",{session_id:mmSession})}catch(_){}
+ mmSession="";mmSource="";mmPaused=false;mmEl("mmpause").textContent="Pause";
+ mmSay("Stopped. No frame was kept unless Save frame was checked.")};
 // --- Voice: notes (mic -> Whisper) + spoken replies + call loop ---
 let speakGen=0;
 let ttsOn=localStorage.getItem("devon-tts")!=="off";
@@ -55617,18 +55698,22 @@ class H(BaseHTTPRequestHandler):
         ip = self.headers.get("Fly-Client-IP") or self.client_address[0]
         limits = {"/api/chat": (30, 60), "/api/voice": (10, 60),
                   "/api/auth": (20, 600), "/api/device": (30, 600), "/api/run": (10, 600),
-                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/mined": (30, 60), "/api/toolkit": (60, 60), "/api/research": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600)}
+                  "/api/judge": (30, 60), "/api/browser": (30, 60), "/api/mined": (30, 60), "/api/toolkit": (60, 60), "/api/research": (30, 60), "/api/push": (60, 60), "/api/automation/wake": (30, 60), "/api/receipt": (30, 60), "/api/support": (20, 600), "/api/offline": (30, 60), "/api/telegram": (20, 600), "/api/files": (30, 600), "/api/connectors": (30, 600), "/api/byok": (20, 600), "/api/media": (20, 600), "/api/multimodal": (60, 600)}
         if path in limits and not _rate_ok(ip + path, *limits[path]):
             return self._json(429, {"error": "slow down a moment — rate limit, try again shortly"})
         if "application/json" not in (self.headers.get("content-type") or ""):
             return self._json(400, {"error": "content-type must be application/json"})
         try:
-            d = self._body(4_500_000 if path in ("/api/voice", "/api/files", "/api/media") else 1_200_000 if path == "/api/support" else MAX_BODY)
+            d = self._body(4_500_000 if path in ("/api/voice", "/api/files", "/api/media", "/api/multimodal") else 1_200_000 if path == "/api/support" else MAX_BODY)
             if path == "/api/voice":
                 self._json(200, voice_chat(d.get("audio_b64", ""), d.get("mime", "audio/webm"),
                            self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""),
                            d.get("idempotency_key", ""), d.get("chat_id", "")))
+            elif path == "/api/multimodal":
+                self._json(200, multimodal_action(d.get("action", "status"),
+                           self._sess(d.get("session", "")),
+                           self.headers.get("x-devon-owner-key", ""), d))
             elif path == "/api/media":
                 self._json(200, media_action(d.get("action", "list"), self._sess(d.get("session", "")),
                            self.headers.get("x-devon-owner-key", ""), d.get("prompt", ""),
@@ -63830,3 +63915,699 @@ def delegate_chat(me, msg, low):
     if norm in ("replay pinned evals", "replay pins"):
         return _eval4_replay_reply(me)
     return _delegate_chat_prev_eval4(me, msg, low)
+
+
+# frontier-multimodal1: live show/ask/refine session.
+# Broken before: voice notes/call, image generation and audio
+# transcription were separate organs; Devon had no camera/screen
+# show-ask-refine loop, no per-source consent/retention contract,
+# no frame sequence/staleness/interrupt semantics, and voice
+# status could call itself live from the brain gateway alone.
+# Fixed generically (any visual/audio/text source, no lexicon):
+# an explicit-consent multimodal session validates frames/audio
+# by magic bytes + mime + size + dimensions, keeps raw frames
+# ephemeral by default (metadata/hash only; save is opt-in),
+# sequences observations (duplicate idempotent, conflict and
+# out-of-order refused), pauses/resumes/interrupts/stops, and
+# answers through a code-registered analyzer or the real
+# Gemini/BYOK vision ladder. Every answer leaves a hash-chained
+# receipt; forged/imported session state cannot earn session
+# liveness (HMAC + scope + freshness + receipt chain), and
+# deployment live stays False until a real live walk proves it.
+_MM_SOURCES = ("camera", "screen", "image", "microphone",
+               "audio", "text")
+_MM_VISUAL = ("camera", "screen", "image")
+_MM_FRAME_MAX = 2_500_000
+_MM_IDLE_TTL = 900
+_MM_MAX_TTL = 3600
+_MM_ANALYZERS = []
+def register_multimodal_analyzer(name, handler, external=False):
+    """Code-only analyzer registry. Handlers never come from
+    chat/settings/persisted state, so a forged home cannot mint
+    one. external=True handlers must return proof_ref."""
+    name = str(name or "")[:60]
+    if not name or not callable(handler):
+        raise ValueError("analyzer needs a name and handler")
+    _MM_ANALYZERS[:] = [a for a in _MM_ANALYZERS
+                        if a["name"] != name]
+    _MM_ANALYZERS.append({"name": name, "handler": handler,
+                          "external": bool(external)})
+    return name
+def _mm_scope_hash(scope):
+    return hmac.new(_home_key(),
+                    ("multimodal-scope:" + str(scope)).encode(),
+                    hashlib.sha256).hexdigest()[:32]
+def _mm_sign(sess):
+    core = {k: v for k, v in sess.items() if k != "sig"}
+    sess["sig"] = hmac.new(
+        _home_key(),
+        ("multimodal-session:" + json.dumps(
+            core, sort_keys=True, default=str)).encode(),
+        hashlib.sha256).hexdigest()[:40]
+    return sess
+def _mm_receipt_hash(row):
+    body = {k: row.get(k) for k in (
+        "seq", "frame_hash", "question_hash", "reply_hash",
+        "provider", "model", "evidence_kind", "proof_ref",
+        "latency_ms", "at", "prev")}
+    return hashlib.sha256(json.dumps(
+        body, sort_keys=True, default=str).encode()).hexdigest()
+def _mm_clean(me, scope_hash=None, now=None):
+    """Verified session or None. Any tamper/forgery/import from
+    another scope fails the HMAC and earns nothing."""
+    if not isinstance(me, dict):
+        return None
+    s = me.get("multimodal_session")
+    if not isinstance(s, dict):
+        return None
+    try:
+        core = {k: v for k, v in s.items() if k != "sig"}
+        want = hmac.new(
+            _home_key(),
+            ("multimodal-session:" + json.dumps(
+                core, sort_keys=True, default=str)).encode(),
+            hashlib.sha256).hexdigest()[:40]
+    except Exception:
+        return None
+    if not hmac.compare_digest(str(s.get("sig") or ""), want):
+        return None
+    if scope_hash and s.get("scope_hash") != scope_hash:
+        return None
+    if s.get("state") not in ("active", "paused", "ended",
+                              "expired"):
+        return None
+    if not isinstance(s.get("sources"), list) or not s["sources"] \
+            or any(x not in _MM_SOURCES for x in s["sources"]):
+        return None
+    consent = s.get("consent")
+    if not isinstance(consent, dict) or any(
+            consent.get(x) is not True for x in s["sources"]):
+        return None
+    if s.get("retention") not in ("ephemeral", "save_artifact"):
+        return None
+    for k in ("created_at", "last_seen", "expires_at"):
+        v = s.get(k)
+        if not isinstance(v, (int, float)) or isinstance(v, bool) \
+                or v != v or abs(v) == float("inf"):
+            return None
+    if not isinstance(s.get("turns"), list) \
+            or not isinstance(s.get("receipts"), list):
+        return None
+    prev = ""
+    for row in s["receipts"]:
+        if not isinstance(row, dict) or row.get("prev") != prev \
+                or row.get("hash") != _mm_receipt_hash(row):
+            return None
+        prev = row["hash"]
+    now = time.time() if now is None else float(now)
+    if s["state"] in ("active", "paused") and (
+            now > s["expires_at"]
+            or now - s["last_seen"] > _MM_IDLE_TTL):
+        s = dict(s, state="expired")
+        me["multimodal_session"] = _mm_sign(s)
+    return s
+def _mm_public(sess, now=None):
+    now = time.time() if now is None else float(now)
+    if not sess:
+        return {"state": "none", "live": False,
+                "session_live": False,
+                "analyzer_registered": bool(_MM_ANALYZERS),
+                "sources": list(_MM_SOURCES),
+                "retention_default": "ephemeral"}
+    receipts = sess.get("receipts") or []
+    fresh = sess["state"] == "active" \
+        and now - sess["last_seen"] <= 120
+    provider_proof = bool(receipts) and receipts[-1].get(
+        "evidence_kind") in ("provider", "external") \
+        and bool(receipts[-1].get("proof_ref"))
+    return {"id": sess["id"], "state": sess["state"],
+            "sources": list(sess["sources"]),
+            "retention": sess["retention"],
+            "generation": sess.get("generation", 0),
+            "last_seq": sess.get("last_seq", 0),
+            "last_frame": sess.get("last_frame"),
+            "turns": len(sess.get("turns") or []),
+            "receipts": len(receipts),
+            "evidence_kind": receipts[-1].get("evidence_kind")
+                if receipts else None,
+            "session_live": bool(fresh and provider_proof),
+            "live": False,
+            "analyzer_registered": bool(_MM_ANALYZERS),
+            "expires_in": max(0, int(sess["expires_at"] - now))}
+def multimodal_status(me, scope_hash=None, now=None):
+    raw = me.get("multimodal_session") if isinstance(me, dict) \
+        else None
+    sess = _mm_clean(me, scope_hash, now=now)
+    out = _mm_public(sess, now=now)
+    if raw and not sess:
+        out["state"] = "forged_or_invalid"
+    out["voice"] = {"stt": "groq-" + STT_MODEL
+                    if brain_live_cached() else None,
+                    "tts": "browser-speech"}
+    return out
+def _mm_decode(data_b64, cap, what):
+    try:
+        raw = base64.b64decode(str(data_b64 or ""),
+                               validate=True)
+    except Exception:
+        raise ValueError(what + " must be base64")
+    if len(raw) < 100:
+        raise ValueError(what + " too small")
+    if len(raw) > cap:
+        raise ValueError(what + " too large")
+    return raw
+def _mm_image_info(raw, mime):
+    mime = str(mime or "").split(";")[0].strip().lower()
+    if mime == "image/jpg":
+        mime = "image/jpeg"
+    kind, w, h = None, 0, 0
+    if raw[:8] == b"\x89PNG\r\n\x1a\n" and len(raw) >= 24 \
+            and raw[12:16] == b"IHDR":
+        kind = "image/png"
+        w = int.from_bytes(raw[16:20], "big")
+        h = int.from_bytes(raw[20:24], "big")
+    elif raw[:3] == b"\xff\xd8\xff":
+        kind = "image/jpeg"
+        i = 2
+        while i + 9 < len(raw):
+            if raw[i] != 0xFF:
+                i += 1
+                continue
+            marker = raw[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6,
+                          0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE,
+                          0xCF):
+                h = int.from_bytes(raw[i + 5:i + 7], "big")
+                w = int.from_bytes(raw[i + 7:i + 9], "big")
+                break
+            if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+                i += 2
+                continue
+            seg = int.from_bytes(raw[i + 2:i + 4], "big")
+            if seg < 2:
+                break
+            i += 2 + seg
+    elif raw[:6] in (b"GIF87a", b"GIF89a") and len(raw) >= 10:
+        kind = "image/gif"
+        w = int.from_bytes(raw[6:8], "little")
+        h = int.from_bytes(raw[8:10], "little")
+    elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        kind = "image/webp"
+        if raw[12:16] == b"VP8X" and len(raw) >= 30:
+            w = 1 + int.from_bytes(raw[24:27], "little")
+            h = 1 + int.from_bytes(raw[27:30], "little")
+    if not kind:
+        raise ValueError("frame must be PNG, JPEG, GIF or WebP")
+    if mime and mime != kind:
+        raise ValueError("frame mime does not match its bytes")
+    if not (16 <= w <= 8192 and 16 <= h <= 8192):
+        raise ValueError("frame dimensions out of range")
+    return kind, w, h
+def _mm_audio_info(raw, mime):
+    mime = str(mime or "").split(";")[0].strip().lower()
+    kind = None
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WAVE":
+        kind = "audio/wav"
+    elif raw[:4] == b"\x1aE\xdf\xa3":
+        kind = "audio/webm"
+    elif raw[:4] == b"OggS":
+        kind = "audio/ogg"
+    elif raw[:3] == b"ID3" or raw[:2] in (b"\xff\xfb",
+                                          b"\xff\xf3",
+                                          b"\xff\xf2"):
+        kind = "audio/mpeg"
+    elif len(raw) >= 12 and raw[4:8] == b"ftyp":
+        kind = "audio/mp4"
+    if not kind:
+        raise ValueError("audio must be WAV, WebM, OGG, MP3 or MP4")
+    aliases = {"audio/x-wav": "audio/wav",
+               "audio/mp3": "audio/mpeg",
+               "audio/m4a": "audio/mp4",
+               "audio/x-m4a": "audio/mp4"}
+    if mime and aliases.get(mime, mime) != kind:
+        raise ValueError("audio mime does not match its bytes")
+    return kind
+def _mm_start(me, scope_hash, payload, now):
+    sources = payload.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("choose at least one source")
+    sources = list(dict.fromkeys(str(x).lower() for x in sources))
+    if any(x not in _MM_SOURCES for x in sources):
+        raise ValueError("unknown multimodal source")
+    consent = payload.get("consent")
+    if not isinstance(consent, dict) or any(
+            consent.get(x) is not True for x in sources):
+        raise ValueError("explicit consent required per source")
+    retention = str(payload.get("retention")
+                    or "ephemeral").lower()
+    if retention not in ("ephemeral", "save_artifact"):
+        raise ValueError("retention must be ephemeral or save_artifact")
+    existing = _mm_clean(me, scope_hash, now=now)
+    if existing and existing["state"] in ("active", "paused"):
+        if set(sources) <= set(existing["sources"]):
+            existing["last_seen"] = now
+            me["multimodal_session"] = _mm_sign(existing)
+            return existing
+        raise ValueError("multimodal session already active; "
+                         "stop it before changing sources")
+    sess = {"id": "mm-" + secrets.token_urlsafe(12),
+            "scope_hash": scope_hash, "sources": sources,
+            "consent": {x: True for x in sources},
+            "retention": retention, "state": "active",
+            "created_at": now, "last_seen": now,
+            "expires_at": now + _MM_MAX_TTL,
+            "generation": 0, "last_seq": 0,
+            "last_frame": None, "turns": [], "receipts": []}
+    me["multimodal_session"] = _mm_sign(sess)
+    _activity(me, "multimodal",
+              "Live multimodal session started (" +
+              ", ".join(sources) + ", " + retention + ")")
+    return sess
+def _mm_require(me, scope_hash, payload, now, active=True):
+    sess = _mm_clean(me, scope_hash, now=now)
+    if not sess:
+        raise ValueError("no valid multimodal session; start one")
+    want = str(payload.get("session_id") or "")
+    if want and want != sess["id"]:
+        raise ValueError("multimodal session id mismatch")
+    if sess["state"] in ("ended", "expired"):
+        raise ValueError("multimodal session " + sess["state"])
+    if active and sess["state"] == "paused":
+        raise ValueError("multimodal session paused")
+    return sess
+def _mm_observe(sess, payload, now, transcribe_audio=True):
+    frame = payload.get("frame")
+    audio = payload.get("audio")
+    meta, raw, mime = None, None, ""
+    seq = payload.get("seq")
+    if frame is not None:
+        if not isinstance(frame, dict):
+            raise ValueError("frame must be an object")
+        source = str(frame.get("source") or "").lower()
+        if source not in _MM_VISUAL:
+            raise ValueError("frame source must be camera, screen or image")
+        if source not in sess["sources"]:
+            raise ValueError("frame source not consented")
+        raw = _mm_decode(frame.get("data_b64"),
+                         _MM_FRAME_MAX, "frame")
+        mime, w, h = _mm_image_info(raw, frame.get("mime"))
+        meta = {"source": source, "mime": mime, "bytes": len(raw),
+                "width": w, "height": h,
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "at": now}
+    if seq is not None:
+        if not isinstance(seq, int) or isinstance(seq, bool) \
+                or seq < 1:
+            raise ValueError("seq must be a positive integer")
+        last = int(sess.get("last_seq") or 0)
+        if seq < last:
+            raise ValueError("frame seq out of order")
+        if seq == last and meta and sess.get("last_frame") \
+                and meta["sha256"] != sess["last_frame"].get("sha256"):
+            raise ValueError("frame seq conflict")
+        if seq == last and meta and sess.get("last_frame") \
+                and meta["sha256"] == sess["last_frame"].get("sha256"):
+            return meta, raw, mime, True
+    transcript = ""
+    if audio is not None:
+        if not isinstance(audio, dict):
+            raise ValueError("audio must be an object")
+        source = str(audio.get("source") or "microphone").lower()
+        if source not in ("microphone", "audio"):
+            raise ValueError("audio source must be microphone or audio")
+        if source not in sess["sources"]:
+            raise ValueError("audio source not consented")
+        araw = _mm_decode(audio.get("data_b64"), VOICE_MAX, "audio")
+        amime = _mm_audio_info(araw, audio.get("mime"))
+        if transcribe_audio:
+            transcript = transcribe(araw, amime)
+            if not transcript:
+                raise ValueError("no speech heard in that audio")
+        else:
+            transcript = ("__audio__", araw, amime)
+    if meta:
+        sess["last_frame"] = meta
+    if seq is not None:
+        sess["last_seq"] = max(int(sess.get("last_seq") or 0), seq)
+    sess["last_seen"] = now
+    return meta, raw, mime, transcript
+def _mm_provider_analyze(me, question, frame_raw, frame_mime,
+                         transcript, history):
+    """Real vision ladder: BYOK Gemini/OpenAI/OpenRouter/Anthropic/
+    custom (OpenAI-compatible image parts / Anthropic image source),
+    then Gemini env. Groq text model is skipped, never dressed as
+    vision. Returns dict or raises named unavailable/failure."""
+    prompt = question
+    if transcript:
+        prompt += "\n\nSpoken transcript: " + transcript
+    if history:
+        prompt += "\n\nPrior turns in this live session:\n" + \
+            "\n".join(history[-6:])
+    prompt += ("\n\nAnswer grounded only in the supplied frame/"
+               "audio/text. Say what is uncertain; do not invent "
+               "details outside the frame.")
+    errors = []
+    for prov in _byok_order(me):
+        rec = (me.get("byok") or {}).get(prov) or {}
+        if prov == "groq" or not rec.get("enabled", True) \
+                or not rec.get("key_enc"):
+            continue
+        model = rec.get("model") or _BYOK_CATALOG[prov]["model"]
+        try:
+            if prov == "anthropic":
+                content = []
+                if frame_raw:
+                    content.append({
+                        "type": "image",
+                        "source": {"type": "base64",
+                                   "media_type": frame_mime,
+                                   "data": base64.b64encode(
+                                       frame_raw).decode()}})
+                content.append({"type": "text", "text": prompt})
+                base = (rec.get("base_url")
+                        or _BYOK_CATALOG[prov]["base"]).rstrip("/")
+                status, d = _byok_http(
+                    base + "/messages",
+                    {"x-api-key": _tg_decrypt(rec["key_enc"]),
+                     "anthropic-version": "2023-06-01"},
+                    {"model": model, "max_tokens": 800,
+                     "messages": [{"role": "user",
+                                   "content": content}]})
+                if status != 200:
+                    raise RuntimeError("anthropic HTTP %s" % status)
+                reply = "".join(
+                    b.get("text", "") for b in d.get("content") or []
+                    if isinstance(b, dict)).strip()
+            else:
+                content = [{"type": "text", "text": prompt}]
+                if frame_raw:
+                    content.append({
+                        "type": "image_url",
+                        "image_url": {"url": "data:" + frame_mime +
+                                      ";base64," +
+                                      base64.b64encode(
+                                          frame_raw).decode()}})
+                reply = _byok_call(
+                    me, prov,
+                    [{"role": "user", "content": content}], 800)
+            if reply:
+                return {"reply": reply, "provider": "byok:" + prov,
+                        "model": model,
+                        "evidence_kind": "provider",
+                        "proof_ref": "provider:" + prov + ":" +
+                                     model}
+            errors.append(prov + " empty")
+        except Exception as e:
+            errors.append(prov + ": " + _redact_trace(str(e))[:120])
+            rec["last_status"] = errors[-1][:180]
+    key = (os.environ.get("GEMINI_API_KEY")
+           or os.environ.get("GOOGLE_API_KEY") or "")
+    if key:
+        model = os.environ.get("DEVON_GEMINI_MODEL") \
+            or "gemini-2.5-flash"
+        content = [{"type": "text", "text": prompt}]
+        if frame_raw:
+            content.append({
+                "type": "image_url",
+                "image_url": {"url": "data:" + frame_mime +
+                              ";base64," + base64.b64encode(
+                                  frame_raw).decode()}})
+        status, d = _byok_http(
+            "https://generativelanguage.googleapis.com/v1beta/openai"
+            "/chat/completions",
+            {"Authorization": "Bearer " + key},
+            {"model": model, "max_tokens": 800,
+             "messages": [{"role": "user", "content": content}]})
+        if status == 200 and isinstance(d, dict):
+            try:
+                reply = (d["choices"][0]["message"]["content"]
+                         or "").strip()
+            except Exception:
+                reply = ""
+            if reply:
+                return {"reply": reply, "provider": "gemini-env",
+                        "model": model,
+                        "evidence_kind": "provider",
+                        "proof_ref": "provider:gemini-env:" + model}
+        errors.append("gemini-env HTTP %s" % status)
+    raise RuntimeError(
+        "multimodal analyzer unavailable — add a Gemini, OpenAI, "
+        "Anthropic or OpenRouter key, or configure Gemini env"
+        + (" (" + "; ".join(errors) + ")" if errors else ""))
+def _mm_analyze(me, sess, question, frame_raw, frame_mime,
+                transcript):
+    history = ["Q: " + t.get("question", "") + "\nA: " +
+               t.get("reply", "") for t in sess.get("turns") or []]
+    if _MM_ANALYZERS:
+        a = _MM_ANALYZERS[-1]
+        out = a["handler"](me, sess, question, frame_raw,
+                           frame_mime, transcript)
+        if isinstance(out, str):
+            out = {"reply": out}
+        if not isinstance(out, dict) or not str(
+                out.get("reply") or "").strip():
+            raise RuntimeError("multimodal analyzer returned no reply")
+        proof = str(out.get("proof_ref") or "")
+        if a["external"] and (not proof or _secret_shaped(proof)):
+            raise RuntimeError(
+                "external multimodal analyzer proof missing")
+        return {"reply": str(out["reply"]),
+                "provider": a["name"],
+                "model": str(out.get("model") or "")[:120],
+                "evidence_kind": "external" if a["external"]
+                    else "local",
+                "proof_ref": proof}
+    return _mm_provider_analyze(me, question, frame_raw,
+                                frame_mime, transcript, history)
+def multimodal_action(action, session="", owner_key="",
+                      payload=None, now=None):
+    payload = payload if isinstance(payload, dict) else {}
+    now = time.time() if now is None else float(now)
+    scope, is_owner = scope_of(session, owner_key)
+    scope_hash = _mm_scope_hash(scope)
+    signed = _signed_session(scope)
+    action = str(action or "status").lower()
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        if action == "status":
+            return {"multimodal": multimodal_status(
+                        me, scope_hash, now=now),
+                    "live": False,
+                    "session": signed}
+        if action == "start":
+            sess = _mm_start(me, scope_hash, payload, now)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "live": False,
+                    "session": signed}
+        if action in ("pause", "resume", "interrupt", "stop"):
+            sess = _mm_require(me, scope_hash, payload, now,
+                               active=False)
+            if action == "pause":
+                sess["state"] = "paused"
+            elif action == "resume":
+                sess["state"] = "active"
+            elif action == "interrupt":
+                sess["generation"] = int(
+                    sess.get("generation") or 0) + 1
+            else:
+                sess["state"] = "ended"
+            sess["last_seen"] = now
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "live": False,
+                    "session": signed}
+        if action not in ("observe", "ask"):
+            raise ValueError("unknown multimodal action")
+        sess = _mm_require(me, scope_hash, payload, now)
+        generation = int(sess.get("generation") or 0)
+        meta, raw, mime, extra = _mm_observe(
+            sess, payload, now,
+            transcribe_audio=(action == "observe"))
+        duplicate = extra is True
+        transcript = extra if isinstance(extra, str) else ""
+        audio_pending = extra if isinstance(extra, tuple) else None
+        if action == "observe":
+            me["multimodal_session"] = _mm_sign(sess)
+            save_home(home)
+            return {"multimodal": _mm_public(sess, now=now),
+                    "frame": meta, "duplicate": duplicate,
+                    "transcript": transcript, "live": False,
+                    "session": signed}
+        question = re.sub(r"\s+", " ",
+                          str(payload.get("question")
+                              or "")).strip()[:1000]
+        if transcript and not question:
+            question = transcript[:1000]
+        if not question and not audio_pending:
+            raise ValueError("ask a question")
+        visual = any(x in sess["sources"] for x in _MM_VISUAL)
+        if visual and not raw and not sess.get("turns"):
+            raise ValueError(
+                "frame_required: send a fresh frame with the question")
+        stale = None
+        if visual and not raw and sess.get("last_frame"):
+            stale = max(0, int(now -
+                        sess["last_frame"].get("at", now)))
+        # Persist the observation, then release the home lock for
+        # transcription + analysis so Interrupt/Pause/Stop in
+        # another request can actually land mid-turn. Generation
+        # and state are re-checked before anything is recorded.
+        me["multimodal_session"] = _mm_sign(sess)
+        save_home(home)
+        snapshot_me = me
+        session_id = sess["id"]
+    if audio_pending:
+        transcript = transcribe(audio_pending[1],
+                                audio_pending[2])
+        if not transcript:
+            raise ValueError("no speech heard in that audio")
+        if not question:
+            question = transcript[:1000]
+    t0 = time.time()
+    result = _mm_analyze(snapshot_me, sess, question, raw, mime,
+                         transcript)
+    latency = int((time.time() - t0) * 1000)
+    with _home_lock:
+        home2 = load_home(); me2 = _me_of(home2, scope)
+        # Carry BYOK usage/status the analyzer recorded on the
+        # snapshot into the freshly loaded home.
+        for prov, rec in (snapshot_me.get("byok") or {}).items():
+            cur = (me2.get("byok") or {}).get(prov)
+            if isinstance(cur, dict) and isinstance(rec, dict):
+                if rec.get("usage"):
+                    cur["usage"] = rec["usage"]
+                if rec.get("last_status"):
+                    cur["last_status"] = rec["last_status"]
+        sess2 = _mm_clean(me2, scope_hash, now=now)
+        if not sess2 or sess2["id"] != sess["id"] \
+                or int(sess2.get("generation") or 0) != generation \
+                or sess2["state"] != "active":
+            raise ValueError(
+                "multimodal turn interrupted; reply discarded")
+        sess = sess2
+        if meta:
+            sess["last_frame"] = meta
+            if payload.get("seq") is not None:
+                sess["last_seq"] = max(
+                    int(sess.get("last_seq") or 0),
+                    int(payload["seq"]))
+        reply = clean_reply(result["reply"])
+        q_clean = _redact_trace(question)[:1000]
+        turn = {"seq": payload.get("seq"),
+                "question": q_clean, "reply": reply[:4000],
+                "frame_hash": meta["sha256"] if meta else
+                    (sess.get("last_frame") or {}).get("sha256"),
+                "stale_frame_seconds": stale, "at": now}
+        sess["turns"] = (sess.get("turns") or [])[-19:] + [turn]
+        prev = (sess["receipts"][-1]["hash"]
+                if sess.get("receipts") else "")
+        row = {"seq": payload.get("seq"),
+               "frame_hash": turn["frame_hash"] or "",
+               "question_hash": hashlib.sha256(
+                   question.encode()).hexdigest(),
+               "reply_hash": hashlib.sha256(
+                   reply.encode()).hexdigest(),
+               "provider": result["provider"],
+               "model": result["model"],
+               "evidence_kind": result["evidence_kind"],
+               "proof_ref": result["proof_ref"],
+               "latency_ms": latency, "at": now, "prev": prev}
+        row["hash"] = _mm_receipt_hash(row)
+        sess["receipts"] = (sess.get("receipts") or [])[-49:] + [row]
+        sess["last_seen"] = now
+        saved_frame = False
+        if raw and (sess["retention"] == "save_artifact"
+                    or payload.get("save_frame") is True):
+            uri = "data:" + mime + ";base64," + \
+                base64.b64encode(raw).decode()
+            if len(uri) <= 850000:
+                _media_save(me2, "image",
+                            "Live frame " + meta["sha256"][:12],
+                            "multimodal-" + meta["source"],
+                            uri, q_clean[:200])
+                saved_frame = True
+            else:
+                _save_artifact(
+                    me2, "Live frame " + meta["sha256"][:12],
+                    "Frame hash: " + meta["sha256"] +
+                    "\nQuestion: " + q_clean +
+                    "\nFrame too large to store inline.",
+                    kind="image",
+                    summary="multimodal frame metadata only")
+        me2["multimodal_session"] = _mm_sign(sess)
+        save_home(home2)
+        pub = _mm_public(sess, now=now)
+        pub["evidence_kind"] = result["evidence_kind"]
+        return {"reply": reply, "spoken": spoken_text(reply),
+                "transcript": transcript,
+                "stale_frame_seconds": stale,
+                "saved_frame": saved_frame,
+                "receipt": {"hash": row["hash"],
+                            "provider": row["provider"],
+                            "model": row["model"],
+                            "evidence_kind":
+                                row["evidence_kind"]},
+                "multimodal": pub, "live": False,
+                    "session": signed,}
+# Session state never exports/imports as consent or liveness.
+try:
+    if "multimodal_session" not in _EXPORT_DROP:
+        _EXPORT_DROP = tuple(_EXPORT_DROP) + ("multimodal_session",)
+    if "multimodal_session" not in _IMPORT_NEVER:
+        _IMPORT_NEVER = tuple(_IMPORT_NEVER) + ("multimodal_session",)
+except Exception:
+    pass
+_voice_status_prev_mm1 = voice_status
+def voice_status():
+    out = _voice_status_prev_mm1()
+    # Gateway presence alone is not a live multimodal walk.
+    out["live"] = False
+    out["multimodal"] = {
+        "sources": list(_MM_SOURCES),
+        "analyzer_registered": bool(_MM_ANALYZERS),
+        "provider_ladder": "gemini/openai/anthropic/openrouter/byok",
+        "retention_default": "ephemeral", "live": False}
+    return out
+_state_of_prev_mm1 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_mm1(me, *a, **k)
+    if isinstance(st, dict):
+        st["multimodal"] = multimodal_status(me)
+    return st
+_frontier_brief_prev_mm1 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_mm1(me, browser_tz, now=now)
+    st = multimodal_status(me)
+    b["multimodal"] = {"state": st["state"],
+                       "session_live": st["session_live"],
+                       "live": False}
+    return b
+_delegate_chat_prev_mm1 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("multimodal status", "live multimodal",
+                "show devon status"):
+        st = multimodal_status(me)
+        return ("Multimodal: " + st["state"] +
+                ". Tap 👁 to share camera, screen or an image "
+                "with explicit consent; frames are ephemeral "
+                "unless you save them. Session live: " +
+                str(st["session_live"]).lower() +
+                "; deployment live: false until a real live "
+                "walk proves it."), "frontier.multimodal"
+    if norm in ("stop multimodal", "stop sharing",
+                "end multimodal"):
+        sess = _mm_clean(me)
+        if sess and sess["state"] in ("active", "paused"):
+            sess["state"] = "ended"
+            sess["last_seen"] = time.time()
+            me["multimodal_session"] = _mm_sign(sess)
+            return ("Multimodal sharing stopped server-side. "
+                    "Tap Stop in the 👁 panel too so the browser "
+                    "releases camera/screen."), \
+                "frontier.multimodal"
+        return "No active multimodal session.", \
+            "frontier.multimodal"
+    return _delegate_chat_prev_mm1(me, msg, low)

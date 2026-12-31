@@ -1959,3 +1959,30 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty14.py`. Landed != live;
 billing_blocked, no card.
+
+## frontier-multimodal1 — live show/ask/refine session
+
+Frontier gap discharged generically: voice notes/call, image
+generation and transcription were separate organs with no
+camera/screen loop. The 👁 panel shares camera (`getUserMedia`),
+screen (`getDisplayMedia`) or an image with explicit per-source
+consent; each Ask sends a fresh frame (canvas JPEG / uploaded
+image) plus question, and follow-ups refine in the same session
+with stale-frame age named. `POST /api/multimodal`
+(start/observe/ask/pause/resume/interrupt/stop/status) validates
+frames/audio by magic bytes + mime + size + dimensions, sequences
+observations (duplicate idempotent, conflict/out-of-order refused),
+expires idle/max-age sessions, and keeps raw frames ephemeral by
+default — hash/metadata only, save-frame is opt-in. Answers run
+through a code-registered analyzer or the real Gemini/BYOK vision
+ladder (Gemini/OpenAI/OpenRouter/custom image parts, Anthropic
+image source, Gemini env; Groq text model skipped, unavailable
+named, never fake). Audio questions transcribe through the existing
+STT organ. Every answer leaves a hash-chained receipt; the session
+is HMAC+scope signed so forged/imported state cannot earn consent
+or `session_live`, external analyzers need proof, local/test
+evidence earns neither, and deployment `live` stays false.
+Interrupt/Pause/Stop land mid-analysis (lock released) and discard
+the in-flight reply. Say `multimodal status` / `stop sharing`.
+Tests: `tests/test_frontier_multimodal1.py`. Landed != live;
+billing_blocked, no card; real device/provider live walk owed.
