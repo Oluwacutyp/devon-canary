@@ -58147,3 +58147,242 @@ _guess_f93 = _guess
 def _guess(me, g, num):
     _f93_sanitise(g)
     return _guess_f93(me, g, num)
+
+# frontier-delegate2: executor + receipts + UI card. Broken
+# before (delegate1 residual): queued rows never ran -- approve
+# queued, start/complete were manual, no receipt proved what
+# happened, and state carried delegate_ledger with no UI card
+# rendering it. Fixed generically: delegate_run() consumes
+# queued rows oldest-first, re-gates authority at run time
+# (ceiling drop / unapproved delegate -> waiting_approval,
+# never executed), runs within-authority prepare/recommend
+# work to a real saved artifact, and blocks execute/delegate
+# rows honestly (no external executor registered -- never
+# fake-done, never silent sensitive execution). Every attempt
+# leaves a hash-chained receipt on the row (prev_hash chain,
+# outcome, summary, artifact id, stamps); forged receipts are
+# sanitised on clean and delegate_verify_receipt recomputes.
+# Chat: 'run delegate queue'. UI: delegate card in Artifacts
+# renders counts, rows, receipts from state.
+_DELEGATE_RECEIPT_OUTCOMES = ("done", "blocked", "failed",
+                              "waiting_approval")
+def _delegate_clean_receipt(v):
+    if not isinstance(v, dict):
+        return None
+    outcome = str(v.get("outcome") or "").strip().lower()
+    if outcome not in _DELEGATE_RECEIPT_OUTCOMES:
+        return None
+    h = re.sub(r"[^0-9a-f]", "", str(v.get("hash") or "").lower())[:64]
+    prev = re.sub(r"[^0-9a-f]", "",
+                  str(v.get("prev_hash") or "").lower())[:64]
+    if len(h) != 64:
+        return None
+    summary = _frontier_clean(v.get("summary"), 160)
+    if _secret_shaped(summary):
+        summary = "[redacted]"
+    return {"outcome": outcome, "summary": summary,
+            "artifact_id": _frontier_clean(v.get("artifact_id"), 40),
+            "started": _frontier_clean(v.get("started"), 20),
+            "finished": _frontier_clean(v.get("finished"), 20),
+            "executor": _frontier_clean(v.get("executor"), 24)
+                        or "delegate-executor",
+            "prev_hash": prev, "hash": h}
+_delegate_clean_rows_d2 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_d2(rows)
+    orig = {}
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                orig[str(r["id"])] = r
+    for r in out:
+        src = orig.get(r["id"]) or {}
+        att = src.get("attempts")
+        r["attempts"] = (max(0, min(99, att))
+                         if isinstance(att, int)
+                         and not isinstance(att, bool) else 0)
+        rc = _delegate_clean_receipt(src.get("receipt"))
+        if rc:
+            r["receipt"] = rc
+    return out
+def _delegate_receipt_hash(prev, row, outcome, summary,
+                           artifact_id, finished):
+    core = "|".join([prev or "", row["id"], row["text"], outcome,
+                     summary, artifact_id or "", finished])
+    return hashlib.sha256(core.encode()).hexdigest()
+def delegate_verify_receipt(me, ref):
+    rows = _delegate_rows(me)
+    row = _delegate_find(rows, ref) or next(
+        (r for r in rows if r["id"] == str(ref or "").strip()), None)
+    if row is None or not row.get("receipt"):
+        return {"valid": False, "reason": "no_receipt"}
+    rc = row["receipt"]
+    want = _delegate_receipt_hash(
+        rc["prev_hash"], row, rc["outcome"], rc["summary"],
+        rc["artifact_id"], rc["finished"])
+    ok = hmac.compare_digest(want, rc["hash"])
+    return {"valid": ok, "row": row,
+            "reason": "hash_chain_recomputed" if ok
+                      else "hash_mismatch"}
+def _delegate_default_runner(me, row):
+    """Real within-authority work product: a saved plan artifact.
+    Execute/delegate rows never reach here (blocked honestly)."""
+    arts = me.get("artifacts")
+    if not isinstance(arts, list):
+        arts = me["artifacts"] = []
+    aid = "art-" + hashlib.sha256(
+        (row["id"] + "|" + row["text"].lower()).encode()
+    ).hexdigest()[:10]
+    if not any(isinstance(a, dict) and a.get("id") == aid
+               for a in arts):
+        arts.append({"id": aid, "title": "Delegate: " + row["text"],
+                     "kind": "delegate-plan",
+                     "body": ("Prepared plan for: " + row["text"] +
+                              "\nAuthority: " +
+                              row["authority_required"] +
+                              " (within ceiling; no external "
+                              "action taken). Next step is yours "
+                              "to approve if it turns sensitive."),
+                     "t": _delegate_stamp()})
+        me["artifacts"] = arts[-100:]
+    return {"ok": True, "artifact_id": aid,
+            "summary": "Prepared plan artifact saved; no external "
+                       "action taken."}
+def delegate_run(me, runner=None, limit=3, now=None):
+    """Consume queued rows oldest-first with receipts. Re-gates
+    authority per row; sensitive/execute rows block honestly."""
+    if not isinstance(me, dict):
+        return {"ran": [], "reason": "no_home"}
+    limit = max(1, min(10, int(limit or 3)))
+    rows = _delegate_rows(me, write=True)
+    prev_hash = ""
+    for r in rows:
+        if r.get("receipt"):
+            prev_hash = r["receipt"]["hash"]
+    ran = []
+    for row in [r for r in rows if r["state"] == "queued"][:limit]:
+        started = _delegate_stamp(now)
+        row["attempts"] = int(row.get("attempts") or 0) + 1
+        if not authority_allows(me, row["authority_required"],
+                                approved=row["approved"]):
+            outcome, summary, aid = (
+                "waiting_approval",
+                "Authority re-gate at run time; not executed.", "")
+            row["state"] = "waiting_approval"
+            row["reason"] = ("explicit_approval"
+                             if row["authority_required"] == "delegate"
+                             else "above_authority_ceiling")
+        elif row["authority_required"] in ("execute", "delegate") \
+                and runner is None:
+            outcome, summary, aid = (
+                "blocked",
+                "Approved but no external executor is registered "
+                "for " + row["authority_required"] +
+                " work; not executed, not fake-done.", "")
+            row["state"], row["reason"] = "blocked", "no_executor"
+        else:
+            row["state"] = "running"
+            try:
+                out = (runner or _delegate_default_runner)(me, row)
+                if isinstance(out, str):
+                    out = {"ok": True, "summary": out}
+                if not isinstance(out, dict) or not out.get("ok"):
+                    raise ValueError(
+                        _frontier_clean(
+                            (out or {}).get("summary"), 120)
+                        or "runner_failed")
+                outcome = "done"
+                summary = _frontier_clean(out.get("summary"), 160) \
+                    or "Done."
+                aid = _frontier_clean(out.get("artifact_id"), 40)
+                row["state"], row["reason"] = "done", ""
+            except Exception as e:
+                outcome, aid = "failed", ""
+                summary = _frontier_clean(str(e), 160) or "failed"
+                if _secret_shaped(summary):
+                    summary = "[redacted]"
+                row["state"], row["reason"] = "blocked", "run_failed"
+        finished = _delegate_stamp(now)
+        if _secret_shaped(summary):
+            summary = "[redacted]"
+        h = _delegate_receipt_hash(prev_hash, row, outcome, summary,
+                                   aid, finished)
+        row["receipt"] = {"outcome": outcome, "summary": summary,
+                          "artifact_id": aid, "started": started,
+                          "finished": finished,
+                          "executor": "delegate-executor",
+                          "prev_hash": prev_hash, "hash": h}
+        prev_hash = h
+        row["updated"] = finished
+        ran.append(row)
+    me["delegate_ledger"] = rows[-100:]
+    return {"ran": ran, "ledger": delegate_ledger(me)}
+_delegate_chat_d2 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("run delegate queue", "run my delegate jobs",
+                "run delegate jobs", "execute delegate queue"):
+        out = delegate_run(me)
+        if not out["ran"]:
+            return ("Delegate queue is empty — nothing queued to "
+                    "run. " + _delegate_status_text(me),
+                    "delegate.run")
+        lines = ["Ran the delegate queue:"]
+        for r in out["ran"]:
+            rc = r["receipt"]
+            lines.append(
+                f"  - [{r['id']}] {r['text']} — {r['state']}: "
+                f"{rc['summary']} (receipt {rc['hash'][:12]}…"
+                + (f", artifact {rc['artifact_id']}"
+                   if rc["artifact_id"] else "") + ")")
+        return "\n".join(lines), "delegate.run"
+    if norm.startswith("verify delegate receipt"):
+        ref = norm.split("receipt", 1)[1].strip()
+        v = delegate_verify_receipt(me, ref)
+        return (("Receipt verified — hash chain recomputes."
+                 if v["valid"] else
+                 "Receipt not valid (" + v["reason"] + ")."),
+                "delegate.verify")
+    return _delegate_chat_d2(me, msg, low)
+_delegate_status_d2 = _delegate_status_text
+def _delegate_status_text(me):
+    out = _delegate_status_d2(me)
+    led = delegate_ledger(me)
+    done = [r for r in led["rows"]
+            if r["state"] == "done" and r.get("receipt")]
+    if done:
+        r = done[-1]
+        out += (f"\nLast receipt: [{r['id']}] "
+                f"{r['receipt']['summary']} "
+                f"(receipt {r['receipt']['hash'][:12]}…)")
+    return out
+_state_of_d2 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_d2(me, *a, **k)
+    if isinstance(st, dict) and isinstance(st.get("delegate_ledger"),
+                                           dict):
+        led = delegate_ledger(me)
+        recent_done = [r for r in led["rows"]
+                       if r["state"] in ("done", "cancelled")][-5:]
+        st["delegate_ledger"]["rows"] = (
+            led["active"][:15] + recent_done)
+    return st
+_DELEGATE_CARD_JS = r"""
+<script>
+(function(){function renderDelegate(st){var el=document.getElementById("delegatecard");if(!el)return;var d=st&&st.delegate_ledger;if(!d||!d.rows||!d.rows.length){el.innerHTML="";return}var c=d.counts||{};var rows=d.rows.map(function(r){var rc=r.receipt;return '<div class="item"><b>'+esc(r.text)+'</b> — '+esc(r.state)+(r.reason?' ('+esc(r.reason)+')':'')+'<div class="muted">['+esc(r.id)+'] '+esc(r.authority_required)+' authority'+(r.attempts?' · attempts '+r.attempts:'')+(rc?' · receipt '+esc(String(rc.hash).slice(0,12))+'… '+esc(rc.outcome)+': '+esc(rc.summary):'')+'</div></div>'}).join("");el.innerHTML='<section class="card"><h2>Delegate queue</h2><div class="muted">'+(c.queued||0)+' queued · '+(c.running||0)+' running · '+(c.waiting_approval||0)+' waiting on you · '+(c.blocked||0)+' blocked · '+(c.done||0)+' done — say “run delegate queue”</div>'+rows+'</section>'}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderDelegate(st)}}window.renderDelegate=renderDelegate})();
+</script>
+"""
+_html_bundle_d2 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_d2()
+    if 'id="delegatecard"' not in page:
+        page = page.replace('<div id="jobs"></div>',
+                            '<div id="jobs"></div>'
+                            '<div id="delegatecard"></div>', 1)
+        page = page.replace("</body>", _DELEGATE_CARD_JS + "</body>",
+                            1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
+        globals()["HTML"] = page
+    return page, gz, etag

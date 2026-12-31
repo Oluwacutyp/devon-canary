@@ -1427,3 +1427,7 @@ and wider local-time tail prefixes; single descriptive places resolve
 through `honesty.anchor_zone`. Parity over every deleted entry plus
 unseen phrases is in the lane report; tests:
 `tests/test_honesty2.py`. Landed != live; billing_blocked, no card.
+
+## frontier-delegate2 — executor, receipts, UI card
+
+Queued delegate rows now actually run: say `run delegate queue` and the executor consumes queued rows oldest-first, re-gating authority at run time (a ceiling drop or unapproved sensitive job returns to waiting_approval, never executed). Within-authority prepare/recommend work runs to a real saved plan artifact; approved execute/delegate work blocks honestly with `no_executor` (no external executor registered — never fake-done, never silent sensitive execution). Every attempt leaves a hash-chained receipt on the row (outcome, summary, artifact id, prev-hash chain); `verify delegate receipt <id>` recomputes it and tampering fails. The Artifacts page gains a Delegate queue card rendering counts, rows, attempts and receipts from state. Tests: `tests/test_frontier_delegate2.py`. Landed != live; billing_blocked, no card.
