@@ -58468,12 +58468,21 @@ def _f93_sanitise(g):
                     continue
                 seen.add(qid)
                 label, need = _F93_QUESTS[qid]
-                items.append({"id": qid, "label": label, "need": need,
-                              "have": min(need, _f88_clamp(
-                                  it.get("have"), need)),
-                              "reward": _f88_clamp(it.get("reward"),
-                                                   _F93_REWARD_CAP)})
-        q["items"] = items
+                # fix97: sanitise in place -- rebuilding item
+                # dicts detached held refs and broke split
+                # quest claims (arena72: 325 != 625).
+                have = min(need, _f88_clamp(it.get("have"), need))
+                reward = _f88_clamp(it.get("reward"),
+                                    _F93_REWARD_CAP)
+                it.clear()
+                it.update({"id": qid, "label": label, "need": need,
+                           "have": have, "reward": reward})
+                items.append(it)
+        if isinstance(raw, list):
+            raw[:] = items
+            q["items"] = raw
+        else:
+            q["items"] = items
         claimed = q.get("claimed")
         q["claimed"] = [c for c in dict.fromkeys(claimed)
                         if c in _F93_QUESTS] \

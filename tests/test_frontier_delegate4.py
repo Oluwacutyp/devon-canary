@@ -13,15 +13,14 @@ def me(auth="delegate"):
             "artifacts": [], "identity": {}}
 class Registry(unittest.TestCase):
     def setUp(self):
+        # fix97: snapshot the whole registry; restoring only
+        # local-export dropped local-import/browser-delegate
+        # and poisoned later suites in one process.
+        self._registry_snapshot = dict(app._DELEGATE_EXECUTORS)
         app._DELEGATE_EXECUTORS.clear()
     def tearDown(self):
         app._DELEGATE_EXECUTORS.clear()
-        # delegate5: restore the builtin local connector
-        app.register_delegate_executor(
-            "local-export", app._local_export_handler,
-            authority="execute", actions=("export", "backup"),
-            external=False,
-            description="Local redacted data export artifact")
+        app._DELEGATE_EXECUTORS.update(self._registry_snapshot)
     def approved(self, m, text, executor=""):
         out = app.delegate_enqueue(m, text, now=DAY, executor=executor)
         row = out["row"]
