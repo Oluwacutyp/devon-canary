@@ -63595,3 +63595,234 @@ def delegate_chat(me, msg, low):
                    + str(pin["unmatched"]) + " unmatched).",
                    out[1])
     return out
+
+# --- frontier-eval4: pinned prompt replay against current brain ---
+# Eval3 pins grade recorded replies only, so a pin stays failing
+# after the brain is fixed until a correct reply happens to be
+# recorded. Replay re-asks the pinned prompt now, in an isolated
+# copy of the home (mutations discarded, history untouched), and
+# grades the fresh reply against the same assertions. Prompt text
+# is stored only on explicit replayable opt-in; otherwise the
+# owner supplies it at replay time and it is matched by hash.
+# A replay pass never clears the recorded regression: history
+# was still wrong. No prompt/reply/expected text in any verdict.
+_eval4_clean_pins_prev = _eval3_clean_pins
+def _eval3_clean_pins(me):
+    pins, malformed = _eval4_clean_pins_prev(me)
+    raw = me.get("eval_pins") if isinstance(me, dict) else None
+    if isinstance(raw, list):
+        for row in raw[:200]:
+            if not isinstance(row, dict):
+                continue
+            ph = str(row.get("prompt_hash") or "")
+            prompt = row.get("prompt")
+            if ph in pins and isinstance(prompt, str) \
+                    and 0 < len(prompt.strip()) <= 2000 \
+                    and not _eval2_secret(prompt) \
+                    and _eval3_prompt_hash(prompt) == ph:
+                pins[ph]["prompt"] = prompt.strip()
+    return pins, malformed
+_eval4_pin_prev = frontier_eval_pin
+def frontier_eval_pin(me, prompt, assertions, replayable=False):
+    out = _eval4_pin_prev(me, prompt, assertions)
+    if out.get("ok"):
+        pins, _mal = _eval3_clean_pins(me)
+        ph = _eval3_prompt_hash(str(prompt or "").strip())
+        if replayable and ph in pins:
+            pins[ph]["prompt"] = str(prompt).strip()
+        elif ph in pins:
+            pins[ph].pop("prompt", None)
+        _eval3_store_pins(me, pins)
+        out["replayable"] = bool(replayable)
+    return out
+def _eval4_default_runner(prompt, me_copy):
+    """Local doors only, on the isolated copy. No network, no
+    invented brain reply: an unrouted prompt returns None and the
+    replay verdict is insufficient, never a fake pass."""
+    low = re.sub(r"\s+", " ", prompt.lower()).strip()
+    if low.startswith(("replay pinned", "replay pins",
+                       "pin eval", "unpin eval")):
+        return None  # never replay the replay door itself
+    if _GREET_RE.fullmatch(low):
+        return _greeting_reply(me_copy, "", low), "greet"
+    if _BRIEF_RE.fullmatch(low):
+        return _brief_reply(me_copy, ""), "briefing"
+    if _TIME_RE.fullmatch(low):
+        return _time_reply(me_copy, "", low), "time"
+    out = delegate_chat(me_copy, prompt, low)
+    if isinstance(out, tuple) and len(out) == 2:
+        return out
+    return None
+_eval4_runner = [None]
+def register_eval_replay_runner(fn):
+    """Code-only brain runner for replay: fn(prompt, me_copy) ->
+    (reply, tool) | {"reply":..,"tool":..} | None. Handlers never
+    come from chat/settings/persisted state."""
+    _eval4_runner[0] = fn if callable(fn) else None
+    return {"ok": _eval4_runner[0] is not None, "live": False}
+def _eval4_one_trial(prompt, pin, me, runner):
+    me_copy = _plain_copy(me)
+    try:
+        out = runner(prompt, me_copy)
+    except Exception:
+        return "fail", ["replay:runner_error"]
+    if out is None:
+        return "insufficient", ["replay:no_local_route"]
+    if isinstance(out, dict):
+        reply, tool = out.get("reply"), out.get("tool")
+    elif isinstance(out, (tuple, list)) and len(out) == 2:
+        reply, tool = out
+    else:
+        return "fail", ["replay:bad_runner_output"]
+    if not isinstance(reply, str) or not reply.strip():
+        return "fail", ["replay:empty_reply"]
+    bad = ["replay:assertion_%d:%s" % (i, a["op"])
+           for i, a in enumerate(pin["assertions"])
+           if not _eval3_assertion_ok(reply, tool, a)]
+    return ("fail", bad) if bad else ("pass", [])
+def frontier_eval_replay(me, prompts=None, runner=None, trials=1):
+    if not isinstance(me, dict):
+        return {"verdict": "insufficient", "pins": 0, "replayed": 0,
+                "passing": 0, "failing": 0, "unreplayed": 0,
+                "malformed": 0, "cases": [], "live": False}
+    try:
+        trials = max(1, min(5, int(trials)))
+    except (TypeError, ValueError):
+        trials = 1
+    pins, malformed = _eval3_clean_pins(me)
+    supplied = {}
+    if isinstance(prompts, str):
+        prompts = [prompts]
+    if isinstance(prompts, (list, tuple)):
+        for p in prompts[:100]:
+            if isinstance(p, str) and p.strip() \
+                    and len(p) <= 2000 and not _eval2_secret(p):
+                supplied[_eval3_prompt_hash(p.strip())] = p.strip()
+    run = runner if callable(runner) else (
+        _eval4_runner[0] or _eval4_default_runner)
+    cases, passing, failing, unreplayed = [], 0, 0, 0
+    for ph in sorted(pins):
+        pin = pins[ph]
+        prompt = supplied.get(ph) or pin.get("prompt")
+        if not prompt:
+            unreplayed += 1
+            cases.append({"id": pin["id"],
+                          "verdict": "insufficient",
+                          "failures": ["replay:prompt_not_stored"],
+                          "trials": 0, "live": False})
+            continue
+        verdicts, failures = [], []
+        for _ in range(trials):
+            v, f = _eval4_one_trial(prompt, pin, me, run)
+            verdicts.append(v)
+            failures += [x for x in f if x not in failures]
+        if all(v == "pass" for v in verdicts):
+            verdict = "pass"
+            passing += 1
+        elif any(v == "fail" for v in verdicts):
+            verdict = "fail"
+            failing += 1
+            if "pass" in verdicts:
+                failures.append("replay:flaky")
+        else:
+            verdict = "insufficient"
+            unreplayed += 1
+        cases.append({"id": pin["id"], "verdict": verdict,
+                      "failures": failures[:20],
+                      "trials": trials, "live": False})
+    if failing or malformed:
+        verdict = "fail"
+    elif not pins or unreplayed:
+        verdict = "insufficient"
+    else:
+        verdict = "pass"
+    out = {"verdict": verdict, "pins": len(pins),
+           "replayed": passing + failing, "passing": passing,
+           "failing": failing, "unreplayed": unreplayed,
+           "malformed": malformed, "trials": trials,
+           "cases": cases, "live": False}
+    me["eval_replay"] = _eval4_summary(out)
+    return out
+def _eval4_summary(rep):
+    return {"verdict": rep["verdict"], "pins": rep["pins"],
+            "replayed": rep["replayed"], "passing": rep["passing"],
+            "failing": rep["failing"],
+            "unreplayed": rep["unreplayed"],
+            "malformed": rep["malformed"], "live": False}
+def _eval4_clean_summary(me):
+    raw = me.get("eval_replay") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    def _n(key):
+        v = raw.get(key)
+        return max(0, min(100000, v)) if isinstance(v, int) \
+            and not isinstance(v, bool) else 0
+    verdict = raw.get("verdict")
+    return {"verdict": verdict if verdict in (
+                "pass", "fail", "insufficient") else None,
+            "pins": _n("pins"), "replayed": _n("replayed"),
+            "passing": _n("passing"), "failing": _n("failing"),
+            "unreplayed": _n("unreplayed"),
+            "malformed": _n("malformed"), "live": False}
+_blank_prev_eval4 = _blank
+def _blank():
+    out = _blank_prev_eval4()
+    out.setdefault("eval_replay", {})
+    return out
+_sanitize_me_prev_eval4 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_prev_eval4(me, scope=scope)
+    pins, _mal = _eval3_clean_pins(out)
+    _eval3_store_pins(out, pins)
+    out["eval_replay"] = _eval4_clean_summary(out)
+    return out
+_frontier_eval_status_prev_eval4 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval4(me)
+    st["replay"] = _eval4_clean_summary(me)
+    st["live"] = False
+    return st
+def _eval4_replay_reply(me, prompts=None):
+    rep = frontier_eval_replay(me, prompts=prompts)
+    failing = [c["id"] for c in rep["cases"]
+               if c["verdict"] == "fail"]
+    return ("Replayed pinned evals against the current brain: "
+            + rep["verdict"] + " (" + str(rep["passing"])
+            + " passing, " + str(rep["failing"]) + " failing, "
+            + str(rep["unreplayed"]) + " not replayed of "
+            + str(rep["pins"]) + " pin(s))"
+            + ("; failing: " + ", ".join(failing[:8])
+               if failing else "")
+            + (". Pins without a stored prompt need: replay "
+               "pinned eval: <prompt>, or re-pin replayable."
+               if rep["unreplayed"] else "")
+            + ". Replay ran on an isolated copy; history and "
+            "recorded regressions are untouched. Local only — "
+            "not live."), "frontier.eval"
+_delegate_chat_prev_eval4 = delegate_chat
+def delegate_chat(me, msg, low):
+    raw = str(msg or "").strip()
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.match(r"pin eval replayable\s*:\s*(.+?)\s*=>\s*(.+)$",
+                 raw, re.I | re.S)
+    if m:
+        asserts = _eval3_parse_assertions(m.group(2))
+        if asserts is None:
+            return ("Pin not understood. Use: pin eval "
+                    "replayable: <prompt> => contains: <text>"), \
+                "frontier.eval"
+        out = frontier_eval_pin(me, m.group(1), asserts,
+                                replayable=True)
+        if not out["ok"]:
+            return ("Pin refused (" + out["error"]
+                    + "). Nothing stored."), "frontier.eval"
+        return ("Pinned replayable " + out["id"] + " ("
+                + str(out["assertions"]) + " assertion(s)); "
+                "prompt stored by your opt-in so 'replay pinned "
+                "evals' can re-ask it. Local grading only — "
+                "not live."), "frontier.eval"
+    m = re.match(r"replay pinned eval\s*:\s*(.+)$", raw, re.I | re.S)
+    if m:
+        return _eval4_replay_reply(me, prompts=[m.group(1)])
+    if norm in ("replay pinned evals", "replay pins"):
+        return _eval4_replay_reply(me)
+    return _delegate_chat_prev_eval4(me, msg, low)

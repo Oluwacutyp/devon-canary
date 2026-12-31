@@ -1924,3 +1924,21 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty13.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier eval4: pinned prompt replay
+
+Pins grade recorded replies; `frontier_eval_replay(me, prompts=None,
+runner=None, trials=1)` re-asks pinned prompts against the current
+brain on an isolated copy of the home (mutations discarded, history
+and recorded regressions untouched — a replay pass never launders a
+wrong recorded reply). Prompt text is stored only with explicit
+`replayable=True` opt-in (`pin eval replayable: <prompt> => contains:
+<text>`); otherwise supply it at replay time (`replay pinned eval:
+<prompt>`, matched by hash) or the pin is `insufficient:
+prompt_not_stored`, never a pass. Batch: `replay pinned evals`.
+Default runner uses local doors only and returns `insufficient:
+no_local_route` rather than inventing a brain reply; a real brain
+runner registers in code only via `register_eval_replay_runner`.
+Trials 1-5, mixed results named `replay:flaky`. No prompt, reply or
+expected text in verdicts, summaries or chat replies; sanitised
+`eval_replay` summary surfaces in eval status. Local only, not live.
