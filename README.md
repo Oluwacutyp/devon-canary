@@ -1435,3 +1435,16 @@ Queued delegate rows now actually run: say `run delegate queue` and the executor
 ## Capability-real4 — LEGIT generation subsumption deletion (glassfx)
 
 Per-generation subsumption proof, closes_gap: finite LEGIT generations 53-68 carried 5,292 entries already present in a later generation (<=69), unreachable because the later generation's consumers (_label_ok/marquee_plan/plan_animation/split_text_plan) run first in the wrapper chain with identical legit-branch templates, monotonic caps and cumulative VOCAB. Deleted only those entries: glassfx.py 27,325,845 -> 11,230,787 bytes (-16,095,058). Canonical AST identical modulo the 16 LEGIT assigns; kept entries exact. Whole generations not deleted; avatar untouched. Landed != live; billing_blocked, no card.
+
+## merlin-challenge3 — delete _CORE79/_MULTI80 phrase tables
+
+Next delete-bytes generation after merlin-challenge2: the `_CORE79`
+(205 entries incl. update) and `_MULTI80` (35 entries) greeting phrase
+tables are deleted. Generic replacements already in `honesty.py`:
+descriptive shore places resolve through `anchor_zone`, two-segment
+descriptive phrases through `multi_anchor_zones` (whatever connector
+joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty3.py`. Landed != live;
+billing_blocked, no card.
