@@ -1942,3 +1942,7 @@ runner registers in code only via `register_eval_replay_runner`.
 Trials 1-5, mixed results named `replay:flaky`. No prompt, reply or
 expected text in verdicts, summaries or chat replies; sanitised
 `eval_replay` summary surfaces in eval status. Local only, not live.
+
+## Capability-real12 — app lexicon subsumption
+
+closes_gap: app.py _FALL/_AMBIG/_REFUSE generation lexicon bulk (374KB+86KB+723KB of .update literals) stored long templated phrases verbatim across 193 sets. Only proven redundancy deleted: initial literal assigns and .update(literal) arguments front-coded exact (hex prefix length + suffix, _cap12w decoder, sorted entries; set semantics make order/duplicates irrelevant), .add/.discard untouched. Proof: decode asserted equal per table before deleting (104 tables, 15,933 entries); independent isolated exec old vs new — all 193 sets identical (18,815 entries, 1,234,927-byte dump); AST remainder identical; import battery byte-identical with time-reply probes. app.py 8,406,540 -> 7,782,807 bytes (-623,733). Unique phrases untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
