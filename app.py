@@ -59399,3 +59399,152 @@ def frontier_brief(me, browser_tz="", now=None):
     b = _frontier_brief_d4(me, browser_tz, now=now)
     b["delegate_executors"] = delegate_executors(me)
     return b
+
+# fix95: forged siblings sweep (Merlin hardest). fix85/88/90/93
+# capped inventory/tickets/pool, wallet/XP, streak/stats and
+# quests/mines/guess, but siblings remained: a forged/huge
+# title equipped free and flooded hub/surface; forged
+# last/orb_last/mines_last blobs (huge trajectory, extra keys)
+# persisted whole and returned by the surface; unknown keys in
+# game/quests/earned_today/wallet persisted unbounded; a
+# non-dict game crashed _game; corrupt/huge gallery rows
+# crashed gallery/variation and persisted unbounded. Sanitise
+# on every _game access: shop titles only, whitelisted bounded
+# last/orb/mines_last shapes, unknown keys dropped, gallery
+# capped to the legit 24 rows with bounded fields. Pool
+# per-scope seed (10000) / reset verified legit, forged pool
+# already capped by fix85. Legit play unchanged; restart-safe.
+_F95_TITLES = frozenset(n.replace("title: ", "") for n, _p, _d
+                        in _GAME_SHOP if n.startswith("title: "))
+_F95_GAME_KEYS = frozenset((
+    "xp", "streak", "last_play", "quests", "stats", "mines",
+    "guess", "mines_last", "last", "inventory", "title",
+    "jackpot", "tickets", "earned_today", "orb_last"))
+_F95_LAST_KINDS = frozenset(("slots", "duel", "orb", "guess",
+                             "jackpot_draw"))
+def _f95_num(v, cap=10 ** 9):
+    if isinstance(v, bool):
+        return 0
+    try:
+        return max(-cap, min(cap, int(v)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+def _f95_str(v, n=80):
+    return v[:n] if isinstance(v, str) else ""
+def _f95_last(v):
+    if not isinstance(v, dict) or v.get("kind") not in _F95_LAST_KINDS:
+        return None
+    out = {"kind": v["kind"]}
+    for k in ("bet", "qty", "won", "net", "bin", "win", "num",
+              "tries", "prize", "lo", "hi", "tickets_left"):
+        if k in v:
+            out[k] = _f95_num(v[k])
+    if "mult" in v:
+        try:
+            out["mult"] = max(0.0, min(1000.0, float(v["mult"])))
+        except (TypeError, ValueError, OverflowError):
+            out["mult"] = 0
+    for k in ("verdict", "hint"):
+        if k in v:
+            out[k] = _f95_str(v[k], 40)
+    if "jackpot" in v:
+        out["jackpot"] = bool(v["jackpot"])
+    for k in ("you", "devon"):
+        if isinstance(v.get(k), list):
+            out[k] = [_f95_num(x, 6) for x in v[k][:2]]
+    if isinstance(v.get("spins"), list):
+        out["spins"] = [[_f95_str(s, 8) for s in row[:3]]
+                        if isinstance(row, list) else []
+                        for row in v["spins"][:20]]
+    return out
+def _f95_orb(v):
+    if not isinstance(v, dict):
+        return None
+    traj = []
+    if isinstance(v.get("trajectory"), list):
+        for pt in v["trajectory"][:900]:
+            if isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                try:
+                    traj.append([max(-10.0, min(10.0, float(pt[0]))),
+                                 max(-10.0, min(10.0, float(pt[1])))])
+                except (TypeError, ValueError, OverflowError):
+                    pass
+    try:
+        mult = max(0.0, min(1000.0, float(v.get("mult") or 0)))
+    except (TypeError, ValueError, OverflowError):
+        mult = 0
+    return {"bet": _f88_clamp(v.get("bet"), _F88_WALLET_CAP),
+            "bin": max(-1, min(8, _f88_int(v.get("bin")))),
+            "mult": mult,
+            "win": _f88_clamp(v.get("win"), 10 ** 9),
+            "trajectory": traj,
+            "hits": [_f95_num(x, 10000) for x in v["hits"][:100]]
+                    if isinstance(v.get("hits"), list) else [],
+            "aim": max(0, min(100, _f88_int(v.get("aim"))))}
+def _f95_sanitise(me, g):
+    if isinstance(me, dict):
+        w = me.get("wallet")
+        if isinstance(w, dict):
+            for k in list(w):
+                if k not in ("balance", "history"):
+                    del w[k]
+        gal = me.get("gallery")
+        if gal is not None:
+            rows = []
+            if isinstance(gal, list):
+                for r in gal[-24:]:
+                    if not isinstance(r, dict):
+                        continue
+                    rows.append({
+                        "id": _f95_str(r.get("id"), 40),
+                        "t": _f95_str(r.get("t"), 40),
+                        "prompt": _f95_str(r.get("prompt"), 500),
+                        "style": _f95_str(r.get("style"), 40) or "auto",
+                        "size": _f95_str(r.get("size"), 20),
+                        "source": _f95_str(r.get("source"), 80),
+                        "seed": _f95_num(r.get("seed"), 10 ** 9),
+                        "data_uri": _f95_str(r.get("data_uri"), 400000)})
+            me["gallery"] = rows
+    if isinstance(g, dict):
+        for k in list(g):
+            if k not in _F95_GAME_KEYS:
+                del g[k]
+        if g.get("title") not in _F95_TITLES:
+            g["title"] = ""
+        g["last"] = _f95_last(g.get("last"))
+        if "orb_last" in g:
+            g["orb_last"] = _f95_orb(g.get("orb_last"))
+        last = g.get("mines_last")
+        if isinstance(last, dict):
+            keep = {k: last[k] for k in
+                    ("bet", "mines", "picked", "bombs", "win")
+                    if k in last}
+            if last.get("outcome") in ("boom", "cashout"):
+                keep["outcome"] = last["outcome"]
+            if "boom_tile" in last:
+                keep["boom_tile"] = max(0, min(25, _f88_int(
+                    last.get("boom_tile"))))
+            try:
+                keep["mult"] = max(0.0, min(100000.0,
+                                            float(last.get("mult") or 0)))
+            except (TypeError, ValueError, OverflowError):
+                keep["mult"] = 0
+            g["mines_last"] = keep
+        q = g.get("quests")
+        if isinstance(q, dict):
+            for k in list(q):
+                if k not in ("date", "claimed", "items",
+                             "streak_bonus_claimed"):
+                    del q[k]
+        e = g.get("earned_today")
+        if isinstance(e, dict):
+            for k in list(e):
+                if k not in ("date", "guess_prize", "guess_xp"):
+                    del e[k]
+    return g
+_game_f95 = _game
+def _game(me):
+    if isinstance(me, dict) and not isinstance(me.get("game"), dict):
+        me["game"] = {}
+    g = _game_f95(me)
+    return _f95_sanitise(me, g)
