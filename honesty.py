@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v24"  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v25"  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -244,7 +244,7 @@ def qualified_zone(place, qualified):
     _airport = x.endswith(" airport")  # merlin-challenge27: exact key + airport tail
     if _airport:
         x = x[: -len(" airport")].strip()
-    if not x.endswith((" shore", " plain", " coast", " delta", " valley", " reef", " strait", " plateau", " estuary", " bend", " harbour", " taiga", " steppe", " lagoon", " archipelago", " island", " foothills", " upland", " floodplain", " mouth", " peninsula", " bank", " hills", " gorge", " reach", " terrace", " lowland", " rim", " prairie", " lakeshore", " parkland", " site", " room", " confluence", " basin", " district", " region", " southland", " pacific", " city", " area", " county", " southcentral", " province", " range", " capital district", " federal district", " capital city", " airport")) and not _airport:  # merlin-challenge15/27
+    if not x.endswith((" shore", " plain", " coast", " delta", " valley", " reef", " strait", " plateau", " estuary", " bend", " harbour", " taiga", " steppe", " lagoon", " archipelago", " island", " foothills", " upland", " floodplain", " mouth", " peninsula", " bank", " hills", " gorge", " reach", " terrace", " lowland", " rim", " prairie", " lakeshore", " parkland", " site", " room", " confluence", " basin", " district", " region", " southland", " pacific", " city", " area", " county", " southcentral", " province", " range", " capital district", " federal district", " capital city", " airport", " land", " atoll")) and not _airport:  # merlin-challenge15/27/28
         return ""
     zone = (qualified or {}).get(x)
     if not isinstance(zone, str) or not zone:
@@ -273,7 +273,7 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # boundary is kept for segment shape, and two
     # resolved segments are two places asked about even when
     # they share a zone -- duplicates are kept, in order.
-    chunks = re.split(r"\b(shore|plain|coast|valley|delta|reef|strait|plateau|estuary|bend|harbour|taiga|steppe|lagoon|archipelago|island|foothills|upland|floodplain|mouth|peninsula|bank|hills|gorge|reach|terrace|lowland|rim|prairie|lakeshore|parkland|site|room|confluence|basin|region|southland|pacific|area|southcentral|province|range|capital district|federal district|capital city)\b", fold(place))  # merlin-challenge16
+    chunks = re.split(r"\b(shore|plain|coast|valley|delta|reef|strait|plateau|estuary|bend|harbour|taiga|steppe|lagoon|archipelago|island|foothills|upland|floodplain|mouth|peninsula|bank|hills|gorge|reach|terrace|lowland|rim|prairie|lakeshore|parkland|site|room|confluence|basin|region|southland|pacific|area|southcentral|province|range|capital district|federal district|capital city|land)\b", fold(place))  # merlin-challenge16
     segments = [(chunks[i], chunks[i + 1])
                 for i in range(0, len(chunks) - 1, 2)]
     # merlin-challenge13: trailing descriptive segment (above).
@@ -311,8 +311,26 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
                 segments[_i:_i + 2] = [(_joined, "")]
                 _merged = True
                 break
-    if len(segments) < 2:  # need two descriptive segments
-        return []
+    if len(segments) < 2:
+        # merlin-challenge28: exact spans, no boundary segment
+        # split -- two exact qualified-registry keys in one
+        # phrase are the two places asked about (below).
+        _words = fold(place).split()
+        _index = _qualified_index(qualified)
+        _spans = []
+        _i = 0
+        while _i < len(_words):
+            _best = None
+            for _kw, _folded, _zone in _index.get(_words[_i], ()):
+                if len(_kw) >= 3 and _words[_i:_i + len(_kw)] == _kw and (
+                        _best is None or len(_kw) > len(_best[0])):
+                    _best = (_kw, _zone)
+            if _best is None:
+                _i += 1
+            else:
+                _spans.append(ALIASES.get(_best[1], _best[1]))
+                _i += len(_best[0])
+        return _spans if len(set(_spans)) >= 2 else []
     zones = []
     parts = []
     for part, boundary in segments:
@@ -346,7 +364,31 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
                     continue
             zones.append(zone)
             parts.append(part)
-    return zones if len(zones) >= 2 else []
+    if len(zones) >= 2:
+        return zones
+    # merlin-challenge28: exact registry spans -- a phrase naming
+    # two places whose segment endings are not landform boundaries
+    # ('... busingen am hochrhein compared with ... national
+    # capital district') still contains two exact qualified-
+    # registry keys; longest non-overlapping spans, in order,
+    # are the two places asked about. Contained shorter keys
+    # inside a longer span never double-count.
+    _words = fold(place).split()
+    _index = _qualified_index(qualified)
+    _spans = []
+    _i = 0
+    while _i < len(_words):
+        _best = None
+        for _kw, _folded, _zone in _index.get(_words[_i], ()):
+            if len(_kw) >= 3 and _words[_i:_i + len(_kw)] == _kw and (
+                    _best is None or len(_kw) > len(_best[0])):
+                _best = (_kw, _zone)
+        if _best is None:
+            _i += 1
+        else:
+            _spans.append(ALIASES.get(_best[1], _best[1]))
+            _i += len(_best[0])
+    return _spans if len(set(_spans)) >= 2 else []
 
 
 def ambiguity_question(place, ambig):
