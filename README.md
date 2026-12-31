@@ -1523,3 +1523,23 @@ absent/tombstoned field changes nothing so a routine save never
 erases tombstone provenance. Tests:
 `tests/test_frontier_memory7.py`. Landed != live;
 billing_blocked, no card.
+
+## frontier-delegate7 — chunked export/import
+
+Large homes can now restore their own backup: when the redacted
+canonical snapshot exceeds the single-artifact limit, `local-export`
+splits it into 16000-char `export-chunk` artifacts (each header
+naming the export sha, index/count and its own sha256) and saves a
+manifest `export` artifact last listing every chunk hash, with
+`snapshot_truncated: false` — previously anything over 18000 chars
+was stored truncated and import refused it. Small snapshots keep
+the legacy single-artifact format, and export/import artifacts are
+excluded from the snapshot so re-export cannot recursively bloat.
+`local-import` reassembles only a complete, exactly-once,
+hash-verified chunk set and verifies the whole-snapshot
+sha256/bytes before merging; missing, tampered or conflicting
+chunks restore nothing. Merge, secret/ledger/authority protections
+and receipt `proof_ref` are delegate6's, unchanged. Local only —
+no network, no external execution claimed. Tests:
+`tests/test_frontier_delegate7.py`. Landed != live;
+billing_blocked, no card.

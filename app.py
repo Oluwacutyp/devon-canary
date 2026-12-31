@@ -60152,3 +60152,232 @@ def authority_required(text, kind=""):
             str(text or "")):
         return "execute"
     return req
+
+
+# frontier-delegate7: chunked export/import.
+# Broken before (delegate6 residual): a snapshot over 18000
+# canonical chars was stored truncated in one artifact (the
+# artifact store itself caps content at 20000), so import
+# refused it honestly -- large homes could export but never
+# restore. Fixed generically: export splits the canonical
+# snapshot into 16000-char chunk artifacts (kind export-chunk,
+# each header naming the export sha, index/count and its own
+# sha256), then saves a manifest artifact (kind export) last
+# listing every chunk hash; snapshot_truncated is now False.
+# Small snapshots keep the legacy single-artifact format.
+# Export/import artifacts are excluded from the snapshot so
+# re-export cannot recursively bloat. Import reassembles only
+# a complete, exactly-once, hash-verified chunk set and
+# verifies the whole-snapshot sha256/bytes BEFORE merging;
+# missing/tampered/conflicting chunks restore nothing. The
+# merge, secret/ledger/authority protections and receipt
+# proof_ref are delegate6's, unchanged. Local only.
+_EXPORT_CHUNK_CHARS = 16000
+_EXPORT_CHUNK_MAX = 64
+_EXPORT_SINGLE_MAX = 12000
+def _export_snapshot(me):
+    src = {}
+    for k, v in me.items():
+        if k == "delegate_ledger":
+            continue
+        if k == "artifacts" and isinstance(v, list):
+            v = [a for a in v if not (isinstance(a, dict) and
+                 a.get("kind") in ("export", "export-chunk",
+                                   "import"))]
+        src[k] = v
+    return _export_redact(src)
+def _local_export_handler_d7(me, row):
+    if not isinstance(me, dict):
+        return {"ok": False, "summary": "no_home"}
+    snapshot = _export_snapshot(me)
+    canonical = json.dumps(snapshot, sort_keys=True, default=str)
+    digest = hashlib.sha256(canonical.encode()).hexdigest()
+    counts = {k: len(v) for k, v in snapshot.items()
+              if isinstance(v, (list, dict)) and v}
+    base = {"kind": "local-export", "sha256": digest,
+            "bytes": len(canonical.encode()), "counts": counts,
+            "external": False, "snapshot_truncated": False}
+    if len(canonical) <= _EXPORT_SINGLE_MAX:
+        manifest = dict(base, chunked=False, chunk_count=0)
+        content = json.dumps(manifest, indent=1) + "\n" + canonical
+        art = _save_artifact(
+            me, "Data export " + digest[:12], content,
+            kind="export",
+            summary="Local redacted export, sha256 " + digest[:12]
+                    + ", " + str(manifest["bytes"]) + " bytes.")
+        chunks = 0
+    else:
+        parts = [canonical[i:i + _EXPORT_CHUNK_CHARS]
+                 for i in range(0, len(canonical),
+                                _EXPORT_CHUNK_CHARS)]
+        if len(parts) > _EXPORT_CHUNK_MAX:
+            return {"ok": False,
+                    "summary": "export_too_large_for_chunks"}
+        existing = me.get("artifacts")
+        if isinstance(existing, list) and \
+                len(existing) + len(parts) + 1 > 100:
+            return {"ok": False,
+                    "summary": "export_artifact_capacity"}
+        chunk_meta = []
+        for idx, part in enumerate(parts):
+            cdigest = hashlib.sha256(part.encode()).hexdigest()
+            chunk_meta.append({"index": idx, "sha256": cdigest,
+                               "chars": len(part)})
+            header = {"kind": "local-export-chunk",
+                      "export_sha256": digest, "index": idx,
+                      "count": len(parts), "sha256": cdigest}
+            _save_artifact(
+                me, "Data export chunk " + str(idx + 1) + "/"
+                + str(len(parts)) + " " + digest[:12],
+                json.dumps(header, sort_keys=True) + "\n" + part,
+                kind="export-chunk",
+                summary="Chunk " + str(idx + 1) + " of "
+                        + str(len(parts)) + " for export sha256 "
+                        + digest[:12] + ".")
+        manifest = dict(base, chunked=True,
+                        chunk_count=len(parts),
+                        chunk_chars=_EXPORT_CHUNK_CHARS,
+                        chunks=chunk_meta)
+        art = _save_artifact(
+            me, "Data export " + digest[:12],
+            json.dumps(manifest, indent=1, sort_keys=True),
+            kind="export",
+            summary="Local redacted chunked export, sha256 "
+                    + digest[:12] + ", " + str(manifest["bytes"])
+                    + " bytes in " + str(len(parts)) + " chunks.")
+        chunks = len(parts)
+    return {"ok": True,
+            "summary": "Local export artifact saved ("
+                       + str(manifest["bytes"]) + " bytes, sha256 "
+                       + digest[:12]
+                       + (", " + str(chunks) + " chunks" if chunks
+                          else "") + ").",
+            "artifact_id": art["id"],
+            "proof_ref": "artifact:" + art["id"]
+                         + ":sha256:" + digest[:12]}
+def _chunked_snapshot(me, manifest):
+    """Reassemble a chunked snapshot; (snapshot, error)."""
+    count = manifest.get("chunk_count")
+    meta = manifest.get("chunks")
+    digest = manifest.get("sha256")
+    if not isinstance(count, int) or isinstance(count, bool) \
+            or not 1 <= count <= _EXPORT_CHUNK_MAX \
+            or not isinstance(meta, list) or len(meta) != count \
+            or not isinstance(digest, str) or len(digest) != 64:
+        return None, "import_bad_manifest"
+    by_index = {}
+    for a in me.get("artifacts", []):
+        if not isinstance(a, dict) or \
+                a.get("kind") != "export-chunk":
+            continue
+        content = str(a.get("content") or "")
+        head, sep, part = content.partition("\n")
+        if not sep:
+            continue
+        try:
+            header = json.loads(head)
+        except Exception:
+            continue
+        if not isinstance(header, dict) or \
+                header.get("kind") != "local-export-chunk" or \
+                header.get("export_sha256") != digest:
+            continue
+        idx = header.get("index")
+        if not isinstance(idx, int) or isinstance(idx, bool) \
+                or not 0 <= idx < count \
+                or header.get("count") != count:
+            return None, "import_chunk_conflict"
+        cdigest = hashlib.sha256(part.encode()).hexdigest()
+        want = meta[idx] if isinstance(meta[idx], dict) else {}
+        if cdigest != header.get("sha256") or \
+                cdigest != want.get("sha256") or \
+                len(part) != want.get("chars"):
+            return None, "import_chunk_hash_mismatch"
+        if idx in by_index and by_index[idx] != part:
+            return None, "import_chunk_conflict"
+        by_index[idx] = part
+    if len(by_index) != count:
+        return None, "import_chunk_missing"
+    canonical = "".join(by_index[i] for i in range(count))
+    if hashlib.sha256(canonical.encode()).hexdigest() != digest \
+            or len(canonical.encode()) != manifest.get("bytes"):
+        return None, "import_hash_mismatch"
+    try:
+        snapshot = json.loads(canonical)
+    except Exception:
+        return None, "import_unparseable"
+    if not isinstance(snapshot, dict):
+        return None, "import_bad_manifest"
+    return snapshot, None
+def _local_import_handler_d7(me, row):
+    if not isinstance(me, dict):
+        return {"ok": False, "summary": "no_home"}
+    arts = [a for a in me.get("artifacts", [])
+            if isinstance(a, dict) and a.get("kind") == "export"]
+    text = str((row or {}).get("text") or "")
+    named = [a for a in arts if a.get("id")
+             and str(a["id"]) in text]
+    art = (named or arts or [None])[-1]
+    if art is None:
+        return {"ok": False, "summary": "no_export_artifact"}
+    content = str(art.get("content") or "")
+    try:
+        manifest, _idx = json.JSONDecoder().raw_decode(content)
+    except Exception:
+        return {"ok": False, "summary": "import_unparseable"}
+    if not isinstance(manifest, dict) or \
+            manifest.get("kind") != "local-export":
+        return {"ok": False, "summary": "import_bad_manifest"}
+    if not manifest.get("chunked"):
+        return _local_import_handler(me, row)
+    snapshot, error = _chunked_snapshot(me, manifest)
+    if error:
+        return {"ok": False, "summary": error}
+    digest = manifest["sha256"]
+    clean = _import_clean(snapshot) or {}
+    stats = {"restored": 0, "kept_current": 0, "skipped": 0}
+    if isinstance(clean.get("settings"), dict):
+        for k in _IMPORT_SETTING_NEVER:
+            if clean["settings"].pop(k, None) is not None:
+                stats["skipped"] += 1
+    for k, val in clean.items():
+        if k in _IMPORT_NEVER:
+            stats["skipped"] += 1
+            continue
+        if k not in me or me[k] in (None, "", [], {}):
+            if me.get(k) != val:
+                stats["restored"] += 1
+            me[k] = val
+        else:
+            me[k] = _import_merge(me[k], val, stats, k)
+    report = {"kind": "local-import",
+              "source_artifact": art.get("id"),
+              "source_sha256": digest, "external": False,
+              "chunks": manifest.get("chunk_count"),
+              "restored": stats["restored"],
+              "kept_current": stats["kept_current"],
+              "skipped": stats["skipped"]}
+    saved = _save_artifact(
+        me, "Data import " + digest[:12],
+        json.dumps(report, indent=1, sort_keys=True),
+        kind="import",
+        summary="Local chunked restore from export "
+                + digest[:12] + ", " + str(stats["restored"])
+                + " restored.")
+    return {"ok": True,
+            "summary": "Local import restored "
+                       + str(stats["restored"])
+                       + " item(s) from chunked export sha256 "
+                       + digest[:12] + " (kept current "
+                       + str(stats["kept_current"]) + ").",
+            "artifact_id": saved["id"],
+            "proof_ref": "artifact:" + saved["id"]
+                         + ":sha256:" + digest[:12]}
+register_delegate_executor(
+    "local-export", _local_export_handler_d7, authority="execute",
+    actions=("export", "backup"), external=False,
+    description="Local redacted chunked data export artifact")
+register_delegate_executor(
+    "local-import", _local_import_handler_d7, authority="execute",
+    actions=("import", "restore"), external=False,
+    description="Local restore from own chunked export artifact")
