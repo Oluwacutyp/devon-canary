@@ -60989,3 +60989,196 @@ def _import_facts_revive(me, imported):
         else:
             stats["kept_current"] += 1
     return stats
+
+
+# frontier-browser2: first real browser runner. Broken before:
+# browser1 shipped the checkpoint ledger with NO runner, so every
+# approved browser job blocked external_proof_missing forever.
+# Fixed generically: the existing CDP engine (_browser_real) is
+# registered in code as the runner. It drives an isolated
+# per-home delegate session (scope derived from the server-set
+# scope_id hash, never the owner's logged-in session, never a
+# persisted/chat-supplied runner), executes the cleaned plan
+# step by step, passes _confirmed only for an owner-approved
+# checkpoint step, refuses handoff (login/password/captcha is
+# owner takeover, never typed), and earns external_executed
+# only with a final pixel screenshot + engine receipt hash,
+# saved as a proof artifact in the owner's home and folded
+# into proof_ref. Engine unavailable / gate / missing shot =
+# named failure, never fake-done. Landed != live.
+def _browser_delegate_scope(me):
+    sid = str((me or {}).get("scope_id") or "")
+    seed = sid or "unscoped"
+    return "browser-delegate:" + hashlib.sha256(
+        ("browser-delegate-scope:" + seed).encode()
+    ).hexdigest()[:24]
+def _browser_delegate_real_runner(me, row, plan):
+    if _browser_engine() != "cdp-chrome":
+        return {"ok": False, "summary":
+                "browser_engine_unavailable: real Chrome engine "
+                "is not available (" +
+                browser_status()["honest_limits"][:80] +
+                "); nothing opened externally"}
+    scope = _browser_delegate_scope(me)
+    approved = row.get("approved") is True
+    completed, page, receipt_hash = [], {}, ""
+    shot_file, shot_sha, extract_text = "", "", ""
+    navigated = False
+    def call(action, **kw):
+        nonlocal page, receipt_hash, shot_file, shot_sha
+        out = _browser_real(action, _scope=scope, **kw)
+        if not isinstance(out, dict) or out.get("ok") is False:
+            raise ValueError(_frontier_clean(
+                (out or {}).get("error"), 120)
+                or "browser_step_failed: " + action)
+        if out.get("needs_confirm"):
+            raise ValueError(
+                "browser_confirm_gate: engine asks owner "
+                "confirmation for " +
+                _frontier_clean(out.get("confirm_label"), 60) +
+                "; not bypassed, checkpoint not completed")
+        if isinstance(out.get("page"), dict):
+            page = out["page"]
+        rec = out.get("receipt") or {}
+        if rec.get("hash"):
+            receipt_hash = str(rec["hash"])
+        b64 = out.get("screenshot_png_b64") or ""
+        if b64:
+            try:
+                raw = base64.b64decode(b64)
+            except Exception:
+                raw = b""
+            if raw:
+                shot_sha = hashlib.sha256(raw).hexdigest()
+                shot_file = _frontier_clean(
+                    out.get("screenshot_file"), 60) or (
+                    "shot-" + shot_sha[:12] + ".png")
+        return out
+    try:
+        for i, step in enumerate(plan):
+            action, label, url = (step["action"], step["label"],
+                                  step["url"])
+            if url and not _browser_delegate_url_ok(url):
+                raise ValueError(
+                    "browser_url_refused: plan URL failed shape "
+                    "guard; nothing executed for this step")
+            if action == "handoff":
+                raise ValueError(
+                    "browser_handoff_required: login/password/"
+                    "captcha needs owner takeover of the browser "
+                    "session; credentials are never typed and "
+                    "the checkpoint is not completed")
+            if action == "navigate":
+                call("navigate", url=url); navigated = True
+            elif action == "search":
+                if not navigated:
+                    if not url:
+                        raise ValueError(
+                            "browser_search_site_missing: name "
+                            "the site to search; no site invented")
+                    call("navigate", url=url); navigated = True
+                call("type", selector=(
+                    "input[type=search],input[name=q],"
+                    "input[name=query],"
+                    "input[placeholder*='earch' i]"),
+                    text=label)
+                call("press", key="Enter")
+            elif action == "click":
+                if not navigated and url:
+                    call("navigate", url=url); navigated = True
+                call("click", text=label,
+                     _confirmed=bool(approved and
+                                     step["checkpoint"]))
+            elif action == "type":
+                call("type", selector=(
+                    "input[type=search],input[name=q],"
+                    "input[name=query]"), text=label)
+            elif action == "press":
+                call("press", key=label or "Enter")
+            elif action == "submit":
+                if not navigated and url:
+                    call("navigate", url=url); navigated = True
+                if not (approved and step["checkpoint"]):
+                    raise ValueError(
+                        "browser_checkpoint_approval_required: "
+                        "submit step is not owner-approved")
+                call("submit", form=0, fields={},
+                     _confirmed=True)
+            elif action == "screenshot":
+                call("screenshot")
+            elif action in ("extract", "wait"):
+                out = call("extract")
+                _ex = out.get("extract")
+                extract_text = _frontier_clean(
+                    (_ex.get("text") if isinstance(_ex, dict)
+                     else _ex) or page.get("text"), 400)
+            else:
+                raise ValueError(
+                    "browser_step_unsupported: " + action)
+            completed.append(i)
+        if not navigated:
+            raise ValueError(
+                "browser_plan_incomplete: no site was opened; "
+                "no external execution claimed")
+        # Screenshot/session proof is mandatory, planned or not.
+        call("screenshot")
+        if not shot_sha or not receipt_hash:
+            raise ValueError(
+                "browser_proof_invalid: screenshot or engine "
+                "receipt hash missing; not marked done")
+    except ValueError as e:
+        return {"ok": False, "summary": _frontier_clean(str(e), 160),
+                "completed_steps": completed}
+    final_url = _frontier_clean(page.get("url"), 160)
+    if final_url and _secret_shaped(final_url):
+        final_url = "[redacted]"
+    title = _frontier_clean(page.get("title"), 80)
+    if _secret_shaped(title):
+        title = "[redacted]"
+    if _secret_shaped(extract_text):
+        extract_text = "[redacted]"
+    proof = {"steps": [s["action"] for s in plan],
+             "completed_steps": completed,
+             "url": final_url, "title": title,
+             "extract": extract_text,
+             "screenshot_file": shot_file,
+             "screenshot_sha256": shot_sha,
+             "session_scope_hash": hashlib.sha256(
+                 scope.encode()).hexdigest()[:16],
+             "engine": "cdp-chrome",
+             "engine_receipt_hash": receipt_hash,
+             "external_executed": True}
+    arts = me.get("artifacts")
+    if not isinstance(arts, list):
+        arts = me["artifacts"] = []
+    aid = "art-" + hashlib.sha256(
+        (row["id"] + "|browser-proof|" + shot_sha).encode()
+    ).hexdigest()[:10]
+    if not any(isinstance(a, dict) and a.get("id") == aid
+               for a in arts):
+        arts.append({
+            "id": aid, "kind": "browser-delegate-proof",
+            "title": "Browser proof: " + (title or final_url)[:60],
+            "content": json.dumps(proof)[:19000]})
+        me["artifacts"] = arts[-100:]
+    return {"ok": True, "external_executed": True,
+            "proof_ref": "browser:" +
+                         proof["session_scope_hash"][:8] + ":" +
+                         shot_file + ":" + receipt_hash[:12],
+            "completed_steps": completed,
+            "artifact_id": aid,
+            "summary": "Browser job ran in isolated delegate "
+                       "session; final page " +
+                       (final_url or "unknown") +
+                       ", screenshot " + shot_file +
+                       " saved as proof."}
+register_browser_delegate_runner(_browser_delegate_real_runner)
+_browser_delegate_status_prev_fb2 = browser_delegate_status
+def browser_delegate_status(me):
+    st = _browser_delegate_status_prev_fb2(me)
+    st["runner_kind"] = (
+        "cdp-chrome" if _BROWSER_DELEGATE_RUNNER[0] is
+        _browser_delegate_real_runner else
+        "custom" if st["runner_registered"] else "none")
+    st["engine"] = _browser_engine()
+    return st

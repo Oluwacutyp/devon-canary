@@ -14,7 +14,8 @@ def me(auth="delegate"):
             "facts": []}
 class BrowserDelegate(unittest.TestCase):
     def tearDown(self):
-        app.register_browser_delegate_runner(None)
+        app.register_browser_delegate_runner(
+            app._browser_delegate_real_runner)
     def test_plan_steps_and_authority(self):
         p = app.browser_delegate_plan(
             "open https://example.com then click \"Prices\"")
@@ -38,6 +39,7 @@ class BrowserDelegate(unittest.TestCase):
         self.assertEqual(app.delegate_ledger(m)["rows"][0]["state"],
                          "queued")
     def test_no_runner_blocks_honestly_no_external_claim(self):
+        app.register_browser_delegate_runner(None)
         m = me("execute")
         out = app.browser_delegate_enqueue(
             m, "search for trains on example.com", now=DAY)
@@ -138,9 +140,9 @@ class BrowserDelegate(unittest.TestCase):
         self.assertIn("waiting_approval", txt)
         txt, _ = app.delegate_chat(m, "browser delegate status",
                                    "browser delegate status")
-        self.assertIn("no runner registered", txt)
+        self.assertIn("runner registered in code", txt)
         b = app.frontier_brief(m, now=DAY)
         self.assertIn("browser_delegate", b)
-        self.assertFalse(b["browser_delegate"]["runner_registered"])
+        self.assertTrue(b["browser_delegate"]["runner_registered"])
 if __name__ == "__main__":
     unittest.main()

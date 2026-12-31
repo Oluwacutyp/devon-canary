@@ -1630,3 +1630,17 @@ idempotent, no corroboration inflation), an imported
 tombstone never kills an active local row, and unmatched rows
 append as-is. Tests: `tests/test_frontier_memory9.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier browser2 — real browser runner
+
+The browser-delegate executor now registers the existing CDP
+Chrome engine (`_browser_real`) in code as its runner. Approved
+browser jobs execute their cleaned plan in an isolated per-home
+delegate session (never the owner's logged-in session, never a
+chat/persisted runner), `_confirmed` is passed only for an
+owner-approved checkpoint step, login/password/captcha handoff
+is refused for owner takeover, and `external_executed` is earned
+only with a final pixel screenshot + engine receipt hash saved
+as a `browser-delegate-proof` artifact and folded into
+`proof_ref`. Engine unavailable, confirm gate, or missing
+screenshot fail named — never fake-done. Landed ≠ live.
