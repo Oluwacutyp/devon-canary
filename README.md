@@ -3582,3 +3582,22 @@ correction); _V29_KNOWN/_V96_KNOWN hashes match
 capability-real29 main. Neighbours: avatar streamer 153/153,
 v27 4/4, v58 4/4, v95 7/7, import-fix104 5/5.
 Landed != live; billing_blocked, no card.
+
+## capability-real31 — lexicon _DELTAS xz storage
+
+The 4 `_DELTAS` entries in lexicon_deck.py (D68/D69 ALT B/C)
+held 155,621 chars of source literals, templates repeated
+across generations. They are now one xz/base64 JSON blob
+(1,296 chars) decoded in place so `_DELTAS` keeps its exact
+(base, head, literal, tail) tuple shape; app._deck_index
+decodes the same blob line and indexes each delta in the old
+alias shape instead of regex-parsing delta literals (both
+duplicated lazy-lexicon blocks patched; lexicon_deck.py
+21,353,708 -> 21,199,817 bytes, -153,891; app.py +1,256).
+Every value is identical (4/4 delta aggregate parity and
+D68/D69 ALT B/C byte-identical via both the deck module and
+app._deck_blob vs capability-real30 main, pinned in
+tests/test_capability_real31.py; neighbours capability-real25
+3/3, capability-real29 3/3, lazy-lexicon 4/4 selected,
+doors38 15/15).
+Landed != live; billing_blocked, no card.

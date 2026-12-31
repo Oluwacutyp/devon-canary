@@ -697,6 +697,17 @@ def _deck_index():
                     j = line.find('"') + 1
                     idx["_cap29_reserved_blob"] = (
                         fname, pos + j, pos + line.rfind('"'), "xz64")
+                elif line.startswith('_CAP31_DELTAS_BLOB = "'):
+                    # capability-real31: delta literals are one
+                    # xz/JSON blob; decode it (tiny) and index
+                    # each delta in the old alias shape.
+                    import lzma as _lzma31
+                    _j = line.find('"') + 1
+                    for _n, _v in json.loads(_lzma31.decompress(
+                            base64.b64decode(
+                                line[_j:line.rfind('"')]))).items():
+                        idx[_n] = ("alias", _v[0], _v[1],
+                                   repr(_v[2]), _v[3])
                 elif line.startswith(("_FACET_RESERVED =", "def _f111_build_reserved")):
                     tail = [line]
                 else:
@@ -1020,6 +1031,17 @@ def _deck_index():
                     j = line.find('"') + 1
                     idx["_cap29_reserved_blob"] = (
                         fname, pos + j, pos + line.rfind('"'), "xz64")
+                elif line.startswith('_CAP31_DELTAS_BLOB = "'):
+                    # capability-real31: delta literals are one
+                    # xz/JSON blob; decode it (tiny) and index
+                    # each delta in the old alias shape.
+                    import lzma as _lzma31
+                    _j = line.find('"') + 1
+                    for _n, _v in json.loads(_lzma31.decompress(
+                            base64.b64decode(
+                                line[_j:line.rfind('"')]))).items():
+                        idx[_n] = ("alias", _v[0], _v[1],
+                                   repr(_v[2]), _v[3])
                 elif line.startswith(("_FACET_RESERVED =", "def _f111_build_reserved")):
                     tail = [line]
                 else:
