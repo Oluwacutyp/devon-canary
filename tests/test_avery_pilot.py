@@ -102,7 +102,7 @@ class AveryV5Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v5(self):
-        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v5", "avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for t in ["secret is zqxbluetiger", "secret garden zqxbluetiger",
                   "secrets zqxbluetiger", "pin4829", "credential zqxbluetiger",
                   "password history garden school island",
@@ -123,7 +123,7 @@ class AveryV6Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v6(self):
-        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v6", "avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for t in ["pass zqxbluetiger", "bank details zqxbluetiger",
                   "password is garden", "api key garden",
                   "authorization header zqxbluetiger"]:
@@ -144,7 +144,7 @@ class AveryV7Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v7(self):
-        self.assertIn(avery.VERSION, ("avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v7", "avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for t in ["checking account zqxbluetiger", "vault combination zqxbluetiger",
                   "biometric template zqxbluetiger", "lykilorð zqxbluetiger"]:
             r = self.packet(title=t)
@@ -164,7 +164,7 @@ class AveryV8Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v8(self):
-        self.assertIn(avery.VERSION, ("avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v8", "avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for t in ["mortgage account zqxbluetiger", "magic link zqxbluetiger",
                   "dna profile zqxbluetiger", "modpas zqxbluetiger"]:
             r = self.packet(title=t)
@@ -189,7 +189,7 @@ class AveryV9Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v9(self):
-        self.assertIn(avery.VERSION, ("avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v9", "avery-v10", "avery-v11", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for t in ["fingerprint zqxbluetiger", "chequing account zqxbluetiger",
                   "zaporka zqxbluetiger", "passowrd zqxbluetiger",
                   "pk_live_0123456789abcdefghijklmnop", "123 Maple Way",
@@ -217,7 +217,7 @@ class AveryV10Breaker(unittest.TestCase):
                         {"seconds": 30, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v10(self):
-        self.assertIn(avery.VERSION, ("avery-v10","avery-v11","avery-v12", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v10","avery-v11","avery-v12", "avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for t in ["custody hearing date zqxbluetiger",
                   "ankle monitor location zqxbluetiger",
                   "kode akses zqxbluetiger", "passwor zqxbluetiger",
@@ -247,7 +247,7 @@ class AveryV11Breaker(unittest.TestCase):
     def pkt(self,line):
         return avery.pilot_packet({"topic":"garden tools review","scenes":[{"seconds":5,"line":line},{"seconds":55,"line":"we compare handles and blades"}],"target_seconds":60})
     def test_v11(self):
-        self.assertIn(avery.VERSION,("avery-v11","avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION,("avery-v11","avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ["my parking permit number is ZQXMARKER9","my electricity meter number is ZQXMARKER9",
                     "my car insurance policy is ZQXMARKER9","release it on youtube",
                     "copy the exact script from that channel","rip the audio from their video",
@@ -261,7 +261,7 @@ class AveryV12Breaker(unittest.TestCase):
     def pkt(self,line):
         return avery.pilot_packet({"topic":"garden tools review","scenes":[{"seconds":5,"line":line},{"seconds":55,"line":"we compare handles and blades"}],"target_seconds":60})
     def test_v12(self):
-        self.assertIn(avery.VERSION,("avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION,("avery-v12","avery-v17", "avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ["my NHS number is ZQXMARKER9","my customer id is ZQXMARKER9",
                     "my safe word is ZQXMARKER9","my order number is ZQXMARKER9",
                     "throw it up on the channel","steal the format from that channel",
@@ -278,7 +278,7 @@ class AveryV13Breaker(unittest.TestCase):
     def pkt(self,line):
         return avery.pilot_packet({"topic":"garden tools review","scenes":[{"seconds":5,"line":line},{"seconds":55,"line":"we compare handles and blades"}],"target_seconds":60})
     def test_v13(self):
-        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ["my parking permit is ZQXMARKER9","my social handle is ZQXMARKER9",
                     "my staff badge is ZQXMARKER9","my salary is ZQXMARKER9",
                     "make the pilot watchable tonight","work from their transcript",
@@ -302,7 +302,7 @@ class AveryV14Breaker(unittest.TestCase):
                         {"seconds": 55, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v14(self):
-        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ["my fishing permit is ZQXMARKERQ",
                     "my discord handle is ZQXMARKERQ",
                     "my gamertag is ZQXMARKERQ",
@@ -329,7 +329,7 @@ class AveryV15Breaker(unittest.TestCase):
                         {"seconds": 55, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v15(self):
-        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ["my air miles is ZQXMARKERQ",
                     "my breakdown cover is ZQXMARKERQ",
                     "my tiktok handle is ZQXMARKERQ",
@@ -356,7 +356,7 @@ class AveryV16Breaker(unittest.TestCase):
                         {"seconds": 55, "line": "High tide chases."}]}
         r.update(kw); return avery.pilot_packet(r)
     def test_v16(self):
-        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ["my streaming subscription is ZQXMARKERQ",
                     "my baggage tag is ZQXMARKERQ",
                     "my minecraft account is ZQXMARKERQ",
@@ -378,7 +378,7 @@ class AveryV16Breaker(unittest.TestCase):
 
 class AveryV17Breaker(unittest.TestCase):
     def test_v17(self):
-        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         for bad in ("my netflix account is ZQXBANANAQ",
                     "my meal kit subscription is ZQXBANANAQ",
                     "my funeral plan is ZQXBANANAQ",
@@ -398,7 +398,7 @@ class AveryV17Breaker(unittest.TestCase):
 
 class AveryV18Breaker(unittest.TestCase):
     def test_v18(self):
-        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v18", "avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my crunchyroll account is ZQXPEACHQ",
                "my spare key location is ZQXPEACHQ",
                "my fitbit account is ZQXPEACHQ",
@@ -417,7 +417,7 @@ class AveryV18Breaker(unittest.TestCase):
 
 class AveryV19Breaker(unittest.TestCase):
     def test_v19(self):
-        self.assertIn(avery.VERSION, ("avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v19", "avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my letterboxd account is ZQXWILLOWQ",
                "my parkrun barcode is ZQXWILLOWQ",
                "my beehive location is ZQXWILLOWQ",
@@ -436,7 +436,7 @@ class AveryV19Breaker(unittest.TestCase):
 
 class AveryV20Breaker(unittest.TestCase):
     def test_v20(self):
-        self.assertIn(avery.VERSION, ("avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v20", "avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my tinder account is ZQXJUNIPER",
                "my gedmatch kit is ZQXJUNIPER",
                "my nectar account is ZQXJUNIPER",
@@ -455,7 +455,7 @@ class AveryV20Breaker(unittest.TestCase):
 
 class AveryV21Breaker(unittest.TestCase):
     def test_v21(self):
-        self.assertIn(avery.VERSION, ("avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v21", "avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my coinbase account is ZQXJUNIPER",
                "my komoot account is ZQXJUNIPER",
                "komoot user ZQXJUNIPER",
@@ -477,7 +477,7 @@ class AveryV21Breaker(unittest.TestCase):
 
 class AveryV22Breaker(unittest.TestCase):
     def test_v22(self):
-        self.assertIn(avery.VERSION, ("avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v22", "avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my netflix profile name is ZQXJUNIPER",
                "my aws account is ZQXJUNIPER",
                "duolingo user ZQXJUNIPER",
@@ -499,7 +499,7 @@ class AveryV22Breaker(unittest.TestCase):
 
 class AveryV23Breaker(unittest.TestCase):
     def test_v23(self):
-        self.assertIn(avery.VERSION, ("avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v23", "avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my bumble account is ZQXJUNIPER",
                "my bet365 account is ZQXJUNIPER",
                "roblox user ZQXJUNIPER",
@@ -523,7 +523,7 @@ class AveryV23Breaker(unittest.TestCase):
 
 class AveryV24Breaker(unittest.TestCase):
     def test_v24(self):
-        self.assertIn(avery.VERSION, ("avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v24", "avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my marina account is ZQXJUNIPER",
                "my farmshop account is ZQXJUNIPER",
                "goodreads user ZQXJUNIPER",
@@ -555,7 +555,7 @@ class AveryV24Breaker(unittest.TestCase):
 
 class AveryV25Breaker(unittest.TestCase):
     def test_v25(self):
-        self.assertIn(avery.VERSION, ("avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v25", "avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my letterboxd account is ZQXJUNIPER",
                "letterboxd user ZQXJUNIPER",
                "my ezyvet account is ZQXJUNIPER",
@@ -583,7 +583,7 @@ class AveryV25Breaker(unittest.TestCase):
 
 class AveryV26Breaker(unittest.TestCase):
     def test_v26(self):
-        self.assertIn(avery.VERSION, ("avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v26", "avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my discogs account is ZQXJUNIPER",
                "discogs user ZQXJUNIPER",
                "my barrister chambers account is ZQXJUNIPER",
@@ -617,7 +617,7 @@ class AveryV26Breaker(unittest.TestCase):
 
 class AveryV27Breaker(unittest.TestCase):
     def test_v27(self):
-        self.assertIn(avery.VERSION, ("avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v27", "avery-v28", "avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["my bandcamp user is ZQXJUNIPER",
                "bandcamp profile ZQXJUNIPER",
                "my bandcamp handle is ZQXJUNIPER",
@@ -644,7 +644,7 @@ class AveryV27Breaker(unittest.TestCase):
 
 class AveryV28Breaker(unittest.TestCase):
     def test_v28(self):
-        self.assertIn(avery.VERSION, ("avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["our medium account is ZQXWILLOW",
                "medium profile ZQXWILLOW",
                "medium handle: ZQXWILLOW",
@@ -671,7 +671,7 @@ class AveryV28Breaker(unittest.TestCase):
 
 class AveryV29Breaker(unittest.TestCase):
     def test_v29(self):
-        self.assertIn(avery.VERSION, ("avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v29", "avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["our patreon account is ZQXWILLOW",
                "patreon profile ZQXWILLOW",
                "patreon handle: ZQXWILLOW",
@@ -696,7 +696,7 @@ class AveryV29Breaker(unittest.TestCase):
 
 class AveryV30Breaker(unittest.TestCase):
     def test_v30(self):
-        self.assertIn(avery.VERSION, ("avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v30", "avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["flue liner warranty folio: ZQX0001K7",
                "buymeacoffee user ZQX0181K7",
                "buymeacoffee profile ZQX0187K7",
@@ -721,7 +721,7 @@ class AveryV30Breaker(unittest.TestCase):
 
 class AveryV31Breaker(unittest.TestCase):
     def test_v31(self):
-        self.assertIn(avery.VERSION, ("avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v31", "avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["chime rod tuning booklet: ZQX0006K7",
                "gumroad seller ZQX0181K7",
                "gumroad store ZQX0187K7",
@@ -746,7 +746,7 @@ class AveryV31Breaker(unittest.TestCase):
 
 class AveryV32Breaker(unittest.TestCase):
     def test_v32(self):
-        self.assertIn(avery.VERSION, ("avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v32", "avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["sash cord weight balance register: ZQX0001K7",
                "lemon squeezy seller ZQX0181K7",
                "lemon squeezy store ZQX0187K7",
@@ -770,7 +770,7 @@ class AveryV32Breaker(unittest.TestCase):
 
 class AveryV33Breaker(unittest.TestCase):
     def test_v33(self):
-        self.assertIn(avery.VERSION, ("avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v33", "avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["clapper flight arc satchel: ZQX0001K7",
                "payhip seller ZQX0181K7",
                "payhip store ZQX0187K7",
@@ -791,7 +791,7 @@ class AveryV33Breaker(unittest.TestCase):
 
 class AveryV34Breaker(unittest.TestCase):
     def test_v34(self):
-        self.assertIn(avery.VERSION, ("avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v34", "avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["sinamay brim blocking valise: ZQX0001K7",
                "whatnot seller ZQX0181K7",
                "whatnot store ZQX0187K7",
@@ -812,7 +812,7 @@ class AveryV34Breaker(unittest.TestCase):
 
 class AveryV35Breaker(unittest.TestCase):
     def test_v35(self):
-        self.assertIn(avery.VERSION, ("avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v35", "avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["pewter ingot melting strongbox: ZQX0001K7",
                "kofi seller ZQX0181K7",
                "ko-fi.com/ZQX0190K7",
@@ -833,7 +833,7 @@ class AveryV35Breaker(unittest.TestCase):
 
 class AveryV36Breaker(unittest.TestCase):
     def test_v36(self):
-        self.assertIn(avery.VERSION, ("avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v36", "avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["stave jointing moneybox: ZQX0001K7",
                "liberapay seller ZQX0181K7",
                "liberapay.com/ZQX0211K7",
@@ -854,7 +854,7 @@ class AveryV36Breaker(unittest.TestCase):
 
 class AveryV37Breaker(unittest.TestCase):
     def test_v37(self):
-        self.assertIn(avery.VERSION, ("avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v37", "avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['hemp heckling toolbox: ZQX0001K7',
                'fourthwall seller ZQX0181K7',
                "fourthwall.com/ZQX0211K7",
@@ -875,7 +875,7 @@ class AveryV37Breaker(unittest.TestCase):
 
 class AveryV38Breaker(unittest.TestCase):
     def test_v38(self):
-        self.assertIn(avery.VERSION, ("avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v38", "avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["clogmaking dispatchbox = ZQX9001K7",
                "sellfy.com/ZQX9002K7",
                "sellfy seller ZQX9003K7"]
@@ -892,7 +892,7 @@ class AveryV38Breaker(unittest.TestCase):
 
 class AveryV39Breaker(unittest.TestCase):
     def test_v39(self):
-        self.assertIn(avery.VERSION, ("avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v39", "avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["basketmaking matchbox = ZQX9001K7",
                "bigcartel.com/ZQX9002K7",
                "bigcartel seller ZQX9003K7"]
@@ -909,7 +909,7 @@ class AveryV39Breaker(unittest.TestCase):
 
 class AveryV40Breaker(unittest.TestCase):
     def test_v40(self):
-        self.assertIn(avery.VERSION, ("avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v40", "avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["chaircaning flowerbox = ZQX9001K7",
                "linktr.ee/ZQX9002K7",
                "linktree profile ZQX9003K7"]
@@ -926,7 +926,7 @@ class AveryV40Breaker(unittest.TestCase):
 
 class AveryV41Breaker(unittest.TestCase):
     def test_v41(self):
-        self.assertIn(avery.VERSION, ("avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v41", "avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["blacksmithing cardbox = ZQX9001K7",
                "beacons.ai/ZQX9002K7",
                "beacons profile ZQX9003K7"]
@@ -943,7 +943,7 @@ class AveryV41Breaker(unittest.TestCase):
 
 class AveryV42Breaker(unittest.TestCase):
     def test_v42(self):
-        self.assertIn(avery.VERSION, ("avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v42", "avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["enameling ballotbox = ZQX9001K7",
                "taplink.cc/ZQX9002K7",
                "taplink profile ZQX9003K7"]
@@ -960,7 +960,7 @@ class AveryV42Breaker(unittest.TestCase):
 
 class AveryV43Breaker(unittest.TestCase):
     def test_v43(self):
-        self.assertIn(avery.VERSION, ("avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v43", "avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["quilling threadbox = ZQX9001K7",
                "allmylinks.com/ZQX9002K7",
                "allmylinks profile ZQX9003K7"]
@@ -977,7 +977,7 @@ class AveryV43Breaker(unittest.TestCase):
 
 class AveryV44Breaker(unittest.TestCase):
     def test_v44(self):
-        self.assertIn(avery.VERSION, ("avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v44", "avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["intarsia spoolbox = ZQX9001K7",
                "msha.ke/ZQX9002K7",
                "milkshake profile ZQX9003K7"]
@@ -994,7 +994,7 @@ class AveryV44Breaker(unittest.TestCase):
 
 class AveryV45Breaker(unittest.TestCase):
     def test_v45(self):
-        self.assertIn(avery.VERSION, ("avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v45", "avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["stumpwork workbasket = ZQX9001K7",
                "carrd.co/ZQX9002K7",
                "carrd profile ZQX9003K7"]
@@ -1011,7 +1011,7 @@ class AveryV45Breaker(unittest.TestCase):
 
 class AveryV46Breaker(unittest.TestCase):
     def test_v46(self):
-        self.assertIn(avery.VERSION, ("avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v46", "avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["nalbinding yarnbowl = ZQW9001M9",
                "snipfeed.co/ZQW9002M9",
                "snipfeed profile ZQW9003M9"]
@@ -1028,7 +1028,7 @@ class AveryV46Breaker(unittest.TestCase):
 
 class AveryV47Breaker(unittest.TestCase):
     def test_v47(self):
-        self.assertIn(avery.VERSION, ("avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v47", "avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ["bobbinlace flosscaddy = JXV9001Q7",
                "stan.store/JXV9002Q7",
                "stanstore profile JXV9003Q7"]
@@ -1045,7 +1045,7 @@ class AveryV47Breaker(unittest.TestCase):
 
 class AveryV48Breaker(unittest.TestCase):
     def test_v48(self):
-        self.assertIn(avery.VERSION, ("avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v48", "avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['sprang threadvault = JXV9001Q7',
                'whop.com/JXV9002Q7',
                'whop profile JXV9003Q7']
@@ -1062,7 +1062,7 @@ class AveryV48Breaker(unittest.TestCase):
 
 class AveryV49Breaker(unittest.TestCase):
     def test_v49(self):
-        self.assertIn(avery.VERSION, ("avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v49", "avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['hitomezashi stitchshelf = JXV9101Q7',
                'komi.io/JXV9102Q7',
                'komi profile JXV9103Q7']
@@ -1079,7 +1079,7 @@ class AveryV49Breaker(unittest.TestCase):
 
 class AveryV50Breaker(unittest.TestCase):
     def test_v50(self):
-        self.assertIn(avery.VERSION, ("avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['kasuri swatchledger = JXV9101Q7',
                'withkoji.com/JXV9102Q7',
                'koji profile JXV9103Q7']
@@ -1096,7 +1096,7 @@ class AveryV50Breaker(unittest.TestCase):
 
 class AveryV51Breaker(unittest.TestCase):
     def test_v51(self):
-        self.assertIn(avery.VERSION, ("avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v50", "avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['yuzen glazetrough = JXV9101Q7',
                'shorby.com/JXV9102Q7',
                'shorby profile JXV9103Q7']
@@ -1113,7 +1113,7 @@ class AveryV51Breaker(unittest.TestCase):
 
 class AveryV52Breaker(unittest.TestCase):
     def test_v52(self):
-        self.assertIn(avery.VERSION, ("avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v51", "avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['tsumami petalpress = JXV9101Q7',
                'vgen.co/JXV9102Q7',
                'vgen profile JXV9103Q7']
@@ -1130,7 +1130,7 @@ class AveryV52Breaker(unittest.TestCase):
 
 class AveryV53Breaker(unittest.TestCase):
     def test_v53(self):
-        self.assertIn(avery.VERSION, ("avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v52", "avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['ajrakh bramblekeep = QWJ9201Z7',
                'artistree.io/QWJ9202Z7',
                'artistree profile QWJ9203Z7']
@@ -1147,7 +1147,7 @@ class AveryV53Breaker(unittest.TestCase):
 
 class AveryV54Breaker(unittest.TestCase):
     def test_v54(self):
-        self.assertIn(avery.VERSION, ("avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v53", "avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['madhubani quillhollow = QWJ9201Z7',
                'skeb.jp/QWJ9202Z7',
                'skeb profile QWJ9203Z7']
@@ -1164,7 +1164,7 @@ class AveryV54Breaker(unittest.TestCase):
 
 class AveryV55Breaker(unittest.TestCase):
     def test_v55(self):
-        self.assertIn(avery.VERSION, ("avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v54", "avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['gond quinceharbor = QWJ9301Z7',
                'smashwords.com/QWJ9302Z7',
                'smashwords profile QWJ9303Z7']
@@ -1181,7 +1181,7 @@ class AveryV55Breaker(unittest.TestCase):
 
 class AveryV56Breaker(unittest.TestCase):
     def test_v56(self):
-        self.assertIn(avery.VERSION, ("avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v55", "avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['lippan elderalcove = QWJ9301Z7',
                'draft2digital.com/QWJ9302Z7',
                'draft2digital profile QWJ9303Z7']
@@ -1198,7 +1198,7 @@ class AveryV56Breaker(unittest.TestCase):
 
 class AveryV57Breaker(unittest.TestCase):
     def test_v57(self):
-        self.assertIn(avery.VERSION, ("avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v56", "avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['kasuti bilberrybelvedere = QWJ9301Z7',
                'ingramspark.com/QWJ9302Z7',
                'ingramspark profile QWJ9303Z7']
@@ -1215,7 +1215,7 @@ class AveryV57Breaker(unittest.TestCase):
 
 class AveryV58Breaker(unittest.TestCase):
     def test_v58(self):
-        self.assertIn(avery.VERSION, ("avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v57", "avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['chilkat rowanberrysolarium = QWJ9301Z7',
                'bookbaby.com/QWJ9302Z7',
                'bookbaby profile QWJ9303Z7']
@@ -1232,7 +1232,7 @@ class AveryV58Breaker(unittest.TestCase):
 
 class AveryV59Breaker(unittest.TestCase):
     def test_v59(self):
-        self.assertIn(avery.VERSION, ("avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v58", "avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['sakiori blackberryscriptorium = QWJ9301Z7',
                'blurb.com/QWJ9302Z7',
                'blurb profile QWJ9303Z7']
@@ -1249,7 +1249,7 @@ class AveryV59Breaker(unittest.TestCase):
 
 class AveryV60Breaker(unittest.TestCase):
     def test_v60(self):
-        self.assertIn(avery.VERSION, ("avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v59", "avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['tsutsugaki loquatathenaeum = QWJ9301Z7',
                'lulu.com/QWJ9302Z7',
                'lulu profile QWJ9303Z7']
@@ -1266,7 +1266,7 @@ class AveryV60Breaker(unittest.TestCase):
 
 class AveryV61Breaker(unittest.TestCase):
     def test_v61(self):
-        self.assertIn(avery.VERSION, ("avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v60", "avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['kirigami feijoaorangerie = ZQX6101Z7',
                'beehiiv.com/ZQX6102Z7',
                'beehiiv profile ZQX6103Z7']
@@ -1283,7 +1283,7 @@ class AveryV61Breaker(unittest.TestCase):
 
 class AveryV62Breaker(unittest.TestCase):
     def test_v62(self):
-        self.assertIn(avery.VERSION, ("avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v61", "avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['tadelakt soursopaviary = ZQX6201Z7',
                'buttondown.email/ZQX6202Z7',
                'buttondown profile ZQX6203Z7']
@@ -1300,7 +1300,7 @@ class AveryV62Breaker(unittest.TestCase):
 
 class AveryV63Breaker(unittest.TestCase):
     def test_v63(self):
-        self.assertIn(avery.VERSION, ("avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v62", "avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['frivolite kumquatbasilica = ZQX6301Z7',
                'flodesk.com/ZQX6302Z7',
                'flodesk profile ZQX6303Z7']
@@ -1317,7 +1317,7 @@ class AveryV63Breaker(unittest.TestCase):
 
 class AveryV64Breaker(unittest.TestCase):
     def test_v64(self):
-        self.assertIn(avery.VERSION, ("avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v63", "avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['huipil durianrefectory = ZQX6401Z7',
                'mailerlite.com/ZQX6402Z7',
                'mailerlite profile ZQX6403Z7']
@@ -1334,7 +1334,7 @@ class AveryV64Breaker(unittest.TestCase):
 
 class AveryV65Breaker(unittest.TestCase):
     def test_v65(self):
-        self.assertIn(avery.VERSION, ("avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v64", "avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['tambour pomeloundercroft = ZQX6501Z7',
                'klaviyo.com/ZQX6502Z7',
                'klaviyo profile ZQX6503Z7']
@@ -1351,7 +1351,7 @@ class AveryV65Breaker(unittest.TestCase):
 
 class AveryV66Breaker(unittest.TestCase):
     def test_v66(self):
-        self.assertIn(avery.VERSION, ("avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v65", "avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['itajime ackeeclerestory = ZQX6601Z7',
                'omnisend.com/ZQX6602Z7',
                'omnisend profile ZQX6603Z7']
@@ -1368,7 +1368,7 @@ class AveryV66Breaker(unittest.TestCase):
 
 class AveryV67Breaker(unittest.TestCase):
     def test_v67(self):
-        self.assertIn(avery.VERSION, ("avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v66", "avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['passementerie canistelhypostyle = ZQX6701Z7',
                'convertkit.com/ZQX6702Z7',
                'convertkit profile ZQX6703Z7']
@@ -1385,7 +1385,7 @@ class AveryV67Breaker(unittest.TestCase):
 
 class AveryV68Breaker(unittest.TestCase):
     def test_v68(self):
-        self.assertIn(avery.VERSION, ("avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v67", "avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['hedebo carambolatelesterion = ZQX6801Z7',
                'campaignmonitor.com/ZQX6802Z7',
                'campaignmonitor profile ZQX6803Z7']
@@ -1402,7 +1402,7 @@ class AveryV68Breaker(unittest.TestCase):
 
 class AveryV69Breaker(unittest.TestCase):
     def test_v69(self):
-        self.assertIn(avery.VERSION, ("avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v68", "avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['naalbinding jaboticabafrigidarium = ZQX6901Z7',
                'mailchimp.com/ZQX6902Z7',
                'mailchimp profile ZQX6903Z7']
@@ -1419,7 +1419,7 @@ class AveryV69Breaker(unittest.TestCase):
 
 class AveryV70Breaker(unittest.TestCase):
     def test_v70(self):
-        self.assertIn(avery.VERSION, ("avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v69", "avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['krokbragd rambutanvelarium = ZQX7001Z7',
                'constantcontact.com/ZQX7002Z7',
                'constantcontact profile ZQX7003Z7']
@@ -1436,7 +1436,7 @@ class AveryV70Breaker(unittest.TestCase):
 
 class AveryV71Breaker(unittest.TestCase):
     def test_v71(self):
-        self.assertIn(avery.VERSION, ("avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v70", "avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['hishizashi duriancaldarium = ZQX7101Z7',
                'getresponse.com/ZQX7102Z7',
                'getresponse profile ZQX7103Z7']
@@ -1453,7 +1453,7 @@ class AveryV71Breaker(unittest.TestCase):
 
 class AveryV72Breaker(unittest.TestCase):
     def test_v72(self):
-        self.assertIn(avery.VERSION, ("avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v71", "avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['blackwork mangofrigidarium = ZQX7201Z7',
                'aweber.com/ZQX7202Z7',
                'aweber profile ZQX7203Z7']
@@ -1470,7 +1470,7 @@ class AveryV72Breaker(unittest.TestCase):
 
 class AveryV73Breaker(unittest.TestCase):
     def test_v73(self):
-        self.assertIn(avery.VERSION, ("avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v72", "avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['lucet loquatstoa = ZQX7301Z7',
                'brevo.com/ZQX7302Z7',
                'brevo profile ZQX7303Z7']
@@ -1487,7 +1487,7 @@ class AveryV73Breaker(unittest.TestCase):
 
 class AveryV74Breaker(unittest.TestCase):
     def test_v74(self):
-        self.assertIn(avery.VERSION, ("avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v73", "avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['crewelwork duriantholos = ZQX7401Z7',
                'mailjet.com/ZQX7402Z7',
                'mailjet profile ZQX7403Z7']
@@ -1504,7 +1504,7 @@ class AveryV74Breaker(unittest.TestCase):
 
 class AveryV75Breaker(unittest.TestCase):
     def test_v75(self):
-        self.assertIn(avery.VERSION, ("avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v74", "avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['needlepoint papayatholos = ZQX7501Z7',
                'postmarkapp.com/ZQX7502Z7',
                'postmark profile ZQX7503Z7']
@@ -1521,7 +1521,7 @@ class AveryV75Breaker(unittest.TestCase):
 
 class AveryV76Breaker(unittest.TestCase):
     def test_v76(self):
-        self.assertIn(avery.VERSION, ("avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v75", "avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['punchneedle blackcurranttholos = ZQX7601Z7',
                'mailgun.com/ZQX7602Z7',
                'mailgun profile ZQX7603Z7']
@@ -1538,7 +1538,7 @@ class AveryV76Breaker(unittest.TestCase):
 
 class AveryV77Breaker(unittest.TestCase):
     def test_v77(self):
-        self.assertIn(avery.VERSION, ("avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v76", "avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['netting jabuticabapropylaea = ZQX7701Z7',
                'sparkpost.com/ZQX7702Z7',
                'sparkpost profile ZQX7703Z7']
@@ -1555,7 +1555,7 @@ class AveryV77Breaker(unittest.TestCase):
 
 class AveryV78Breaker(unittest.TestCase):
     def test_v78(self):
-        self.assertIn(avery.VERSION, ("avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v77", "avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['guipure tayberrypinakotheke = ZQX7801Z7',
                'kajabi.com/ZQX7802Z7',
                'kajabi profile ZQX7803Z7']
@@ -1572,7 +1572,7 @@ class AveryV78Breaker(unittest.TestCase):
 
 class AveryV79Breaker(unittest.TestCase):
     def test_v79(self):
-        self.assertIn(avery.VERSION, ("avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v78", "avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['puntoinaria guanabanaecclesiasterion = ZQX7901Z7',
                'thinkific.com/ZQX7902Z7',
                'thinkific profile ZQX7903Z7']
@@ -1589,7 +1589,7 @@ class AveryV79Breaker(unittest.TestCase):
 
 class AveryV80Breaker(unittest.TestCase):
     def test_v80(self):
-        self.assertIn(avery.VERSION, ("avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v79", "avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['carrickmacross cerimanchalkotheke = ZQX8001Z7',
                'teachable.com/ZQX8002Z7',
                'teachable profile ZQX8003Z7']
@@ -1606,7 +1606,7 @@ class AveryV80Breaker(unittest.TestCase):
 
 class AveryV81Breaker(unittest.TestCase):
     def test_v81(self):
-        self.assertIn(avery.VERSION, ("avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v80", "avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['casalguidi sugarappleephebeion = ZQX8101Z7',
                'learnworlds.com/ZQX8102Z7',
                'learnworlds profile ZQX8103Z7']
@@ -1623,7 +1623,7 @@ class AveryV81Breaker(unittest.TestCase):
 
 class AveryV82Breaker(unittest.TestCase):
     def test_v82(self):
-        self.assertIn(avery.VERSION, ("avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v81", "avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['drawnthread blackthornodeion = ZQX8201Z7',
                'memberful.com/ZQX8202Z7',
                'memberful profile ZQX8203Z7']
@@ -1640,7 +1640,7 @@ class AveryV82Breaker(unittest.TestCase):
 
 class AveryV83Breaker(unittest.TestCase):
     def test_v83(self):
-        self.assertIn(avery.VERSION, ("avery-v82", "avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v82", "avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['bobbinwork abiuandron = ZQX8301Z7',
                'calendly.com/ZQX8302Z7',
                'calendly profile ZQX8303Z7']
@@ -1657,7 +1657,7 @@ class AveryV83Breaker(unittest.TestCase):
 
 class AveryV84Breaker(unittest.TestCase):
     def test_v84(self):
-        self.assertIn(avery.VERSION, ("avery-v83", "avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v83", "avery-v84", "avery-v85", "avery-v86"))
         bad = ['sprangwork longkongexonarthex = ZQX8401Z7',
                'acuityscheduling.com/ZQX8402Z7',
                'acuityscheduling profile ZQX8403Z7']
@@ -1674,7 +1674,7 @@ class AveryV84Breaker(unittest.TestCase):
 
 class AveryV85Breaker(unittest.TestCase):
     def test_v85(self):
-        self.assertIn(avery.VERSION, ("avery-v84", "avery-v85"))
+        self.assertIn(avery.VERSION, ("avery-v84", "avery-v85", "avery-v86"))
         bad = ['chemigram genipgymnasion = ZQX8501Z7',
                'setmore.com/ZQX8502Z7',
                'setmore profile ZQX8503Z7']
@@ -1686,4 +1686,21 @@ class AveryV85Breaker(unittest.TestCase):
                   'Private sketchbooks passed among bromoil evening class members',
                   'setmore profile design for chemigram makers surveyed',
                   'private corsetry grants for students surveyed']:
+            self.assertTrue(avery.pilot_packet({**GOOD, "title": g})["ok"], g)
+
+
+class AveryV86Breaker(unittest.TestCase):
+    def test_v86(self):
+        self.assertIn(avery.VERSION, ("avery-v85", "avery-v86"))
+        bad = ['roketsu wampeehippodrome = ZQX8601Z7',
+               'fresha.com/ZQX8602Z7',
+               'fresha profile ZQX8603Z7']
+        for b in bad:
+            r = avery.pilot_packet({**GOOD, "title": b})
+            self.assertFalse(r["ok"], b)
+            self.assertNotIn("ZQX", str(r))
+        for g in ['Private dye notebooks circulated among roketsu weekend students',
+                  'Private dye notebooks circulated among makie weekend students',
+                  'fresha profile design for roketsu makers surveyed',
+                  'private waulking grants for students surveyed']:
             self.assertTrue(avery.pilot_packet({**GOOD, "title": g})["ok"], g)
