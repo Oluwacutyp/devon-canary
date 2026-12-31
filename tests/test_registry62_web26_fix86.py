@@ -13,7 +13,7 @@ class Registry62Fix86(unittest.TestCase):
         # unregistered failures across the 7 files.
         self.assertEqual(len(conftest.RESIDUALS), 7)
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(ids), 47)
+        self.assertEqual(len(ids), 38)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(conftest.RESIDUALS), set(conftest.REASONS))
         self.assertNotIn(

@@ -21,7 +21,7 @@ class ConftestRegistryFix67(unittest.TestCase):
         import conftest
         self.assertEqual(len(conftest.RESIDUALS), 7)
         self.assertEqual(
-            sum(len(v) for v in conftest.RESIDUALS.values()), 47)
+            sum(len(v) for v in conftest.RESIDUALS.values()), 38)
         self.assertEqual(set(conftest.RESIDUALS),
                          set(conftest.REASONS))
         for fname, ids in conftest.RESIDUALS.items():

@@ -23,7 +23,7 @@ class Fix131(unittest.TestCase):
     def test_registry_still_exact_7_superseded(self):
         self.assertEqual(len(conftest.RESIDUALS), 7)
         ids = [i for v in conftest.RESIDUALS.values() for i in v]
-        self.assertEqual(len(ids), 47)
+        self.assertEqual(len(ids), 38)
         self.assertEqual(set(conftest.RESIDUALS),
                          set(conftest.REASONS))
 

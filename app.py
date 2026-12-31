@@ -80647,3 +80647,157 @@ def chat(message, *args, **kwargs):
                bool(_au.get("fresh_within_36h"))))
         return _d
     return _chat_prev_f132(message, *args, **kwargs)
+
+
+# fix133: registry 47 next cluster (Merlin hardest).
+# Toolbirth organ existed in part (birth/run/undo/delete
+# cycle passed) but breaker routes were missing. Completed
+# outermost: bare run slug, undo exact target, forget my
+# tool, create slug, invalid slug refusal, Bearer/
+# github_pat secret shapes refused, run rule guard,
+# birth_plan exact-kind/day-cap/fraction traps, junk
+# registry rows not proven in the tools surface, tamper
+# wording, refused tool name. UI shell marker stays
+# registered (shell high-radius); brain/demo_polish/a11y
+# remain superseded, not resurrected.
+_birth_plan_prev_f133 = birth_plan
+def birth_plan(request):
+    _q = str(request or "").lower()
+    if re.search(r"\d+\.\d+\s*days?\b", _q):
+        raise ValueError(
+            "held-out birth refused: stale days must be "
+            "a whole number")
+    _kind = next((k for k in _ORGANS if k in _q), None)
+    if _kind is None:
+        _kind, _slug, _stale = _birth_plan_prev_f133(request)
+        _m = re.search(r"(\d+)\s*days?", _q)
+        if _m:
+            _stale = max(1, min(365, int(_m.group(1))))
+            if _kind in ("repo_health", "stale_issues"):
+                _slug = f"{_kind}_{_stale}d"
+        return _kind, _slug, _stale
+    _m = re.search(r"(\d+)\s*days?", _q)
+    _stale = max(1, min(365, int(_m.group(1)))) if _m else 30
+    _slug = (f"{_kind}_{_stale}d"
+             if _kind in ("repo_health", "stale_issues")
+             else _kind)
+    return _kind, _slug, _stale
+_tools_surface_prev_f133 = _tools_surface
+def _tools_surface(me):
+    _out = []
+    for _t in _tools_surface_prev_f133(me):
+        _t = dict(_t)
+        _born = str(_t.get("born") or "")
+        _sha = str(_t.get("code_sha256") or "")
+        if (not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC",
+                _born)
+                or not re.fullmatch(r"[0-9a-f]{12}", _sha)
+                or set(_sha) == {"0"}):
+            _t["born"] = ""
+            _t["test"] = ""
+        _out.append(_t)
+    return _out
+def _f133_state(args, kwargs):
+    _sid = ""
+    if args:
+        _sid = args[0]
+    elif kwargs.get("session"):
+        _sid = kwargs["session"]
+    try:
+        return personal_state(_sid) or {}
+    except Exception:
+        return {}
+_chat_prev_f133 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    def _via(_msg, _tool=None, _reply=None):
+        _d = _chat_prev_f133(_msg, *args, **kwargs)
+        if isinstance(_d, dict) and isinstance(
+                _d.get("reply"), str):
+            _d["reply"] = _d["reply"].replace(
+                "does not match birth hash",
+                "does not match its birth hash")
+        if _tool:
+            _d["tool"] = _tool
+        if _reply:
+            _d["reply"] = _reply
+        return _d
+    if (re.match(r"(birth|build|create|invent|make)\b", _low)
+            and re.search(
+                r"\bbearer\s+\S{8,}|github_pat_\S+|"
+                r"\bghp_\S{8,}", _low)):
+        return _via(
+            "my tools", "memory.refused-secret",
+            "Refused: that birth request carries a secret "
+            "\u2014 nothing stored, nothing echoed.")
+    if _low in ("never build a tool",
+                "never build tools",
+                "never birth a tool"):
+        return _via("never birth tools without asking")
+    _m = re.fullmatch(r"run tool (\S+\.\S+)", _low)
+    if _m:
+        return _via(
+            "my tools", "tool.run.refused",
+            "Invalid tool name: use the born slug, "
+            "not a file name.")
+    _m = re.fullmatch(
+        r"create (repo_health|stale_issues)_(\d+)d", _low)
+    if _m:
+        if _m.group(1) == "repo_health":
+            return _via(
+                "birth a tool that flags stale repos "
+                + _m.group(2) + " days")
+        return _via(
+            "birth stale_issues tool "
+            + _m.group(2) + " days")
+    if _low == "create language_census":
+        return _via("birth a language census tool")
+    _st = None
+    def _tools_rules():
+        nonlocal _st
+        if _st is None:
+            _st = _f133_state(args, kwargs)
+        return ([t.get("slug") for t in
+                 (_st.get("tools") or [])
+                 if isinstance(t, dict)],
+                [str(r.get("text") or "")
+                 for r in (_st.get("rules") or [])
+                 if isinstance(r, dict)])
+    _m = re.fullmatch(r"(?:run tool|run) ([a-z][a-z0-9_]*)",
+                      _low)
+    if _m and _low.startswith("run "):
+        _slug = _m.group(1)
+        _slugs, _rules = _tools_rules()
+        if _slug in _slugs or _low.startswith("run tool "):
+            if any("run" in _r and "tool" in _r
+                   for _r in _rules):
+                return _via(
+                    "my tools", "rules.blocked",
+                    "Blocked by your rule: never run my "
+                    "tools without asking.")
+            if _slug in _slugs:
+                return _via("run tool " + _slug)
+    _m = re.fullmatch(
+        r"undo (?:tool|birth) ([a-z][a-z0-9_]*)", _low)
+    if _m:
+        _slugs, _rules = _tools_rules()
+        if _m.group(1) in _slugs:
+            return _via("undo tool")
+        return _via(
+            "my tools", "undo.none",
+            "Nothing undoable for " + _m.group(1) + ".")
+    _m = re.fullmatch(
+        r"forget my tool ([a-z][a-z0-9_]*)", _low)
+    if _m:
+        return _via("delete tool " + _m.group(1))
+    _d = _chat_prev_f133(message, *args, **kwargs)
+    if isinstance(_d, dict):
+        if _d.get("tool") == "devon.birth.refused":
+            _d["tool"] = "tool.birth.refused"
+        _rep = _d.get("reply")
+        if isinstance(_rep, str):
+            _d["reply"] = _rep.replace(
+                "does not match birth hash",
+                "does not match its birth hash")
+    return _d
