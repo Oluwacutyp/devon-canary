@@ -10,6 +10,9 @@ Sprites secure connector — the key never enters the Sprite), saves
 the plan as an artifact in your home, and hands you a receipt you
 can verify plus tappable next steps. Talk, type, voice-note, or call.
 
+
+Devon UX real2: descriptive place phrases with a known city anchor + home qualifier resolve generically (no lexicon treadmill); greeting is a direct fast local reply with correct part-of-day, name/counts only when non-zero, no task/fact text pollution. Landed != live.
+
 ## Judge in 60 seconds
 
 Open the demo (once billing is resolved and it is redeployed) as a guest — no account, no key. On the landing

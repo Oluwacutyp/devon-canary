@@ -1736,3 +1736,20 @@ class Breaker81(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in chadron nebraska nebraska city northern nebraska border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in maltepe chapel yard istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore lastmaker head tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon lastmaker lasthead'))
+
+class DevonUxReal2(unittest.TestCase):
+ def test_anchor_descriptive_place(self):
+  me={"identity":{},"tasks":[],"facts":[]}
+  for s,z in (("time in stare mesto market cross bratislava bratislava slovakia danube city town bratislava castle slovakia shore","Europe/Bratislava"),
+              ("time in moscow kremlin russia shore russia","Europe/Moscow"),
+              ("time in circular quay market cross sydney sydney australia harbour city town sydney opera house australia shore","Australia/Sydney")):
+   r=app._time_reply(me,"Africa/Lagos",s); self.assertIn(z,r,s); self.assertNotIn("don't recognise",r,s)
+  self.assertIn("don't recognise",app._time_reply(me,"Africa/Lagos","time in nowhereville"))
+  self.assertIn("ambiguous",app._time_reply(me,"Africa/Lagos","time in cambridge"))
+ def test_fast_greeting_no_pollution(self):
+  me={"identity":{"name":"Anu"},"tasks":[{"text":"SECRET TASK TEXT","done":False}],"facts":["SECRET FACT"]}
+  t0=time.time(); r=app._greeting_reply(me,"America/Denver","hi"); dt=time.time()-t0
+  self.assertIn("Anu",r); self.assertIn("1 open task",r)
+  self.assertNotIn("SECRET",r); self.assertNotIn("America/Denver",r); self.assertLess(dt,1)
+  r0=app._greeting_reply({"identity":{},"tasks":[],"facts":[]},"Africa/Lagos","hi")
+  self.assertNotIn("0 ",r0)
