@@ -1558,3 +1558,16 @@ bug into the surviving row (counts merged by max), and revives
 a matching identity tombstone for identity-statement facts.
 Tests: `tests/test_frontier_memory8.py`. Landed != live;
 billing_blocked, no card.
+
+## merlin-challenge5 — delete _CORE77/_MULTI78 phrase tables
+
+Next delete-bytes generation after merlin-challenge4: the `_CORE77`
+(190 entries incl. update) and `_MULTI78` (35 entries) greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty5.py`. Landed != live;
+billing_blocked, no card.

@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v3"
+VERSION = "honesty-v4"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -86,17 +86,30 @@ def anchor_zone(place, anchors, ambig, qualified, home_q, countries,
     tail = x.rsplit(" shore ", 1)[-1] if " shore " in x else x
     present_countries = [c for c in (countries or ())
                          if " " + c + " " in " " + tail.strip() + " "]
-    counts = {}
+    # merlin-challenge5: overlapping mentions counted, but a
+    # mention wholly inside a longer anchor mention is subsumed
+    # ('los' inside 'los angeles' is not a Lagos mention; a
+    # standalone 'los feliz' still counts for 'los').
+    spans = {}
     for c in anchors:
-        # Overlapping count: 'los angeles los angeles' is two
-        # mentions sharing a boundary space; str.count misses the
-        # second and lets the short anchor 'los' outscore it.
         needle = " " + c + " "
-        n = 0
+        found = []
         start = x.find(needle)
         while start != -1:
-            n += 1
+            found.append((start, start + len(needle)))
             start = x.find(needle, start + 1)
+        if found:
+            spans[c] = found
+    counts = {}
+    for c, found in spans.items():
+        longer = [span for other, other_spans in spans.items()
+                  if len(other.split()) <= 2
+                  and other.split()[:len(c.split())] == c.split()
+                  and len(other) > len(c)
+                  and anchors[other] != anchors[c]
+                  for span in other_spans]
+        n = sum(1 for a, b in found
+                if not any(a >= lo and b <= hi for lo, hi in longer))
         if n:
             counts[c] = n
     scored = []
