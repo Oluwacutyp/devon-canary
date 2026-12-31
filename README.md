@@ -2019,3 +2019,19 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty15.py`. Landed != live;
 billing_blocked, no card.
+
+### Frontier streaming2 — token deltas (landed, not live)
+
+`/api/chat` `stream:true` now carries real provider token deltas
+(`token`/`token_reset` SSE frames) from the main brain call only —
+Groq ladder, BYOK (OpenAI-compatible + Anthropic), and Gemini-env
+rungs stream via a generic SSE parser; planner/isolated/eval calls
+never stream. Reasoning deltas are dropped, a safety gate holds the
+first chunk and suppresses secret/think/internal-JSON previews
+(named, final cleaned reply still arrives), retries reset the
+partial, and the result frame carries measured
+`streaming_metrics` (first_token_ms/TTFT, frames, chars). The wait
+row paints the partial reply (throttled) and settles onto the final
+authoritative result. Health: `streaming-tokens-v2`. Landed ≠ live:
+billing_blocked/no-card stands; gateway SSE buffering and real
+provider TTFT need a live walk.

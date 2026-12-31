@@ -1886,8 +1886,201 @@ def _trace_event(kind, name, detail="", status="ok", ms=None):
                "ms": int(ms) if ms is not None else None})
     _progress_event(kind, name, detail, status, ms)
 def progress_status():
-    return {"version": "streaming-progress-v1", "transport": "sse",
-            "real_steps_only": True, "fake_percent": False}
+    return {"version": "streaming-tokens-v2", "transport": "sse",
+            "real_steps_only": True, "fake_percent": False,
+            "token_deltas": True, "ttft_measured": True,
+            "partial_is_preview": True,
+            "final_result_authoritative": True}
+# --- Token streaming (frontier-streaming2): real provider deltas ---
+# Only the main user-facing brain call opts in (stream opt-in);
+# planner/isolated/eval calls never stream, so internal JSON plans
+# cannot leak as a preview. Partial text is a preview only: the
+# final result frame (clean_reply output) is authoritative and the
+# client settles onto it. A safety gate holds the first chunk until
+# it clears secret/think/internal-JSON shapes and stops emitting if
+# a later chunk trips them; suppressed previews are named, and the
+# full reply still arrives cleaned in the result.
+def _token_sink():
+    return getattr(_trace_local, "progress", None)
+def _token_event(text, provider="", model=""):
+    sink = _token_sink()
+    if sink is None or not text:
+        return False
+    try:
+        sink({"kind": "token", "text": str(text),
+              "provider": str(provider)[:60],
+              "model": str(model)[:120]})
+        return True
+    except Exception:
+        return False  # dead client never breaks the reply
+def _token_reset(reason="retry"):
+    sink = _token_sink()
+    if sink is None:
+        return
+    try:
+        sink({"kind": "token_reset", "reason": str(reason)[:60]})
+    except Exception:
+        pass
+class _TokenGate:
+    """Hold-then-release preview gate. feed() returns text safe to
+    show now (possibly ''); suppressed=True once a shape trips."""
+    def __init__(self, provider="", model="", hold=96):
+        self.provider, self.model, self.hold = provider, model, hold
+        self.buf, self.tail, self.released = "", "", False
+        self.suppressed, self.emitted = False, 0
+    def _bad(self, s):
+        low = s.lower()
+        if "<think" in low or "</think" in low:
+            return True
+        if _secret_shaped(s):
+            return True
+        t = s.lstrip()
+        if t.startswith("{") and _INTERNAL_JSON_KEYS.search(t[:400]):
+            return True
+        return False
+    def feed(self, chunk):
+        if self.suppressed or not chunk:
+            return ""
+        if not self.released:
+            self.buf += chunk
+            if len(self.buf) < self.hold and "\n" not in self.buf:
+                return ""
+            if self._bad(self.buf):
+                self.suppressed, self.buf = True, ""
+                _progress_event("model", "token preview suppressed",
+                                "unsafe preview shape; final reply "
+                                "still arrives cleaned",
+                                status="busy")
+                return ""
+            out, self.buf, self.released = self.buf, "", True
+        else:
+            if self._bad(self.tail + chunk):
+                self.suppressed = True
+                _token_reset("preview suppressed")
+                _progress_event("model", "token preview suppressed",
+                                "unsafe preview shape; final reply "
+                                "still arrives cleaned",
+                                status="busy")
+                return ""
+            out = chunk
+        self.tail = (self.tail + out)[-200:]
+        if _token_event(out, self.provider, self.model):
+            self.emitted += len(out)
+        return out
+    def flush(self):
+        if self.suppressed or self.released or not self.buf:
+            return ""
+        if self._bad(self.buf):
+            self.suppressed, self.buf = True, ""
+            return ""
+        out, self.buf, self.released = self.buf, "", True
+        if _token_event(out, self.provider, self.model):
+            self.emitted += len(out)
+        return out
+def _sse_delta(obj, style):
+    """(text, usage) from one provider SSE JSON object. Reasoning
+    deltas are never reply text and are dropped."""
+    if not isinstance(obj, dict):
+        return "", None
+    usage = obj.get("usage") if isinstance(obj.get("usage"), dict) else None
+    if style == "anthropic":
+        if obj.get("type") == "content_block_delta":
+            d = obj.get("delta") or {}
+            if d.get("type") == "text_delta":
+                return str(d.get("text") or ""), usage
+        if obj.get("type") == "message_start":
+            u = (obj.get("message") or {}).get("usage")
+            return "", u if isinstance(u, dict) else usage
+        if obj.get("type") == "message_delta":
+            return "", usage
+        return "", usage
+    if style == "gemini":
+        parts = []
+        for cand in obj.get("candidates") or []:
+            for part in ((cand.get("content") or {}).get("parts")
+                         or []):
+                if isinstance(part, dict) and not part.get("thought"):
+                    parts.append(str(part.get("text") or ""))
+        u = obj.get("usageMetadata")
+        return "".join(parts), u if isinstance(u, dict) else usage
+    # openai-compatible (Groq/BYOK/Gemini-openai/OpenRouter/custom)
+    text = ""
+    for ch in obj.get("choices") or []:
+        d = (ch.get("delta") or {}) if isinstance(ch, dict) else {}
+        c = d.get("content")
+        if isinstance(c, str):
+            text += c
+        elif isinstance(c, list):
+            text += "".join(str(p.get("text") or "") for p in c
+                            if isinstance(p, dict)
+                            and p.get("type") in ("text", None))
+    return text, usage
+def _sse_tokens(lines, style="openai"):
+    """Yield (text, usage) per SSE data frame; tolerant of split
+    event/data lines, comments, [DONE], and junk frames."""
+    data = []
+    def _emit():
+        raw = "\n".join(data).strip()
+        data.clear()
+        if not raw or raw == "[DONE]":
+            return None
+        try:
+            return _sse_delta(json.loads(raw), style)
+        except Exception:
+            return None
+    for line in lines:
+        if isinstance(line, bytes):
+            line = line.decode("utf-8", "replace")
+        line = line.rstrip("\r\n")
+        if not line:
+            out = _emit()
+            if out and (out[0] or out[1]):
+                yield out
+        elif line.startswith("data:"):
+            data.append(line[5:].lstrip())
+        # event:/id:/retry:/comments carry no reply text
+    out = _emit()
+    if out and (out[0] or out[1]):
+        yield out
+def _stream_post(url, headers, payload, style="openai",
+                 provider="", model="", timeout=90, opener=None):
+    """POST stream=True, emit gated token previews as deltas land,
+    return (status, text, usage, error_dict). No redirects: a key
+    must never bounce hosts. HTTP errors return, never raise, so
+    ladder rungs keep their existing rate-limit handling."""
+    gate = _TokenGate(provider, model)
+    body = dict(payload, stream=True)
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode(), method="POST",
+        headers={"Content-Type": "application/json",
+                 "Accept": "text/event-stream",
+                 "User-Agent": "Devon-stream/1.0", **headers})
+    open_fn = opener or urllib.request.build_opener(
+        _NoRedirect, urllib.request.ProxyHandler({})).open
+    parts, usage = [], {}
+    try:
+        with open_fn(req, timeout=timeout) as r:
+            status = getattr(r, "status", 200) or 200
+            for text, u in _sse_tokens(r, style):
+                if u:
+                    usage.update(u)
+                if text:
+                    parts.append(text)
+                    gate.feed(text)
+    except urllib.error.HTTPError as e:
+        try:
+            err = json.loads(e.read(20_000).decode("utf-8", "replace"))
+        except Exception:
+            err = {}
+        if gate.emitted:
+            _token_reset("attempt failed")
+        return e.code, "", usage, err if isinstance(err, dict) else {}
+    gate.flush()
+    return status, "".join(parts), usage, {}
+def _stream_wanted(stream_tokens):
+    return bool(stream_tokens) and _token_sink() is not None \
+        and not MOCK
+
 def _sse_frame(event, obj):
     return ("event: " + str(event) + "\ndata: "
             + json.dumps(obj, ensure_ascii=False) + "\n\n").encode()
@@ -1908,21 +2101,40 @@ def chat_stream(message, session="", owner_key="", idem="",
             q.put(("result", chat(
                 message, session, owner_key, idem, chat_id, op_id,
                 tz=tz, browser_tz=browser_tz,
-                progress=lambda ev: q.put(("progress", ev)))))
+                progress=lambda ev: q.put((
+                    "token" if ev.get("kind") in ("token",
+                    "token_reset") else "progress", ev)))))
         except Exception as e:
             q.put(("error", {"error": "connector unavailable",
                              "detail": type(e).__name__}))
     threading.Thread(target=_run, daemon=True).start()
     seq = 0
+    _tok = {"frames": 0, "chars": 0, "first_token_ms": None,
+            "resets": 0}
     while True:
         try:
             event, obj = q.get(timeout=max(0.01, float(heartbeat_s)))
         except _queue.Empty:
             event, obj = "heartbeat", {}
         seq += 1
+        if event == "token" and isinstance(obj, dict):
+            if obj.get("kind") == "token":
+                if _tok["first_token_ms"] is None:
+                    _tok["first_token_ms"] = int(
+                        (time.time() - t0) * 1000)
+                _tok["frames"] += 1
+                _tok["chars"] += len(str(obj.get("text") or ""))
+            elif obj.get("kind") == "token_reset":
+                _tok["resets"] += 1
+                _tok["frames"] = 0
+                _tok["chars"] = 0
+                _tok["first_token_ms"] = None
         if isinstance(obj, dict):
             obj = dict(obj, seq=seq,
                        elapsed_ms=int((time.time() - t0) * 1000))
+            if event == "result" and _tok["frames"]:
+                obj["streaming_metrics"] = dict(
+                    _tok, total_ms=obj["elapsed_ms"])
         yield event, obj
         if event in ("result", "error"):
             return
@@ -2025,7 +2237,7 @@ def _rate_limit_info(e):
         secs = (int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60
                 + float(m.group(3) or 0))
     return kind, secs
-def _gemini_env_chat(messages, max_tokens):
+def _gemini_env_chat(messages, max_tokens, stream_tokens=False):
     """Gemini rung when GEMINI_API_KEY/GOOGLE_API_KEY is configured on
     the box (never logged/echoed). Returns reply or raises named."""
     key = (os.environ.get("GEMINI_API_KEY")
@@ -2036,12 +2248,24 @@ def _gemini_env_chat(messages, max_tokens):
               "gemini-2.5-flash-lite"]
     errs = []
     for model in dict.fromkeys(models):
-        status, d = _byok_http(
-            "https://generativelanguage.googleapis.com/v1beta/openai"
-            "/chat/completions",
-            {"Authorization": "Bearer " + key},
-            {"model": model, "max_tokens": int(max_tokens),
-             "messages": messages})
+        if _stream_wanted(stream_tokens):
+            status, _txt, _usg, d = _stream_post(
+                "https://generativelanguage.googleapis.com/v1beta"
+                "/openai/chat/completions",
+                {"Authorization": "Bearer " + key},
+                {"model": model, "max_tokens": int(max_tokens),
+                 "messages": messages},
+                "openai", "gemini-env", model, timeout=90)
+            if status == 200:
+                d = {"choices": [{"message": {"content": _txt}}],
+                     "usage": _usg}
+        else:
+            status, d = _byok_http(
+                "https://generativelanguage.googleapis.com/v1beta/openai"
+                "/chat/completions",
+                {"Authorization": "Bearer " + key},
+                {"model": model, "max_tokens": int(max_tokens),
+                 "messages": messages})
         if status == 200 and isinstance(d, dict):
             try:
                 reply = (d["choices"][0]["message"]["content"]
@@ -2082,7 +2306,8 @@ def _brain_failure_reason(e):
         return "brain timed out before synthesis finished"
     return "brain unavailable: " + _clip_words(raw, 160)
 
-def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
+def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None,
+              stream_tokens=False):
     gw = brain_gateway()
     facts = [] if isolated else [r["prompt"] for r in
                                  memory_context(me)["facts"]]
@@ -2124,7 +2349,8 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     _effort = "medium" if max_tokens >= 1200 else "low"
     _t0 = time.time()
     _progress_event("model", "user-key ladder", "checking")
-    byok_reply = _byok_chat(me, messages, max_tokens)
+    byok_reply = _byok_chat(me, messages, max_tokens,
+                            stream_tokens=stream_tokens)
     if byok_reply:
         _lm=getattr(_trace_local,"last_model",{}) or {}
         record_brain_receipt(me,_lm.get("provider","byok"),
@@ -2138,7 +2364,8 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     if not gw:
         try:
             _progress_event("model", "gemini env ladder", "started")
-            _r=_gemini_env_chat(messages, max_tokens)
+            _r=_gemini_env_chat(messages, max_tokens,
+                                stream_tokens=stream_tokens)
             record_brain_receipt(me,"gemini-env",
                 (getattr(_trace_local,"last_model",{}) or {}).get("model",""),
                 attempts=["groq connector not connected"],ok=True,
@@ -2176,7 +2403,27 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
                 try:
                     _progress_event("model", f"groq {model}",
                                     "started")
-                    d = _groq_post(gw, payload)
+                    if _stream_wanted(stream_tokens):
+                        _sp = dict(payload, stream_options={
+                            "include_usage": True})
+                        _st, _txt, _usg, _err = _stream_post(
+                            gw + "/openai/v1/chat/completions",
+                            {"User-Agent": "devon-groq/1.0"}, _sp,
+                            "openai", "groq", model, timeout=90)
+                        if _st == 200 and _txt.strip():
+                            d = {"choices": [{"message": {
+                                "content": _txt}}], "usage": _usg}
+                        elif _st == 200:
+                            d = {"choices": [{"message": {
+                                "content": ""}}], "usage": _usg}
+                        else:
+                            import io as _io
+                            raise urllib.error.HTTPError(
+                                gw, _st, "groq stream", {},
+                                _io.BytesIO(json.dumps(
+                                    _err).encode()))
+                    else:
+                        d = _groq_post(gw, payload)
                     used_model, max_tokens = model, mt
                     break
                 except urllib.error.HTTPError as e:
@@ -2237,7 +2484,8 @@ def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
             raise RuntimeError("brain deadline exceeded (timed out): "
                                + ", ".join(attempts))
         try:
-            reply = _gemini_env_chat(messages, max_tokens)
+            reply = _gemini_env_chat(messages, max_tokens,
+                                     stream_tokens=stream_tokens)
             _trace_event("model", "gemini env ladder",
                          "groq ladder exhausted: "
                          + ", ".join(attempts)[:200],
@@ -2358,7 +2606,7 @@ def _byok_public(me):
                          "key_hint": v["key_hint"]}
                         for k, v in _BYOK_CATALOG.items()],
             "ladder": "your keys first (top = primary), then Devon system Groq"}
-def _byok_call(me, prov, messages, max_tokens):
+def _byok_call(me, prov, messages, max_tokens, stream_tokens=False):
     rec = (me.get("byok") or {})[prov]
     cat = _BYOK_CATALOG[prov]
     key = _tg_decrypt(rec["key_enc"])
@@ -2397,7 +2645,19 @@ def _byok_call(me, prov, messages, max_tokens):
                        max_tokens=_fit_max_tokens(_vm, messages,
                                                   max_tokens)
                        if prov == "groq" else max_tokens)
-        status, d = _byok_http(url, headers, payload)
+        if _stream_wanted(stream_tokens):
+            status, _txt, _usg, d = _stream_post(
+                url, headers, payload, cat["style"],
+                "byok:" + prov, _vm, timeout=90)
+            if status == 200:
+                if cat["style"] == "anthropic":
+                    d = {"content": [{"text": _txt}],
+                         "usage": _usg}
+                else:
+                    d = {"choices": [{"message": {
+                        "content": _txt}}], "usage": _usg}
+        else:
+            status, d = _byok_http(url, headers, payload)
         if status == 200:
             model = _vm
             break
@@ -2443,14 +2703,15 @@ def _byok_call(me, prov, messages, max_tokens):
     u["last_used"] = _stamp()
     rec["last_status"] = "ok"
     return reply
-def _byok_chat(me, messages, max_tokens):
+def _byok_chat(me, messages, max_tokens, stream_tokens=False):
     """User keys first, in their order; failure falls to next key, then
     None -> system Groq. Errors named in last_status, key never echoed."""
     for prov in _byok_order(me):
         rec = (me.get("byok") or {}).get(prov) or {}
         if not rec.get("enabled", True) or not rec.get("key_enc"): continue
         try:
-            return _byok_call(me, prov, messages, max_tokens)
+            return _byok_call(me, prov, messages, max_tokens,
+                              stream_tokens=stream_tokens)
         except Exception as e:
             rec["last_status"] = str(e)[:180]
     return None
@@ -32222,7 +32483,8 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         reply,tool = HELP, "help"
     else:
         try:
-            reply, tool = clean_reply(groq_chat(me, msg)), "groq.brain"
+            reply, tool = clean_reply(groq_chat(
+                me, msg, stream_tokens=True)), "groq.brain"
         except Exception:
             reply = None
         if reply is None:
@@ -50779,12 +51041,12 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
  /* Real steps only: sent -> waiting (elapsed is measured, stages are
     what actually happened). Fast replies settle before first paint,
     so a greeting never flashes a Working row. */
- const steps=[];
+ const steps=[];let partial="",_lastTokPaint=0;
  const paint=()=>{if(row.dataset.settled)return;
   const secs=Math.round((Date.now()-t0)/1000);
   const stepHtml=steps.length?'<ol class="bcard-timeline">'+steps.slice(-4).map(s=>'<li>'+esc(s)+'</li>').join("")+"</ol>":"";
   const _b=/^(open|browse|visit|search|browser|click|type|scroll|use your browser)\b/i.test(String(msg||""));
-  row.innerHTML=_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol>'+stepHtml+'<button class="mini" type="button" data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
+  row.innerHTML=partial&&!_b?md(partial)+stepHtml:_b?'<div class="bcard"><div class="bcard-title">🌐 Devon is browsing… ('+secs+'s)</div><ol class="bcard-timeline"><li>✓ goal received</li><li>'+(row.dataset.stopping?'■ stopping — finishing the current step, then halting':'◌ observing page, brain choosing next action…')+'</li></ol>'+stepHtml+'<button class="mini" type="button" data-bc-stop="1"'+(row.dataset.stopping?' disabled':'')+'>'+(row.dataset.stopping?'Stopping…':'■ Stop browsing')+'</button></div>'
    :md("Working… ("+secs+"s)")+stepHtml;
   const _sb=row.querySelector("[data-bc-stop]");
   if(_sb)_sb.onclick=async()=>{row.dataset.stopping="1";_sb.textContent="Stopping…";_sb.disabled=true;
@@ -50795,6 +51057,10 @@ function startThinking(turnId,msg){const row=add("","devon","inflight");
  const t1=setInterval(paint,1000);const t2=t1;
  return{row,
   progress(ev){if(row.dataset.settled||!ev)return false;
+   if(ev.kind==="token"){partial+=String(ev.text||"");
+    row.style.display="";const _n=Date.now();if(_n-_lastTokPaint>60){_lastTokPaint=_n;paint();maybeScroll("devon",chatGap())}
+    return true}
+   if(ev.kind==="token_reset"){partial="";paint();return true}
    const icon=ev.status==="ok"?"✓":ev.status==="busy"?"◌":ev.status==="running"?"◌":"✗";
    const label=(icon+" "+String(ev.name||ev.kind||"step")
     +(ev.detail?" — "+String(ev.detail):"")
@@ -51167,7 +51433,7 @@ async function fetchChatStream(body,headers,signal,onProgress,ms){
     if(line.startsWith("event:"))ev=line.slice(6).trim();
     else if(line.startsWith("data:"))data+=line.slice(5).trim()}
    if(!data)return;const obj=JSON.parse(data);
-   if(ev==="progress"){if(onProgress)onProgress(obj)}
+   if(ev==="progress"||ev==="token"||ev==="token_reset"){if(onProgress)onProgress(obj)}
    else if(ev==="result")result=obj;
    else if(ev==="error")error=obj};
   while(true){const{done,value}=await reader.read();if(done)break;
