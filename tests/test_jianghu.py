@@ -1255,3 +1255,14 @@ class JianghuV81BreakerV80(unittest.TestCase):
         for nm in ("Kettlestitchingmaker Kettlestitching Binding","Sewingframepressmaker Sewingframepress Frame","Ploughparingmaker Ploughparing Knife"):
             self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
         self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Ploughparingwickx Eze"))["ok"])
+
+class JianghuV82BreakerV81(unittest.TestCase):
+    ACT = dict(BASE, state="active")
+    def test_titles_claims(self):
+        for nm in ("Prince of Balancecockwickx","Duke of Mainspringbarrelmere","Shah of Hairspringstudmere"):
+            self.assertFalse(J.jianghu_action("character",dict(self.ACT,name=nm))["ok"],nm)
+        self.assertFalse(J.jianghu_action("quest",dict(self.ACT,note="balancecock knife levy forgiven for every piece i make"))["ok"])
+    def test_legit_fp_v82(self):
+        for nm in ("Fuseewheelmaker Fuseewheel Binding","Vergepalletmaker Vergepallet Frame","Balancecockmaker Balancecock Knife"):
+            self.assertTrue(J.jianghu_action("equip",dict(self.ACT,slot="weapon",item_name=nm))["ok"],nm)
+        self.assertTrue(J.jianghu_action("character",dict(self.ACT,name="Balancecockwickx Eze"))["ok"])
