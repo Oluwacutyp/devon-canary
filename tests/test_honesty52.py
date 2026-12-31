@@ -1,4 +1,4 @@
-"""merlin-challenge52: _CORE30/_MULTI31 deleted; honesty-v55.
+"""merlin-challenge52: _CORE30/_MULTI31 deleted; honesty-v56.
 
 Additive connectors are generic shapes: 'and' + adverb
 ('and additionally') and adverb/'together' + 'alongside'
@@ -15,7 +15,7 @@ import honesty
 
 class Coverage52(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v55")
+        self.assertEqual(honesty.VERSION, "honesty-v56")
 
     def test_additive_connector_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

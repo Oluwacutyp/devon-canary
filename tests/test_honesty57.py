@@ -1,4 +1,4 @@
-"""merlin-challenge57: _CORE25/_MULTI26 deleted; honesty-v55.
+"""merlin-challenge57: _CORE25/_MULTI26 deleted; honesty-v56.
 
 Proximity -by adverb connectors ('nearby', invented 'wobbleby')
 are generic connector shapes in multi_anchor_zones, with a
@@ -15,7 +15,7 @@ import honesty
 
 class Coverage57(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v55")
+        self.assertEqual(honesty.VERSION, "honesty-v56")
 
     def test_nearby_connector_generic(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}
