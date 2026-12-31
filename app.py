@@ -31548,17 +31548,30 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         _kind = ("contradict" if re.match(
             r"(?:that'?s wrong|contradict|dispute)", low) else "confirm")
         _target = m.group(1).strip().rstrip(".!?"); m = None
-        _row3 = corroborate_fact(me, _target, _kind,
-                                 thread_id=thread["id"]) or \
-            corroborate_identity(me, _target, _kind,
-                                 thread_id=thread["id"])
+        _m2 = re.match(r"(?i)(?:please\s+)?(?:confirm|corroborate)"
+                       r"(?:\s+that)?\s+(.+)|(?:that'?s wrong|"
+                       r"contradict|dispute)[:\s]+(.+)", msg)
+        if _m2:
+            _target = next(g for g in _m2.groups() if g).strip()                 .rstrip(".!?")
+        _row3 = corroborate_identity(me, _target, _kind,
+                                     thread_id=thread["id"]) or \
+            corroborate_fact(me, _target, _kind,
+                             thread_id=thread["id"])
         if _row3:
             reply = (f"{'Contradiction' if _kind == 'contradict' else 'Confirmation'} "
                      f"recorded: {_row3.get('text') or _row3['field'] + ': ' + str(_row3['value'])} — confidence now "
                      f"{_row3['confidence']:.2f} [{_row3['confidence_band']}, "
                      f"policy: {_row3['use_policy']}] "
                      f"(confirmed {_row3['corroborations']}x, "
-                     f"contradicted {_row3['contradictions']}x).")
+                     f"contradicted {_row3['contradictions']}x)."
+                     + (" Superseded — no longer used; teach me the "
+                        "right " + _row3["field"] + "."
+                        if _row3.get("superseded") else
+                        " Superseded " +
+                        str(_row3.get("superseded_from")) + "."
+                        if _row3.get("replaced") else
+                        " Revived — used again."
+                        if _row3.get("revived") else ""))
         else:
             reply = ("I don't have a single stored memory matching "
                      "that, so nothing was confirmed or contradicted.")
@@ -57808,6 +57821,296 @@ def frontier_brief(me, browser_tz="", now=None):
         r["field"] for r in prov["active"]
         if r["confidence_band"] == "low"]
     return b
+
+
+# frontier-memory5: identity contradiction supersedes. Broken
+# before (frontier-memory4 residual): contradicting an identity
+# field only multiplied its confidence by 0.7 -- a name/city/
+# timezone the owner explicitly said was wrong stayed in
+# me["identity"] and kept being used by every consumer (greeting,
+# timezone, currency, weather city, who-am-i, brain) at ~0.66.
+# Fixed generically (any field/value, no lexicon): an explicit
+# contradiction supersedes the field -- it is removed from
+# identity (so direct readers stop too, not just active_identity
+# consumers), moved to fact_history, and kept as a tombstone in
+# identity_meta (superseded value/at, contradiction count) that
+# provenance/surface/text/why-used/brief surface as inactive
+# [not used: contradicted]. "that's wrong: my city is Abuja"
+# supersedes with the replacement in one step; contradicting the
+# stored value as a statement removes it. Revival is explicit
+# only: confirm the field/value, or teach a value again (same or
+# new) -- never silent. Ambiguous targets (value shared by two
+# fields, unknown field) change nothing.
+def _identity_statement(text, me=None):
+    """(field, value) if text is an identity statement, else
+    None. Pure peek via the same patterns _learn_identity uses,
+    plus generic 'my <field> is/are X' for a stored/tombstoned/
+    known field (city teaches as 'i live in' but contradicts as
+    'my city is Abuja'). Invalid timezone returns None."""
+    t = str(text or "").strip().rstrip(".")
+    if not t:
+        return None
+    for field, pat in _IDENTITY_PATTERNS:
+        m = pat.match(t)
+        if not m:
+            continue
+        new = m.group(1).strip()
+        if field == "timezone":
+            new = _valid_tz(new)
+            if not new:
+                return None
+        return field, new
+    m = re.match(r"(?i)^my\s+([a-z][a-z_ ]*?)\s+(?:is|are)\s+(.+)$", t)
+    if m:
+        field = re.sub(r"\s+", "_", m.group(1).strip().lower())
+        known = {f for f, _p in _IDENTITY_PATTERNS}
+        if isinstance(me, dict):
+            known |= set(me.get("identity") or {})
+            known |= set(_identity_meta(me))
+        if field in known:
+            new = m.group(2).strip()
+            if field == "timezone":
+                new = _valid_tz(new)
+                if not new:
+                    return None
+            return field, new
+    return None
+def _teach_identity_value(me, field, new, thread_id=None):
+    """Set one identity field generically (history + meta reset,
+    same contract as _learn_identity) for statement forms the
+    teach patterns do not cover. Returns (field, old, new)."""
+    ident = me.setdefault("identity", {})
+    if not isinstance(ident, dict):
+        ident = me["identity"] = {}
+    old = ident.get(field)
+    if old is not None and old != new:
+        hist = me.setdefault("fact_history", [])
+        if isinstance(hist, list):
+            hist.append({"field": field, "was": old, "now": new,
+                         "t": _stamp()})
+            me["fact_history"] = hist[-100:]
+    ident[field] = new
+    me.setdefault("identity_since", {})[field] = _stamp()
+    meta_all = me.setdefault("identity_meta", {})
+    if not isinstance(meta_all, dict):
+        meta_all = me["identity_meta"] = {}
+    meta_all[field] = {"source": "taught", "expires": None,
+                       "temporary": False, "thread_id": None,
+                       "corroborations": 0, "contradictions": 0}
+    return field, old, new
+def _identity_tombstone(me, field):
+    meta = _identity_meta(me).get(field)
+    if isinstance(meta, dict) and meta.get("superseded") and \
+            isinstance(meta.get("superseded_value"), str) and \
+            meta["superseded_value"]:
+        return meta
+    return None
+def _superseded_row(me, field, now=None, thread_id=None):
+    meta = _identity_tombstone(me, field)
+    if meta is None:
+        return None
+    row = _identity_row(me, field, meta["superseded_value"],
+                        now, thread_id)
+    row["active"] = False
+    row["excluded_reason"] = "contradicted"
+    row["superseded"] = True
+    row["superseded_at"] = meta.get("superseded_at")
+    row["why"] = "you contradicted it; superseded, not used"
+    return row
+def supersede_identity(me, field, now=None, thread_id=None):
+    """Contradiction supersede: remove field from identity,
+    history + tombstone keep provenance. Returns the inactive
+    row, or None when the field is not currently stored."""
+    if not isinstance(me, dict):
+        return None
+    ident = me.get("identity") \
+        if isinstance(me.get("identity"), dict) else {}
+    if field not in ident or not isinstance(ident[field], str) \
+            or not ident[field]:
+        return None
+    value = ident.pop(field)
+    since_map = me.get("identity_since") \
+        if isinstance(me.get("identity_since"), dict) else {}
+    since = since_map.pop(field, "")
+    stamp = _mem_now(now).strftime("%Y-%m-%d %H:%M UTC")
+    meta_all = me.setdefault("identity_meta", {})
+    if not isinstance(meta_all, dict):
+        meta_all = me["identity_meta"] = {}
+    meta = meta_all.get(field)
+    meta = dict(meta) if isinstance(meta, dict) else {}
+    meta.update({
+        "superseded": True,
+        "superseded_value": ("[redacted]" if _secret_shaped(value)
+                             else value),
+        "superseded_at": stamp, "superseded_since": since,
+        "contradictions": _fact_contradictions(meta) + 1,
+        "last_contradicted": stamp})
+    meta_all[field] = meta
+    hist = me.setdefault("fact_history", [])
+    if isinstance(hist, list):
+        hist.append({"field": field, "was": value, "now": "",
+                     "t": stamp, "reason": "contradicted"})
+        me["fact_history"] = hist[-100:]
+    return _superseded_row(me, field, now, thread_id)
+def _revive_identity(me, field, now=None, thread_id=None):
+    """Explicit confirm of a superseded field restores it with
+    its original scope; corroboration records the revival."""
+    meta = _identity_tombstone(me, field)
+    if meta is None or meta["superseded_value"] == "[redacted]":
+        return None
+    ident = me.setdefault("identity", {})
+    if not isinstance(ident, dict):
+        ident = me["identity"] = {}
+    ident[field] = meta["superseded_value"]
+    if meta.get("superseded_since"):
+        me.setdefault("identity_since", {})[field] = \
+            meta["superseded_since"]
+    meta = dict(meta)
+    meta["superseded"] = False
+    meta["corroborations"] = _fact_corroborations(meta) + 1
+    meta["last_confirmed"] = _mem_now(now).strftime(
+        "%Y-%m-%d %H:%M UTC")
+    meta["revived_at"] = meta["last_confirmed"]
+    me["identity_meta"][field] = meta
+    row = _identity_row(me, field, ident[field], now, thread_id)
+    row["revived"] = True
+    return row
+_corroborate_identity_mem5_prev = corroborate_identity
+def corroborate_identity(me, target, kind="confirm", now=None,
+                         thread_id=None):
+    """Confirm/contradict identity, superseding on contradiction.
+    Targets: field name, exact value, or a full statement
+    ('my city is Abuja' under contradiction supersedes Lagos
+    with Abuja; stating the stored value under contradiction
+    removes it). Confirming a superseded field/value revives it
+    explicitly. Ambiguous/unknown targets change nothing."""
+    if not isinstance(me, dict):
+        return None
+    contra = str(kind).lower().startswith("contra") or \
+        str(kind).lower() in ("dispute", "wrong")
+    ident = me.get("identity") \
+        if isinstance(me.get("identity"), dict) else {}
+    stmt = _identity_statement(target, me)
+    if stmt is not None:
+        field, new = stmt
+        old = ident.get(field)
+        tomb = _identity_tombstone(me, field)
+        if contra:
+            if old is not None and _norm_fact_text(old) == \
+                    _norm_fact_text(new):
+                return supersede_identity(me, field, now, thread_id)
+            if old is None and tomb is None:
+                return None  # nothing stored to supersede
+            was = old if old is not None else tomb["superseded_value"]
+            result = _teach_identity_value(me, field, new,
+                                           thread_id)
+            meta_all = me.setdefault("identity_meta", {})
+            meta = meta_all.get(field)
+            meta = dict(meta) if isinstance(meta, dict) else {}
+            meta["superseded_from"] = was
+            meta["superseded"] = False
+            meta_all[field] = meta
+            if old is None:
+                hist = me.setdefault("fact_history", [])
+                if isinstance(hist, list):
+                    hist.append({"field": field, "was": was,
+                                 "now": new, "t": _stamp(),
+                                 "reason": "contradicted"})
+                    me["fact_history"] = hist[-100:]
+            row = _identity_row(me, field,
+                                me["identity"][field],
+                                now, thread_id)
+            row["superseded_from"] = was
+            row["replaced"] = True
+            return row
+        # confirm-statement: only corroborates the stored value;
+        # a differing value is a teach, not a confirmation.
+        if old is not None and _norm_fact_text(old) == \
+                _norm_fact_text(new):
+            return _corroborate_identity_mem5_prev(
+                me, field, "confirm", now, thread_id)
+        tomb = _identity_tombstone(me, field)
+        if tomb is not None and _norm_fact_text(
+                tomb["superseded_value"]) == _norm_fact_text(new):
+            return _revive_identity(me, field, now, thread_id)
+        return None
+    if contra:
+        # Resolve exactly as before (field, else unique value);
+        # ambiguity refuses and changes nothing.
+        want = re.sub(r"^(?:my|the)\s+", "",
+                      _norm_fact_text(target))
+        if not want:
+            return None
+        fields = [k for k in ident if _norm_fact_text(k) == want]
+        if not fields:
+            fields = [k for k, v in ident.items()
+                      if _norm_fact_text(v) == want]
+        if len(fields) == 1:
+            return supersede_identity(me, fields[0], now, thread_id)
+        if fields:
+            return None
+        # Already superseded: re-contradiction is idempotent
+        # provenance, not a second removal.
+        tombs = [k for k in _identity_meta(me)
+                 if _identity_tombstone(me, k) and
+                 (_norm_fact_text(k) == want or _norm_fact_text(
+                     _identity_meta(me)[k]["superseded_value"])
+                  == want)]
+        if len(tombs) == 1:
+            return _superseded_row(me, tombs[0], now, thread_id)
+        return None
+    row = _corroborate_identity_mem5_prev(
+        me, target, kind, now, thread_id)
+    if row is not None:
+        return row
+    want = re.sub(r"^(?:my|the)\s+", "", _norm_fact_text(target))
+    tombs = [k for k in _identity_meta(me)
+             if _identity_tombstone(me, k) and
+             (_norm_fact_text(k) == want or _norm_fact_text(
+                 _identity_meta(me)[k]["superseded_value"]) == want)]
+    if len(tombs) == 1:
+        return _revive_identity(me, tombs[0], now, thread_id)
+    return None
+_identity_provenance_mem5_prev = identity_provenance
+def identity_provenance(me, now=None, thread_id=None):
+    prov = _identity_provenance_mem5_prev(me, now, thread_id)
+    if isinstance(me, dict):
+        ident = me.get("identity") \
+            if isinstance(me.get("identity"), dict) else {}
+        for field in sorted(_identity_meta(me)):
+            if field in ident:
+                continue
+            row = _superseded_row(me, field, now, thread_id)
+            if row is not None:
+                prov["inactive"].append(row)
+        prov["inactive"].sort(key=lambda r: r["field"])
+        prov["counts"] = {"active": len(prov["active"]),
+                          "inactive": len(prov["inactive"])}
+    return prov
+_learn_identity_mem5_prev = _learn_identity
+def _learn_identity(me, text, thread_id=None):
+    """Teaching after a contradiction supersede records the
+    was->now history the removal would otherwise lose; the
+    mem4 wrapper resets meta, so the tombstone never sticks
+    to a re-taught value."""
+    if not isinstance(me, dict):
+        return _learn_identity_mem5_prev(me, text, thread_id)
+    stmt = _identity_statement(
+        parse_memory_directive(text)["text"], me) or \
+        _identity_statement(text, me)
+    tomb = _identity_tombstone(me, stmt[0]) if stmt else None
+    result = _learn_identity_mem5_prev(me, text, thread_id)
+    if tomb is not None and result is not None and \
+            result[0] == stmt[0] and \
+            tomb["superseded_value"] != result[2]:
+        hist = me.setdefault("fact_history", [])
+        if isinstance(hist, list):
+            hist.append({"field": stmt[0],
+                         "was": tomb["superseded_value"],
+                         "now": result[2], "t": _stamp(),
+                         "reason": "contradicted"})
+            me["fact_history"] = hist[-100:]
+    return result
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))

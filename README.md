@@ -1448,3 +1448,8 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty3.py`. Landed != live;
 billing_blocked, no card.
+
+
+## frontier-memory5 — identity contradiction supersedes
+
+Explicitly contradicting an identity field (`that's wrong: city`, `contradict Lagos`) now supersedes it: removed from `identity` so greeting/timezone/currency/who-am-i/brain all stop using it, kept in `fact_history` plus an `identity_meta` tombstone surfaced as inactive `[not used: contradicted]` in provenance/surface/text/why-used/brief. `that's wrong: my city is Abuja` supersedes with the replacement in one step; revival is explicit only (confirm the field/value or teach again); ambiguous/unknown targets change nothing.
