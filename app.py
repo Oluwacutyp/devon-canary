@@ -57378,3 +57378,66 @@ _brief_reply_f88 = _brief_reply
 def _brief_reply(me, browser_tz=""):
     _f88_sanitise(me)
     return _brief_reply_f88(me, browser_tz)
+
+# fix90: streak/stats forged bounds. fix85 capped inventory/
+# tickets/pool and fix88 wallet/XP, but streak and stats still
+# passed forged or corrupt state unbounded into the surface,
+# hub, charts and persisted home: a 10**12-day streak shown
+# verbatim, string streak crashed _touch_streak, negative/
+# bool/float streak persisted, forged last_play (huge or
+# non-string) consumed a streak freeze, stats with 10**30
+# counters or 100k huge keys persisted whole, a string slots
+# counter crashed Slots, non-dict stats crashed the surface,
+# and forged earned_today counters crashed or inflated the
+# fix72 Guess daily caps. Sanitise streak/stats/earned_today
+# on every _game access (caps named below, legit values
+# unchanged, restart-safe: sanitised state is what the next
+# save_home persists) and before _touch_streak/_slots read.
+_F90_STREAK_CAP = 3650
+_F90_STAT_CAP = 10 ** 9
+_F90_STATS_MAX = 32
+def _f90_date(v):
+    if isinstance(v, str) and len(v) == 10:
+        try:
+            datetime.date.fromisoformat(v)
+            return v
+        except ValueError:
+            pass
+    return ""
+def _f90_sanitise(g):
+    if not isinstance(g, dict):
+        return g
+    g["streak"] = _f88_clamp(g.get("streak"), _F90_STREAK_CAP)
+    g["last_play"] = _f90_date(g.get("last_play"))
+    st = g.get("stats")
+    clean = {}
+    if isinstance(st, dict):
+        for k, v in st.items():
+            if len(clean) >= _F90_STATS_MAX:
+                break
+            if isinstance(k, str) and k:
+                clean[k[:40]] = _f88_clamp(v, _F90_STAT_CAP)
+    g["stats"] = clean
+    e = g.get("earned_today")
+    if isinstance(e, dict):
+        e["date"] = _f90_date(e.get("date"))
+        e["guess_prize"] = _f88_clamp(e.get("guess_prize"), 500)
+        e["guess_xp"] = _f88_clamp(e.get("guess_xp"), 30)
+    elif e is not None:
+        g["earned_today"] = {}
+    return g
+_game_f90 = _game
+def _game(me):
+    return _f90_sanitise(_game_f90(me))
+_touch_streak_f90 = _touch_streak
+def _touch_streak(me, g):
+    _f90_sanitise(g)
+    note = _touch_streak_f90(me, g)
+    _f90_sanitise(g)
+    return note
+_slots_f90 = _slots
+def _slots(me, g, bet, qty):
+    _f90_sanitise(g)
+    out = _slots_f90(me, g, bet, qty)
+    _f90_sanitise(g)
+    return out
