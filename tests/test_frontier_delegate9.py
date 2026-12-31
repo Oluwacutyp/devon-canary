@@ -41,7 +41,7 @@ class ReceiptHistory(unittest.TestCase):
         self.assertTrue(hist["attempts"][-1]["is_latest"])
         # The surviving receipt's prev link now resolves.
         ux = app.delegate_receipts_ux(m)
-        self.assertEqual(ux["version"], "delegate-receipts-v2")
+        self.assertEqual(ux["version"], "delegate-receipts-v3")
         self.assertEqual(ux["counts"]["attempts_recorded"], 2)
         self.assertEqual(ux["counts"]["history_verified"], 2)
         self.assertEqual(ux["counts"]["chain_unlinked"], 0)
@@ -102,7 +102,7 @@ class ReceiptHistory(unittest.TestCase):
             [a["outcome"] for a in hist["attempts"]],
             ["failed", "done"])
         self.assertEqual(hist["history_verified"], 2)
-    def test_cap_truncation_named_incomplete(self):
+    def test_cap_archive_keeps_history_complete(self):
         m = me()
         row = app.delegate_enqueue(
             m, "Draft the plan", now=NOW)["row"]
@@ -113,19 +113,19 @@ class ReceiptHistory(unittest.TestCase):
             app.delegate_transition(m, row["id"], "retry",
                                     now=NOW)
         hist = app.delegate_receipt_history(m, row["id"])
-        self.assertEqual(hist["history_count"], 20)
-        self.assertEqual(hist["history_dropped"], 2)
+        self.assertEqual(hist["history_count"], 22)
+        self.assertEqual(hist["history_dropped"], 0)
         self.assertEqual(hist["attempts_total"], 22)
-        self.assertFalse(hist["history_complete"])
-        self.assertEqual(hist["attempts"][0]["attempt"], 3)
+        self.assertTrue(hist["history_complete"])
+        self.assertEqual(hist["attempts"][0]["attempt"], 1)
         self.assertEqual(hist["attempts"][-1]["attempt"], 22)
         ux = app.delegate_receipts_ux(m)
-        self.assertEqual(ux["counts"]["history_dropped"], 2)
-        self.assertEqual(ux["counts"]["history_incomplete"], 1)
+        self.assertEqual(ux["counts"]["history_dropped"], 0)
+        self.assertEqual(ux["counts"]["history_incomplete"], 0)
         out, _ = app.delegate_chat(
             m, "delegate receipt history " + row["id"],
             "delegate receipt history " + row["id"])
-        self.assertIn("history incomplete", out)
+        self.assertNotIn("history incomplete", out)
     def test_tampered_earlier_attempt_invalid_never_proof(self):
         m = me(); rid = fail_then_succeed(m)
         m["delegate_ledger"][0]["receipt_history"][0][
@@ -184,7 +184,7 @@ class ReceiptHistory(unittest.TestCase):
         hist = app.delegate_receipt_history(m, rid)
         self.assertGreaterEqual(hist["attempts_total"], 20)
         self.assertEqual(hist["history_invalid"],
-                         hist["history_count"])
+                         hist["history_count"] - 2)
         self.assertFalse(hist["history_complete"])
     def test_exact_id_refusals_mutate_nothing(self):
         m = me(); rid = fail_then_succeed(m)
@@ -257,7 +257,7 @@ class ReceiptHistory(unittest.TestCase):
         self.assertEqual(ux["matched"], 0)
         self.assertEqual(
             app.delegate_receipts_status()["version"],
-            "delegate-receipts-v2")
+            "delegate-receipts-v3")
         self.assertTrue(
             app.delegate_receipts_status()
             ["attempt_history"])

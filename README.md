@@ -2605,3 +2605,27 @@ back and removing the aliases gives an AST **identical** to the
 pre-transform `app.py` (dump equality). app.py 6,799,403 ->
 6,798,686 bytes (-717 bytes). Landed != live (billing_blocked,
 no card).
+
+## Frontier delegate10 — durable receipt archive
+
+Receipt proof now survives both caps that used to erase it:
+the per-row `receipt_history` cap (20) and the ledger row
+cap (100). Every receipt is also appended to a durable
+home-level `delegate_receipt_archive` — hash-chained archive
+records synced on write paths (run/enqueue, so eviction
+cannot erase proof), capped at 500 with truncation counted
+and named incomplete, never silent. Archived attempts merge
+back into receipt history/verify (attempt 1 of 22 verifies;
+an evicted row's history still resolves by exact id), and
+each archived entry is hash-recomputed (receipt hash and
+archive hash) and labelled verified, invalid (never proof),
+or chain-unlinked. The same descriptors drive receipts UX
+counts/query/filter (`archive_invalid`, `archived`), state,
+brief, chat (`delegate receipt archive [<id>]` exact-id
+only, no bulk), a Delegate receipt archive card section,
+and `POST /api/authority` `receipt_archive`. Forged archive
+entries are sanitised/capped/deduped/secret-scrubbed on
+clean; the archive is excluded from export and never
+restored by import, like `delegate_ledger`. Health
+`delegate-receipts-v3`, live false. Landed ≠ live;
+billing_blocked, no card.
