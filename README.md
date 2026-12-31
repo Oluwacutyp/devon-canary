@@ -1873,3 +1873,16 @@ billing_blocked, no card.
 ## Capability-real11 — prose/mods/studio lexicon subsumption
 
 closes_gap: real10's residual — prose/mods/studio lexicon bulk. Python _ABSTRACT/_PROSE/_MODS/_STATUS/_DERIVED/_STEMS (93,147-byte block) and 16 JS word tables in MOTION_JS (_PROSE65/_MODS65/_ABSTRACT65/stems/derived/nouns/tailSet/_absSet/_modSet/KEEP20/22/21/np/noun/abstract/_mods) stored sorted-word prefixes repeatedly, plus 1,539 duplicate entries inside JS Set() constructions. Only proven redundancy deleted: front-coded exact (base36 prefix length + suffix), _PROSE residual over _ABSTRACT and _STEMS residual over _PROSE (subset relations asserted before deleting). Proof: decoded sets identical old vs new for all 6 Python sets and all 16 JS tables (node dump, 14,504 entries, 158,689 bytes); remainder outside tables identical; import battery byte-identical (13,351 bytes); node --check OK. motion.py 2,215,405 -> 2,134,525 bytes (-80,880). Unique lexemes untouched, not claimed subsumed. Landed != live; billing_blocked, no card.
+
+## merlin-challenge12 — delete _CORE70/_MULTI71 phrase tables
+
+Next delete-bytes generation after merlin-challenge11: the `_CORE70`
+and `_MULTI71` greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore/plain places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty12.py`. Landed != live;
+billing_blocked, no card.

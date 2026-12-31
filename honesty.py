@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v8"
+VERSION = "honesty-v9"
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -261,13 +261,28 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     if len(segments) < 2:  # need two boundary-terminated segments
         return []
     zones = []
+    parts = []
     for part, boundary in segments:
         if not part.strip():
             continue
         zone = anchor_zone(part + " shore", anchors, ambig, qualified,
                            home_q, countries, homes=homes)
         if zone:
+            # merlin-challenge12: one place split by an internal
+            # boundary word collapses (see above); distinct
+            # same-zone towns keep both entries.
+            if zones and zones[-1] == zone:
+                def _multi_anchors(text):
+                    x = _norm(text)
+                    return {c for c in anchors
+                            if len(c.split()) > 1
+                            and ALIASES.get(anchors[c], anchors[c]) == zone
+                            and " " + c + " " in x}
+                if _multi_anchors(parts[-1]) & _multi_anchors(part):
+                    parts[-1] = parts[-1] + " " + part
+                    continue
             zones.append(zone)
+            parts.append(part)
     return zones if len(zones) >= 2 else []
 
 
