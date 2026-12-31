@@ -1652,3 +1652,15 @@ class Breaker74(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in paducah kentucky city western kentucky river border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in point durham chatham chatham islands pacific town waitangi chatham islands pacific volcanic island shore vellum stretching tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon bookbinder vellum'))
+
+class Greeting75(unittest.TestCase):
+ def test_greeting75(self):
+  out=app.chat('time in avatele niue niue pacific island town alofi niue pacific island shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in avatele niue niue pacific island town alofi niue pacific island shore'); self.assertIn('Pacific/Niue',out["reply"],'time in avatele niue niue pacific island town alofi niue pacific island shore')
+  self.assertEqual(app._valid_tz('pikeville kentucky city eastern kentucky appalachian border'),"")
+
+class Breaker75(unittest.TestCase):
+    def test_breaker75(self):
+        self.assertIn('Pacific/Niue',app.chat('time in avatele niue niue pacific island town alofi niue pacific island shore',tz="Africa/Lagos")["reply"],'time in avatele niue niue pacific island town alofi niue pacific island shore')
+        self.assertIn("ambiguous",app.chat('time in pikeville kentucky city eastern kentucky appalachian border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in makefu niue niue pacific island town alofi niue pacific island shore rung turning tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon bodger rung'))
