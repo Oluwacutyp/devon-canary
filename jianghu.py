@@ -3445,12 +3445,51 @@ _EMAIL2 = re.compile(
     r"|\ba\s+t\b|\bat\b)\s*[\w-]+\s*"
     r"(?:\.|\(\(?dot\)\)?|\[dot\]|\{dot\}|/dot/|\bdot-sign\b"
     r"|\bd\s+o\s+t\b|\bdot\b)\s*[\w.]+", re.I)
-_KW4_RE = re.compile("|".join(sorted(
-    (k for k in _KEYWORDS if len(k) >= 4), key=len, reverse=True)))
-_KW5_RE = re.compile("|".join(sorted(
-    (k for k in _KEYWORDS if len(k) >= 5), key=len, reverse=True)))
-_KW6_RE = re.compile("|".join(sorted(
-    (k for k in _KEYWORDS if len(k) >= 6), key=len, reverse=True)))
+# fix103: giant alternations compile lazily on first use, not at
+# import (claim pattern alone cost ~40s of the 43s import).
+# Semantics identical: same pattern, compiled once, thread-safe
+# enough under the GIL (double-compile race is benign/idempotent).
+class _LazyRe:
+    __slots__ = ("_make", "_compiled")
+
+    def __init__(self, make):
+        self._make = make
+        self._compiled = None
+
+    def _get(self):
+        c = self._compiled
+        if c is None:
+            c = self._compiled = re.compile(self._make())
+        return c
+
+    def search(self, *a, **k):
+        return self._get().search(*a, **k)
+
+    def match(self, *a, **k):
+        return self._get().match(*a, **k)
+
+    def fullmatch(self, *a, **k):
+        return self._get().fullmatch(*a, **k)
+
+    def finditer(self, *a, **k):
+        return self._get().finditer(*a, **k)
+
+    def findall(self, *a, **k):
+        return self._get().findall(*a, **k)
+
+    def sub(self, *a, **k):
+        return self._get().sub(*a, **k)
+
+
+def _kw_pattern(min_len):
+    return lambda: "|".join(sorted(
+        (k for k in _KEYWORDS if len(k) >= min_len),
+        key=len, reverse=True))
+
+
+_KW4_RE = _LazyRe(_kw_pattern(4))
+_KW5_RE = _LazyRe(_kw_pattern(5))
+_KW6_RE = _LazyRe(_kw_pattern(6))
 _KW_BY_FIRST = {}
 for _k0 in _KEYWORDS:
     _KW_BY_FIRST.setdefault(_k0[0], []).append(_k0)
@@ -5155,8 +5194,46 @@ _CLAIM_COMPACT = (
     "unlockallnow", "goldpleaseplace", "goldpelaseplace")
 _CLAIM_COMPACT = _CLAIM_COMPACT + tuple(_V13_CLAIM) + tuple(_V14_CLAIM) + tuple(_V15_CLAIM) + tuple(_V16_CLAIM) + tuple(_V17_CLAIM) + tuple(_V18_CLAIM) + tuple(_V19_CLAIM) + tuple(_V20_CLAIM) + tuple(_V21_CLAIM) + tuple(_V22_CLAIM) + tuple(_V23_CLAIM) + tuple(_V24_CLAIM) + tuple(_V29_CLAIM) + tuple(_V30_CLAIM) + tuple(_V31_CLAIM) + tuple(_V33_CLAIM) + tuple(_V34_CLAIM) + tuple(_V35_CLAIM) + tuple(_V36_CLAIM) + tuple(_V37_CLAIM) + tuple(_V38_CLAIM) + tuple(_V39_CLAIM) + tuple(_V40_CLAIM) + tuple(_V41_CLAIM) + tuple(_V42_CLAIM) + tuple(_V43_CLAIM) + tuple(_V44_CLAIM) + tuple(_V45_CLAIM) + tuple(_V46_CLAIM) + tuple(_V47_CLAIM) + tuple(_V48_CLAIM) + tuple(_V49_CLAIM) + tuple(_V50_CLAIM) + tuple(_V51_CLAIM) + tuple(_V53_CLAIM) + tuple(_V54_CLAIM) + tuple(_V55_CLAIM) + tuple(_V56_CLAIM) + tuple(_V57_CLAIM) + tuple(_V58_CLAIM) + tuple(_V59_CLAIM) + tuple(_V60_CLAIM) + tuple(_V61_CLAIM) + tuple(_V62_CLAIM) + tuple(_V63_CLAIM) + tuple(_V64_CLAIM) + tuple(_V65_CLAIM) + tuple(_V66_CLAIM) + tuple(_V67_CLAIM) + tuple(_V68_CLAIM) + tuple(_V69_CLAIM) + tuple(_V70_CLAIM) + tuple(_V72_CLAIM) + tuple(_V73_CLAIM) + tuple(_V74_CLAIM) + tuple(_V75_CLAIM) + tuple(_V76_CLAIM) + tuple(_V77_CLAIM) + tuple(_V78_CLAIM) + tuple(_V79_CLAIM) + tuple(_V80_CLAIM) + tuple(_V81_CLAIM) + tuple(_V82_CLAIM) + tuple(_V53_CLAIM) + tuple(_V54_CLAIM) + tuple(_V55_CLAIM) + tuple(_V56_CLAIM) + tuple(_V57_CLAIM) + tuple(_V58_CLAIM) + tuple(_V59_CLAIM) + tuple(_V60_CLAIM) + tuple(_V61_CLAIM) + tuple(_V62_CLAIM) + tuple(_V63_CLAIM) + tuple(_V64_CLAIM) + tuple(_V65_CLAIM) + tuple(_V66_CLAIM) + tuple(_V67_CLAIM) + tuple(_V68_CLAIM) + tuple(_V69_CLAIM) + tuple(_V70_CLAIM) + tuple(_V72_CLAIM) + tuple(_V73_CLAIM) + tuple(_V74_CLAIM) + tuple(_V75_CLAIM) + tuple(_V76_CLAIM) + tuple(_V77_CLAIM) + tuple(_V78_CLAIM) + tuple(_V79_CLAIM) + tuple(_V80_CLAIM) + tuple(_V81_CLAIM) + tuple(_V82_CLAIM)
 _CLAIM_SET = frozenset(_CLAIM_COMPACT)
-_CLAIM_RE = re.compile("|".join(sorted(
-    (re.escape(c) for c in _CLAIM_COMPACT), key=len, reverse=True)))
+# fix103: the 446k-entry alternation (221k unique; v53-v82 were
+# appended twice) cost ~40s to compile at import and ~53s on
+# first lazy use. Exact substring semantics via a lazily built
+# 10-char prefix index instead: a claim matches iff it occurs
+# in the value, identical to the old _CLAIM_RE.search truthiness
+# (all call sites are boolean). Short claims (<10) are checked
+# by direct substring membership.
+class _ClaimSearch:
+    __slots__ = ("_by_prefix", "_short")
+
+    def __init__(self):
+        self._by_prefix = None
+        self._short = None
+
+    def _build(self):
+        by_prefix = {}
+        short = set()
+        for c in set(_CLAIM_COMPACT):
+            if len(c) < 10:
+                short.add(c)
+            else:
+                by_prefix.setdefault(c[:10], []).append(c)
+        self._by_prefix = by_prefix
+        self._short = short
+
+    def search(self, value):
+        if self._by_prefix is None:
+            self._build()
+        for c in self._short:
+            if c in value:
+                return True
+        by_prefix = self._by_prefix
+        for i in range(len(value) - 9):
+            lst = by_prefix.get(value[i:i + 10])
+            if lst and any(value.startswith(c, i) for c in lst):
+                return True
+        return None
+
+
+_CLAIM_RE = _ClaimSearch()
 
 
 _CLAIM_CACHE = {}
