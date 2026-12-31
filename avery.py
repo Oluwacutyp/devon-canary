@@ -606,7 +606,7 @@ def _norm(s):
     if isinstance(s, str) and s in _NORM_CACHE:
         return _NORM_CACHE[s]
     r = _norm_inner(s)
-    if isinstance(s, str) and len(_NORM_CACHE) < 4000:
+    if isinstance(s, str) and len(_NORM_CACHE) < 262144:  # fix106: 4000 cap thrashed at import; still bounded
         _NORM_CACHE[s] = r
     return r
 def _norm_inner(s):
@@ -633,7 +633,7 @@ def _squash(s):
     if isinstance(s, str) and s in _SQ_CACHE:
         return _SQ_CACHE[s]
     r = re.sub(r"[^a-z0-9]", "", _fold(s, leet=True))
-    if isinstance(s, str) and len(_SQ_CACHE) < 4000:
+    if isinstance(s, str) and len(_SQ_CACHE) < 262144:  # fix106: see _norm cap note
         _SQ_CACHE[s] = r
     return r
 
@@ -718,6 +718,12 @@ _LEGIT_VOCAB |= {'compare','handles','blades','soil','spring','we'} | {'gestures
 _STEM_SET = set(_STEMS_SQ)
 _f105_enc_seen = set()
 _f105_enc_out = set()
+_F106_SHIFT_TABLES = tuple(str.maketrans(
+    "abcdefghijklmnopqrstuvwxyz",
+    "abcdefghijklmnopqrstuvwxyz"[s:] + "abcdefghijklmnopqrstuvwxyz"[:s])
+    for s in range(1, 26))
+_F106_ATBASH_TABLE = str.maketrans(
+    "abcdefghijklmnopqrstuvwxyz", "zyxwvutsrqponmlkjihgfedcba")
 def _enc_variants():
     # fix105: layers below call this ~73 times as _STEM_SET grows;
     # recomputing every stem's 26 shifts each time cost ~45s of
@@ -730,6 +736,16 @@ def _enc_variants():
         _f105_enc_out = set()
     for st in _STEM_SET - _f105_enc_seen:
         if not st.isalpha():
+            continue
+        # fix106: per-char chr/ord genexpr + a fresh maketrans per
+        # stem dominated the residual import. Precomputed translate
+        # tables are byte-identical for ascii-lowercase stems (the
+        # only shape the chr arithmetic was correct for); other
+        # shapes keep the original path exactly.
+        if st.isascii() and st.islower():
+            for _tbl in _F106_SHIFT_TABLES:
+                _f105_enc_out.add(st.translate(_tbl))
+            _f105_enc_out.add(st.translate(_F106_ATBASH_TABLE))
             continue
         for shift in range(1, 26):
             _f105_enc_out.add("".join(chr((ord(c)-97+shift)%26+97) for c in st))

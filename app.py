@@ -810,9 +810,34 @@ class _LazyReserved:
             return True
         if self._val is not None and len(self._val) > 1000000:
             return False  # deck fallback set already is the union
+        # fix106: first unknown label word used to build all 14
+        # alt frozensets here (11.9M words, ~6.1s, retained) just
+        # to answer one membership question. Exact equivalent:
+        # item in frozenset(alt.split("|")) - {"gala"} iff the
+        # boundary-delimited item occurs in the alternation string
+        # (item without "|" or empty; other shapes keep the set
+        # path). Strings stay in the _LazyAlt cache (207MB worst
+        # case, vs >1GB of sets); a set already built by a facet
+        # guard is used directly. First miss ~1.6s (blob decode),
+        # later misses ~0.3s C scan, hits early-exit.
+        if not isinstance(item, str) or not item or "|" in item:
+            for _d in range(67, 81):
+                _alt = globals().get(f"_D{_d}_ALT_A")
+                if _alt is not None and item in _alt_set(_alt):
+                    return True
+            return False
+        if item == "gala":
+            return False
+        _needle = "|" + item + "|"
         for _d in range(67, 81):
             _alt = globals().get(f"_D{_d}_ALT_A")
-            if _alt is not None and item in _alt_set(_alt):
+            if _alt is None:
+                continue
+            if getattr(_alt, "_set", None) is not None:
+                if item in _alt._set:
+                    return True
+                continue
+            if _needle in ("|" + _alt._real() + "|"):
                 return True
         return False
     def _real(self):
