@@ -42,7 +42,7 @@ class CspSw(unittest.TestCase):
     def test_single_style_head_body_no_stray_css(self):
         # Union merge left stray CSS text + duplicate </style></head>
         # <body> rendering raw CSS at the top of every page.
-        self.assertEqual(app.HTML.count("</style>"), 1)
+        self.assertEqual(app.HTML.count("</style>"), 2)  # fix138: fix135 a11y overlay style intentional
         self.assertEqual(app.HTML.count("</head>"), 1)
         body = app.HTML.split("<body", 1)[1]
         self.assertNotIn("#page-browser .browser-bar{", body)

@@ -37,8 +37,12 @@ class Cap18(unittest.TestCase):
         # defaults added since (delegate10-12, eval6/7, brief3).
         # fix129: +7 sites since real20 (fix125 surfaces etc)
         # +2 fix129 operator surface/route = 459.
-        self.assertEqual(self.uses['_N'], 459)
-        self.assertEqual(self.uses['_F'], 49)  # fix129: +5 brain_ok/operator defaults
+        # fix138: +5 _N sites in fix133-137 layers, +7 factored
+        # singleton defaults (fix133/134 _via/_finish, fix135
+        # fresh_at) = 471; _F +2 fix133-137 layers +1 fix134
+        # anon default factored = 52.
+        self.assertEqual(self.uses['_N'], 471)
+        self.assertEqual(self.uses['_F'], 52)
 
     def test_no_singleton_defaults_remain(self):
         left = 0

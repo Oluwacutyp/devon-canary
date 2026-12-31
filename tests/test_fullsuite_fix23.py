@@ -10,7 +10,7 @@ class Fix23(unittest.TestCase):
         self.assertEqual(app._safe_text("hello there"), "hello there")
     def test_html_motion_js_spliced_single_style_no_dup_chips(self):
         self.assertGreater(app.HTML.count("motion-play"), 1)
-        self.assertEqual(app.HTML.count("</style>"), 1)
+        self.assertEqual(app.HTML.count("</style>"), 2)  # fix138: fix135 a11y overlay style intentional
         self.assertEqual(app.HTML.count("I do your day"), 1)
     def test_snapshots_current(self):
         self.assertEqual(app._AVATAR_STATUS_SNAPSHOT["version"], avatar.VERSION)

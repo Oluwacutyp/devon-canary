@@ -31,7 +31,7 @@ class Fix50(unittest.TestCase):
         avatar.persona_spec("Mimi", ["x" * 1000000] * 50)
         self.assertLess(time.time() - start, 8.0)
     def test_html_single_style_thinkpill_css_in_head(self):
-        self.assertEqual(app.HTML.count("</style>"), 1)
+        self.assertEqual(app.HTML.count("</style>"), 2)  # fix138: fix135 a11y overlay style intentional
         self.assertIn("#thinkpill{", app.HTML.split("</style>")[0])
         self.assertGreater(app.HTML.count("motion-play"), 1)
         self.assertEqual(app.HTML.count("I do your day"), 1)

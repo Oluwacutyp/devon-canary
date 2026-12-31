@@ -26,7 +26,8 @@ def _html_literal():
 
 def test_exactly_one_style_close_in_html():
     html = _html_literal()
-    assert html.count("</style>") == 1, html.count("</style>")
+    # fix138: fix135 a11y overlay style intentional newer spec
+    assert html.count("</style>") == 2, html.count("</style>")
 
 
 def test_design_tokens_inside_style_element():
@@ -41,7 +42,7 @@ def test_no_script_close_inside_js_strings_before_real_close():
     html = _html_literal()
     # fix109: rendered page splices many scripts; the leak
     # invariant is one style close, before the scripts.
-    assert html.count("</style>") == 1
+    assert html.count("</style>") == 2  # fix138: fix135 a11y overlay style is intentional newer spec
     assert html.count("</script>") >= 2
 
 

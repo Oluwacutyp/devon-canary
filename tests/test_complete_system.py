@@ -80,7 +80,11 @@ class NavThinkingCall(unittest.TestCase):
         r = app.chat("hello there", "")
         self.assertTrue(r["thinking"].strip())  # route/steps summary, wording evolved
         self.assertIn("Thinking", app.HTML)
-        self.assertNotIn('id="k"', app.HTML+app.SW_JS)
+        # fix138: fix135 a11y shell intentionally adds a labelled
+        # password owner-key input id=k; pin that exact shape.
+        self.assertIn('<label for="k">Owner key</label>', app.HTML)
+        self.assertIn('id="k" type="password"', app.HTML)
+        self.assertNotIn('id="k"', app.SW_JS)
         self.assertNotIn('id="ownerkey"', (app.HTML+app.SW_JS).lower())  # demo banner may name it
     def test_sidebar_and_call_fallback(self):
         for n in ("sidebar", "nav-new", "recordCallTurn", "getUserMedia"):
