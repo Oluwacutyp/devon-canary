@@ -1644,3 +1644,19 @@ only with a final pixel screenshot + engine receipt hash saved
 as a `browser-delegate-proof` artifact and folded into
 `proof_ref`. Engine unavailable, confirm gate, or missing
 screenshot fail named — never fake-done. Landed ≠ live.
+
+## merlin-challenge7 — delete _CORE75/_MULTI76 phrase tables
+
+Next delete-bytes generation after merlin-challenge6: the `_CORE75`
+(210 entries incl. update) and `_MULTI76` (35 entries) greeting phrase
+tables are deleted. Generic replacements in `honesty.py`: descriptive
+shore places resolve through `anchor_zone`/`qualified_zone`,
+two-segment descriptive phrases through `multi_anchor_zones` (whatever
+connector joins them), accented places fold to registry spelling via
+`exact_zone`, and local-time vocative tails via `local_time_tail`.
+A descriptive place already resolved to one specific zone no longer
+also carries a trailing bare-country ambiguity tail; bare-country
+and wrong-tail asks are unchanged.
+Parity over every deleted entry plus unseen phrases is in the lane
+report; tests: `tests/test_honesty7.py`. Landed != live;
+billing_blocked, no card.
