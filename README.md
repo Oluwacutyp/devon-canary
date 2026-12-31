@@ -1886,3 +1886,28 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty12.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier-eval3: owner-pinned expected assertions
+
+Eval2 graded recorded replies structurally, so a fluent but
+wrong answer still passed. The owner can now pin expected
+assertions keyed by the normalised prompt hash — the prompt
+text itself is never stored — via
+`frontier_eval_pin(me, prompt, assertions)` or chat
+`pin eval: <prompt> => contains: <text>; not contains: <text>`
+(also `pin last reply: contains: <text>`, `unpin eval <id>`,
+`pinned evals`, `run pinned evals`). Ops: contains /
+not_contains / equals / starts_with / ends_with
+(case/punctuation-insensitive), tool, min_words, max_words.
+Every recorded reply to a pinned prompt must satisfy every
+assertion; a pin with no matching recorded turn is
+`insufficient`, never pass; secret-shaped or malformed pins are
+refused/forged pins fail the `pinned-evals` aggregate and are
+dropped by `_sanitize_me` (eval state is now in `_blank`, so
+pins/regressions/summaries persist). Expected values and reply
+text never enter a case, verdict, regression, brief or chat
+reply — failures name pin id + assertion index/op only. The
+suite folds in the aggregate + failing/unmatched pin cases,
+`frontier_eval_run` keeps deduped regressions and stores a
+sanitised `eval_pinned` summary that brief/status surface.
+Local grading only — landed ≠ live.

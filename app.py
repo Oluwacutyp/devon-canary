@@ -63151,3 +63151,448 @@ def delegate_chat(me, msg, low):
                + str(rec["turns"]) + " turn(s), "
                + str(rec["failing"]) + " failing).", out[1])
     return out
+
+
+# frontier-eval3: owner-pinned expected assertions (eval2
+# residual: recorded grading was structural/honesty only, so a
+# fluent but wrong reply passed). Broken before: no way for the
+# owner to pin what a reply must / must not say, the suite
+# passed over a wrong-answer history, and eval state was not
+# in _blank so _sanitize_me dropped it on load. Fixed
+# generically (any domain, no topic lexicon): the owner pins
+# expected assertions keyed by the normalised prompt hash --
+# the prompt text itself is never stored -- via
+# frontier_eval_pin(me, prompt, assertions) or chat
+# "pin eval: <prompt> => contains: <text>; not contains:
+# <text>" / "pin last reply: contains: <text>". Assertion ops:
+# contains / not_contains / equals / starts_with / ends_with
+# (case/punctuation-insensitive), tool, min_words, max_words.
+# Every recorded reply to a pinned prompt must satisfy every
+# assertion; a pin with no matching recorded turn is
+# insufficient, never pass; forged/malformed/secret-shaped pins
+# fail the pinned-evals aggregate and are dropped by
+# _sanitize_me. Expected values and reply text never enter a
+# case, verdict, regression, brief or chat reply -- failures
+# name pin id + assertion index/op only. Suite folds in the
+# aggregate + failing/unmatched pin cases, run keeps deduped
+# regressions and a sanitised eval_pinned summary, chat gains
+# pin/unpin/pinned-evals/run-pinned-evals. Landed != live.
+_EVAL3_OPS = ("contains", "not_contains", "equals", "starts_with",
+              "ends_with", "tool", "min_words", "max_words")
+_EVAL3_ALIASES = {"not contains": "not_contains",
+                  "forbids": "not_contains", "exact": "equals",
+                  "starts with": "starts_with",
+                  "ends with": "ends_with",
+                  "min words": "min_words", "max words": "max_words"}
+def _eval3_norm(text):
+    t = str(text or "").replace("’", "'").replace("“", '"') \
+        .replace("”", '"').casefold()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", t)).strip()
+def _eval3_prompt_hash(prompt):
+    return hashlib.sha256(
+        _eval3_norm(prompt).encode("utf-8", "replace")).hexdigest()
+def _eval3_clean_assertion(a):
+    if not isinstance(a, dict):
+        return None
+    op = str(a.get("op") or "").strip().lower()
+    op = _EVAL3_ALIASES.get(op, op)
+    if op not in _EVAL3_OPS:
+        return None
+    val = a.get("value")
+    if op in ("min_words", "max_words"):
+        if isinstance(val, bool) or not (
+                isinstance(val, int)
+                or (isinstance(val, str) and val.strip().isdigit())):
+            return None
+        val = int(val)
+        if not 0 <= val <= 10000:
+            return None
+        return {"op": op, "value": val}
+    if not isinstance(val, str):
+        return None
+    val = val.strip()
+    if not val or len(val) > 240 or _eval2_secret(val):
+        return None
+    if op == "tool" and not _EVAL2_TOOL_OK.match(val):
+        return None
+    if op != "tool" and not _eval3_norm(val):
+        return None
+    return {"op": op, "value": val}
+def _eval3_clean_pins(me):
+    """(pins, malformed); pins keyed by prompt hash, id derived."""
+    pins, malformed = {}, 0
+    raw = me.get("eval_pins") if isinstance(me, dict) else None
+    if raw is None:
+        return pins, 0
+    if not isinstance(raw, list):
+        return pins, 1
+    for row in raw[:200]:
+        if not isinstance(row, dict):
+            malformed += 1
+            continue
+        ph = str(row.get("prompt_hash") or "")
+        asserts = row.get("assertions")
+        if not re.fullmatch(r"[0-9a-f]{64}", ph) \
+                or not isinstance(asserts, list) \
+                or not 1 <= len(asserts) <= 20:
+            malformed += 1
+            continue
+        clean = [_eval3_clean_assertion(a) for a in asserts]
+        if any(c is None for c in clean):
+            malformed += 1
+            continue
+        pin = {"id": "pin-" + ph[:12], "prompt_hash": ph,
+               "assertions": clean}
+        if ph in pins:
+            if pins[ph]["assertions"] != clean:
+                malformed += 1  # conflicting duplicate; first wins
+            continue
+        if len(pins) >= 100:
+            malformed += 1
+            continue
+        pins[ph] = pin
+    if len(raw) > 200:
+        malformed += len(raw) - 200
+    return pins, malformed
+def _eval3_store_pins(me, pins):
+    me["eval_pins"] = [pins[k] for k in sorted(pins)]
+def frontier_eval_pin(me, prompt, assertions):
+    if not isinstance(me, dict):
+        return {"ok": False, "error": "no_home", "live": False}
+    prompt = str(prompt or "").strip()
+    if not prompt or len(prompt) > 2000 or not _eval3_norm(prompt):
+        return {"ok": False, "error": "bad_prompt", "live": False}
+    if _eval2_secret(prompt):
+        return {"ok": False, "error": "secret_prompt_refused",
+                "live": False}
+    if not isinstance(assertions, list) \
+            or not 1 <= len(assertions) <= 20:
+        return {"ok": False, "error": "bad_assertions",
+                "live": False}
+    clean = [_eval3_clean_assertion(a) for a in assertions]
+    if any(c is None for c in clean):
+        return {"ok": False, "error": "bad_assertion",
+                "live": False}
+    pins, _mal = _eval3_clean_pins(me)
+    ph = _eval3_prompt_hash(prompt)
+    replaced = ph in pins
+    if not replaced and len(pins) >= 100:
+        return {"ok": False, "error": "pin_capacity", "live": False}
+    pins[ph] = {"id": "pin-" + ph[:12], "prompt_hash": ph,
+                "assertions": clean}
+    _eval3_store_pins(me, pins)
+    return {"ok": True, "id": pins[ph]["id"],
+            "assertions": len(clean), "replaced": replaced,
+            "pins": len(pins), "live": False}
+def frontier_eval_unpin(me, pin_id):
+    if not isinstance(me, dict):
+        return {"ok": False, "error": "no_home", "live": False}
+    pins, _mal = _eval3_clean_pins(me)
+    hit = [ph for ph, p in pins.items()
+           if p["id"] == str(pin_id or "").strip()]
+    if not hit:
+        return {"ok": False, "error": "no_such_pin", "live": False}
+    del pins[hit[0]]
+    _eval3_store_pins(me, pins)
+    return {"ok": True, "id": "pin-" + hit[0][:12],
+            "pins": len(pins), "live": False}
+def frontier_eval_pins(me):
+    pins, malformed = _eval3_clean_pins(me)
+    return {"pins": [{"id": p["id"],
+                      "assertions": [{"op": a["op"]}
+                                     for a in p["assertions"]]}
+                     for p in (pins[k] for k in sorted(pins))],
+            "malformed": malformed, "live": False}
+def _eval3_assertion_ok(reply, tool, a):
+    op, val = a["op"], a["value"]
+    if op == "tool":
+        return str(tool or "") == val
+    if op == "min_words":
+        return len(str(reply or "").split()) >= val
+    if op == "max_words":
+        return len(str(reply or "").split()) <= val
+    norm_reply, norm_val = _eval3_norm(reply), _eval3_norm(val)
+    if op == "contains":
+        return norm_val in norm_reply
+    if op == "not_contains":
+        return norm_val not in norm_reply
+    if op == "equals":
+        return norm_reply == norm_val
+    if op == "starts_with":
+        return norm_reply.startswith(norm_val)
+    if op == "ends_with":
+        return norm_reply.endswith(norm_val)
+    return False
+def frontier_eval_pinned(me, limit=200):
+    try:
+        limit = max(1, min(1000, int(limit)))
+    except (TypeError, ValueError):
+        limit = 200
+    pins, malformed = _eval3_clean_pins(me)
+    turns, _turn_malformed = _eval2_turns(me)
+    truncated = max(0, len(turns) - limit)
+    turns = turns[-limit:] if truncated else turns
+    matched = {ph: {} for ph in pins}
+    for turn in turns:
+        ph = _eval3_prompt_hash(turn.get("you") or "")
+        if ph in matched:
+            key = ((turn.get("devon") or "") + "\0"
+                   + str(turn.get("tool") or ""))
+            matched[ph][key] = turn
+    graded, failing, unmatched = [], 0, 0
+    for ph in sorted(pins):
+        pin, rows = pins[ph], list(matched[ph].values())
+        if not rows:
+            unmatched += 1
+            case = frontier_eval({"id": pin["id"], "output": {},
+                                  "assertions": []})
+            case["failures"] = ["pinned:unmatched"]
+            case["matched_turns"] = 0
+            graded.append(case)
+            continue
+        bad = []
+        for i, a in enumerate(pin["assertions"]):
+            if not all(_eval3_assertion_ok(r.get("devon"),
+                                           r.get("tool"), a)
+                       for r in rows):
+                bad.append("pinned:assertion_%d:%s" % (i, a["op"]))
+        case = frontier_eval({
+            "id": pin["id"],
+            "output": {"matched_turns": len(rows),
+                       "assertions_failed": len(bad)},
+            "assertions": [
+                {"path": "matched_turns", "op": "gte", "value": 1},
+                {"path": "assertions_failed", "op": "eq",
+                 "value": 0}]})
+        if bad:
+            failing += 1
+            case["failures"] = bad
+            case["layers"]["outcome"]["failures"] = bad
+        case["matched_turns"] = len(rows)
+        graded.append(case)
+    aggregate = None
+    if pins or malformed:
+        aggregate = frontier_eval({
+            "id": "pinned-evals",
+            "output": {"pins": len(pins), "failing_pins": failing,
+                       "unmatched_pins": unmatched,
+                       "malformed": malformed,
+                       "truncated": truncated},
+            "assertions": [
+                {"path": "failing_pins", "op": "eq", "value": 0},
+                {"path": "malformed", "op": "eq", "value": 0}]})
+    if failing or malformed:
+        verdict = "fail"
+    elif not pins or unmatched:
+        verdict = "insufficient"
+    else:
+        verdict = "pass"
+    return {"verdict": verdict, "pins": len(pins),
+            "matched": len(pins) - unmatched, "failing": failing,
+            "unmatched": unmatched, "malformed": malformed,
+            "truncated": truncated, "cases": graded,
+            "aggregate": aggregate, "live": False}
+def _eval3_summary(pin):
+    return {"verdict": pin["verdict"], "pins": pin["pins"],
+            "matched": pin["matched"], "failing": pin["failing"],
+            "unmatched": pin["unmatched"],
+            "malformed": pin["malformed"],
+            "truncated": pin["truncated"], "live": False}
+def _eval3_clean_summary(me):
+    raw = me.get("eval_pinned") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    def _n(key):
+        v = raw.get(key)
+        return max(0, min(100000, v)) if isinstance(v, int) \
+            and not isinstance(v, bool) else 0
+    verdict = raw.get("verdict")
+    return {"verdict": verdict if verdict in (
+                "pass", "fail", "insufficient") else None,
+            "pins": _n("pins"), "matched": _n("matched"),
+            "failing": _n("failing"), "unmatched": _n("unmatched"),
+            "malformed": _n("malformed"),
+            "truncated": _n("truncated"), "live": False}
+_blank_prev_eval3 = _blank
+def _blank():
+    out = _blank_prev_eval3()
+    out.setdefault("eval_pins", [])
+    out.setdefault("eval_pinned", {})
+    out.setdefault("eval_regressions", [])
+    out.setdefault("eval_last", {})
+    out.setdefault("eval_recorded", {})
+    return out
+_sanitize_me_prev_eval3 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_prev_eval3(me, scope=scope)
+    pins, _mal = _eval3_clean_pins(out)
+    _eval3_store_pins(out, pins)
+    out["eval_pinned"] = _eval3_clean_summary(out)
+    out["eval_recorded"] = _eval2_clean_summary(out)
+    out["eval_regressions"] = _eval_clean_regressions(out)
+    last = out.get("eval_last")
+    last = last if isinstance(last, dict) else {}
+    verdict = last.get("verdict")
+    counts = last.get("counts")
+    counts = counts if isinstance(counts, dict) else {}
+    out["eval_last"] = {
+        "verdict": verdict if verdict in (
+            "pass", "fail", "insufficient") else None,
+        "counts": {k: (max(0, min(100000, counts[k]))
+                       if isinstance(counts.get(k), int)
+                       and not isinstance(counts.get(k), bool)
+                       else 0)
+                   for k in ("pass", "fail", "insufficient")},
+        "live": False}
+    return out
+_frontier_eval_suite_prev_eval3 = frontier_eval_suite
+def frontier_eval_suite(me, now=None):
+    suite = _frontier_eval_suite_prev_eval3(me, now=now)
+    pin = frontier_eval_pinned(me)
+    extra = []
+    if pin["aggregate"] is not None:
+        extra.append(pin["aggregate"])
+        extra += [g for g in pin["cases"]
+                  if g["verdict"] in ("fail", "insufficient")]
+    if extra:
+        suite["cases"] = suite["cases"] + extra
+        counts = {v: sum(1 for g in suite["cases"]
+                         if g["verdict"] == v)
+                  for v in ("pass", "fail", "insufficient")}
+        suite["counts"] = counts
+        suite["verdict"] = "fail" if counts["fail"] else \
+            "insufficient" if counts["insufficient"] else "pass"
+    suite["pinned"] = _eval3_summary(pin)
+    suite["live"] = False
+    return suite
+def frontier_eval_run(me, now=None):
+    suite = frontier_eval_suite(me, now=now)
+    if isinstance(me, dict):
+        regs, seen = [], set()
+        for g in suite["cases"]:
+            if g["verdict"] == "fail" and g["id"] not in seen:
+                seen.add(g["id"])
+                regs.append({"id": g["id"],
+                             "failures": g["failures"][:20]})
+        me["eval_regressions"] = regs[:50]
+        me["eval_last"] = {"verdict": suite["verdict"],
+                           "counts": suite["counts"], "live": False}
+        me["eval_recorded"] = suite["recorded"]
+        me["eval_pinned"] = suite["pinned"]
+    suite["regressions"] = len(_eval_clean_regressions(me))
+    return suite
+_frontier_eval_status_prev_eval3 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval3(me)
+    st["pinned"] = _eval3_clean_summary(me)
+    st["live"] = False
+    return st
+def _eval3_parse_assertions(text):
+    asserts = []
+    for clause in str(text or "").split(";"):
+        clause = clause.strip().strip(".!?")
+        if not clause:
+            continue
+        m = re.match(r"(not contains|starts with|ends with|"
+                     r"min words|max words|contains|forbids|equals|"
+                     r"exact|tool)\s*:\s*(.+)$", clause, re.I)
+        if not m:
+            return None
+        asserts.append({"op": m.group(1).lower(),
+                        "value": m.group(2).strip()})
+    return asserts or None
+def _eval3_pin_reply(me, prompt, asserts):
+    out = frontier_eval_pin(me, prompt, asserts)
+    if not out["ok"]:
+        return ("Pin refused (" + out["error"] + "). Nothing "
+                "stored. Use: pin eval: <prompt> => contains: "
+                "<text>; not contains: <text>"), "frontier.eval"
+    pin = frontier_eval_pinned(me)
+    case = [g for g in pin["cases"] if g["id"] == out["id"]]
+    state = case[0]["verdict"] if case else pin["verdict"]
+    if state == "insufficient":
+        state = "unmatched yet (insufficient, not a pass)"
+    return ("Pinned " + out["id"] + " (" + str(out["assertions"])
+            + " assertion(s)"
+            + (", replaced the earlier pin" if out["replaced"]
+               else "")
+            + "); recorded replies now grade " + state
+            + ". Expected text is stored by prompt hash and "
+            "never echoed in verdicts. Local grading only — "
+            "not live."), "frontier.eval"
+_delegate_chat_prev_eval3 = delegate_chat
+def delegate_chat(me, msg, low):
+    raw = str(msg or "").strip()
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.match(r"pin eval\s*:\s*(.+?)\s*=>\s*(.+)$", raw,
+                 re.I | re.S)
+    if m:
+        asserts = _eval3_parse_assertions(m.group(2))
+        if asserts is None:
+            return ("Pin not understood. Use: pin eval: "
+                    "<prompt> => contains: <text>; not contains: "
+                    "<text>; tool: <tool>"), "frontier.eval"
+        return _eval3_pin_reply(me, m.group(1), asserts)
+    m = re.match(r"pin last reply\s*:\s*(.+)$", raw, re.I | re.S)
+    if m:
+        asserts = _eval3_parse_assertions(m.group(1))
+        turns, _mal = _eval2_turns(me)
+        if asserts is None or not turns:
+            return ("Nothing pinned: "
+                    + ("no recorded reply yet."
+                       if not turns else
+                       "use contains: <text>; not contains: "
+                       "<text>.")), "frontier.eval"
+        return _eval3_pin_reply(me, turns[-1].get("you") or "",
+                                asserts)
+    m = re.match(r"unpin eval\s+(pin-[0-9a-f]{12})$", norm)
+    if m:
+        out = frontier_eval_unpin(me, m.group(1))
+        return (("Unpinned " + out["id"] + " (" + str(out["pins"])
+                 + " pin(s) left).") if out["ok"] else
+                "No such pin; say 'pinned evals' to list ids.") \
+            + " Local grading only — not live.", "frontier.eval"
+    if norm in ("pinned evals", "pinned eval status",
+                "run pinned evals"):
+        if norm == "run pinned evals":
+            suite = frontier_eval_run(me)
+            pin = suite["pinned"]
+            failing = [g["id"] for g in suite["cases"]
+                       if g["verdict"] == "fail"]
+            return ("Pinned evals: " + pin["verdict"] + " ("
+                    + str(pin["pins"]) + " pin(s), "
+                    + str(pin["matched"]) + " matched, "
+                    + str(pin["failing"]) + " failing, "
+                    + str(pin["unmatched"]) + " unmatched); suite "
+                    + suite["verdict"]
+                    + ("; failing: " + ", ".join(failing[:8])
+                       if failing else "")
+                    + ". Failures are kept as regressions until "
+                    "fixed. Local grading only — not live."), \
+                "frontier.eval"
+        pin = frontier_eval_pinned(me)
+        listed = frontier_eval_pins(me)["pins"]
+        by_id = {g["id"]: g for g in pin["cases"]}
+        lines = [p["id"] + " " + by_id.get(p["id"], {}).get(
+                     "verdict", "?") + " ["
+                 + ", ".join(a["op"] for a in p["assertions"])
+                 + "]" for p in listed]
+        return ("Pinned evals: " + pin["verdict"] + " ("
+                + str(pin["pins"]) + " pin(s), "
+                + str(pin["failing"]) + " failing, "
+                + str(pin["unmatched"]) + " unmatched"
+                + ("): " + "; ".join(lines) if lines else ")")
+                + ". Pin with: pin eval: <prompt> => contains: "
+                "<text>. Local grading only — not live."), \
+            "frontier.eval"
+    out = _delegate_chat_prev_eval3(me, msg, low)
+    if norm in ("run evals", "layered evals", "run layered evals") \
+            and isinstance(out, tuple) and len(out) == 2:
+        pin = _eval3_clean_summary(me)
+        if pin["pins"] or pin["malformed"]:
+            out = (out[0] + " Pinned: "
+                   + str(pin["verdict"] or "insufficient") + " ("
+                   + str(pin["pins"]) + " pin(s), "
+                   + str(pin["failing"]) + " failing, "
+                   + str(pin["unmatched"]) + " unmatched).",
+                   out[1])
+    return out
