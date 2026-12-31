@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v28"  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v29"  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -54,6 +54,19 @@ def exact_zone(place, anchors, qualified):
     for reg in (qualified or {}, anchors or {}):
         zone = reg.get(x)
         if isinstance(zone, str) and zone:
+            return ALIASES.get(zone, zone)
+    # merlin-challenge32: airport tail after a bare place with no
+    # anchor of its own ('hebron airport'): if every qualified
+    # registry key ending in that place ('halhul hebron') shares
+    # one zone, that is the place's zone. Mixed zones (london,
+    # cambridge) derive nothing and still ask/refuse.
+    if fold(place).strip(" .!?").endswith(" airport") and x:
+        zones = {zone for key, zone in (qualified or {}).items()
+                 if isinstance(key, str) and isinstance(zone, str)
+                 and fold(key).split()[-len(x.split()):] == x.split()
+                 and len(fold(key).split()) > len(x.split())}
+        if len(zones) == 1:
+            zone = zones.pop()
             return ALIASES.get(zone, zone)
     return ""
 
@@ -256,6 +269,17 @@ def qualified_zone(place, qualified):
             if folded == x:
                 zone = candidate
                 break
+    if (not isinstance(zone, str) or not zone) and _airport and x:
+        # merlin-challenge32: qualified airport tail -- bare place
+        # with no qualified key of its own ('hebron airport'):
+        # unique zone among qualified keys ending in that place
+        # ('halhul hebron') is its zone; mixed zones derive none.
+        zones = {z for key, z in (qualified or {}).items()
+                 if isinstance(key, str) and isinstance(z, str)
+                 and fold(key).split()[-len(x.split()):] == x.split()
+                 and len(fold(key).split()) > len(x.split())}
+        if len(zones) == 1:
+            zone = zones.pop()
     if not isinstance(zone, str) or not zone:
         return ""
     return ALIASES.get(zone, zone)
