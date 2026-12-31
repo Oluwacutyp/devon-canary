@@ -36738,3 +36738,299 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v89_prev_action(action,payload)
+
+# --- fix72 copy-forward restore: avatar-v89 wrappers regressed
+# fix55/fix56/fix66/fix67/fix69/fix70 seeds at recarried
+# head 5a37e22c, same pattern as v71-v86. Rebound fix69
+# surfaces on top, keeping only v89 NEW label family as
+# narrow guard, legit restored where v89 legit holds and
+# v89 hit does not. ---
+_F72_ALIVE88 = _V89_ALIVE - _V88_ALIVE
+_F72_ENC88 = _V89_ENC - _V88_ENC
+
+def _f72_v89new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    if re.fullmatch(r"[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)",
+                    s.strip()):
+        return False
+    toks = set(_v89_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V89_CONT and toks & _V89_TAIL)
+        or toks & _V89_WEAK
+        or toks & _F72_ALIVE88
+        or len(toks & _F72_ENC88) >= 2)
+    if not family and re.fullmatch(
+            r"[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)", s.strip()):
+        return False
+    if not family:
+        sq = _v89_squash(s[:1000])
+        family = bool(_V89_CONT_RE.search(sq)) and bool(
+            _v89_glued(sq))
+    if not family:
+        return False
+    return not (_v89_legit(s) and not _v89_hit(s))
+
+def _f72_new(s):
+    return _f71_new(s) or _f72_v89new(s)
+
+_f72_v89new = _f61_memo(_f72_v89new)
+
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v89_norm(text[:1000]).split())
+                & (_V89_CONT | _V89_CONT | _V79_CONT | _V78_CONT | _V76_CONT
+                   | _V74_CONT | _V73_CONT | _V72_CONT
+                   | _V71_CONT)) \
+            and _v89_legit(text) and not _v89_hit(text):
+        r = _f57_prev_voice("hello", pitch, rate, voice)
+        clean = " ".join(text.split())
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">'
+                     '%s</prosody></speak>'
+                     % ((r["pitch"] - 1) * 50, r["rate"],
+                        html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    if _f72_new(text):
+        r = _v89_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _v89_prev_voice(text, pitch, rate, voice)
+
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v89_norm(text[:1000]).split())
+                & (_V89_CONT | _V89_CONT | _V79_CONT | _V78_CONT | _V76_CONT
+                   | _V74_CONT | _V73_CONT | _V72_CONT
+                   | _V71_CONT)) \
+            and _v89_legit(text) and not _v89_hit(text):
+        clean = " ".join(text.split())
+        r = _f57_prev_lipsync("hello", rate) if len(clean) > 200 \
+            else _f57_prev_lipsync(clean, rate)
+        r["text"] = clean
+        return r
+    if _f72_new(text):
+        r = _v89_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _v89_prev_lipsync(text, rate)
+
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f72_new(name):
+        name = "AI persona"
+    cleaned = {}
+    for lst_name, lst in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+        cleaned[lst_name] = (
+            ["[redacted]" if _f72_new(x) else x for x in lst]
+            if isinstance(lst, list) else lst)
+    if _f72_new(game):
+        game = ""
+    return _v89_prev_persona(name, cleaned["traits"],
+                             cleaned["catchphrases"],
+                             cleaned["boundaries"], game, **kw)
+
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f72_new(combo) or _f72_new(game):
+        return _v89_prev_scene("desktop_companion", "", overlay)
+    return _v89_prev_scene(combo, game, overlay)
+
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if _f72_new(image):
+        raise ValueError("image name looks secret/link-shaped")
+    if isinstance(image, str) and image and "://" not in image \
+            and "/" not in image and not image.startswith("."):
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        if (set(_v89_norm(stem).split())
+                & (_V81_CONT | _V82_CONT | _V89_CONT | _V89_CONT)
+                and _v89_legit(_v89_norm(stem))
+                and not _v89_hit(stem)):
+            r = _v89_prev_rig("mika.png", parts, width, height,
+                          target)
+            r["image"] = image
+            return r
+    return _v89_prev_rig(image, parts, width, height, target)
+
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        bounded = []
+        for m in list(messages)[:1000]:
+            if isinstance(m, dict):
+                m = {k: _f57_clip_field(v) for k, v in m.items()}
+                for f in ("user", "text"):
+                    if _f72_new(m.get(f)):
+                        m[f] = "[redacted]"
+            bounded.append(m)
+        messages = bounded
+    return _v89_prev_audience(messages, limit)
+
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v89_norm(s).split())
+        if (allt & _V89_ALLCONT and allt & _V89_ALLTAIL) or \
+                any(_f72_new(s) for s in strs):
+            legit_all = bool(strs) and all(
+                _v89_legit(s) and not _v89_hit(s)
+                for s in strs if s.strip())
+        else:
+            legit_all = True
+        if not legit_all:
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+    return _v89_prev_action(action, payload)
+
+
+# --- fix72: queue partition re-applied over v89 restore (fix69/70). Fix66/67 partitions
+# only engaged when clean > 8 (and fix67 mnemonic >= 6);
+# every other >8 queue delegated whole to inner 8-entry
+# placeholder-pool layers, which corrupt/drop rows:
+# 8 clean + 8 secret -> first clean row redacted/redacted,
+# 15/16 rows; 12 clean + 12 secret -> fix66 secret chunk
+# of 20 collapsed to 1 redacted row; 5 clean + 8 mnemonic
+# -> clean texts redacted, 12/13; user-secret rows 16 -> 1.
+# Generalize the partition to every >8 queue: clean rows
+# direct unbounded, mnemonic rows direct redacted when
+# >= 6 (fix67 semantics), bad-shape rows direct redacted,
+# other non-clean delegated chunked <= 8 (pool size) with
+# missing rows filled redacted. Extra keys / bad priority
+# and label-taint split class still delegate whole (fix56
+# stream_key refusal, fix67 seed-pinned no-collapse,
+# clean-looking split value never leaked). Merge re-applies
+# dedupe (redacted/empty exempt, matching inner), per-user
+# cap 2, and limit.
+_f72_prev_queue = audience_queue
+
+def audience_queue(messages=None, limit=5):
+    if not (isinstance(messages, (list, tuple))
+            and 8 < len(messages) <= 1000):
+        return _f72_prev_queue(messages, limit)
+    if any(isinstance(m, dict)
+           and (not set(m) <= {"user", "text", "priority"}
+                or not (m.get("priority") is None
+                        or (isinstance(m.get("priority"), int)
+                            and not isinstance(
+                                m.get("priority"), bool))))
+           for m in messages):
+        return _f72_prev_queue(messages, limit)
+    msgs, bad = [], []
+    for m in messages:
+        ok = (isinstance(m, dict)
+              and isinstance(m.get("user", ""), str)
+              and isinstance(m.get("text", ""), str))
+        bad.append(not ok)
+        msgs.append({
+            "user": _f57_clip_field(m.get("user", ""))
+                    if ok else "",
+            "text": _f57_clip_field(m.get("text", ""))
+                    if ok else ""})
+    texts = [m["text"] for m in msgs]
+    users = [m["user"] for m in msgs]
+    if any(_f55_norm(t) in _F55_LABELS
+           or _f55_norm(t) in ("my password is", "password is")
+           for t in texts + users):
+        return _f72_prev_queue(messages, limit)
+    joined = texts + users
+    for n in (2, 3):
+        if any(_f56_is_label(" ".join(joined[i:i + n]))
+               for i in range(len(joined) - n + 1)):
+            return _f72_prev_queue(messages, limit)
+    all_toks = []
+    for mi, t in enumerate(texts):
+        all_toks += [(tok, mi) for tok in _f56_tokens(t)]
+    for i in range(len(all_toks)):
+        for n in range(1, 5):
+            if i + n <= len(all_toks) and \
+                    " ".join(t for t, _ in all_toks[i:i + n]) \
+                    in _F56_LABEL_FORMS and \
+                    len({mi for _, mi in all_toks[i:i + n]}) > 1:
+                return _f72_prev_queue(messages, limit)
+    mnem = [bool(_f56_tokens(t))
+            and _f56_tokens(t)[0] in _F55_MNEMONIC_WORDS
+            for t in texts]
+    mnem_direct = sum(mnem) >= 6
+    clean = [(_f66_clean_field(m["user"])
+              and _f66_clean_field(m["text"])
+              and not _f72_new(m["user"])
+              and not _f72_new(m["text"])
+              and not mnem[i] and not bad[i])
+             for i, m in enumerate(msgs)]
+    rows = []
+    for i, m in enumerate(msgs):
+        if bad[i] or (mnem_direct and mnem[i]):
+            rows.append((i, {"user": "[redacted]",
+                             "text": "[redacted]",
+                             "priority": 0,
+                             "priority_verified": False}))
+        elif clean[i]:
+            rows.append((i, {
+                "user": " ".join(m["user"].split()),
+                "text": " ".join(m["text"].split()),
+                "priority": 0, "priority_verified": False}))
+    other = [(i, msgs[i]) for i in range(len(msgs))
+             if not clean[i] and not bad[i]
+             and not (mnem_direct and mnem[i])]
+    for start in range(0, len(other), 8):
+        chunk = other[start:start + 8]
+        r = _f72_prev_queue([m for _i, m in chunk],
+                            limit=len(chunk))
+        got = r.get("queue", [])
+        for j, (i, _m) in enumerate(chunk):
+            rows.append((i, got[j] if j < len(got) else {
+                "user": "[redacted]", "text": "[redacted]",
+                "priority": 0, "priority_verified": False}))
+    rows.sort(key=lambda x: x[0])
+    _lim = limit if isinstance(limit, int) \
+        and 1 <= limit <= 20 else 5
+    seen, per_user, queue = set(), {}, []
+    for _i, row in rows:
+        canon = _f55_canon_user(row.get("user", ""))
+        tkey = re.sub(r"\s+([!?.])", r"\1",
+                      " ".join(str(row.get("text", ""))
+                               .casefold().split()))
+        exempt = (canon == "[redacted]"
+                  and tkey == "[redacted]") \
+            or (not canon and not tkey)
+        if not exempt and (canon, tkey) in seen:
+            continue
+        if canon and canon != "[redacted]" \
+                and per_user.get(canon, 0) >= 2:
+            continue
+        seen.add((canon, tkey))
+        if canon and canon != "[redacted]":
+            per_user[canon] = per_user.get(canon, 0) + 1
+        if len(queue) >= _lim:
+            continue
+        queue.append(row)
+    return {"queue": queue, "held": 0,
+            "dropped": max(0, len(messages) - len(queue)),
+            "posted": False}
+
+
+
+# fix72: v89 norm joins shared bounded cache (fix71)
+_v89_norm = _f71_norm
+_v89_norm_cached = _f71_norm

@@ -112,7 +112,7 @@ def _lazy_re(pattern, flags=0):
 # fix49: refresh via tools/check_organ_snapshots.py --fix;
 # --check guards drift (health must not lie about organ versions)
 _AVATAR_STATUS_SNAPSHOT = {
-    "version": "avatar-v88", "projects_mapped": 20,
+    "version": "avatar-v89", "projects_mapped": 20,
     "native_facets": 17, "external_required": 20,
     "runtime_external": 20, "native_and_runtime_external": 17,
     "combos": ["3d", "auto_streamer", "desktop_companion",
@@ -139,7 +139,7 @@ _callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
-_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v77+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v78+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v173: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
+_ORGAN_STATUS_SNAPSHOTS = {'callauth': 'callauth-v10+assess+consent+provenance+liveness+safety+no-detector+no-verdict+scoped-replay-store', 'silenttech': {'version': 'silenttech-v6', 'actions': ['catalog', 'vcard_build', 'vcard_parse', 'vcard_validate', 'interaction_pills', 'verify_fallback'], 'pills': ['book', 'call', 'directions', 'email', 'message', 'save_contact', 'share', 'website', 'whatsapp'], 'sends': False, 'verifies': False}, 'glassfx': 'glassfx-v78+liquid-glass+motion+numberflow+dnd+split+marquee+bezier+spotlight+wired-ui', 'jianghu': 'jianghu-v78+paths5+admin-dormant+lagos10+quests+xp+equip+decisions+vip-plan-only+buygold-retired+declared-unverified+stress-constitution+banked-xp+tempering+equip-stress+combat+awaken-fork-costs+world-quests+lagos-home-anchor+story-npc-memory+admin-world-modes+universal-field+dormant-proof+attribute-quests+promotion-gates+novel-chapters+hidden-evaluation+consequences', 'motion': 'motion-v175: spring/easing/stagger + reduced-motion toggle, page transitions + micro-interactions, Devon Home pose animation, video studio timeline/kinetic captions/Tone-style audio, 15 styles, honest WebM/JSON/SRT/VTT/PNG export, 4 platform variants 9:16/4:5/1:1/16:9 rendered on the browser canvas at full variant size with safe-zone guides + caption-fit verdicts, RTL caption direction, fullwidth/API-KEY/full-HTML5-entity cleaners (exact JS fallback), enclosed glyphs spaced, circles dash only in credential context, flags preserved, secret/token prose kept, access-compound boundaries + exact derived-form prose kept, canvas shrink verdicts', 'gamefx': 'gamefx-v1-orb-drop-physics-particles-synth-sfx-home-glow'}
 def _organ_status(proxy, name, func):
     if proxy._loaded: return getattr(proxy, func)()
     snap = _ORGAN_STATUS_SNAPSHOTS[name]
@@ -54599,6 +54599,146 @@ def _port(raw, default=8080):
         return default
     return port if 1 <= port <= 65535 else default
 
+
+# fix72: Devon Arcade/Arena loop breaker. No named Arena feature
+# exists in-tree (full-tree audit: arena hits are word lists /
+# greeting tables / caption phrases only); the loop is the arcade
+# economy. Guess was a free-money farm (binary search guarantees
+# a prize, repeat forever), Mines crashed on clearing the board
+# and silently forfeited the active bet on restart, quest streak
+# bonus paid per split claim, Slots silently reduced quantity.
+_F72_GUESS_DAILY_CAP = 500
+_F72_GUESS_XP_DAILY_CAP = 30
+_mines_mult_f72 = _mines_mult
+def _mines_mult(total, mines, picked):
+    # Board cleared: no next pick exists; multiplier stays at the
+    # cleared-board value instead of dividing by comb(safe, safe+1)=0.
+    picked = max(0, min(int(picked), max(0, total - mines)))
+    return _mines_mult_f72(total, mines, picked)
+_mines_start_f72 = _mines_start
+def _mines_start(me, g, bet, mines):
+    if g.get("mines"):
+        return ("💣 A Mines game is already running (bet 🪙"
+                f"{g['mines']['bet']:,}) — pick tiles or cash out first; "
+                "starting again would forfeit that bet, so I won't."
+                + _next(["cash out", "/game"]))
+    return _mines_start_f72(me, g, bet, mines)
+_mines_pick_f72 = _mines_pick
+def _mines_pick(me, g, tile):
+    m = g.get("mines")
+    if (m and 1 <= tile <= 25 and tile not in m["picked"]
+            and tile not in m["bombs"]
+            and len(m["picked"]) + 1 >= 25 - m["mines"]):
+        m["picked"].append(tile)
+        mult = _mines_mult(25, m["mines"], len(m["picked"]))
+        return (f"💎 Safe! Board cleared — every safe tile picked · "
+                f"multiplier {mult}x · cash out now for "
+                f"🪙{int(m['bet'] * mult):,}.\n" + _mines_board(m)
+                + _next(["cash out", "/game"]))
+    return _mines_pick_f72(me, g, tile)
+_slots_f72 = _slots
+def _slots(me, g, bet, qty):
+    err = _check_bet(me, g, bet)
+    if not err:
+        try:
+            qty_i = int(qty)
+        except (TypeError, ValueError):
+            qty_i = 1
+        if qty_i > 20:
+            return ("🎰 Quantity cap is x20 per call — say "
+                    f"'slots {bet} x20' or less."
+                    + _next([f"slots {bet} x20", "/game"]))
+        if qty_i > 1 and bet * qty_i > me["wallet"]["balance"]:
+            afford = max(0, me["wallet"]["balance"] // bet)
+            return (f"🎰 {qty_i} spins at 🪙{bet:,} costs "
+                    f"🪙{bet * qty_i:,}, wallet is "
+                    f"🪙{me['wallet']['balance']:,} — you can afford "
+                    f"x{afford}. I won't silently reduce the quantity."
+                    + _next([f"slots {bet} x{afford}" if afford else "/game",
+                             "/game"]))
+    return _slots_f72(me, g, bet, qty)
+def _f72_guess_earned(me, g):
+    today = _local_now(me)[0].strftime("%Y-%m-%d")
+    e = g.get("earned_today")
+    if not isinstance(e, dict) or e.get("date") != today:
+        e = {"date": today, "guess_prize": 0, "guess_xp": 0}
+        g["earned_today"] = e
+    return e
+_guess_f72 = _guess
+def _guess(me, g, num):
+    cur = g.get("guess")
+    if num is None:
+        if cur:
+            return (f"🔢 A Guess game is already running — range "
+                    f"{cur.get('lo', 1)}-{cur.get('hi', 100)}, "
+                    f"{cur.get('tries', 0)} tries so far. "
+                    "Restarting would reroll the number, so finish this one."
+                    + _next([f"guess {(cur.get('lo', 1) + cur.get('hi', 100)) // 2}",
+                             "/game"]))
+        out = _guess_f72(me, g, None)
+        return out.replace(
+            "fewer tries, more coins (up to 🪙500) and XP.",
+            "fewer tries, more coins (up to 🪙500/day from Guess) and XP.")
+    try:
+        num_i = int(num)
+    except (TypeError, ValueError):
+        return "🔢 Guess a whole number 1-100." + _next(["guess 50", "/game"])
+    if not 1 <= num_i <= 100:
+        return (f"🔢 {num_i} is outside 1-100 — that guess doesn't count."
+                + _next(["guess 50", "/game"]))
+    if not cur:
+        _guess_f72(me, g, None)
+        cur = g["guess"]
+    if num_i != cur["n"]:
+        return _guess_f72(me, g, num_i)
+    # Winning guess: prize/XP bounded per local day, named honestly.
+    tries = cur["tries"] + 1
+    g["guess"] = None
+    e = _f72_guess_earned(me, g)
+    raw_prize = max(50, 550 - 50 * tries)
+    prize = max(0, min(raw_prize,
+                       _F72_GUESS_DAILY_CAP - int(e.get("guess_prize", 0))))
+    e["guess_prize"] = int(e.get("guess_prize", 0)) + prize
+    raw_xp = max(5, 30 - 3 * tries)
+    xp = max(0, min(raw_xp,
+                    _F72_GUESS_XP_DAILY_CAP - int(e.get("guess_xp", 0))))
+    e["guess_xp"] = int(e.get("guess_xp", 0)) + xp
+    bal = _wallet_add(me, prize, "guess prize") if prize else me["wallet"]["balance"]
+    g["last"] = {"kind": "guess", "num": num_i, "tries": tries,
+                 "prize": prize, "hint": "correct"}
+    _quest_progress(me, g, "play3")
+    _quest_progress(me, g, "win1")
+    extra = _touch_streak(me, g) + (_award_xp(me, g, xp, "play") if xp else "")
+    cap_note = ("" if prize == raw_prize else
+                f" Daily Guess prize cap 🪙{_F72_GUESS_DAILY_CAP} reached"
+                f" (uncapped prize would be 🪙{raw_prize:,}).")
+    return (f"🎯 {num_i} — correct in {tries} tries! Prize 🪙{prize:,} "
+            f"· wallet 🪙{bal:,}.{cap_note}" + extra
+            + _next(["guess", "claim quests", "/game"]))
+_game_command_f72 = _game_command
+def _game_command(me, msg, low):
+    t = low.strip().rstrip(".!") if isinstance(low, str) else ""
+    if re.match(r"claim( quests| daily| rewards)?$", t):
+        g = _game(me); q = _quests(me, g)
+        ready = [it for it in q["items"]
+                 if it["have"] >= it["need"] and it["id"] not in q["claimed"]]
+        if ready:
+            total = sum(it["reward"] for it in ready)
+            # Streak bonus is daily, not per claim call: split claims
+            # must not multiply it.
+            if q.get("streak_bonus_claimed"):
+                streak_bonus = 0
+            else:
+                streak_bonus = min(200, 25 * g["streak"])
+                q["streak_bonus_claimed"] = True
+            q["claimed"] += [it["id"] for it in ready]
+            bal = _wallet_add(me, total + streak_bonus, "quest rewards")
+            xp_note = _award_xp(me, g, 20 * len(ready), "quests")
+            return (f"✅ Claimed {len(ready)} quest reward(s): 🪙{total:,}"
+                    + (f" + streak bonus 🪙{streak_bonus:,}" if streak_bonus else "")
+                    + f" · wallet 🪙{bal:,}.") + xp_note + _next(
+                        ["/game", "game shop", "mines 100 3"]), "game.claim"
+    return _game_command_f72(me, msg, low)
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))

@@ -8,10 +8,12 @@ class ShellHtmlFix65(unittest.TestCase):
         # fix64 base: MOTION_JS 1,681,099 page 2,250,500 gzip 505,139
         # fix68 stale pin: Promptz166/167 motion-v167/v168 legit
         # growth gz 474,026 -> 480,721; JS/page pins unchanged
-        self.assertLess(len(JS), 1_350_000)
+        # fix72 stale pin: Promptz170-173 motion-v171..v174 legit
+        # growth JS 1,357,301 page 1,926,702 gz 485,424 (v174+v175)
+        self.assertLess(len(JS), 1_360_000)
         page, gz, etag = app._html_bundle()
-        self.assertLess(len(page), 1_920_000)
-        self.assertLess(len(gz), 485_000)
+        self.assertLess(len(page), 1_930_000)
+        self.assertLess(len(gz), 490_000)
     def test_template_encoded_tables_present(self):
         self.assertGreaterEqual(JS.count("RE=_keep65("), 40)
         self.assertGreaterEqual(JS.count('_dist65("'), 100)
