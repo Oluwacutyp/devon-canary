@@ -2907,7 +2907,7 @@ def _blank():
                       "olecranon":[],"peregrinate":None,"frankalmoigns":[],"conchology":None,
                       "xiphoid":[],"galavant":None,"rules":[]},
             "settings":{"theme":"aurora","style":"balanced","voice":True,
-                        "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,
+                        "suggestions":True,"reduced_motion":False,"notifications":False,"proactive":False,"authority":"recommend",
                         "units":"metric","date_format":"dmy","time_format":"24h","week_start":"monday"},
             "coding":[],"design":[],"doors_receipts":[],"doors_undo":{},"receipts":[],"receipt_seq":0,"receipt_pruned_seqs":[],"receipt_pruned_sig":"","rules":[],"day":{"last_wake":"","wakes":0,"snapshot":{},"automation_wakes":0,"last_automation_wake":"","last_automation_seq":0,"last_automation_at":0,"automation_nonces":[]},"tools":[],"scope_id":"","design_prefs":{},"born":"","toolkit":{},"judge_events":[],"op_ids":[],"op_tombstones":[],"demo_reset_pending":"","seed_touched":False,"game":{}}
 _SECRET_RE = re.compile(r"(?i)(api[_-]?key|secret|password|passwd|token|private[_-]?key)"
@@ -16233,6 +16233,8 @@ def settings_action(action, session="", owner_key="", settings=None, profile=Non
             if k == "theme" and v in ("auto", "aurora", "light", "midnight"): cur[k] = v
             elif k == "style" and v in ("concise", "balanced", "detailed"): cur[k] = v
             elif k in ("voice", "suggestions", "reduced_motion", "notifications", "proactive"): cur[k] = bool(v)
+            elif k == "authority" and str(v).strip().lower() in ("observe", "recommend", "prepare", "execute", "delegate"): cur[k] = str(v).strip().lower()
+            elif k == "authority": raise ValueError("that authority level isn't recognised")
             elif k == "units" and v in ("metric", "imperial"): cur[k] = v
             elif k == "date_format" and v in ("dmy", "mdy", "ymd"): cur[k] = v
             elif k == "time_format" and v in ("24h", "12h"): cur[k] = v
@@ -34914,19 +34916,14 @@ def background_tick(force_watches=False):
                 if force_watches or now.timestamp() - last >= \
                         int(w.get("interval_min") or 60) * 60:
                     plan.append(("watch", scope, w))
-            st = me.get("settings") or {}
-            if st.get("proactive") and loc.hour >= 7 and \
-                    me.get("proactive_day") != loc.strftime("%Y-%m-%d"):
-                me["proactive_day"] = loc.strftime("%Y-%m-%d")
-                open_tasks = [t["text"] for t in me.get("tasks") or []
-                              if not t.get("done")][:3]
-                dues = [r["text"] for r in me.get("reminders") or []
-                        if str(r.get("due") or "")[:10]
-                        == loc.strftime("%Y-%m-%d")][:3]
-                bits = dues + open_tasks
-                if bits:
-                    plan.append((scope, "🌅 Devon — today",
-                                 "; ".join(bits), "/#/tasks"))
+            # frontier-authority1: consume the brief interrupt
+            # flag; only-when-it-counts, quiet hours, authority
+            # ceiling, fingerprint dedupe. Day burns only on send.
+            _pd = proactive_decision(me, now=loc.replace(tzinfo=None))
+            if _pd.get("send"):
+                me["proactive_day"] = _pd["day"]
+                me["proactive_fp"] = _pd["fingerprint"]
+                plan.append((scope, _pd["title"], _pd["body"], _pd["url"]))
         save_home(home)
     for item in plan:
         if item[0] == "schedjob":
@@ -51037,9 +51034,16 @@ function _chatSwitchBlocked(){return (typeof inflight!=="undefined"&&inflight)||
    a select is in flight) used to lose C, desync hash vs
    activeChat/transcript, and land the next message in the
    wrong chat. Last tap wins because it runs last. */
-let chatsBusy=false;let _chatsChain=Promise.resolve();
+let chatsBusy=false;let _chatsChain=Promise.resolve();let _selectSeq=0;
 function chatsGo(action,chatId,title){
- const run=async()=>{chatsBusy=true;
+ const _seq=action==="select"?++_selectSeq:0;
+ const run=async()=>{
+  /* frontier-authority1 tap latency: a queued select that a
+     newer tap already superseded never fetches, and a stale
+     in-flight select never repaints over the newer tap. */
+  if(action==="select"&&_seq!==_selectSeq)
+   return{superseded:true,active_chat:chatId};
+  chatsBusy=true;
  const gen0=_acctGen,sid0=sid;
  const mut=["delete","rename","pin","archive"].includes(action)
   ?optimisticChat(action,chatId,title):null;
@@ -51049,6 +51053,8 @@ function chatsGo(action,chatId,title){
     body:JSON.stringify({action,session:sid0,chat_id:chatId||"",title:title||""})},20000);
    if(r.error)throw new Error(r.error);return r});
   if(gen0!==_acctGen)return null;
+  if(action==="select"&&_seq!==_selectSeq)
+   return{superseded:true,active_chat:chatId};
   if(action==="delete")toast("Chat deleted ✓");
   render(st);showStateChat(st,["pin","rename","archive"].includes(action));return st;
  }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length)_drainQueue()}};
@@ -51059,8 +51065,16 @@ async function selectChat(id){/* fix59: switching mid-reply is safe — job is c
  try{if(prev&&prev!==id){if(q.value)localStorage.setItem(_draftKey(prev),q.value);
   else localStorage.removeItem(_draftKey(prev))}}catch(e){}
  activeChat=id;localStorage.setItem("devon-chat",id);
+ /* instant tap paint: active row + hash now, transcript on
+    server confirm — no waiting on the round-trip to feel it */
+ document.querySelectorAll(".thread[data-id]").forEach(th=>
+  th.classList.toggle("active",th.dataset.id===id));
+ if(!window._routeFromHistory&&location.hash!=="#/chat/"+id)
+  history.pushState({devonDepth:(history.state&&history.state.devonDepth)||0},"","#/chat/"+id);
  scrollToChat();
- const st=await chatsGo("select",id,"");if(st)scrollToChat();
+ const st=await chatsGo("select",id,"");
+ if(st&&st.superseded)return; /* newer tap owns the landing */
+ if(st)scrollToChat();
  else{activeChat=(lastState&&lastState.active_chat)||prev;localStorage.setItem("devon-chat",activeChat)}
  if(activeChat===id){
   if(prev!==id){let v="";try{v=localStorage.getItem(_draftKey(id))||""}catch(e){}
@@ -53349,7 +53363,11 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
  +row("⏰ Periodic check-in",periodic,null)
  +row("💾 Persistent storage",persisted,["perm-persist","Keep my data safe"])
  +'<label class="muted"><input type="checkbox" id="perm-proactive"> '
- +'Proactive morning check (tasks + reminders, pushed to this phone)</label>'
+ +'Proactive check — only when it counts (overdue, clash, or approval needed; quiet 22:00–07:00)</label>'
+ +'<label class="muted">Authority ceiling for autonomous action '
+ +'<select id="perm-authority">'
+ +["observe","recommend","prepare","execute","delegate"].map(a=>'<option value="'+a+'">'+a+'</option>').join("")
+ +'</select> (sensitive pay/send/delete always needs your approval)</label>'
  +'<p class="muted">Honest limits: server checks run while Devon\'s Sprite is awake; '
  +'periodic sync timing is chosen by your phone browser; denied notifications = in-app only.</p>'
  +'<p class="muted" id="permmsg"></p>';
@@ -53358,7 +53376,12 @@ async function renderPerms(){const el=document.getElementById("perms");if(!el)re
  if(lastState&&lastState.settings)pro.checked=!!lastState.settings.proactive;
  pro.onchange=async()=>{try{await apiPost("/api/settings",
    {settings:{proactive:pro.checked}});
-  msg(pro.checked?"Proactive morning check on ✓":"Proactive check off")}catch(e){msg(e.message)}};
+  msg(pro.checked?"Proactive check on — only when it counts ✓":"Proactive check off")}catch(e){msg(e.message)}};
+ const auth=document.getElementById("perm-authority");
+ if(auth&&lastState&&lastState.settings)auth.value=lastState.settings.authority||"recommend";
+ if(auth)auth.onchange=async()=>{try{await apiPost("/api/settings",
+   {settings:{authority:auth.value}});
+  msg("Authority ceiling: "+auth.value+" ✓")}catch(e){msg(e.message)}};
  const ib=document.getElementById("perm-install");
  if(ib)ib.onclick=async()=>{if(installPrompt){installPrompt.prompt();
    const c=await installPrompt.userChoice;installPrompt=null;
@@ -54032,6 +54055,7 @@ window._renderRoute=function(){
  if(key===_routeKey&&paneOk&&!(page==="chat"&&r.chatId&&r.chatId!==activeChat))return;
  if(page==="chat"&&r.chatId&&r.chatId!==activeChat){
   window._routeFromHistory=true;window._routeSuppressPush=true;
+  showPage("chat",true); /* start landing: paint chat now */
   Promise.resolve(selectChat(r.chatId)).finally(()=>{
    window._routeFromHistory=false;window._routeSuppressPush=false;
    showPage("chat",true)});return}
@@ -56079,6 +56103,7 @@ def frontier_brief(me, browser_tz="", now=None):
             items.append({"kind": kind, "text": text, "bucket": bucket,
                           "due": due.isoformat() if due else None,
                           "needs_approval": bool(_FRONTIER_SENSITIVE.search(text)),
+                          "authority_required": authority_required(text, kind),
                           "_rank": rank, "_due": due or datetime.datetime.max})
     items.sort(key=lambda x: (x["_rank"], x["_due"], x["text"].lower()))
     slots = {}
@@ -56103,6 +56128,7 @@ def frontier_brief(me, browser_tz="", now=None):
             "today": sum(1 for i in items if i["bucket"] == "today"),
             "conflicts": conflicts, "approvals": approvals[:5],
             "memory": _memory_count(me), "next": nxt,
+            "authority": authority_ceiling(me),
             "interrupt": bool(conflicts or approvals or
                               any(i["bucket"] == "overdue" for i in items))}
 _brief_reply_frontier_prev = _brief_reply
@@ -56127,6 +56153,8 @@ def _brief_reply(me, browser_tz=""):
         lines.append(f"• Clash at {c['slot'][11:16]}: " + " vs ".join(c["items"][:3]))
     if b["memory"]:
         lines.append(f"• I remember {b['memory']} thing(s) about you — say 'forget …' anytime.")
+    lines.append(f"• Authority ceiling: {b.get('authority', 'recommend')} "
+                 "(sensitive actions always need your approval)")
     lines.append(f"Next: {b['next']}")
     return "\n".join(lines)
 
@@ -56233,6 +56261,108 @@ def _greeting_reply(me,browser_tz="",low=""):
         return " ".join([hello]+bits+["Say 'brief me', give me a messy job, or tap a door."])
     except Exception:
         return _greeting_reply_ux2(me,browser_tz,low)
+
+
+# frontier-authority1: authority ladder + proactive consumer.
+# Merlin challenges on ux-real1/frontier1 (CLEAR conditional):
+# tap latency, /start landing, authority ladder, proactive
+# consumer. Broken before: frontier_brief() computed an
+# `interrupt` flag nobody consumed — background_tick pushed the
+# first 3 open tasks in storage order at/after 07:00 (even
+# 23:00, even when nothing counted), burned proactive_day on
+# an empty morning so a later urgent item never fired, and
+# authority was implicit per organ (proactive was a bare bool).
+# Fixed generically:
+# - AUTHORITY_LEVELS observe<recommend<prepare<execute<delegate
+#   is the owner's ceiling for AUTONOMOUS action (user-commanded
+#   work is unchanged). authority_required() classifies any
+#   action by shape: sensitive/external (pay/send/delete/…)
+#   always needs delegate + explicit approval checkpoint, even
+#   at delegate ceiling — never silent. Reversible internal
+#   work needs execute; drafting/planning prepare; briefing
+#   recommend; reading observe.
+# - proactive_decision() is the consumer: sends only when it
+#   counts (brief interrupt), inside quiet hours 07:00-22:00,
+#   at/above recommend ceiling, once per fingerprint per day.
+#   No-send never burns the day, so urgency later still fires.
+AUTHORITY_LEVELS = ("observe", "recommend", "prepare", "execute", "delegate")
+_AUTHORITY_PREPARE = re.compile(
+    r"\b(draft|plan|prepare|outline|research|summarise|summarize|"
+    r"compare|shortlist|propose)\b", re.I)
+_AUTHORITY_EXECUTE = re.compile(
+    r"\b(add|create|set|schedule|remind|save|note|organise|organize|"
+    r"tidy|file|label|pin|archive)\b", re.I)
+def authority_ceiling(me):
+    st = me.get("settings") if isinstance(me, dict) else None
+    v = str((st or {}).get("authority") or "recommend").strip().lower()
+    return v if v in AUTHORITY_LEVELS else "recommend"
+def authority_required(text, kind=""):
+    """Shape-based required level for autonomous action."""
+    t = str(text or "")
+    if _FRONTIER_SENSITIVE.search(t):
+        return "delegate"
+    if kind in ("brief", "notify", "recommend"):
+        return "recommend"
+    if _AUTHORITY_PREPARE.search(t):
+        return "prepare"
+    if _AUTHORITY_EXECUTE.search(t):
+        return "execute"
+    return "recommend"
+def authority_allows(me, required, approved=False):
+    """True only if the owner's ceiling covers `required`.
+    Delegate-level (sensitive/external) additionally always
+    needs an explicit approval checkpoint — ceiling alone
+    never authorises a silent pay/send/delete."""
+    if required not in AUTHORITY_LEVELS:
+        return False
+    if AUTHORITY_LEVELS.index(authority_ceiling(me)) < \
+            AUTHORITY_LEVELS.index(required):
+        return False
+    if required == "delegate" and not approved:
+        return False
+    return True
+def proactive_decision(me, now=None):
+    """Pure consumer of frontier_brief's interrupt flag.
+    Returns {send, reason, title, body, url, fingerprint, brief}.
+    Mutates nothing; caller records day+fingerprint only on send."""
+    if not isinstance(me, dict):
+        me = {}
+    st = me.get("settings") or {}
+    if not st.get("proactive"):
+        return {"send": False, "reason": "proactive_off"}
+    if not authority_allows(me, "recommend"):
+        return {"send": False, "reason": "authority_observe_only",
+                "authority": authority_ceiling(me)}
+    loc, _tz = _local_now(me)
+    if now is None:
+        now = loc.replace(tzinfo=None)
+    if now.hour < 7 or now.hour >= 22:
+        return {"send": False, "reason": "quiet_hours"}
+    b = frontier_brief(me, now=now)
+    if not b["interrupt"]:
+        return {"send": False, "reason": "nothing_counts", "brief": b}
+    fp_src = "|".join(
+        [c["slot"] + ":" + ",".join(c["items"]) for c in b["conflicts"]]
+        + b["approvals"]
+        + [i["text"] for i in b["items"] if i["bucket"] == "overdue"])
+    fp = hashlib.sha256(fp_src.encode()).hexdigest()[:16]
+    day = now.strftime("%Y-%m-%d")
+    if me.get("proactive_day") == day and me.get("proactive_fp") == fp:
+        return {"send": False, "reason": "already_sent", "brief": b,
+                "fingerprint": fp}
+    bits = []
+    if b["overdue"]:
+        bits.append(f"{b['overdue']} overdue")
+    if b["conflicts"]:
+        bits.append(f"clash at {b['conflicts'][0]['slot'][11:16]}")
+    if b["approvals"]:
+        bits.append("approval needed: " + b["approvals"][0])
+    body = ("; ".join(bits) + ". " if bits else "") + "Next: " + b["next"]
+    return {"send": True, "reason": "interrupt", "brief": b,
+            "title": "🌅 Devon — only when it counts",
+            "body": body[:240], "url": "/#/chat",
+            "fingerprint": fp, "day": day,
+            "authority": authority_ceiling(me)}
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))

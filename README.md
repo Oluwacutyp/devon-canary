@@ -1360,3 +1360,8 @@ Devon briefs now rank open tasks/reminders overdue > due today > due soon > unda
 `shape_guard.py` (shape-guard-v1) generalizes promptz189's structural rules into one engine used by `app.clean_reply`, motion captions, and browser mirror `SHAPE_GUARD_JS`: labelled private/secret values redact in place for any qualifier/kind, public-code shapes keep verbatim. Landed != live; billing_blocked, no card (Anu 2026-12-30).
 
 Team system gate v3 (review3, Merlin challenge): treadmill <=0.34, real progress >=0.34 across >=2 buckets, evidence audit over diffs catches renamed lexicon slices, finite guard lists must shrink via shape engine or name closes_gap, plan 1-7 named owners verified. Canary motion.py finite registry/exact-keep lists deleted by shape rules (-576KB). Landed is not live.
+
+
+## frontier-authority1 — authority ladder + proactive consumer
+
+Devon's autonomous authority is now an explicit ladder (observe < recommend < prepare < execute < delegate) set in Settings → Phone permissions; sensitive pay/send/delete actions always need the owner's approval checkpoint, even at delegate ceiling. The proactive check consumes the ranked brief's interrupt flag: it pushes only when it counts (overdue, clash, or approval needed), inside quiet hours 22:00-07:00, once per urgency fingerprint — an empty morning no longer burns the day. Rapid chat taps coalesce (superseded selects never fetch or repaint), the tapped chat paints instantly, and a deep-link chat landing paints before its transcript fetch returns.
