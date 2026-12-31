@@ -7133,3 +7133,104 @@ def _anchor_action(char, action, payload):
             "xp_gained": out["xp"] - char["xp"],
             "xp_banked": out["banked_xp"] - char["banked_xp"],
             "character": out}
+
+
+# ---- fix73 novels-honesty layer (top layer, zero-overwrite) ----
+# Chapter progress is a contiguous, possible history or it is not
+# progress: forged/noncontiguous stage flags (help:5 alone, or
+# help:0/2/4) advanced the chapter count, help+bargain on one stage
+# double-counted trust and debt, repeat withdraw claimed "regard
+# falls" while regard was unchanged, and the scene presented six
+# canned template beats (identical for every path) with no content
+# provenance. Legit contiguous histories are unchanged.
+
+def _novel_evaluation(char):
+    path = char["path"]
+    per_stage = {}
+    withdraw_stages = set()
+    declared = set()
+    for flag in char["story_flags"]:
+        parts = flag.split(":")
+        if len(parts) != 3 or parts[0] != path:
+            continue
+        choice, stage = parts[1], parts[2]
+        if not stage.isdigit() or int(stage) > 5:
+            continue
+        stage = int(stage)
+        if choice in ("help", "bargain"):
+            per_stage.setdefault(stage, set()).add(choice)
+            declared.add(stage)
+        elif choice in ("withdraw", "left"):
+            withdraw_stages.add(stage)
+    prefix = []
+    while len(prefix) in per_stage:
+        prefix.append(len(prefix))
+    conflicted = [s for s in prefix if len(per_stage[s]) > 1]
+    trust = sum(1 for s in prefix if per_stage[s] == {"help"})
+    debt = sum(1 for s in prefix if per_stage[s] == {"bargain"})
+    # A withdraw is recorded at the then-current stage, so a real
+    # one sits at or below the contiguous arc; future-stage
+    # withdraw flags are declared fiction and count for nothing.
+    withdraws = sum(1 for s in withdraw_stages if s <= len(prefix))
+    regard = trust - debt - withdraws
+    label = ("trusted" if regard >= 3 else "warm" if regard >= 1
+             else "wary" if regard == 0 else "cold")
+    return {"trust": trust, "debt": debt, "withdraws": withdraws,
+            "regard": regard, "regard_label": label,
+            "chapters_done": prefix,
+            "conflicted_stages": conflicted,
+            "ignored_noncontiguous": sorted(declared - set(prefix)),
+            "provenance": "declared-unverified: derived from "
+                          "caller-supplied story_flags; only a "
+                          "contiguous chapter prefix counts; grants "
+                          "no privilege"}
+
+
+_PREV_STORY_SCENE_73 = _story_scene
+
+
+def _story_scene(char):
+    scene = _PREV_STORY_SCENE_73(char)
+    scene["content_provenance"] = (
+        "canned template beats: the same six chapter beats for "
+        "every path, with npc/task/district/stage substituted; "
+        "not generated prose and not a written novel")
+    return scene
+
+
+_PREV_ANCHOR_ACTION_73 = _anchor_action
+
+
+def _anchor_action(char, action, payload):
+    if action != "story_choice":
+        return _PREV_ANCHOR_ACTION_73(char, action, payload)
+    before = _novel_evaluation(char)
+    out = _PREV_ANCHOR_ACTION_73(char, action, payload)
+    if not out.get("ok"):
+        return out
+    # Prune declared future-stage flags: a real history cannot
+    # contain help/bargain/withdraw beyond the contiguous arc, and
+    # leaving them would let forged chapters count later once the
+    # prefix catches up.
+    arc = before["chapters_done"]
+    arc_stage = len(arc)
+    kept = []
+    for flag in out["character"]["story_flags"]:
+        parts = flag.split(":")
+        if len(parts) == 3 and parts[0] == char["path"] \
+                and parts[1] in ("help", "bargain", "withdraw",
+                                 "left") \
+                and parts[2].isdigit() \
+                and int(parts[2]) > arc_stage:
+            continue
+        kept.append(flag)
+    if kept != out["character"]["story_flags"]:
+        out["character"] = dict(out["character"], story_flags=kept)
+        out["evaluation"] = _novel_evaluation(out["character"])
+    if out.get("choice") == "withdraw" \
+            and out["evaluation"]["regard"] == before["regard"]:
+        out["consequence"] = (
+            "Withdrawal already recorded for this chapter: the "
+            "chapter does not advance and regard is unchanged; "
+            "you may return and choose again.")
+    return out
