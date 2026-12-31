@@ -39356,3 +39356,127 @@ def audience_queue(messages=None, limit=5):
             return _f81_prev_queue(_f81_guard(cleaned), limit)
         return _f81_prev_queue(_f81_guard(msgs), limit)
     return _f81_prev_queue(messages, limit)
+
+# --- fix82: huge-field timing (Merlin hardest). avatar-v94
+# copy-forward sits above the fix57 action bound and lost the
+# fix54/57 persona/queue 1000-char field bounds: measured at
+# fix81 head, persona trait 1k=0.31s 5k=49s 20k>90s (super-
+# quadratic layered scans), queue 10x100k=2.3s, action 500x1.9k
+# notes refused after 30s (fix57: allowed fast). Top layer:
+# huge inputs only -- fast linear secret sweep over originals
+# (fix57 regex; secret past bound redacted/refused, never
+# emitted), fields clipped to 1000, identical queue rows
+# deduped + forwarded rows capped (dropped accounting kept),
+# action payloads over fix57 budget swept+clipped before the
+# layered dispatch. Small inputs pass through byte-identical. ---
+_f82_prev_persona = persona_spec
+_f82_prev_queue = audience_queue
+_f82_prev_action = avatar_action
+def _f82_secret(s):
+    return isinstance(s, str) and bool(_F57_SECRET_RE.search(s))
+def _f82_clip_str(s):
+    if _f82_secret(s):
+        return "[redacted]"
+    return s[:1000]
+def _f82_clip_any(v, depth=0):
+    if isinstance(v, str):
+        if _f82_secret(v):
+            raise ValueError(_F57_REFUSE)
+        return v[:1000]
+    if isinstance(v, (list, tuple)) and depth < 6:
+        return [_f82_clip_any(x, depth + 1) for x in list(v)[:50]]
+    if isinstance(v, dict) and depth < 6:
+        return {k: _f82_clip_any(x, depth + 1)
+                for k, x in list(v.items())[:50]}
+    return v
+def _f82_huge_strs(vals):
+    return any(isinstance(v, str) and len(v) > 1000 for v in vals)
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    lists = [traits, catchphrases, boundaries]
+    flat = [name, game] + [x for xs in lists
+            if isinstance(xs, (list, tuple)) for x in xs]
+    if _f82_huge_strs(flat) or any(
+            isinstance(xs, (list, tuple)) and len(xs) > 50
+            for xs in lists):
+        def _cl(xs):
+            if isinstance(xs, (list, tuple)):
+                return [_f82_clip_str(x) if isinstance(x, str) else x
+                        for x in list(xs)[:50]]
+            return _f82_clip_str(xs) if isinstance(xs, str) else xs
+        name = _f82_clip_str(name) if isinstance(name, str) else name
+        game = _f82_clip_str(game) if isinstance(game, str) else game
+        traits, catchphrases, boundaries = (_cl(traits),
+            _cl(catchphrases), _cl(boundaries))
+        kw = {k: _f82_clip_any(v) for k, v in kw.items()}
+    return _f82_prev_persona(name, traits, catchphrases,
+                             boundaries, game, **kw)
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)) and messages:
+        total = 0; huge = False
+        for m in messages:
+            if isinstance(m, dict):
+                for v in m.values():
+                    if isinstance(v, str):
+                        total += len(v)
+                        if len(v) > 1000:
+                            huge = True
+        if huge or total > 40000:
+            seen = set(); rows = []; extra_dropped = 0
+            for m in messages:
+                if not isinstance(m, dict):
+                    rows.append(m); continue
+                row = {}
+                for k, v in m.items():
+                    if isinstance(v, str) and len(v) > 1000:
+                        if k in ("user", "text"):
+                            v = _f82_clip_str(v)
+                        elif _f82_secret(v):
+                            raise ValueError(_F57_REFUSE)
+                        else:
+                            v = v[:1000]
+                    row[k] = v
+                key = (row.get("user"), row.get("text"),
+                       row.get("priority"),
+                       tuple(sorted(set(row) -
+                             {"user", "text", "priority"})))
+                if key in seen and set(row) <= {
+                        "user", "text", "priority"}:
+                    extra_dropped += 1; continue
+                seen.add(key); rows.append(row)
+            if len(rows) > 40:
+                extra_dropped += len(rows) - 40
+                rows = rows[:40]
+            r = _f82_prev_queue(rows, limit)
+            if extra_dropped and isinstance(r, dict) and \
+                    isinstance(r.get("dropped"), int):
+                r = dict(r); r["dropped"] += extra_dropped
+            return r
+    return _f82_prev_queue(messages, limit)
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        nodes, chars = _f57_measure(payload)
+        if chars > _F57_BUDGET_CHARS or nodes > _F57_BUDGET_NODES:
+            _f57_fast_sweep(payload)
+            budget = [3000]
+            def _clip(cur, depth=0):
+                if depth > 60:
+                    return None
+                if isinstance(cur, dict):
+                    return {k: _clip(v, depth + 1)
+                            for k, v in list(cur.items())[:200]}
+                if isinstance(cur, (list, tuple, set, frozenset)):
+                    out = []
+                    for v in list(cur)[:200]:
+                        if budget[0] <= 0 and isinstance(
+                                v, (str, dict, list)):
+                            break
+                        out.append(_clip(v, depth + 1))
+                    return out
+                if isinstance(cur, str):
+                    take = max(0, min(1000, budget[0]))
+                    budget[0] -= min(len(cur), take)
+                    return cur[:take]
+                return cur
+            payload = _clip(payload)
+    return _f82_prev_action(action, payload)
