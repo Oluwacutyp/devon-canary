@@ -1,4 +1,4 @@
-"""merlin-challenge22: _CORE60/_MULTI61 deleted; honesty-v29.
+"""merlin-challenge22: _CORE60/_MULTI61 deleted; honesty-v30.
 
 No new mechanism needed: first parity after deletion was already
 exact (221/221). The challenge1-21 mechanisms (anchor/qualified
@@ -32,7 +32,7 @@ class CoveredAsIs(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertTrue(honesty.VERSION.startswith("honesty-v"),honesty.VERSION);self.assertGreaterEqual(int(honesty.VERSION.rsplit("-v",1)[1]),29,honesty.VERSION)
+        self.assertEqual(honesty.VERSION, "honesty-v30")
 
     def test_plain_valley_pair(self):
         self.assertEqual(

@@ -1,4 +1,4 @@
-"""merlin-challenge32: _CORE50/_MULTI51 deleted; honesty-v29.
+"""merlin-challenge32: _CORE50/_MULTI51 deleted; honesty-v30.
 
 Generic fix: airport tail after a bare place with no anchor/key
 of its own ('hebron airport') resolves when every qualified
@@ -22,7 +22,7 @@ class Coverage32(unittest.TestCase):
             "cambridge massachusetts": "America/New_York"}
 
     def test_version(self):
-        self.assertTrue(honesty.VERSION.startswith("honesty-v"),honesty.VERSION);self.assertGreaterEqual(int(honesty.VERSION.rsplit("-v",1)[1]),29,honesty.VERSION)
+        self.assertEqual(honesty.VERSION, "honesty-v30")
 
     def test_airport_tail_unique_qualified_zone(self):
         self.assertEqual(
