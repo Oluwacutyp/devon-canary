@@ -3297,3 +3297,17 @@ merlin-challenge52: additive connectors and + adverb and adverb/together + along
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty52.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge53 — delete _CORE29/_MULTI30 phrase tables
+
+Next delete-bytes generation after merlin-challenge52: the `_CORE29`
+and `_MULTI30` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: airport-code places resolve through
+`exact_zone` airport-tail, local-time vocative tails through
+`local_time_tail`, descriptive places through
+`anchor_zone`/`qualified_zone`, and two-segment phrases through
+`multi_anchor_zones` (whatever connector joins them).
+merlin-challenge53: transition connectors not/plus + -ing, (then) over/across/on to, and at <word> with are generic shapes in multi_anchor_zones priority pass; both segments must resolve; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty53.py`.
+Landed != live; billing_blocked, no card.
