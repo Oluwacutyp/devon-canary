@@ -2783,3 +2783,27 @@ the key). Key/anchors are sanitised, excluded from snapshot
 export and never import-restored. Health
 `delegate-receipts-v5`, live false. Landed ≠ live;
 billing_blocked, no card.
+
+## Frontier eval9: wall-clock scheduled evals
+
+The scheduled auto-fold can now run at a wall-clock time
+instead of only on an interval from the last run. Chat
+`schedule evals daily at 07:00`, `schedule evals weekdays at
+7:30am`, `schedule evals weekends at 9am`, or
+`schedule evals monday wednesday friday at 6pm` (or
+`frontier_eval_schedule_configure(..., mode="wallclock",
+at="07:00", days=[...])`); `schedule evals every N hours`
+switches back to interval mode. A slot is due when the latest
+slot at or before now is after both the last run and the
+moment the wall-clock config was set, so enabling after
+today's slot waits for the next one and a slot missed while
+off, quiet, or snoozed catches up exactly once, never as a
+burst. All existing vetoes still apply: schedule-off,
+auto-fold-off, quiet-hours, and snoozed refusals burn
+nothing; force bypasses timing only; per-run and daily model
+budgets still cap spend, with an exhausted daily budget
+folding insufficient rather than passing silently. Forged
+mode/time/days sanitise fail-closed; schedule state is
+dropped on export and never restored on import. Status and
+health surface `eval-suite-wallclock-v1`, `live: false`.
+Grading only, not live.

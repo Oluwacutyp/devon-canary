@@ -240,7 +240,7 @@ class FrontierEval8(unittest.TestCase):
     def test_health_status_brief_surface(self):
         health = app.eval_suite_status()
         self.assertEqual(health["version"],
-                         "eval-suite-scheduled-v1")
+                         "eval-suite-wallclock-v1")
         self.assertTrue(health["scheduled_runner"])
         self.assertFalse(health["live"])
         me = scheduled_me()

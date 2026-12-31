@@ -75043,3 +75043,382 @@ def _html_bundle():
             raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# --- frontier-eval9: wall-clock scheduled evals ---
+# Eval8 residual: cadence was interval-from-last-run only, so
+# "daily at 07:00" drifted with every run. Now the same
+# explicit schedule (off by default) can be wall-clock: a
+# local time of day on chosen weekdays (chat "schedule evals
+# daily at 07:00" / "weekdays at 7:30am", or mode="wallclock"
+# in frontier_eval_schedule_configure). Interval mode is
+# unchanged. A slot is due when the latest slot at or before
+# now is after both the last run and the moment the
+# wall-clock config was set (enabling after today's slot
+# waits for the next one; a slot missed while off/quiet/
+# snoozed catches up exactly once, never a burst). All
+# eval8 vetoes still apply: schedule_off / auto_fold_off /
+# quiet_hours / snoozed refusals burn nothing, force
+# bypasses timing only, per-run + daily model budgets still
+# cap spend (exhausted daily folds insufficient, never a
+# silent pass), background_tick claim/merge/notify is
+# unchanged. Forged mode/time/days sanitise fail-closed;
+# schedule state stays dropped on export, never imported.
+# No prompt/reply/expected text in any verdict; live false.
+_EVAL9_DAY_NAMES = ("monday", "tuesday", "wednesday",
+                    "thursday", "friday", "saturday", "sunday")
+_EVAL9_DEFAULTS = dict(_EVAL8_DEFAULTS, mode="interval",
+                       at="07:00", days=list(range(7)),
+                       anchor=0)
+def _eval9_clean_at(value):
+    if isinstance(value, str):
+        m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", value)
+        if m:
+            return value
+    return "07:00"
+def _eval9_clean_days(value):
+    if not isinstance(value, list):
+        return list(range(7))
+    days = sorted({d for d in value
+                   if isinstance(d, int)
+                   and not isinstance(d, bool)
+                   and 0 <= d <= 6})
+    return days
+def _eval9_clean_epoch(value):
+    if isinstance(value, bool) \
+            or not isinstance(value, (int, float)) \
+            or value != value \
+            or abs(value) == float("inf") \
+            or not 0 <= value <= 4102444800:
+        return 0
+    return int(value)
+_eval8_clean_schedule_prev_eval9 = _eval8_clean_schedule
+def _eval8_clean_schedule(me):
+    # Redefined so every eval8 caller (sanitize, claim,
+    # scheduled run) preserves the wall-clock fields.
+    cfg = _eval8_clean_schedule_prev_eval9(me)
+    raw = me.get("eval_schedule") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    cfg["mode"] = raw.get("mode") \
+        if raw.get("mode") in ("interval", "wallclock") \
+        else "interval"
+    cfg["at"] = _eval9_clean_at(raw.get("at"))
+    cfg["days"] = _eval9_clean_days(raw.get("days"))
+    cfg["anchor"] = _eval9_clean_epoch(raw.get("anchor"))
+    return cfg
+def _eval9_slots(cfg, wall):
+    """(latest slot <= wall, next slot > wall) as naive local
+    datetimes, or (None, None) when no day is chosen."""
+    if not cfg["days"]:
+        return None, None
+    hh, mm = (int(p) for p in cfg["at"].split(":"))
+    latest = nxt = None
+    for delta in range(-8, 9):
+        day = wall.date() + datetime.timedelta(days=delta)
+        if day.weekday() not in cfg["days"]:
+            continue
+        slot = datetime.datetime.combine(
+            day, datetime.time(hh, mm))
+        if slot <= wall and (latest is None or slot > latest):
+            latest = slot
+        if slot > wall and (nxt is None or slot < nxt):
+            nxt = slot
+    return latest, nxt
+def _eval9_slot_epoch(slot, wall, epoch):
+    # Anchor to the real epoch of `now` so the owner's local
+    # wall time is honoured whatever the server timezone is.
+    return int(epoch + (slot - wall).total_seconds())
+def frontier_eval_schedule_decision(me, now=None):
+    """Pure: may the scheduled auto-fold run right now?
+    Mutates nothing; refusal burns nothing."""
+    cfg = _eval8_clean_schedule(me)
+    wall, epoch = _eval8_now(me, now)
+    if cfg["mode"] == "wallclock":
+        latest, nxt = _eval9_slots(cfg, wall)
+        due_slot = None
+        if latest is not None:
+            cand = _eval9_slot_epoch(latest, wall, epoch)
+            if cand > max(cfg["last_run"], cfg["anchor"]):
+                due_slot = cand
+        next_due = due_slot if due_slot is not None else (
+            _eval9_slot_epoch(nxt, wall, epoch)
+            if nxt is not None else 0)
+    else:
+        due_slot = None
+        next_due = (cfg["last_run"]
+                    + cfg["interval_hours"] * 3600) \
+            if cfg["last_run"] else 0
+    base = {"schedule": cfg, "live": False,
+            "next_due": next_due, "mode": cfg["mode"],
+            "at": cfg["at"], "days": list(cfg["days"])}
+    if not cfg["enabled"]:
+        return dict(base, run=False, reason="schedule_off")
+    if not frontier_eval_autofold(me)["enabled"]:
+        return dict(base, run=False, reason="auto_fold_off")
+    pcfg = proactive_settings(me)
+    snooze = _proactive_dt(pcfg.get("snooze_until"))
+    if snooze and wall < snooze:
+        return dict(base, run=False, reason="snoozed",
+                    retry_at=pcfg["snooze_until"])
+    quiet, until = _proactive_quiet(pcfg, wall)
+    if quiet:
+        return dict(base, run=False, reason="quiet_hours",
+                    quiet_until=until)
+    if cfg["mode"] == "wallclock":
+        if due_slot is None:
+            return dict(base, run=False, reason="not_due")
+        return dict(base, run=True, reason="due",
+                    due_slot=due_slot)
+    if cfg["last_run"] and epoch < next_due:
+        return dict(base, run=False, reason="not_due")
+    return dict(base, run=True, reason="due")
+def _eval9_describe(cfg):
+    if cfg["mode"] != "wallclock":
+        return "every " + str(cfg["interval_hours"]) + "h"
+    days = cfg["days"]
+    if days == list(range(7)):
+        which = "daily"
+    elif days == [0, 1, 2, 3, 4]:
+        which = "weekdays"
+    elif days == [5, 6]:
+        which = "weekends"
+    elif days:
+        which = "/".join(_EVAL9_DAY_NAMES[d][:3] for d in days)
+    else:
+        which = "no days"
+    return which + " at " + cfg["at"]
+def frontier_eval_schedule(me, now=None):
+    cfg = _eval8_clean_schedule(me)
+    dec = frontier_eval_schedule_decision(me, now=now)
+    wall, epoch = _eval8_now(me, now)
+    cfg.update({"next_due": dec["next_due"],
+                "next_due_wall": (
+                    wall + datetime.timedelta(
+                        seconds=dec["next_due"] - epoch)
+                    ).strftime("%Y-%m-%d %H:%M")
+                if dec["next_due"] else "",
+                "due": dec["run"],
+                "decision_reason": dec["reason"],
+                "describe": _eval9_describe(cfg),
+                "auto_fold_enabled":
+                    frontier_eval_autofold(me)["enabled"],
+                "daily_remaining":
+                    frontier_eval_autofold(me)["daily_remaining"],
+                "live": False})
+    return cfg
+def frontier_eval_schedule_configure(me, enabled=None,
+                                     interval_hours=None,
+                                     mode=None, at=None,
+                                     days=None, now=None):
+    if not isinstance(me, dict):
+        raise ValueError("home required")
+    cfg = _eval8_clean_schedule(me)
+    changed_wall = False
+    if mode is not None:
+        if mode not in ("interval", "wallclock"):
+            raise ValueError("mode must be interval or wallclock")
+        changed_wall = changed_wall or mode != cfg["mode"]
+        cfg["mode"] = mode
+    if at is not None:
+        if not isinstance(at, str) or _eval9_clean_at(at) != at:
+            raise ValueError("at must be HH:MM (24h)")
+        changed_wall = changed_wall or at != cfg["at"]
+        cfg["at"] = at
+    if days is not None:
+        if not isinstance(days, (list, tuple)) \
+                or not _eval9_clean_days(list(days)) \
+                or len(_eval9_clean_days(list(days))) \
+                != len(set(days)):
+            raise ValueError(
+                "days must be weekday numbers 0-6, non-empty")
+        new_days = _eval9_clean_days(list(days))
+        changed_wall = changed_wall or new_days != cfg["days"]
+        cfg["days"] = new_days
+    if enabled is not None:
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled must be true or false")
+        cfg["enabled"] = enabled
+    if interval_hours is not None:
+        if isinstance(interval_hours, bool) \
+                or not isinstance(interval_hours, int):
+            raise ValueError("interval_hours must be an integer")
+        cfg["interval_hours"] = max(1, min(168, interval_hours))
+    if cfg["mode"] == "wallclock" and (
+            changed_wall or enabled is True):
+        # Anchor at (re)configuration so enabling after
+        # today's slot waits for the next slot instead of
+        # firing a catch-up the owner never asked for.
+        _wall, epoch = _eval8_now(me, now)
+        cfg["anchor"] = epoch
+    me["eval_schedule"] = dict(cfg)
+    if enabled is True:
+        frontier_eval_autofold_configure(me, enabled=True)
+    return frontier_eval_schedule(me, now=now)
+_blank_prev_eval9 = _blank
+def _blank():
+    out = _blank_prev_eval9()
+    out["eval_schedule"] = dict(_EVAL9_DEFAULTS)
+    return out
+def eval_suite_status():
+    return {"version": "eval-suite-wallclock-v1",
+            "folded_opt_in": True, "default_folded": False,
+            "auto_fold_configurable": True,
+            "scheduled_runner": True,
+            "wallclock_runner": True,
+            "opt_in": "run evals with replay",
+            "auto_fold": "auto fold evals on budget N daily M",
+            "schedule": "schedule evals every N hours",
+            "wallclock": "schedule evals daily at 07:00",
+            "live": False}
+_frontier_eval_status_prev_eval9 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval9(me)
+    sr = st.get("suite_replay")
+    if isinstance(sr, dict):
+        sr["version"] = "eval-suite-wallclock-v1"
+        sr["schedule"] = frontier_eval_schedule(me)
+    st["live"] = False
+    return st
+_brief_reply_prev_eval9 = _brief_reply_prev_eval8
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_prev_eval9(me, browser_tz)
+    sched = frontier_eval_schedule(me)
+    if sched["enabled"]:
+        line = ("• Scheduled evals " + sched["describe"]
+                + " (auto-fold; "
+                + str(sched["daily_remaining"])
+                + " model call(s) left today"
+                + ("; last: " + sched["last_verdict"]
+                   if sched["last_verdict"] else "; not run yet")
+                + ("; next " + sched["next_due_wall"]
+                   if sched["next_due_wall"] else "")
+                + "; now: " + sched["decision_reason"] + ").")
+        out = out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+            if "\nNext:" in out else out + "\n" + line
+    return out
+def _eval9_status_reply(me):
+    sched = frontier_eval_schedule(me)
+    cfg = frontier_eval_autofold(me)
+    return ("Scheduled evals: "
+            + ("on, " + sched["describe"]
+               if sched["enabled"] else "off")
+            + " (auto-fold "
+            + ("on" if cfg["enabled"] else "off")
+            + ", per-run model budget "
+            + str(cfg["model_budget"]) + ", daily remaining "
+            + str(cfg["daily_remaining"]) + ", runs "
+            + str(sched["runs"])
+            + (", last verdict " + sched["last_verdict"]
+               if sched["last_verdict"] else ", not run yet")
+            + (", next " + sched["next_due_wall"]
+               if sched["enabled"] and sched["next_due_wall"]
+               else "")
+            + ", now: " + sched["decision_reason"] + "). "
+            + ("Background runs respect quiet hours and the "
+               "daily budget; only fail/insufficient notifies. "
+               if sched["enabled"] else
+               "Say 'schedule evals daily at 07:00' or "
+               "'schedule evals every 6 hours' to enable. ")
+            + "Grading only — not live."), "frontier.eval"
+def _eval9_parse_time(text):
+    m = re.fullmatch(
+        r"(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", text)
+    if not m:
+        return None
+    hh, mm, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3)
+    if mm > 59:
+        return None
+    if ap:
+        if not 1 <= hh <= 12:
+            return None
+        hh = hh % 12 + (12 if ap == "pm" else 0)
+    elif hh > 23:
+        return None
+    return "%02d:%02d" % (hh, mm)
+_delegate_chat_prev_eval9 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.fullmatch(
+        r"(?:schedule evals|eval schedule)\s+"
+        r"(daily|weekdays|weekends|"
+        r"(?:monday|tuesday|wednesday|thursday|friday|"
+        r"saturday|sunday)(?:[\s,/]+(?:and\s+)?"
+        r"(?:monday|tuesday|wednesday|thursday|friday|"
+        r"saturday|sunday))*)\s+at\s+"
+        r"(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)", norm)
+    m0 = re.fullmatch(
+        r"(?:schedule evals|eval schedule)\s+at\s+"
+        r"(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)", norm)
+    if m or m0:
+        which = m.group(1) if m else "daily"
+        at = _eval9_parse_time((m.group(2) if m else m0.group(1))
+                               .replace(" ", ""))
+        if at is None:
+            return ("That time doesn't parse — try 'schedule "
+                    "evals daily at 07:00'. Nothing changed. "
+                    "Grading only — not live."), "frontier.eval"
+        if which == "daily":
+            days = list(range(7))
+        elif which == "weekdays":
+            days = [0, 1, 2, 3, 4]
+        elif which == "weekends":
+            days = [5, 6]
+        else:
+            days = sorted({_EVAL9_DAY_NAMES.index(d)
+                           for d in re.findall(
+                               r"monday|tuesday|wednesday|"
+                               r"thursday|friday|saturday|sunday",
+                               which)})
+        frontier_eval_schedule_configure(
+            me, enabled=True, mode="wallclock", at=at, days=days)
+        return _eval9_status_reply(me)
+    mi = re.fullmatch(
+        r"(?:schedule evals|eval schedule)\s+every\s+"
+        r"(\d+)\s*(hours?|h|days?|d)", norm)
+    if mi:
+        hours = int(mi.group(1)) * (
+            24 if mi.group(2).startswith("d") else 1)
+        frontier_eval_schedule_configure(
+            me, enabled=True, mode="interval",
+            interval_hours=hours)
+        return _eval9_status_reply(me)
+    if norm in ("schedule evals status", "eval schedule status",
+                "schedule evals on", "eval schedule on",
+                "schedule evals off", "eval schedule off",
+                "schedule evals enable", "schedule evals disable"):
+        if norm.endswith("status"):
+            return _eval9_status_reply(me)
+        frontier_eval_schedule_configure(
+            me, enabled=norm.endswith(("on", "enable")))
+        return _eval9_status_reply(me)
+    if norm in ("run scheduled evals",
+                "run scheduled evals now"):
+        out = frontier_eval_scheduled_run(
+            me, force=norm.endswith("now"))
+        if not out["ran"]:
+            return ("Scheduled eval run refused: "
+                    + out["decision"]["reason"]
+                    + ". Nothing ran, nothing burned. "
+                    "Grading only — not live."), "frontier.eval"
+        return ("Scheduled evals: " + out["verdict"] + " ("
+                + str(out["counts"]["pass"]) + " pass, "
+                + str(out["counts"]["fail"]) + " fail, "
+                + str(out["counts"]["insufficient"])
+                + " insufficient; replay "
+                + out["replay_verdict"] + ", "
+                + str(out["model_calls_spent"])
+                + " model call(s) spent). Schedule: "
+                + out["schedule"]["describe"]
+                + ("; next " + out["schedule"]["next_due_wall"]
+                   if out["schedule"]["next_due_wall"] else "")
+                + ". Grading only — not live."), "frontier.eval"
+    if norm == "eval status":
+        out = _delegate_chat_prev_eval8(me, msg, low)
+        if isinstance(out, tuple) and len(out) == 2:
+            sched = frontier_eval_schedule(me)
+            out = (out[0] + " Scheduled evals: "
+                   + (sched["describe"]
+                      if sched["enabled"] else "off") + ".",
+                   out[1])
+        return out
+    return _delegate_chat_prev_eval9(me, msg, low)
