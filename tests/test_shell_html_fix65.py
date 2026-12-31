@@ -25,7 +25,9 @@ class ShellHtmlFix65(unittest.TestCase):
         self.assertGreaterEqual(JS.count('_dist65("'), 100)
         self.assertGreaterEqual(JS.count("..._PC65,"), 110)
         # hoisted word sets stored once, not per callback
-        self.assertEqual(JS.count('new Set(("pure total absolute sheer'), 1)
+        # fix100 stale pin: subsumption respelled the hoisted
+        # set opener; phrase still stored exactly once.
+        self.assertEqual(JS.count('pure total absolute sheer'), 1)
         self.assertGreaterEqual(JS.count("_PROSE65"), 8)
     def test_keep159_decoded_phrases(self):
         m = re.search(r'const KEEP159RE=_keep65\("([^"]+)"\);', JS)

@@ -76567,3 +76567,21 @@ def _html_bundle():
             raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+# fix100: delegate9/10 authority layers dropped the confirm
+# token kwarg browser7 added, breaking POST /api/authority
+# confirm (TypeError before the gate). Route confirm /
+# cancel-confirm straight to the fb7 layer (prev_d9) that
+# owns the token gate; every other action rides the
+# current chain without the token it never accepted.
+_authority_action_prev_f100 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref="", token="", *a, **k):
+    act = str(action or "").strip().lower()
+    rid = str(ref or "").strip()
+    if act == "confirm" or (act == "cancel"
+                            and rid.startswith("confirm-")):
+        return _authority_action_prev_d9(
+            action, session, owner_key, ref, token=token)
+    return _authority_action_prev_f100(
+        action, session, owner_key, ref, *a, **k)
