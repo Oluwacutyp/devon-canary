@@ -3118,3 +3118,22 @@ merlin-challenge43: generic honesty mechanisms cover the deleted generation; no 
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty43.py`.
 Landed != live; billing_blocked, no card.
+
+## merlin-challenge44 — delete _CORE38/_MULTI39 phrase tables
+
+Next delete-bytes generation after merlin-challenge43: the `_CORE38`
+and `_MULTI39` greeting phrase tables are deleted. Generic
+replacements in `honesty.py`: descriptive places resolve through
+`anchor_zone`/`qualified_zone`, two-segment descriptive phrases
+through `multi_anchor_zones` (whatever connector joins them),
+accented places fold to registry spelling via `exact_zone`, and
+local-time vocative tails via `local_time_tail`, and
+idiom-shaped connectors (`in <noun> with/to`, `relative to`,
+`<noun> by/to/in/and <noun> with`) as generic shapes in
+priority passes, and irregular participles
+(`set against`, `bound with`, `sewn with`) via a
+last-priority -t/-d/-n participle shape.
+merlin-challenge44: exact place absent from ambiguity registry is not ambiguous (listed places still ask), exact registry segment ending in city/district/county is a real place name; no entries re-added.
+Parity over every deleted entry plus unseen
+phrases is in the lane report; tests: `tests/test_honesty44.py`.
+Landed != live; billing_blocked, no card.

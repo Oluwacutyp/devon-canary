@@ -1,4 +1,4 @@
-"""merlin-challenge41: _CORE41/_MULTI42 deleted; honesty-v40.
+"""merlin-challenge41: _CORE41/_MULTI42 deleted; honesty-v41.
 
 No new mechanism needed: airport-code places via exact_zone
 airport-tail, connector-joined pairs via multi_anchor_zones,
@@ -12,7 +12,7 @@ import honesty
 
 class Coverage41(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v40")
+        self.assertEqual(honesty.VERSION, "honesty-v41")
 
     def test_airport_code_exact_anchor(self):
         anchors = {"ubn": "Asia/Ulaanbaatar"}
