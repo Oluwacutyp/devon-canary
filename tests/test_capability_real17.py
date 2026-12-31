@@ -27,17 +27,17 @@ class Cap17(unittest.TestCase):
 
     def test_exact_table(self):
         self.assertIsNotNone(self.cap)
-        self.assertEqual(len(self.cap), 296)
-        self.assertEqual(len(set(self.cap)), 296)
+        self.assertEqual(len(self.cap), 282)  # fix127: dead/single removed
+        self.assertEqual(len(set(self.cap)), 282)
         self.assertTrue(all(isinstance(v, str) and len(v) >= 16
                             for v in self.cap))
         dump = json.dumps(list(self.cap), ensure_ascii=False).encode()
-        self.assertEqual(len(dump), 11973)
-        self.assertEqual(hashlib.sha256(dump).hexdigest(), 'c10fd112c6f2e5e000de9df20a1eea458bafd3a179ddb5cfaeac5109f7203fda')
+        self.assertEqual(len(dump), 10335)
+        self.assertEqual(hashlib.sha256(dump).hexdigest(), 'dfd499c0e767ca47c36e39e0af51f59b86215767f055d633b858ff3d8ad04320')
 
     def test_every_entry_used_at_least_twice(self):
         self.assertEqual(set(self.uses), set(range(len(self.cap))))
-        self.assertEqual(sum(self.uses.values()), 2461)
+        self.assertEqual(sum(self.uses.values()), 958)
         self.assertTrue(all(c >= 2 for c in self.uses.values()))
         self.assertLess(self.cap_line, self.first_use)
 

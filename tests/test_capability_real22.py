@@ -29,6 +29,12 @@ RAW_OK = {
     ('test_web_constitution16.py', 'or OWNER_KEY'),
     ('test_web_constitution21.py', 'legacy_sig_migrated'),  # home dict
     ('test_web_constitution22.py', 'legacy_sig_migrated'),  # home dict
+    # fix127: intentional raw code-pattern pins (lexicon/app source
+    # spelling), not served-shell negatives
+    ('test_capability_real31.py',
+     '"_D68_ALT_C": ("_D68_ALT_A", 0, ' + "'"),
+    ('test_capability_real33.py', '_cap15d(('),
+    ('test_census_fix126.py', '"' + "'" + chr(92) + '-'),
 }
 SOURCE_CONTAINERS = {
     'SRC', 'src', 'self.SRC', 'self.src', 'h', 'H', 'APP', 'BODY',

@@ -7,7 +7,7 @@ cumulative VOCAB, so the earlier entry is unreachable. This test pins the
 invariant plus the proof obligations it rests on. AST only; the packed
 mega-file is not imported.
 """
-import ast, pathlib, re, collections, unittest
+import ast, base64, json, lzma, pathlib, re, collections, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LO, HI = 53, 69
@@ -17,7 +17,23 @@ def _load():
     data = (ROOT / 'glassfx.py').read_bytes()
     return data, ast.parse(data)
 
-def _lit_list(v):
+_CAP27 = None
+def _cap27_table(tree):
+    # capability-real27 respelling: tables live in _CAP27_BLOB
+    global _CAP27
+    if _CAP27 is None:
+        for n in tree.body:
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                    and isinstance(n.targets[0], ast.Name) \
+                    and n.targets[0].id == '_CAP27_BLOB':
+                blob = ast.literal_eval(n.value)
+                _CAP27 = json.loads(lzma.decompress(base64.b64decode(blob)))
+    return _CAP27
+
+def _lit_list(v, tree=None):
+    if isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id == '_cap27':
+        kind, vals = _cap27_table(tree)[v.args[0].value]
+        return list(vals)
     if isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id in ('set', 'frozenset') and v.args:
         v = v.args[0]
     assert isinstance(v, (ast.Set, ast.List, ast.Tuple))
@@ -31,7 +47,7 @@ class LegitSubsumption(unittest.TestCase):
         for n in cls.tree.body:
             if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
                 cls.assigns.setdefault(n.targets[0].id, []).append(n)
-        cls.legit = {g: _lit_list(cls.assigns[f'_V{g}_LEGIT'][0].value) for g in range(LO, HI + 1)}
+        cls.legit = {g: _lit_list(cls.assigns[f'_V{g}_LEGIT'][0].value, cls.tree) for g in range(LO, HI + 1)}
 
     def test_no_entry_subsumed_by_later_generation(self):
         later = set()

@@ -8,7 +8,7 @@ Only proven entries were deleted: every touched name keeps its exact value.
   other operands (sequentially), in glassfx VOCAB and avatar families.
 AST only; the packed mega-files are not imported.
 """
-import ast, pathlib, re, unittest
+import ast, base64, json, lzma, pathlib, re, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -30,9 +30,22 @@ def _assigns(tree):
             out.setdefault(n.targets[0].id, []).append(n)
     return out
 
+def _cap27_table(tree):
+    # capability-real27 respelling: tables live in _CAP27_BLOB
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                and isinstance(n.targets[0], ast.Name) \
+                and n.targets[0].id == '_CAP27_BLOB':
+            blob = ast.literal_eval(n.value)
+            return json.loads(lzma.decompress(base64.b64decode(blob)))
+    return []
+
 def _static_env(tree):
     env = {}
+    cap27 = _cap27_table(tree)
     def ev(v):
+        if isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id == '_cap27' and cap27:
+            return set(cap27[v.args[0].value][1])
         ll = _lit(v)
         if ll is not None: return set(ll)
         if isinstance(v, ast.Name): return env.get(v.id)
@@ -60,14 +73,14 @@ class ExactValueSubsumption(unittest.TestCase):
         for fam, lo in (('MNEM', 54), ('ACTIONS', 42), ('KINDS', 42)):
             for g in range(lo, 70):
                 src = ast.unparse(assigns[f'_V{g}_{fam}'][0].value)
-                self.assertTrue(src.startswith(f'set(_V{g-1}_{fam})') or src.startswith(f'_V{g-1}_{fam} | set('), (fam, g, src[:80]))
+                self.assertTrue(src.startswith(f'set(_V{g-1}_{fam})') or src.startswith(f'_V{g-1}_{fam} | set(') or src.startswith(f'_V{g-1}_{fam} | _cap27('), (fam, g, src[:80]))
 
     def test_plural_seq_prefix_chain(self):
         _, tree = self.files['glassfx.py']; assigns = _assigns(tree)
         chained = 0
         for g in range(34, 70):
             src = ast.unparse(assigns[f'_V{g}_PLURAL_BASES'][0].value)
-            if src.startswith(f'_V{g-1}_PLURAL_BASES + ['):
+            if src.startswith(f'_V{g-1}_PLURAL_BASES + [') or src.startswith(f'_V{g-1}_PLURAL_BASES + _cap27('):
                 chained += 1
         self.assertGreaterEqual(chained, 10)
 
