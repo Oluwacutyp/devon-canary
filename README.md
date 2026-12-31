@@ -1346,3 +1346,8 @@ Jackmudr avatar guards v96: breaker98 qaqortoqcraftkangaatsiaqloomframe/qaqortoq
 Team system gate: tools/team_system_gate.py classifies recent commit windows treadmill vs capability/UX/live and fails --check when hardening increments dominate (Anu 2026-12-30); tests tests/test_team_system_gate.py. Landed is not live.
 
 Hackmas reasonable2: local demo rehearsal harness tools/demo_rehearsal.py (90s storyboard timing, connector mocks MOCK_NOT_PROOF, operator 402/mock/stale demo_ready=false zero stages), tests 5/5, docs/DEMO-REHEARSAL.md; landed != live, billing 402 named.
+
+
+## frontier1 — ranked proactive brief + approval checkpoints
+
+Devon briefs now rank open tasks/reminders overdue > due today > due soon > undated, surface same-slot clashes, flag pay/send/book/delete-style actions as needing the owner's approval before acting, and end with one concrete next step. `frontier_brief(me)` returns the structured brief (items, conflicts, approvals, interrupt flag) for evals; rendering is a pure read — nothing is sent or saved by asking for a brief.

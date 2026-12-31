@@ -56026,6 +56026,108 @@ def _identity_key_persisted():
             _HOME_KEY_CACHE = saved
     return _identity_key_persisted_f86()
 
+# frontier1: ranked proactive brief + approval checkpoints.
+# Research basis (2026-12-30): frontier personal agents moved from
+# ask/answer to delegate/monitor/approve/interrupt, proactive briefs
+# that speak only when it counts, and memory with user controls.
+# Broken before: _brief_reply listed the first 3 open tasks in storage
+# order, ignored due dates/overdue/conflicts, counted reminders
+# without ranking them, and never flagged actions that need the
+# owner's approval before Devon acts (pay/send/book/delete).
+# Fixed: frontier_brief() returns a structured, ranked brief
+# (overdue > due today > due soon > undated), same-slot conflicts,
+# approval checkpoints for sensitive next actions, and one concrete
+# next step. _brief_reply renders it; chat routing is unchanged.
+_FRONTIER_SENSITIVE = re.compile(
+    r"\b(pay|payment|buy|purchase|book|booking|send|email|message|"
+    r"delete|remove|cancel|transfer|subscribe|order|call)\b", re.I)
+def _frontier_due(v):
+    if not isinstance(v, str): return None
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?", v.strip())
+    if not m: return None
+    try:
+        return datetime.datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)),
+                        int(m.group(4) or 23), int(m.group(5) or 59))
+    except Exception:
+        return None
+def _frontier_clean(v, n=80):
+    return re.sub(r"\s+", " ", str(v or "")[:200].encode(
+        "utf-8", "ignore").decode().replace("\x00", "")).strip()[:n]
+def frontier_brief(me, browser_tz="", now=None):
+    """Structured proactive brief. Pure read: no state is mutated,
+    no artifact is saved, nothing is sent. `now` is injectable for
+    evals; production uses the user's local clock."""
+    if not isinstance(me, dict): me = {}
+    loc, tzn = _local_now(me, browser_tz)
+    if now is None: now = loc.replace(tzinfo=None)
+    items = []
+    for kind, rows in (("task", _user_tasks(me)),
+                       ("reminder", me.get("reminders") if isinstance(me.get("reminders"), list) else [])):
+        for r in rows[:10000]:
+            if not isinstance(r, dict): continue
+            if kind == "reminder" and r.get("done") in (True, 1, "true", "yes"): continue
+            text = _frontier_clean(r.get("text") or r.get("title"))
+            if not text: continue
+            due = _frontier_due(r.get("due") or r.get("when") or r.get("at"))
+            if due is None: bucket, rank = "undated", 3
+            elif due < now: bucket, rank = "overdue", 0
+            elif due.date() == now.date(): bucket, rank = "today", 1
+            elif (due - now).days <= 2: bucket, rank = "soon", 2
+            else: bucket, rank = "later", 4
+            items.append({"kind": kind, "text": text, "bucket": bucket,
+                          "due": due.isoformat() if due else None,
+                          "needs_approval": bool(_FRONTIER_SENSITIVE.search(text)),
+                          "_rank": rank, "_due": due or datetime.datetime.max})
+    items.sort(key=lambda x: (x["_rank"], x["_due"], x["text"].lower()))
+    slots = {}
+    for it in items:
+        if it["due"] and "T" in it["due"] and not it["due"].endswith("T23:59:00"):
+            slots.setdefault(it["due"][:16], []).append(it["text"])
+    conflicts = [{"slot": s, "items": v} for s, v in sorted(slots.items()) if len(v) > 1]
+    approvals = [it["text"] for it in items if it["needs_approval"] and it["bucket"] in ("overdue", "today", "soon")]
+    top = items[0] if items else None
+    if conflicts:
+        nxt = f"Resolve the {conflicts[0]['slot'][11:16]} clash: " + " vs ".join(conflicts[0]["items"][:2])
+    elif top and top["needs_approval"]:
+        nxt = f"Approve or drop: {top['text']} — I won't act on it without your go-ahead."
+    elif top:
+        nxt = f"Start with: {top['text']}" + (f" ({top['bucket']})" if top["bucket"] != "undated" else "")
+    else:
+        nxt = "Nothing pressing. Give me a messy job and I'll delegate it into steps."
+    for it in items: it.pop("_rank"); it.pop("_due")
+    return {"at": loc.strftime("%a %d %b %H:%M"), "tz": tzn,
+            "items": items[:10], "open": len(items),
+            "overdue": sum(1 for i in items if i["bucket"] == "overdue"),
+            "today": sum(1 for i in items if i["bucket"] == "today"),
+            "conflicts": conflicts, "approvals": approvals[:5],
+            "memory": _memory_count(me), "next": nxt,
+            "interrupt": bool(conflicts or approvals or
+                              any(i["bucket"] == "overdue" for i in items))}
+_brief_reply_frontier_prev = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    b = frontier_brief(me, browser_tz)
+    ident = me.get("identity") if isinstance(me, dict) else None
+    nm = _frontier_clean(ident.get("name"), 40) if isinstance(ident, dict) else ""
+    lines = [f"Your brief{', ' + nm if nm else ''}.",
+             f"• {b['at']} {b['tz']}"]
+    if b["open"]:
+        head = f"• {b['open']} open"
+        if b["overdue"]: head += f", {b['overdue']} overdue"
+        if b["today"]: head += f", {b['today']} due today"
+        lines.append(head + ":")
+        for it in b["items"][:5]:
+            tag = {"overdue": "overdue", "today": "today", "soon": "soon"}.get(it["bucket"])
+            lines.append(f"  - {it['text']}" + (f" [{tag}]" if tag else "")
+                         + (" [needs your approval]" if it["needs_approval"] and tag else ""))
+    else:
+        lines.append("• Nothing open — plate is clear.")
+    for c in b["conflicts"][:2]:
+        lines.append(f"• Clash at {c['slot'][11:16]}: " + " vs ".join(c["items"][:3]))
+    if b["memory"]:
+        lines.append(f"• I remember {b['memory']} thing(s) about you — say 'forget …' anytime.")
+    lines.append(f"Next: {b['next']}")
+    return "\n".join(lines)
+
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))
     start_background()
