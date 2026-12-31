@@ -189,7 +189,7 @@ class FrontierEval6(unittest.TestCase):
         self.assertIsNone(clean["eval_last"]["replay_verdict"])
         st = app.frontier_eval_status(me)
         self.assertEqual(st["suite_replay"]["version"],
-                         "eval-suite-autofold-v1")
+                         "eval-suite-scheduled-v1")
         self.assertFalse(st["suite_replay"]["folded"])
         self.assertFalse(st["live"])
         # a pin on the eval door itself never recurses
@@ -206,7 +206,7 @@ class FrontierEval6(unittest.TestCase):
         self.assertIn("replay:eval_door_not_replayed",
                       agg["failures"])
         self.assertEqual(app.eval_suite_status()["version"],
-                         "eval-suite-autofold-v1")
+                         "eval-suite-scheduled-v1")
         self.assertFalse(app.eval_suite_status()["live"])
 
     def test_flaky_trials_fold_as_fail(self):

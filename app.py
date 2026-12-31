@@ -74141,3 +74141,358 @@ def _html_bundle():
             raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# --- frontier-eval8: scheduled/background auto-fold runner ---
+# Eval7 residual: auto-fold triggered only when the owner ran
+# the suite, so a regressing brain could sit ungraded until the
+# next manual run. Now an explicit schedule (off by default,
+# chat "schedule evals every N hours", frontier_eval_schedule_
+# configure) lets background_tick run the auto-folded suite on
+# a cadence. Enabling the schedule is explicit consent and also
+# enables auto-fold (budgets preserved); turning auto-fold off
+# afterwards vetoes the schedule. The decision is pure:
+# schedule_off / auto_fold_off / quiet_hours / snoozed /
+# not_due refusals burn nothing (no run, no spend, cadence
+# untouched). A due run goes through the plain auto-fold door,
+# so per-run + daily model budgets still cap spend (exhausted
+# daily budget folds insufficient, never a silent pass), and
+# the cadence advances even on fail/insufficient so the 60s
+# tick never spams. background_tick claims due homes under the
+# home lock, runs outside it (model calls are slow), merges
+# back three-way, and notifies only on fail/insufficient.
+# Forged config fails closed; schedule state is sanitised,
+# dropped on export and never restored on import. No prompt/
+# reply/expected text in any verdict; landed != live.
+_EVAL8_DEFAULTS = {"enabled": False, "interval_hours": 24,
+                   "last_run": 0, "last_verdict": "",
+                   "last_reason": "", "runs": 0}
+def _eval8_clean_schedule(me):
+    raw = me.get("eval_schedule") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    last_run = raw.get("last_run")
+    if isinstance(last_run, bool) \
+            or not isinstance(last_run, (int, float)) \
+            or last_run != last_run \
+            or abs(last_run) == float("inf") \
+            or not 0 <= last_run <= 4102444800:
+        last_run = 0
+    verdict = raw.get("last_verdict")
+    reason = raw.get("last_reason")
+    return {
+        "enabled": raw.get("enabled") is True,
+        "interval_hours": _eval7_int(
+            raw.get("interval_hours"), 1, 168, 24),
+        "last_run": int(last_run),
+        "last_verdict": verdict if verdict in (
+            "pass", "fail", "insufficient") else "",
+        "last_reason": reason if isinstance(reason, str)
+            and re.fullmatch(r"[a-z_]{0,40}", reason) else "",
+        "runs": _eval7_int(raw.get("runs"), 0, 100000, 0)}
+def _eval8_now(me, now):
+    """(naive local wall time, epoch seconds) for a decision."""
+    if now is None:
+        loc, _tz = _local_now(me)
+        return loc.replace(tzinfo=None), int(loc.timestamp())
+    if isinstance(now, datetime.datetime):
+        if now.tzinfo is not None:
+            return now.replace(tzinfo=None), int(now.timestamp())
+        return now, int(now.timestamp())
+    epoch = int(now)
+    return datetime.datetime.fromtimestamp(epoch), epoch
+def frontier_eval_schedule_decision(me, now=None):
+    """Pure: may the scheduled auto-fold run right now?
+    Mutates nothing; refusal burns nothing."""
+    cfg = _eval8_clean_schedule(me)
+    wall, epoch = _eval8_now(me, now)
+    base = {"schedule": cfg, "live": False,
+            "next_due": (cfg["last_run"]
+                         + cfg["interval_hours"] * 3600)
+            if cfg["last_run"] else 0}
+    if not cfg["enabled"]:
+        return dict(base, run=False, reason="schedule_off")
+    if not frontier_eval_autofold(me)["enabled"]:
+        return dict(base, run=False, reason="auto_fold_off")
+    pcfg = proactive_settings(me)
+    snooze = _proactive_dt(pcfg.get("snooze_until"))
+    if snooze and wall < snooze:
+        return dict(base, run=False, reason="snoozed",
+                    retry_at=pcfg["snooze_until"])
+    quiet, until = _proactive_quiet(pcfg, wall)
+    if quiet:
+        return dict(base, run=False, reason="quiet_hours",
+                    quiet_until=until)
+    if cfg["last_run"] and epoch < base["next_due"]:
+        return dict(base, run=False, reason="not_due")
+    return dict(base, run=True, reason="due")
+def frontier_eval_schedule(me, now=None):
+    cfg = _eval8_clean_schedule(me)
+    dec = frontier_eval_schedule_decision(me, now=now)
+    cfg.update({"next_due": dec["next_due"],
+                "due": dec["run"],
+                "decision_reason": dec["reason"],
+                "auto_fold_enabled":
+                    frontier_eval_autofold(me)["enabled"],
+                "daily_remaining":
+                    frontier_eval_autofold(me)["daily_remaining"],
+                "live": False})
+    return cfg
+def frontier_eval_schedule_configure(me, enabled=None,
+                                     interval_hours=None):
+    if not isinstance(me, dict):
+        raise ValueError("home required")
+    cfg = _eval8_clean_schedule(me)
+    if enabled is not None:
+        if not isinstance(enabled, bool):
+            raise ValueError("enabled must be true or false")
+        cfg["enabled"] = enabled
+    if interval_hours is not None:
+        if isinstance(interval_hours, bool) \
+                or not isinstance(interval_hours, int):
+            raise ValueError("interval_hours must be an integer")
+        cfg["interval_hours"] = max(1, min(168, interval_hours))
+    me["eval_schedule"] = dict(cfg)
+    if enabled is True:
+        # Scheduling is explicit consent to auto-fold on a
+        # cadence; budgets/trials are preserved. Turning
+        # auto-fold off later still vetoes the schedule.
+        frontier_eval_autofold_configure(me, enabled=True)
+    return frontier_eval_schedule(me)
+def frontier_eval_scheduled_run(me, now=None, runner=None,
+                                force=False):
+    """Consume the schedule decision. Refusal runs nothing and
+    burns nothing; force bypasses timing only (not_due / quiet
+    / snoozed), never schedule_off, the auto-fold veto, or the
+    daily model budget."""
+    dec = frontier_eval_schedule_decision(me, now=now)
+    if not dec["run"] and not (force and dec["reason"] in (
+            "not_due", "quiet_hours", "snoozed")):
+        return {"ran": False, "decision": dec,
+                "schedule": frontier_eval_schedule(me, now=now),
+                "live": False}
+    _wall, epoch = _eval8_now(me, now)
+    suite = frontier_eval_run(me, runner=runner)
+    cfg = _eval8_clean_schedule(me)
+    cfg.update({"last_run": epoch,
+                "last_verdict": suite["verdict"],
+                "last_reason": "forced" if force
+                and dec["reason"] != "due" else "scheduled",
+                "runs": cfg["runs"] + 1})
+    me["eval_schedule"] = cfg
+    if isinstance(me.get("eval_last"), dict):
+        me["eval_last"]["scheduled"] = True
+    spent = int(suite["replay"].get("model_calls_spent") or 0)
+    return {"ran": True, "verdict": suite["verdict"],
+            "counts": suite["counts"],
+            "replay_verdict": suite["replay"]["verdict"],
+            "model_calls_spent": spent,
+            "decision": dec,
+            "schedule": frontier_eval_schedule(me, now=now),
+            "live": False}
+_background_tick_prev_eval8 = background_tick
+def background_tick(force_watches=_F):
+    fired = _background_tick_prev_eval8(
+        force_watches=force_watches)
+    try:
+        claims = []
+        with _home_lock:
+            home = load_home()
+            scopes = home.get("scopes") or {}
+            for scope, me in scopes.items():
+                if not isinstance(me, dict):
+                    continue
+                loc, _tz = _local_now(me)
+                wall = loc.replace(tzinfo=None)
+                dec = frontier_eval_schedule_decision(
+                    me, now=wall)
+                if not dec["run"]:
+                    continue
+                # Claim under the lock so a concurrent tick
+                # cannot double-run (and double-spend); the
+                # run itself happens outside the lock.
+                cfg = _eval8_clean_schedule(me)
+                cfg.update({"last_run": int(loc.timestamp()),
+                            "last_reason": "running"})
+                me["eval_schedule"] = cfg
+                claims.append((scope, _plain_copy(me),
+                               _plain_copy(me), wall))
+            if claims:
+                save_home(home)
+        for scope, base, snapshot, wall in claims:
+            try:
+                out = frontier_eval_scheduled_run(
+                    snapshot, now=wall, force=True)
+                verdict = out.get("verdict") or "insufficient"
+            except Exception:
+                cfg = _eval8_clean_schedule(snapshot)
+                cfg.update({"last_reason": "error",
+                            "runs": cfg["runs"] + 1})
+                snapshot["eval_schedule"] = cfg
+                verdict = "error"
+                out = {"model_calls_spent": 0}
+            with _home_lock:
+                home = load_home()
+                cur = _me_of(home, scope)
+                home["scopes"][scope] = _merge3(
+                    base, snapshot, cur)
+                save_home(home)
+            if verdict != "pass":
+                _notify_scope(
+                    scope, "🧪 Devon — scheduled evals "
+                    + verdict,
+                    "Scheduled auto-fold evals: " + verdict
+                    + " (" + str(out.get(
+                        "model_calls_spent") or 0)
+                    + " model call(s) spent; daily budget "
+                    "still caps). Say 'eval status' for detail.",
+                    "/#/chat")
+                fired += 1
+    except Exception:
+        pass  # a bad home must not kill the background loop
+    return fired
+_blank_prev_eval8 = _blank
+def _blank():
+    out = _blank_prev_eval8()
+    out.setdefault("eval_schedule", dict(_EVAL8_DEFAULTS))
+    return out
+_sanitize_me_prev_eval8 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_prev_eval8(me, scope=scope)
+    out["eval_schedule"] = _eval8_clean_schedule(me)
+    last = out.get("eval_last")
+    if isinstance(last, dict):
+        raw = me.get("eval_last") if isinstance(me, dict) else {}
+        raw = raw if isinstance(raw, dict) else {}
+        last["scheduled"] = bool(
+            last.get("replay_folded")
+            and raw.get("scheduled") is True)
+        out["eval_last"] = last
+    return out
+try:
+    if "eval_schedule" not in _EXPORT_DROP:
+        _EXPORT_DROP = tuple(_EXPORT_DROP) + ("eval_schedule",)
+    if "eval_schedule" not in _IMPORT_NEVER:
+        _IMPORT_NEVER = tuple(_IMPORT_NEVER) + ("eval_schedule",)
+except Exception:
+    pass
+def eval_suite_status():
+    return {"version": "eval-suite-scheduled-v1",
+            "folded_opt_in": True, "default_folded": False,
+            "auto_fold_configurable": True,
+            "scheduled_runner": True,
+            "opt_in": "run evals with replay",
+            "auto_fold": "auto fold evals on budget N daily M",
+            "schedule": "schedule evals every N hours",
+            "live": False}
+_frontier_eval_status_prev_eval8 = frontier_eval_status
+def frontier_eval_status(me):
+    st = _frontier_eval_status_prev_eval8(me)
+    sr = st.get("suite_replay")
+    if isinstance(sr, dict):
+        sr["version"] = "eval-suite-scheduled-v1"
+        sr["schedule"] = frontier_eval_schedule(me)
+    st["live"] = False
+    return st
+_frontier_brief_prev_eval8 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_eval8(me, browser_tz, now=now)
+    b["eval_schedule"] = frontier_eval_schedule(me, now=now)
+    return b
+_brief_reply_prev_eval8 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_prev_eval8(me, browser_tz)
+    sched = frontier_eval_schedule(me)
+    if sched["enabled"]:
+        line = ("• Scheduled evals every "
+                + str(sched["interval_hours"]) + "h (auto-fold; "
+                + str(sched["daily_remaining"])
+                + " model call(s) left today"
+                + ("; last: " + sched["last_verdict"]
+                   if sched["last_verdict"] else "; not run yet")
+                + "; now: " + sched["decision_reason"] + ").")
+        out = out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+            if "\nNext:" in out else out + "\n" + line
+    return out
+_state_of_prev_eval8 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_eval8(me, *a, **k)
+    if isinstance(st, dict):
+        st["eval_schedule"] = frontier_eval_schedule(me)
+    return st
+_eval6_is_door_prev_eval8 = _eval6_is_door
+def _eval6_is_door(prompt):
+    norm = re.sub(r"\s+", " ", str(prompt or "").lower()) \
+        .strip().strip(".!?")
+    return _eval6_is_door_prev_eval8(prompt) or norm.startswith((
+        "schedule evals", "eval schedule",
+        "run scheduled evals"))
+def _eval8_status_reply(me):
+    sched = frontier_eval_schedule(me)
+    cfg = frontier_eval_autofold(me)
+    return ("Scheduled evals: "
+            + ("on, every " + str(sched["interval_hours"])
+               + "h" if sched["enabled"] else "off")
+            + " (auto-fold "
+            + ("on" if cfg["enabled"] else "off")
+            + ", per-run model budget "
+            + str(cfg["model_budget"]) + ", daily remaining "
+            + str(cfg["daily_remaining"]) + ", runs "
+            + str(sched["runs"])
+            + (", last verdict " + sched["last_verdict"]
+               if sched["last_verdict"] else ", not run yet")
+            + ", now: " + sched["decision_reason"] + "). "
+            + ("Background runs respect quiet hours and the "
+               "daily budget; only fail/insufficient notifies. "
+               if sched["enabled"] else
+               "Say 'schedule evals every 6 hours' to enable. ")
+            + "Grading only — not live."), "frontier.eval"
+_delegate_chat_prev_eval8 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.fullmatch(
+        r"(?:schedule evals|eval schedule)\s+"
+        r"(on|off|status|enable|disable)"
+        r"(?:\s+every\s+(\d+)\s*(hours?|h|days?|d))?", norm)
+    m2 = re.fullmatch(
+        r"(?:schedule evals|eval schedule)\s+every\s+"
+        r"(\d+)\s*(hours?|h|days?|d)", norm)
+    if m or m2:
+        if m2:
+            action, num, unit = "on", m2.group(1), m2.group(2)
+        else:
+            action, num, unit = m.group(1), m.group(2), m.group(3)
+        if action == "status":
+            return _eval8_status_reply(me)
+        kwargs = {"enabled": action in ("on", "enable")}
+        if num:
+            hours = int(num) * (24 if unit.startswith("d") else 1)
+            kwargs["interval_hours"] = hours
+        frontier_eval_schedule_configure(me, **kwargs)
+        return _eval8_status_reply(me)
+    if norm in ("run scheduled evals",
+                "run scheduled evals now"):
+        out = frontier_eval_scheduled_run(
+            me, force=norm.endswith("now"))
+        if not out["ran"]:
+            return ("Scheduled eval run refused: "
+                    + out["decision"]["reason"]
+                    + ". Nothing ran, nothing burned. "
+                    "Grading only — not live."), "frontier.eval"
+        return ("Scheduled evals: " + out["verdict"] + " ("
+                + str(out["counts"]["pass"]) + " pass, "
+                + str(out["counts"]["fail"]) + " fail, "
+                + str(out["counts"]["insufficient"])
+                + " insufficient; replay "
+                + out["replay_verdict"] + ", "
+                + str(out["model_calls_spent"])
+                + " model call(s) spent). Next due in "
+                + str(out["schedule"]["interval_hours"])
+                + "h. Grading only — not live."), "frontier.eval"
+    out = _delegate_chat_prev_eval8(me, msg, low)
+    if isinstance(out, tuple) and len(out) == 2 \
+            and norm == "eval status":
+        sched = frontier_eval_schedule(me)
+        out = (out[0] + " Scheduled evals: "
+               + ("every " + str(sched["interval_hours"]) + "h"
+                  if sched["enabled"] else "off") + ".", out[1])
+    return out

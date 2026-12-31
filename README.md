@@ -2723,3 +2723,24 @@ merlin-challenge29: existing generic mechanisms cover the generation (existing).
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty29.py`.
 Landed != live; billing_blocked, no card.
+
+## Frontier eval8: scheduled/background auto-fold runner
+
+Auto-fold no longer waits for a manual suite run. An explicit
+schedule (off by default) — chat `schedule evals every N hours`,
+`schedule evals off`, `schedule evals status`,
+`run scheduled evals [now]`, or
+`frontier_eval_schedule_configure(...)` — lets the background
+tick run the auto-folded suite on a cadence (1h–7d). Enabling
+the schedule also enables auto-fold (budgets preserved);
+turning auto-fold off vetoes the schedule. The decision is
+pure: schedule-off / auto-fold-off / quiet-hours / snoozed /
+not-due refusals burn nothing. Due runs go through the plain
+auto-fold door, so per-run and daily model budgets still cap
+spend (exhausted daily budget folds insufficient, never a
+silent pass), the cadence advances even on fail/insufficient,
+due homes are claimed under the home lock and run outside it,
+and only fail/insufficient notifies. Forged config fails
+closed; schedule state is dropped on export and never restored
+on import. Status/health surface `eval-suite-scheduled-v1`,
+`live: false`. Grading only, not live.
