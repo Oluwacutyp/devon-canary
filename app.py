@@ -81631,3 +81631,38 @@ def chat(message, *args, **kwargs):
                            " live=false.").strip()
         return _d
     return _chat_prev_f138(message, *args, **kwargs)
+
+
+# fix139: submission packet refresh (Merlin hardest) sibling
+# -- exact "<surface> check/verify/audit" for the honest demo
+# surfaces fell to fallback, and "brain check/verify/audit"
+# was hijacked by the identity route (fix136/138 shape),
+# while their exact-phrase doors existed. Exact-only aliases
+# outermost; suffixed phrases delegate unchanged; replies
+# stay dry-run honest, live=false; brain live only from a
+# validated groq receipt, never fallback.
+_chat_prev_f139 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    _base = {"brain": "brain status",
+             "operator": "operator runbook",
+             "submission": "submission rehearsal",
+             "entry": "entry readiness",
+             "evidence": "evidence bundle",
+             "rehearsal": "rehearsal",
+             "demo": "demo script",
+             "automation": "automation readiness"}
+    _alias = {s + " " + suf: t for s, t in _base.items()
+              for suf in ("check", "verify", "audit")}
+    if _low in _alias:
+        _d = _chat_prev_f139(_alias[_low], *args, **kwargs)
+        if isinstance(_d, dict) \
+                and not _low.startswith("brain ") \
+                and "live=false" not in str(
+                    _d.get("reply") or "") \
+                and "recorded_signed_receipt=False" not in str(
+                    _d.get("reply") or ""):
+            _d["reply"] = (str(_d.get("reply") or "") +
+                           " live=false.").strip()
+        return _d
+    return _chat_prev_f139(message, *args, **kwargs)
