@@ -2243,3 +2243,21 @@ joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty21.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier brief2 — proactive only when it counts
+
+`proactive_signals()` is one severity ledger over overdue/starting-soon
+work, near clashes, approval checkpoints (stale/expired/expiring),
+browser owner handoffs, sensitive near-term tasks, blocked delegate
+work, invalid delegate receipts and eval regressions. Undated,
+later-today and far-future clash work stays in the brief without a
+push. `proactive_decision()` adds configurable quiet hours
+(default 22:00–07:00), snooze, a 4h cooldown and a 3/day cap; a new
+critical signal or severity escalation breaks cooldown/cap but never
+quiet hours, snooze, proactive-off or the authority ceiling.
+Refusals burn nothing; `background_tick` records send state only on
+send. Chat: `proactive status`, `snooze proactive 4h`,
+`resume proactive`, `quiet hours 23:00-06:30`. Brief/state carry the
+same signals and decision. Forged proactive state is sanitised and
+import cannot restore it. Landed ≠ live; billing_blocked/no-card
+stands and a real push walk is owed.

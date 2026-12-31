@@ -35302,6 +35302,10 @@ def background_tick(force_watches=False):
             if _pd.get("send"):
                 me["proactive_day"] = _pd["day"]
                 me["proactive_fp"] = _pd["fingerprint"]
+                try:
+                    proactive_record(me, _pd)
+                except Exception:
+                    pass
                 plan.append((scope, _pd["title"], _pd["body"], _pd["url"]))
         save_home(home)
     for item in plan:
@@ -69112,3 +69116,571 @@ def _browser_delegate_resume(ctx):
             out, ctx, "resume", state="done")
     out["error"] = summary
     return _browser_annotate_delegate(out, ctx, "resume")
+
+
+# frontier-brief2: proactive brief only when it counts.
+# Broken before: the brief knew about browser owner handoffs,
+# expired approvals, blocked delegate work, invalid receipts and
+# eval regressions, but proactive_decision only consumed overdue /
+# clash / approval-task interrupt, so those owner-needed states
+# never pushed; a checkpoint-only push said "Next: Nothing
+# pressing"; a far-future clash pushed today; and every new
+# fingerprint could push again on the next background tick with no
+# cooldown, daily cap, snooze or configurable quiet hours.
+# Fixed generically (any signal source, no lexicon): one severity
+# signal ledger derived from brief/delegate/browser/eval state;
+# only due/owner-needed/integrity signals count; configurable
+# quiet hours, snooze, cooldown and daily cap; a genuinely new
+# urgent signal or a severity escalation breaks cooldown/cap, but
+# never quiet hours, snooze, proactive-off or the authority
+# ceiling. Decision stays pure; background_tick records the
+# returned state only on send. Landed != live.
+_PROACTIVE_SEVERITY = {1: "low", 2: "normal", 3: "high",
+                       4: "urgent", 5: "critical"}
+def _proactive_dt(v):
+    if isinstance(v, datetime.datetime):
+        return v.replace(tzinfo=None)
+    if not isinstance(v, str):
+        return None
+    m = re.match(r"(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})"
+                 r"(?::(\d{2}))?", v.strip())
+    if not m:
+        return None
+    try:
+        return datetime.datetime(
+            int(m.group(1)), int(m.group(2)), int(m.group(3)),
+            int(m.group(4)), int(m.group(5)),
+            int(m.group(6) or 0))
+    except Exception:
+        return None
+def _proactive_hm(v, default):
+    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)",
+                     str(v or "").strip())
+    return str(v).strip() if m else default
+def _proactive_num(v, default, lo, hi):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return default
+    return max(lo, min(hi, v))
+def proactive_settings(me):
+    st = me.get("settings") if isinstance(me, dict) else None
+    st = st if isinstance(st, dict) else {}
+    snooze = _proactive_dt(st.get("proactive_snooze_until"))
+    return {
+        "enabled": bool(st.get("proactive")),
+        "quiet_start": _proactive_hm(
+            st.get("proactive_quiet_start"), "22:00"),
+        "quiet_end": _proactive_hm(
+            st.get("proactive_quiet_end"), "07:00"),
+        "cooldown_hours": _proactive_num(
+            st.get("proactive_cooldown_hours"), 4, 0, 24),
+        "daily_cap": int(_proactive_num(
+            st.get("proactive_daily_cap"), 3, 1, 10)),
+        "snooze_until": (snooze.strftime("%Y-%m-%d %H:%M")
+                         if snooze else ""),
+        "live": False}
+def _proactive_state(me, now=None):
+    raw = me.get("proactive_state") if isinstance(me, dict) else None
+    raw = raw if isinstance(raw, dict) else {}
+    day = str(raw.get("day") or "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        day = ""
+    count = raw.get("count")
+    count = (max(0, min(100, int(count)))
+             if isinstance(count, int)
+             and not isinstance(count, bool) else 0)
+    last = _proactive_dt(raw.get("last_sent"))
+    if last and now and last > now + datetime.timedelta(minutes=5):
+        last = None  # forged future must not suppress forever
+    sev = raw.get("last_severity")
+    sev = (max(0, min(5, int(sev)))
+           if isinstance(sev, int)
+           and not isinstance(sev, bool) else 0)
+    fp = str(raw.get("last_fingerprint") or "")
+    fp = fp if re.fullmatch(r"[0-9a-f]{16}", fp) else ""
+    keys = raw.get("last_signal_keys")
+    keys = [k for k in keys
+            if isinstance(k, str)
+            and re.fullmatch(r"[0-9a-f]{16}", k)][:100] \
+        if isinstance(keys, list) else []
+    return {"day": day, "count": count,
+            "last_sent": (last.strftime("%Y-%m-%d %H:%M")
+                          if last else ""),
+            "last_severity": sev, "last_fingerprint": fp,
+            "last_signal_keys": keys}
+def _proactive_key(kind, identity):
+    return hashlib.sha256(
+        (kind + "|" + str(identity)).encode()).hexdigest()[:16]
+def _proactive_signal(kind, identity, severity, label, action,
+                      url="/#/chat"):
+    return {"kind": kind,
+            "key": _proactive_key(kind, identity),
+            "severity": severity,
+            "severity_label": _PROACTIVE_SEVERITY[severity],
+            "label": _safe_text(_frontier_clean(label, 120)),
+            "action": _safe_text(_frontier_clean(action, 160)),
+            "url": url}
+def proactive_signals(me, brief=None, now=None):
+    """Signals that count, highest severity first. Pure read."""
+    if not isinstance(me, dict):
+        me = {}
+    if now is None:
+        loc, _tz = _local_now(me)
+        now = loc.replace(tzinfo=None)
+    b = brief if isinstance(brief, dict) else frontier_brief(
+        me, now=now)
+    out, seen = [], set()
+    def add(sig):
+        if sig["key"] not in seen:
+            seen.add(sig["key"]); out.append(sig)
+    # Timed work: overdue, or starting within the hour. Undated,
+    # later-today and soon work stays in the brief, no push.
+    rows = []
+    try:
+        rows += [("task", r) for r in _user_tasks(me)]
+    except Exception:
+        pass
+    rem = me.get("reminders")
+    if isinstance(rem, list):
+        rows += [("reminder", r) for r in rem]
+    for kind, r in rows[:10000]:
+        if not isinstance(r, dict):
+            continue
+        if kind == "reminder" and r.get("done") in (
+                True, 1, "true", "yes"):
+            continue
+        text = _frontier_clean(r.get("text") or r.get("title"))
+        due = _frontier_due(r.get("due") or r.get("when")
+                            or r.get("at"))
+        if not text or due is None:
+            continue
+        if due < now:
+            age_h = (now - due).total_seconds() / 3600
+            add(_proactive_signal(
+                "overdue", kind + "|" + text + "|" + due.isoformat(),
+                4 if age_h >= 24 else 3,
+                "overdue: " + text,
+                "Start or reschedule: " + text, "/#/tasks"))
+        elif (due - now).total_seconds() <= 3600 and \
+                (due.hour, due.minute) != (23, 59):
+            mins = max(1, int((due - now).total_seconds() // 60))
+            add(_proactive_signal(
+                "starting_soon",
+                kind + "|" + text + "|" + due.isoformat(),
+                4 if mins <= 15 else 3,
+                "starts in " + str(mins) + "m: " + text,
+                "Get ready: " + text, "/#/tasks"))
+    # Clashes count when they are near, not next week.
+    for c in b.get("conflicts") or []:
+        slot = _proactive_dt(str(c.get("slot") or "").replace(
+            "T", " "))
+        if slot and slot <= now + datetime.timedelta(hours=24):
+            items = [str(x) for x in c.get("items") or []]
+            add(_proactive_signal(
+                "clash", c.get("slot", "") + "|" + "|".join(items),
+                4, "clash at " + str(c.get("slot", ""))[11:16]
+                + ": " + " vs ".join(items[:2]),
+                "Resolve the clash: " + " vs ".join(items[:2]),
+                "/#/tasks"))
+    # Owner decisions: checkpoints, expiry, browser handoff.
+    cps = authority_checkpoints(me, now=now)
+    checkpoint_texts = set()
+    for c in cps.get("rows") or []:
+        checkpoint_texts.add(c.get("text") or "")
+        if c.get("approval_expired"):
+            add(_proactive_signal(
+                "approval_expired", c.get("id", ""), 4,
+                "approval expired: " + str(c.get("text") or ""),
+                "Decide again: " + str(c.get("text") or "")))
+        elif "approve" in (c.get("options") or []):
+            add(_proactive_signal(
+                "approval_checkpoint", c.get("id", ""),
+                5 if c.get("stale") else 4,
+                ("stale approval checkpoint: " if c.get("stale")
+                 else "approval checkpoint: ")
+                + str(c.get("text") or ""),
+                "Approve or reject checkpoint "
+                + str(c.get("id") or "") + ": "
+                + str(c.get("text") or "")))
+        elif "unapprove" in (c.get("options") or []):
+            exp = _proactive_dt(c.get("approval_expires"))
+            if exp and now <= exp <= now + datetime.timedelta(
+                    hours=6):
+                add(_proactive_signal(
+                    "approval_expiring", c.get("id", ""), 4,
+                    "approval expires soon: "
+                    + str(c.get("text") or ""),
+                    "Undo it or let it run: "
+                    + str(c.get("text") or "")))
+    browser = browser_delegate_status(me)
+    handoff_ids = set()
+    for r in browser.get("waiting_handoff") or []:
+        if isinstance(r, dict):
+            handoff_ids.add(str(r.get("id") or ""))
+            checkpoint_texts.add(r.get("text") or "")
+            add(_proactive_signal(
+                "browser_handoff", r.get("id", ""), 5,
+                "browser waiting on you: "
+                + str(r.get("text") or ""),
+                "Take over the browser step: "
+                + str(r.get("text") or "")))
+    # Sensitive near-term tasks not already a checkpoint/handoff.
+    for text in b.get("approvals") or []:
+        if text not in checkpoint_texts:
+            add(_proactive_signal(
+                "approval_task", text, 3,
+                "approval needed: " + str(text),
+                "Approve or drop: " + str(text)
+                + " — I won't act without your go-ahead."))
+    # Blocked delegated work (handoff rows already counted).
+    for r in _delegate_rows(me):
+        if r.get("state") == "blocked" and \
+                str(r.get("id") or "") not in handoff_ids:
+            add(_proactive_signal(
+                "delegate_blocked", r.get("id", ""), 3,
+                "delegate blocked: " + str(r.get("text") or "")
+                + (" (" + str(r.get("reason")) + ")"
+                   if r.get("reason") else ""),
+                "Unblock or drop: " + str(r.get("text") or ""),
+                "/#/artifacts"))
+    invalid = b.get("delegate_receipts_invalid")
+    if isinstance(invalid, int) and invalid > 0:
+        add(_proactive_signal(
+            "receipt_integrity", str(invalid), 4,
+            str(invalid) + " delegate receipt(s) failed "
+            "verification",
+            "Review delegate receipts — unverified work is "
+            "not proof.", "/#/artifacts"))
+    evals = b.get("evals") if isinstance(
+        b.get("evals"), dict) else frontier_eval_status(me)
+    regs = evals.get("regression_ids") or []
+    if regs:
+        add(_proactive_signal(
+            "eval_regressions", "|".join(sorted(map(str, regs))),
+            2, str(len(regs)) + " eval regression(s) open: "
+            + ", ".join(map(str, regs[:3])),
+            "Run evals and fix the regressions."))
+    out.sort(key=lambda s: (-s["severity"], s["kind"],
+                            s["label"].lower()))
+    return out[:50]
+def _proactive_quiet(cfg, now):
+    start, end = cfg["quiet_start"], cfg["quiet_end"]
+    if start == end:
+        return False, ""
+    cur = now.strftime("%H:%M")
+    if start < end:
+        quiet = start <= cur < end
+    else:
+        quiet = cur >= start or cur < end
+    return quiet, end if quiet else ""
+def proactive_decision(me, now=None):
+    """Pure: send only when a signal counts and the owner's
+    quiet/snooze/cooldown/cap rules allow it. Caller records
+    state_to_record only on send; refusal burns nothing."""
+    if not isinstance(me, dict):
+        me = {}
+    cfg = proactive_settings(me)
+    if not cfg["enabled"]:
+        return {"send": False, "reason": "proactive_off",
+                "settings": cfg, "live": False}
+    if not authority_allows(me, "recommend"):
+        return {"send": False, "reason": "authority_observe_only",
+                "authority": authority_ceiling(me),
+                "settings": cfg, "live": False}
+    if now is None:
+        loc, _tz = _local_now(me)
+        now = loc.replace(tzinfo=None)
+    b = frontier_brief(me, now=now)
+    signals = proactive_signals(me, brief=b, now=now)
+    base = {"brief": b, "signals": signals, "settings": cfg,
+            "severity": max([s["severity"] for s in signals],
+                            default=0),
+            "live": False}
+    if not signals:
+        return dict(base, send=False, reason="nothing_counts")
+    snooze = _proactive_dt(cfg["snooze_until"])
+    if snooze and now < snooze:
+        return dict(base, send=False, reason="snoozed",
+                    retry_at=cfg["snooze_until"])
+    quiet, until = _proactive_quiet(cfg, now)
+    if quiet:
+        return dict(base, send=False, reason="quiet_hours",
+                    quiet_until=until)
+    keys = sorted(s["key"] for s in signals)
+    fp = hashlib.sha256("|".join(keys).encode()).hexdigest()[:16]
+    day = now.strftime("%Y-%m-%d")
+    state = _proactive_state(me, now=now)
+    if state["day"] == day and state["last_fingerprint"] == fp:
+        return dict(base, send=False, reason="already_sent",
+                    fingerprint=fp, day=day)
+    if me.get("proactive_day") == day and \
+            me.get("proactive_fp") == fp:
+        return dict(base, send=False, reason="already_sent",
+                    fingerprint=fp, day=day)
+    severity = base["severity"]
+    new_urgent = [s for s in signals if s["severity"] >= 5
+                  and s["key"] not in state["last_signal_keys"]]
+    escalation = severity > state["last_severity"] > 0
+    bypass = bool(new_urgent or escalation)
+    last = _proactive_dt(state["last_sent"])
+    cooldown = float(cfg["cooldown_hours"])
+    if last and cooldown and not bypass:
+        retry = last + datetime.timedelta(hours=cooldown)
+        if now < retry:
+            return dict(base, send=False, reason="cooldown",
+                        fingerprint=fp, day=day,
+                        retry_at=retry.strftime("%Y-%m-%d %H:%M"))
+    count = state["count"] if state["day"] == day else 0
+    if count >= cfg["daily_cap"] and severity < 5:
+        return dict(base, send=False, reason="daily_cap",
+                    fingerprint=fp, day=day, sent_today=count)
+    top = signals[0]
+    labels = []
+    for s in signals:
+        if s["label"] not in labels:
+            labels.append(s["label"])
+    body = "; ".join(labels[:3])
+    if len(signals) > 3:
+        body += "; +" + str(len(signals) - 3) + " more"
+    body += ". Next: " + top["action"]
+    record = {"day": day, "count": count + 1,
+              "last_sent": now.strftime("%Y-%m-%d %H:%M"),
+              "last_severity": severity,
+              "last_fingerprint": fp,
+              "last_signal_keys": keys[:100]}
+    return dict(base, send=True, reason="counts",
+                title="🌅 Devon — only when it counts",
+                body=_safe_text(body)[:240], url=top["url"],
+                fingerprint=fp, day=day,
+                authority=authority_ceiling(me),
+                sent_today=count + 1,
+                state_to_record=record)
+def proactive_record(me, decision):
+    """Record a send decision. Returns False for refusals."""
+    if not isinstance(me, dict) or not isinstance(decision, dict) \
+            or not decision.get("send"):
+        return False
+    rec = decision.get("state_to_record")
+    if not isinstance(rec, dict):
+        return False
+    me["proactive_state"] = _proactive_state(
+        {"proactive_state": rec})
+    me["proactive_day"] = decision.get("day") or rec.get("day")
+    me["proactive_fp"] = decision.get("fingerprint") or \
+        rec.get("last_fingerprint")
+    return True
+def proactive_status(me, now=None):
+    dec = proactive_decision(me, now=now)
+    out = {k: dec.get(k) for k in (
+        "send", "reason", "severity", "fingerprint", "day",
+        "retry_at", "quiet_until", "sent_today")}
+    out["signals"] = [{k: s[k] for k in (
+        "kind", "severity", "severity_label", "label", "action")}
+        for s in dec.get("signals") or []]
+    out["settings"] = dec.get("settings") or proactive_settings(me)
+    out["state"] = _proactive_state(me, now=now)
+    out["version"] = "proactive-brief-v2"
+    out["live"] = False
+    return out
+_frontier_brief_prev_brief2 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_brief2(me, browser_tz, now=now)
+    if now is None:
+        loc, _tz = _local_now(me, browser_tz)
+        now = loc.replace(tzinfo=None)
+    signals = proactive_signals(me, brief=b, now=now)
+    b["proactive_signals"] = [{k: s[k] for k in (
+        "kind", "severity", "severity_label", "label", "action")}
+        for s in signals]
+    b["proactive_severity"] = max(
+        [s["severity"] for s in signals], default=0)
+    b["interrupt"] = bool(signals)
+    if signals and str(b.get("next") or "").startswith(
+            "Nothing pressing"):
+        b["next"] = signals[0]["action"]
+    return b
+_brief_reply_prev_brief2 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_prev_brief2(me, browser_tz)
+    dec = proactive_decision(me)
+    signals = dec.get("signals") or []
+    if signals:
+        top = signals[0]
+        line = ("• Proactive: " + str(len(signals))
+                + " signal(s) count (top: " + top["label"]
+                + "); push decision now: " + dec["reason"]
+                + ". Say 'proactive status' or 'snooze "
+                  "proactive 4h'.")
+    elif dec["reason"] == "proactive_off":
+        line = ("• Proactive: off — nothing counts right now "
+                "anyway." if not signals else
+                "• Proactive: off.")
+    else:
+        line = "• Proactive: nothing counts — no push."
+    return out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+        if "\nNext:" in out else out + "\n" + line
+_state_of_prev_brief2 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_brief2(me, *a, **k)
+    if isinstance(st, dict):
+        st["proactive_status"] = proactive_status(me)
+    return st
+_blank_prev_brief2 = _blank
+def _blank():
+    out = _blank_prev_brief2()
+    out.setdefault("proactive_state", {})
+    st = out.setdefault("settings", {})
+    st.setdefault("proactive_quiet_start", "22:00")
+    st.setdefault("proactive_quiet_end", "07:00")
+    st.setdefault("proactive_cooldown_hours", 4)
+    st.setdefault("proactive_daily_cap", 3)
+    st.setdefault("proactive_snooze_until", "")
+    return out
+_sanitize_me_prev_brief2 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    out = _sanitize_me_prev_brief2(me, scope=scope)
+    loc, _tz = _local_now(out)
+    now = loc.replace(tzinfo=None)
+    out["proactive_state"] = _proactive_state(out, now=now)
+    st = out.get("settings")
+    if not isinstance(st, dict):
+        st = out["settings"] = {}
+    cfg = proactive_settings(out)
+    snooze = _proactive_dt(cfg["snooze_until"])
+    if snooze and snooze > now + datetime.timedelta(days=7):
+        cfg["snooze_until"] = (
+            now + datetime.timedelta(days=7)).strftime(
+                "%Y-%m-%d %H:%M")
+    st["proactive_quiet_start"] = cfg["quiet_start"]
+    st["proactive_quiet_end"] = cfg["quiet_end"]
+    st["proactive_cooldown_hours"] = cfg["cooldown_hours"]
+    st["proactive_daily_cap"] = cfg["daily_cap"]
+    st["proactive_snooze_until"] = cfg["snooze_until"]
+    return out
+_import_clean_prev_brief2 = _import_clean
+def _import_clean(v, depth=0):
+    out = _import_clean_prev_brief2(v, depth=depth)
+    if depth == 0 and isinstance(out, dict):
+        for k in ("proactive_state", "proactive_day",
+                  "proactive_fp"):
+            out.pop(k, None)
+        st = out.get("settings")
+        if isinstance(st, dict):
+            for k in list(st):
+                if k.startswith("proactive_"):
+                    st.pop(k, None)
+    return out
+_settings_action_prev_brief2 = settings_action
+def settings_action(action, session="", owner_key="",
+                    settings=None, profile=None):
+    settings = dict(settings or {})
+    extra = {}
+    for k in ("proactive_quiet_start", "proactive_quiet_end",
+              "proactive_cooldown_hours", "proactive_daily_cap",
+              "proactive_snooze_until"):
+        if k in settings:
+            extra[k] = settings.pop(k)
+    # Validate before any write.
+    probe = {"settings": extra}
+    cfg = proactive_settings(probe)
+    for k in ("proactive_quiet_start", "proactive_quiet_end"):
+        if k in extra and cfg[k.replace("proactive_", "")] != \
+                str(extra[k]).strip():
+            raise ValueError("quiet hours must be HH:MM")
+    if "proactive_snooze_until" in extra and \
+            str(extra["proactive_snooze_until"] or "").strip() \
+            and not cfg["snooze_until"]:
+        raise ValueError("snooze must be YYYY-MM-DD HH:MM")
+    out = _settings_action_prev_brief2(
+        action, session=session, owner_key=owner_key,
+        settings=settings, profile=profile)
+    if extra:
+        scope, is_owner = scope_of(session, owner_key)
+        with _home_lock:
+            home = load_home(); me = _me_of(home, scope)
+            st = me.get("settings")
+            if not isinstance(st, dict):
+                st = me["settings"] = {}
+            if "proactive_quiet_start" in extra:
+                st["proactive_quiet_start"] = cfg["quiet_start"]
+            if "proactive_quiet_end" in extra:
+                st["proactive_quiet_end"] = cfg["quiet_end"]
+            if "proactive_cooldown_hours" in extra:
+                st["proactive_cooldown_hours"] = \
+                    cfg["cooldown_hours"]
+            if "proactive_daily_cap" in extra:
+                st["proactive_daily_cap"] = cfg["daily_cap"]
+            if "proactive_snooze_until" in extra:
+                st["proactive_snooze_until"] = cfg["snooze_until"]
+            save_home(home)
+            out = _state_of(me, scope, is_owner,
+                            _username_of(home, scope), home=home)
+    return out
+def _proactive_status_text(me):
+    st = proactive_status(me)
+    cfg = st["settings"]
+    lines = ["Proactive brief: "
+             + ("on" if cfg["enabled"] else "off")
+             + " — decision now: " + str(st["reason"])
+             + " (quiet " + cfg["quiet_start"] + "–"
+             + cfg["quiet_end"] + ", cooldown "
+             + str(cfg["cooldown_hours"]) + "h, cap "
+             + str(cfg["daily_cap"]) + "/day"
+             + (", snoozed until " + cfg["snooze_until"]
+                if cfg["snooze_until"] else "") + ")."]
+    if st["signals"]:
+        lines.append("Counting now: " + "; ".join(
+            s["label"] for s in st["signals"][:5]) + ".")
+    else:
+        lines.append("Nothing counts — no push.")
+    lines.append("Say 'snooze proactive 4h', 'resume proactive', "
+                 "or 'quiet hours 23:00-06:30'. Local decision "
+                 "only — not live.")
+    return "\n".join(lines)
+_delegate_chat_prev_brief2 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    if norm in ("proactive status", "why didn't you notify me",
+                "why didnt you notify me",
+                "proactive brief status"):
+        return _proactive_status_text(me), "frontier.brief"
+    m = re.match(r"snooze proactive(?:\s+(\d+(?:\.\d+)?)h)?$",
+                 norm)
+    if m or norm == "snooze proactive tomorrow":
+        loc, _tz = _local_now(me)
+        now = loc.replace(tzinfo=None)
+        if norm.endswith("tomorrow"):
+            until = (now + datetime.timedelta(days=1)).replace(
+                hour=7, minute=0, second=0, microsecond=0)
+        else:
+            hours = float(m.group(1) or 4)
+            hours = max(0.25, min(24 * 7, hours))
+            until = now + datetime.timedelta(hours=hours)
+        st = me.get("settings")
+        if not isinstance(st, dict):
+            st = me["settings"] = {}
+        st["proactive_snooze_until"] = until.strftime(
+            "%Y-%m-%d %H:%M")
+        return ("Proactive snoozed until "
+                + st["proactive_snooze_until"]
+                + ". Brief still shows what counts; say "
+                  "'resume proactive' to undo."), "frontier.brief"
+    if norm in ("resume proactive", "unsnooze proactive"):
+        st = me.get("settings")
+        if isinstance(st, dict):
+            st["proactive_snooze_until"] = ""
+        return ("Proactive resumed — it still only pushes when "
+                "something counts."), "frontier.brief"
+    m = re.match(r"quiet hours\s+([01]\d|2[0-3]):([0-5]\d)"
+                 r"\s*[-–]\s*([01]\d|2[0-3]):([0-5]\d)$", norm)
+    if m:
+        st = me.get("settings")
+        if not isinstance(st, dict):
+            st = me["settings"] = {}
+        st["proactive_quiet_start"] = m.group(1) + ":" + m.group(2)
+        st["proactive_quiet_end"] = m.group(3) + ":" + m.group(4)
+        return ("Quiet hours set to "
+                + st["proactive_quiet_start"] + "–"
+                + st["proactive_quiet_end"]
+                + ". Nothing pushes then, even urgent signals "
+                  "— they wait in your brief."), "frontier.brief"
+    return _delegate_chat_prev_brief2(me, msg, low)
