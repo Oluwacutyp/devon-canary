@@ -1575,3 +1575,27 @@ billing_blocked, no card.
 ## Capability-real6 — avatar function-generation template subsumption
 
 closes_gap: avatar.py carried 1,923 top-level function defs (2.75MB), most of them generation copies of one template per family (audience_queue/persona_spec/avatar_action/rig_plan/voice_plan/scene_plan/lipsync_timeline wrappers and _vNN hit/label/claim_name/legit_name/extra_scan/alive/unknown/glued/value_like helpers). Proof: 26 groups whose ASTs are identical modulo generation identifiers (_vNN/_fNN/_VNN/_FNN), constants exact, no decorators/dynamic lookup/gen stores/non-constant defaults; every generation reference bound at top level and never deleted. Each group collapsed to one factory (template body verbatim, generation names renamed to locals bound at call entry via globals()[actual_name], deferring lookup exactly like the original global reference so fix46/f71/f76 rebinding loops and prev-capture order are preserved) plus a one-line assignment per generation. 1,182 defs replaced; avatar.py 3,893,683 -> 2,848,261 bytes (-1,045,422, -26.8%). Remainder AST identical old vs new; import battery (public plans + generation helpers, secret/legit/edge inputs) byte-identical old vs new. Skipped honestly: one-liner squash/norm, decorated norm_cached, encoded alignment, legit net-negative, 7-member variants. Landed != live; billing_blocked, no card.
+
+## frontier-browser1 — browser delegation
+
+Browser jobs can now be delegated instead of only running in the
+asking turn: `delegate browser: <job on a site>` plans generic
+steps (navigate/search/click/extract/screenshot/submit/handoff),
+each with its own authority. A consequential step (pay, submit,
+send, delete, login/password/captcha handoff) is a checkpoint
+that forces delegate authority — the row waits for owner
+approval even at a delegate ceiling, approving only queues, and
+`delegate_run` re-gates before anything runs. The
+`browser-delegate` executor is registered in code as external
+but ships with no runner: a real browser runner registers
+in-process only (`register_browser_delegate_runner`), never from
+chat or saved state, so a forged home cannot mint one and a
+forged plan cannot downgrade a checkpoint. With no runner the
+plan artifact is saved and the row blocks
+`external_proof_missing` — nothing is opened, clicked or
+submitted, and no external execution is claimed. A runner must
+return `external_executed=True`, a `proof_ref` and completed
+step indexes (checkpoint included) or the row is not done; the
+proof folds into the hash-chained receipt. Tests:
+`tests/test_frontier_browser1.py`. Landed != live;
+billing_blocked, no card.

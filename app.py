@@ -60544,3 +60544,378 @@ def remember_fact(me, text, thread_id=None, now=None,
     out["corroborated"] = bool(not revived)
     out["collapsed"] = len(idx) - 1
     return out
+
+
+# frontier-browser1: browser delegation through the delegate
+# ledger. Broken before: browser tasks ran immediately in the
+# turn that asked (or refused), while delegated work had no
+# browser shape at all -- a queued "check the site and submit
+# the form" row classified recommend/prepare, ran as a silent
+# plan artifact, and no checkpoint separated reading a page
+# from a consequential click. Fixed generically (any site/job,
+# no site lexicon): a browser job is planned into steps
+# (navigate/search/type/click/extract/screenshot/submit/
+# handoff), each step carries its own authority, and any
+# consequential step (pay/submit/send/delete/login/password/
+# captcha shape) is a checkpoint that forces the whole row to
+# delegate authority -- waiting_approval until the owner
+# approves, re-gated at run time by delegate_run. The
+# browser-delegate executor is registered in code as external,
+# but ships with NO runner: a real browser runner registers
+# in-process only (register_browser_delegate_runner), never
+# from chat/settings/persisted state, so a forged home cannot
+# mint one. With no runner the handler saves the plan artifact
+# and returns without external proof, so delegate_run blocks
+# it external_proof_missing -- nothing is opened, clicked or
+# submitted, and no external execution is claimed. A runner
+# that does run must return external_executed=True plus a
+# proof_ref and the completed step indexes (checkpoint steps
+# included) or the row blocks/fails honestly; the proof_ref
+# folds into the hash-chained receipt. URL shape is guarded
+# at plan time (http(s), no embedded credentials, standard
+# port, no private IP literal); the real SSRF/DNS guard stays
+# the browser engine's job at execution. Scheduled runs never
+# touch execute/delegate rows, so browser jobs never run
+# unattended.
+_BROWSER_DELEGATE_ACTIONS = ("navigate", "search", "type",
+                             "press", "click", "extract",
+                             "screenshot", "submit", "handoff",
+                             "wait")
+_BROWSER_DELEGATE_RUNNER = [None]
+def register_browser_delegate_runner(fn):
+    """In-process code only; never from persisted state."""
+    if fn is not None and not callable(fn):
+        return {"ok": False, "reason": "runner_not_callable"}
+    _BROWSER_DELEGATE_RUNNER[0] = fn
+    return {"ok": True, "registered": fn is not None}
+def _browser_delegate_url_ok(url):
+    try:
+        u = urllib.parse.urlsplit(str(url or ""))
+    except Exception:
+        return False
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return False
+    if u.username or u.password:
+        return False
+    if u.port and u.port not in (80, 443):
+        return False
+    try:
+        lit = _ip.ip_address(u.hostname)
+        if not lit.is_global:
+            return False
+    except Exception:
+        pass
+    return "." in u.hostname
+def _browser_step_authority(action, label=""):
+    if action in ("submit", "handoff"):
+        return "delegate"
+    if action == "click" and _browser_consequential(label):
+        return "delegate"
+    if action in ("click", "type", "press"):
+        return "execute"
+    if action == "search":
+        return "prepare"
+    return "observe"
+def _browser_clean_step(v):
+    if not isinstance(v, dict):
+        return None
+    action = str(v.get("action") or "").strip().lower()
+    if action not in _BROWSER_DELEGATE_ACTIONS:
+        return None
+    label = _frontier_clean(v.get("label") or v.get("text"), 80)
+    if _secret_shaped(label):
+        label = "[redacted]"
+    url = _frontier_clean(v.get("url"), 160)
+    if url and not _browser_delegate_url_ok(url):
+        url = ""
+    # Checkpoint/authority recomputed from shape, never trusted
+    # from persisted state: a forged plan cannot downgrade a
+    # consequential step by labelling it observe.
+    auth = _browser_step_authority(action, label)
+    return {"action": action, "label": label, "url": url,
+            "authority": auth,
+            "checkpoint": auth == "delegate"}
+def _browser_clean_plan(v):
+    if not isinstance(v, list):
+        return []
+    out = []
+    for s in v[:12]:
+        c = _browser_clean_step(s)
+        if c:
+            out.append(c)
+    return out
+def browser_delegate_plan(text):
+    """Generic step plan for a browser job. Pure; no network."""
+    t = _frontier_clean(text, 240)
+    if _secret_shaped(t):
+        t = "[redacted]"
+    low = t.lower()
+    steps = []
+    m = re.search(r"https?://\S+|[\w-]+\.[\w.-]+(?:/\S*)?", t)
+    url = ""
+    if m:
+        cand = m.group(0).rstrip(".,)")
+        if not cand.startswith("http"):
+            cand = "https://" + cand
+        if _browser_delegate_url_ok(cand):
+            url = cand
+    if url:
+        steps.append({"action": "navigate", "label": "open site",
+                      "url": url})
+    sm = re.search(r"search(?:\s+for)?\s+(.+?)(?:\s+on\s+\S+|$)",
+                   low)
+    if sm and "search" in low:
+        steps.append({"action": "search",
+                      "label": sm.group(1).strip(" '\"")[:80],
+                      "url": url})
+    cm = re.search(r"click\s+(?:on\s+)?['\"](.+?)['\"]", t, re.I) \
+        or re.search(r"click\s+(?:on\s+)?(.+?)(?:\s+then\b|$)",
+                     low)
+    if cm:
+        steps.append({"action": "click",
+                      "label": cm.group(1).strip()[:80],
+                      "url": url})
+    if re.search(r"\b(password|log\s*in|login|sign\s*in|captcha|"
+                 r"verify you are human)\b", low):
+        steps.append({"action": "handoff",
+                      "label": "login/password/captcha handoff "
+                               "to owner", "url": url})
+    elif _browser_consequential(t) and not any(
+            s["action"] == "click" and
+            _browser_consequential(s["label"]) for s in steps):
+        steps.append({"action": "submit",
+                      "label": "consequential step: " + t[:60],
+                      "url": url})
+    if "screenshot" in low:
+        steps.append({"action": "screenshot",
+                      "label": "capture page", "url": url})
+    if steps and not any(s["action"] in ("submit", "handoff")
+                         for s in steps):
+        steps.append({"action": "extract",
+                      "label": "read result", "url": url})
+    plan = _browser_clean_plan(steps)
+    req = "observe"
+    for s in plan:
+        if AUTHORITY_LEVELS.index(s["authority"]) > \
+                AUTHORITY_LEVELS.index(req):
+            req = s["authority"]
+    if plan and req in ("observe", "recommend", "prepare"):
+        # Acting on an external site is at least execute-level
+        # delegated work, never a silent recommend/prepare.
+        req = "execute"
+    return {"steps": plan, "authority_required": req,
+            "checkpoint": any(s["checkpoint"] for s in plan),
+            "url": url,
+            "complete": bool(plan) and bool(url or sm)}
+_delegate_clean_rows_prev_fb1 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_prev_fb1(rows)
+    orig = {}
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                orig[str(r["id"])] = r
+    for r in out:
+        src = orig.get(r["id"]) or {}
+        plan = _browser_clean_plan(src.get("browser_plan"))
+        if plan:
+            r["browser_plan"] = plan
+            r["browser_checkpoint"] = any(
+                s["checkpoint"] for s in plan)
+            if r["browser_checkpoint"]:
+                # A checkpoint plan can never be downgraded by
+                # editing the row's authority in saved state.
+                r["authority_required"] = "delegate"
+    return out
+def browser_delegate_enqueue(me, text, source="chat", now=None):
+    plan = browser_delegate_plan(text)
+    out = delegate_enqueue(me, text, source=source, now=now,
+                           executor="browser-delegate")
+    if not out.get("row"):
+        return out
+    rows = _delegate_rows(me, write=True)
+    for r in rows:
+        if r["id"] == out["row"]["id"]:
+            r["browser_plan"] = plan["steps"]
+            r["browser_checkpoint"] = plan["checkpoint"]
+            req = plan["authority_required"]
+            if AUTHORITY_LEVELS.index(req) > AUTHORITY_LEVELS.index(
+                    r["authority_required"]):
+                r["authority_required"] = req
+            if r["state"] == "queued" and not authority_allows(
+                    me, r["authority_required"],
+                    approved=r["approved"]):
+                r["state"] = "waiting_approval"
+                r["reason"] = ("explicit_approval"
+                               if r["authority_required"] == "delegate"
+                               else "above_authority_ceiling")
+            out["row"] = r
+    me["delegate_ledger"] = rows[-100:]
+    out["plan"] = plan
+    out["state"] = out["row"]["state"]
+    return out
+def _browser_delegate_handler(me, row):
+    plan = _browser_clean_plan(row.get("browser_plan")) or \
+        browser_delegate_plan(row.get("text") or "")["steps"]
+    checkpoint = any(s["checkpoint"] for s in plan)
+    if checkpoint and row.get("approved") is not True:
+        raise ValueError(
+            "browser_checkpoint_approval_required: consequential "
+            "step needs owner approval; nothing executed")
+    if not plan or not any(s["url"] or s["action"] == "search"
+                           for s in plan):
+        raise ValueError(
+            "browser_plan_incomplete: name a site/URL to open; "
+            "nothing executed")
+    arts = me.get("artifacts")
+    if not isinstance(arts, list):
+        arts = me["artifacts"] = []
+    aid = "art-" + hashlib.sha256(
+        (row["id"] + "|browser-plan").encode()).hexdigest()[:10]
+    if not any(isinstance(a, dict) and a.get("id") == aid
+               for a in arts):
+        arts.append({
+            "id": aid, "kind": "browser-delegate-plan",
+            "title": "Browser delegate plan: " + row["text"][:60],
+            "content": json.dumps(
+                {"steps": plan, "checkpoint": checkpoint,
+                 "external_executed": False})[:19000]})
+        me["artifacts"] = arts[-100:]
+    runner = _BROWSER_DELEGATE_RUNNER[0]
+    if runner is None:
+        return {"ok": True, "artifact_id": aid,
+                "external_executed": False,
+                "summary": "Browser plan saved (" + aid + ", " +
+                           str(len(plan)) + " steps" +
+                           (", checkpoint approved" if checkpoint
+                            else "") +
+                           "); no browser runner is registered "
+                           "in code, so nothing was opened, "
+                           "clicked or submitted externally."}
+    out = runner(me, dict(row), [dict(s) for s in plan])
+    if not isinstance(out, dict) or not out.get("ok"):
+        raise ValueError(_frontier_clean(
+            (out or {}).get("summary"), 120)
+            or "browser_runner_failed")
+    done = out.get("completed_steps")
+    if not isinstance(done, list) or not all(
+            isinstance(i, int) and not isinstance(i, bool)
+            and 0 <= i < len(plan) for i in done):
+        raise ValueError(
+            "browser_runner_proof_invalid: completed_steps must "
+            "name plan step indexes; not marked done")
+    missing = [i for i, s in enumerate(plan)
+               if s["checkpoint"] and i not in done]
+    if missing:
+        raise ValueError(
+            "browser_checkpoint_not_completed: runner did not "
+            "complete the approved checkpoint step; not done")
+    return {"ok": True, "artifact_id": aid,
+            "external_executed":
+                out.get("external_executed") is True,
+            "proof_ref": out.get("proof_ref") or "",
+            "summary": _frontier_clean(out.get("summary"), 160)
+                       or "Browser delegation completed."}
+register_delegate_executor(
+    "browser-delegate", _browser_delegate_handler,
+    authority="delegate",
+    actions=("browser", "browse", "website", "site", "url",
+             "click", "webpage"),
+    external=True,
+    description="Authority-gated browser delegation; runner "
+                "registers in code, none ships")
+_authority_required_prev_fb1 = authority_required
+def authority_required(text, kind=""):
+    req = _authority_required_prev_fb1(text, kind)
+    t = str(text or "")
+    if re.search(r"(?i)\b(browser|browse|website|webpage|"
+                 r"open\s+https?://|click\b[^.]{0,40}\bon\b|"
+                 r"search\b[^.]{0,60}\bon\s+[\w.-]+\.[a-z]{2,})",
+                 t):
+        plan = browser_delegate_plan(t)
+        if AUTHORITY_LEVELS.index(plan["authority_required"]) > \
+                AUTHORITY_LEVELS.index(req):
+            return plan["authority_required"]
+        if req in ("recommend", "prepare"):
+            return "execute"
+    return req
+def browser_delegate_status(me):
+    rows = [r for r in _delegate_rows(me)
+            if r.get("browser_plan")
+            or r.get("executor") == "browser-delegate"]
+    return {"rows": rows,
+            "waiting_checkpoint": [r for r in rows
+                                   if r["state"] ==
+                                   "waiting_approval"
+                                   and r.get("browser_checkpoint")],
+            "runner_registered":
+                _BROWSER_DELEGATE_RUNNER[0] is not None}
+_delegate_chat_prev_fb1 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip().strip(".!?")
+    m = re.match(r"delegate browser\s*:\s*(.+)",
+                 str(msg or "").strip(), re.I)
+    if m:
+        out = browser_delegate_enqueue(me, m.group(1))
+        if not out.get("row"):
+            return "Give me the browser job after the colon.", \
+                "delegate.browser"
+        row, plan = out["row"], out["plan"]
+        steps = " -> ".join(s["action"] for s in plan["steps"]) \
+            or "no steps yet"
+        extra = ""
+        if row["state"] == "waiting_approval":
+            extra = (" It waits for your approval" +
+                     (" (consequential checkpoint step)"
+                      if plan["checkpoint"] else
+                      " (above your authority ceiling)") +
+                     "; say 'approve delegate " + row["id"] +
+                     "'. Approving queues it — it does not "
+                     "click anything by itself.")
+        if not plan["complete"]:
+            extra += " Name a site/URL so the plan can run."
+        return (f"Browser job on the ledger [{row['id']}] "
+                f"{row['text']} — {row['state']}, plan: {steps}."
+                + extra), "delegate.browser"
+    if norm in ("browser delegate status", "browser delegation",
+                "delegate browser status"):
+        st = browser_delegate_status(me)
+        if not st["rows"]:
+            return ("No browser delegation queued. Say 'delegate "
+                    "browser: <job on a site>' — consequential "
+                    "steps wait for your approval, and no "
+                    "browser runner ships registered, so "
+                    "nothing runs externally until one is "
+                    "wired in code."), "delegate.browser"
+        lines = ["Browser delegation: " +
+                 ("runner registered in code."
+                  if st["runner_registered"] else
+                  "no runner registered — jobs plan and block "
+                  "honestly, nothing external runs.")]
+        for r in st["rows"][-8:]:
+            lines.append(f"  - [{r['id']}] {r['text']} — "
+                         f"{r['state']}" +
+                         (" (checkpoint)" if
+                          r.get("browser_checkpoint") else ""))
+        return "\n".join(lines), "delegate.browser"
+    return _delegate_chat_prev_fb1(me, msg, low)
+_frontier_brief_prev_fb1 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_fb1(me, browser_tz, now=now)
+    st = browser_delegate_status(me)
+    b["browser_delegate"] = {
+        "queued": sum(1 for r in st["rows"]
+                      if r["state"] == "queued"),
+        "waiting_checkpoint": [r["text"] for r in
+                               st["waiting_checkpoint"][:5]],
+        "runner_registered": st["runner_registered"]}
+    return b
+_state_of_prev_fb1 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_fb1(me, *a, **k)
+    if isinstance(st, dict):
+        bd = browser_delegate_status(me)
+        st["browser_delegate"] = {
+            "rows": bd["rows"][-10:],
+            "runner_registered": bd["runner_registered"]}
+    return st
