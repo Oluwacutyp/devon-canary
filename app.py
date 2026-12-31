@@ -76906,3 +76906,25 @@ def _time_reply(me, tz, low, _depth=0):
                 _seen.add(_ln); _out.append(_ln)
         _r = "\n".join(_out)
     return _r
+
+# fix112: consolidated re-verdict (104 striker seeds isolated
+# sandboxed at fix111 head: 102 pass; pytest26 cwd artifact;
+# residual21 real) found bare _AMBIG24 places darwin/hobart/
+# melbourne/santo domingo/vienna answering a single zone in
+# chat while _valid_tz refuses them as ambiguous (hobart pin
+# in residual21 + p0_greeting). Later greeting layers resolve
+# these five via dominant-city tables, bypassing the ambig24
+# guard. Restore ambiguous reply for the bare forms only;
+# qualified forms (hobart tasmania) still resolve.
+_time_reply_prev_f112 = _time_reply
+_F112_AMBIG_BARE = {"darwin", "hobart", "melbourne",
+                    "santo domingo", "vienna"}
+def _time_reply(me, tz, low, _depth=0):
+    if isinstance(low, str) and _depth == 0:
+        _x = re.sub(r"\s+", " ", low.strip().lower()).strip(" .!?")
+        _m = re.fullmatch(r"(?:time in|what time is it in) (.+)", _x)
+        if _m and _m.group(1) in _F112_AMBIG_BARE:
+            return ("'" + _m.group(1) + "' is ambiguous — spans "
+                    "multiple time zones; which one? Your time is "
+                    + _time_reply_prev_f112(me, tz, "time", _depth))
+    return _time_reply_prev_f112(me, tz, low, _depth)
