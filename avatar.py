@@ -38475,3 +38475,51 @@ for _f76_name in list(globals()):
     if callable(_f76_val) and hasattr(_f76_val, "_f61_orig"):
         globals()[_f76_name] = _f61_memo(_f76_val._f61_orig)
 del _f76_name, _f76_val
+
+
+# --- fix77: extra-key / bad-priority queue delegate ---
+# fix69/fix74 partition delegated any >8 queue containing
+# extra keys or a bad priority whole to the inner 8-entry
+# placeholder-pool layers: 12 clean + 1 benign extra key
+# collapsed to 1 redacted row, extra key on every clean row
+# to 8 redacted, bad priority ("high"/True/1.5) likewise
+# 13 -> 1. The delegate was load-bearing only for the
+# secret-field refusal (stream_key/token keys, secret-
+# looking extra values, nested included, raise ValueError).
+# Preserve that refusal exactly by using the previous layer
+# as an oracle on chunks of <=8 offending rows as-is; only
+# when it does not refuse, strip extra keys / bad priority
+# and let the fix74 partition handle the cleaned queue
+# (clean direct, secret redacted, dedupe/cap/limit merged).
+# Label-taint split class still delegates inside fix74.
+_f77_prev_queue = audience_queue
+
+def audience_queue(messages=None, limit=5):
+    if not (isinstance(messages, (list, tuple))
+            and 8 < len(messages) <= 1000):
+        return _f77_prev_queue(messages, limit)
+    def _offends(m):
+        return isinstance(m, dict) and (
+            not set(m) <= {"user", "text", "priority"}
+            or not (m.get("priority") is None
+                    or (isinstance(m.get("priority"), int)
+                        and not isinstance(
+                            m.get("priority"), bool))))
+    offenders = [m for m in messages if _offends(m)]
+    if not offenders:
+        return _f77_prev_queue(messages, limit)
+    for start in range(0, len(offenders), 8):
+        _f77_prev_queue(offenders[start:start + 8],
+                        limit=8)
+    cleaned = []
+    for m in messages:
+        if _offends(m):
+            row = {k: m[k] for k in ("user", "text")
+                   if k in m}
+            if isinstance(m.get("priority"), int) and \
+                    not isinstance(m.get("priority"), bool):
+                row["priority"] = m["priority"]
+            cleaned.append(row)
+        else:
+            cleaned.append(m)
+    return _f77_prev_queue(cleaned, limit)
