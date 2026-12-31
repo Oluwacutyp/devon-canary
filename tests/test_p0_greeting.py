@@ -1724,3 +1724,15 @@ class Breaker80(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in burlington colorado colorado city eastern colorado border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in lunzu chapel yard blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore flailmaker head tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon flailmaker flailhead'))
+
+class Greeting81(unittest.TestCase):
+ def test_greeting81(self):
+  out=app.chat('time in kadikoy market cross istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in kadikoy market cross istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore'); self.assertIn('Europe/Istanbul',out["reply"],'time in kadikoy market cross istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore')
+  self.assertEqual(app._valid_tz('chadron nebraska nebraska city northern nebraska border'),"")
+
+class Breaker81(unittest.TestCase):
+    def test_breaker81(self):
+        self.assertIn('Europe/Istanbul',app.chat('time in kadikoy market cross istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore',tz="Africa/Lagos")["reply"],'time in kadikoy market cross istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore')
+        self.assertIn("ambiguous",app.chat('time in chadron nebraska nebraska city northern nebraska border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in maltepe chapel yard istanbul istanbul turkey bosphorus city town istanbul galata tower turkey shore lastmaker head tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon lastmaker lasthead'))
