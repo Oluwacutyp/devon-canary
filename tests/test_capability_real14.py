@@ -13,23 +13,23 @@ class Cap14(unittest.TestCase):
         tree = ast.parse(cls.src)
         keep = []
         for n in tree.body:
-            if isinstance(n, ast.FunctionDef) and n.name == '_cap14w':
+            if isinstance(n, ast.FunctionDef) and n.name in ('_cap14w', '_cap34'):
                 keep.append(n)
             elif isinstance(n, ast.Assign) and len(n.targets) == 1 \
                     and isinstance(n.targets[0], ast.Name) and NAME.match(n.targets[0].id):
                 keep.append(n)
             elif isinstance(n, ast.Assign) and len(n.targets) == 1 \
                     and isinstance(n.targets[0], ast.Name) \
-                    and n.targets[0].id in ('_CAP16', '_CAP17', '_N', '_F', '_T'):
+                    and n.targets[0].id in ('_CAP16', '_CAP17', '_N', '_F', '_T', '_CAP34_BLOB', '_CAP34_CACHE'):
                 keep.append(n)
-        cls.ns = {'re': re, '_lazy_re': Stub}
+        import base64 as _b64; cls.ns = {'re': re, '_lazy_re': Stub, 'base64': _b64, 'json': json}
         exec(compile(ast.Module(body=keep, type_ignores=[]), 'app.py', 'exec'), cls.ns)
 
     def test_exact_values(self):
         out = {}
         for k, v in self.ns.items():
             if k in ('re', '_lazy_re', '_cap14w', '__builtins__',
-                         '_CAP16', '_CAP17', '_N', '_F', '_T'):
+                         '_CAP16', '_CAP17', '_N', '_F', '_T', '_cap34', '_CAP34_BLOB', '_CAP34_CACHE', 'json', 'base64'):
                 continue
             if isinstance(v, Stub):
                 out[k] = ('pattern', v.pattern)

@@ -3642,3 +3642,7 @@ via `_cap33` (3/3, dump pin verified old==new; it was stale
 by 2 bytes on the landing base), real19 harness audit and
 real14/honesty65 neighbours green. Landed != live
 (billing_blocked, no card).
+
+## capability-real34
+
+GREET/BRIEF/FALL/AMBIG/REFUSE front-coded literals (310 `_cap12w`/`_cap14w` strings, 659,065 chars) are now one xz/base64 blob (118,320 chars) decoded in place via `_cap34(i)`; call sites keep `_cap12w(_cap34(i))`/`_cap14w(_cap34(i))` so decoded sets/lists and GREET/BRIEF patterns are identical. app.py 5,675,036 -> 5,112,987 bytes (-562,049). Parity aggregate sha256 `3af36e95...` pinned in tests/test_capability_real34.py; real12/real14 neighbours updated to keep the decoder. Landed != live (billing_blocked, no card).
