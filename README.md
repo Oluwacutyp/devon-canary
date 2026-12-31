@@ -50,6 +50,11 @@ Sprite may take a few seconds to wake — the page says so honestly.
   evidence table + computed confidence → artifact + saved research
   library with rerun/watch (scheduled), export (report + evidence
   JSON), share packet, follow-ups→tasks and calendar review.
+- **Seamless chat switching**: rapid chat taps, door/new-chat
+  during a switch, and reply routing serialize in tap order
+  (last tap wins) instead of dropping — URL, active chat and
+  transcript stay in sync, and a failed job pings you even if
+  you navigated to another page in the same chat.
 - **Voice + call**: voice notes transcribed by Groq Whisper, spoken
   replies, hands-free call loop.
 - **Telegram per user**: connect your own BotFather bot in

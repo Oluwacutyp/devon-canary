@@ -50164,7 +50164,7 @@ function replyPing(text,chatId){const prev=String(text||"Reply ready").replace(/
  if("Notification" in window&&Notification.permission==="granted"&&document.hidden){
   try{const n=new Notification("Devon replied",{body:prev,tag:"devon-reply"});
    n.onclick=()=>{window.focus();_goReplyChat(chatId);n.close()}}catch(e){}}}
-function _failPing(text,chatId){if(!chatId||String(chatId)===String(activeChat))return;
+function _failPing(text,chatId){if(curPage==="chat"&&!document.hidden&&(!chatId||String(chatId)===String(activeChat)))return;
  _unread++;_paintUnread();
  const el=document.getElementById("toast");
  toast("Devon hit a wall in another chat — tap to open it");
@@ -51030,8 +51030,14 @@ function optimisticChat(action,chatId,title){return st=>{
  else if(t&&action==="archive")t.archived=!t.archived;
  if(st.counts)st.counts.chats=(st.chats||[]).length}}
 function _chatSwitchBlocked(){return (typeof inflight!=="undefined"&&inflight)||(typeof sendQueue!=="undefined"&&sendQueue.length)}
-let chatsBusy=false;async function chatsGo(action,chatId,title){
- if(chatsBusy)return null;chatsBusy=true;
+/* ux-real1: chat actions serialize in tap order instead of
+   dropping while busy — a rapid B->C switch (or door/new while
+   a select is in flight) used to lose C, desync hash vs
+   activeChat/transcript, and land the next message in the
+   wrong chat. Last tap wins because it runs last. */
+let chatsBusy=false;let _chatsChain=Promise.resolve();
+function chatsGo(action,chatId,title){
+ const run=async()=>{chatsBusy=true;
  const gen0=_acctGen,sid0=sid;
  const mut=["delete","rename","pin","archive"].includes(action)
   ?optimisticChat(action,chatId,title):null;
@@ -51043,7 +51049,9 @@ let chatsBusy=false;async function chatsGo(action,chatId,title){
   if(gen0!==_acctGen)return null;
   if(action==="delete")toast("Chat deleted ✓");
   render(st);showStateChat(st,["pin","rename","archive"].includes(action));return st;
- }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length)_drainQueue()}}
+ }catch(e){return null}finally{chatsBusy=false;if(typeof sendQueue!=="undefined"&&sendQueue.length)_drainQueue()}};
+ const _p=_chatsChain.then(run,run);
+ _chatsChain=_p.then(()=>{},()=>{});return _p}
 const _draftKey=id=>"devon-draft:"+(id||"");
 async function selectChat(id){/* fix59: switching mid-reply is safe — job is chat-bound, turn nodes captured, reply pings/routes to its chat */if(typeof _pageSeq!=="undefined")_pageSeq++;const prev=activeChat;
  try{if(prev&&prev!==id){if(q.value)localStorage.setItem(_draftKey(prev),q.value);
@@ -51761,7 +51769,7 @@ async function send(text,fromQueue){let _qChat="",_qId="",_qT=0,_qNb=0,_qV=0,_qV
  /* fix63: failure while away pings and routes to the job chat
     instead of silently painting a detached row. */
  const _fail=message=>{wait.fail(message);_turn.failed=true;
-  if(String(_idemChat||"")!==String(activeChat||"")){_turn.pinged=true;_failPing(message,_idemChat)}};
+  _turn.pinged=true;_failPing(message,_idemChat)};
  const _prevTotal=lastState&&typeof lastState.chat_total==="number"?lastState.chat_total:null;
  const _prevLast=lastState&&Array.isArray(lastState.chat)&&lastState.chat.length
   ?lastState.chat[lastState.chat.length-1]:null;
