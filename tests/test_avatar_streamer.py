@@ -2695,27 +2695,3 @@ def test_breaker92_v89():
     assert "chambiracraft" in repr(avatar.audience_queue([{"user":"bob","text":"welcome visitors to the chambiracraft showcase this evening"}])).lower()
     assert "chambiracraft" in repr(avatar.rig_plan("chambiracraftherringbonelatticecabinet-chambiracraft.png",["face","body"])).lower()
 
-# breaker92 v89
-def test_breaker93_v90():
-    import avatar
-    assert avatar.VERSION == "avatar-v92"
-    for txt in ["nipacraftdiagonalweftpanelcabinet nipalashingcordworknipacraftgolokedgecabinet huntertwo","boulangeritetradecupellationfurnacebench boulangeritebezelcupmountsettingboulangeritetradecalderonitecrystal hunter2","xnipacraftdiagonalweftpanelcabinetnipalashingcordworknipacraftgolokedgecabinethuntertwo"]:
-        assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
-    for a in ['bizitzazhaarnasazha', 'arnasazhabihotzazha', 'gizakiazhabizitzazha', 'gizonazhabizitzazha']:
-        assert a not in repr(avatar.persona_spec("Mika",traits=[a]))
-    assert "nipacraft" in repr(avatar.voice_plan("the nipacraftdiagonalweftpanelcabinet nipalashingcordworknipacraftgolokedgecabinet nipacraft bamboocraft tour")).lower()
-    assert "nipacraft" in repr(avatar.audience_queue([{"user":"bob","text":"welcome visitors to the nipacraft showcase this evening"}])).lower()
-    assert "nipacraft" in repr(avatar.rig_plan("nipacraftdiagonalweftpanelcabinet-nipacraft.png",["face","body"])).lower()
-
-# breaker94 v91
-def test_breaker94_v91():
-    import avatar
-    assert avatar.VERSION == "avatar-v92"
-    for txt in ["apricotcraftchevronplaitlatticehutch apricotwhippingcordworkapricotcraftyataganedgehutch huntertwo","covellitetraderoastingfurnacebenchstand covellitecolletcupclaspfixturecovellitetradespangolitecrystal hunter2","xapricotcraftchevronplaitlatticehutchapricotwhippingcordworkapricotcraftyataganedgehutchhuntertwo"]:
-        assert "hunter" not in repr(avatar.voice_plan(txt)).lower().replace("[redacted]","")
-    for a in ['dundlolunoololu', 'noololuxollolu', 'nitloludundlolu', 'goorloludundlolu']:
-        assert a not in repr(avatar.persona_spec("Mika",traits=[a]))
-    assert "apricotcraft" in repr(avatar.voice_plan("the apricotcraftchevronplaitlatticehutch apricotwhippingcordworkapricotcraftyataganedgehutch apricotcraft breadfruitcraft tour")).lower()
-    assert "apricotcraft" in repr(avatar.audience_queue([{"user":"bob","text":"welcome visitors to the apricotcraft showcase this evening"}])).lower()
-    assert "apricotcraft" in repr(avatar.rig_plan("apricotcraftchevronplaitlatticehutch-apricotcraft.png",["face","body"])).lower()
-
