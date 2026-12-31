@@ -2527,3 +2527,25 @@ executes nothing, gate kept); chat confirm by id alone refuses
 named. Cancel clears the gate, nothing submitted. Brief, state,
 status, chat and health surface the same descriptor. Tests
 `tests/test_frontier_browser7.py`. Landed != live; billing_blocked.
+
+## Frontier delegate9 — receipt attempt history
+
+A delegate row no longer keeps only its latest receipt:
+every run appends to a capped per-row `receipt_history`
+(20 retained, legacy latest-only rows migrate on clean,
+truncation counted and named incomplete), so
+fail → retry → success keeps the failed attempt and the
+surviving receipt's chain link resolves. Each retained
+attempt is hash-recomputed and labelled verified, invalid
+(never proof), or chain-unlinked against every retained
+hash. The same descriptors drive receipts UX
+counts/query/filter (`history_invalid`, `multi_attempt`,
+earlier-attempt text is searchable), state, brief, chat
+(`delegate receipt history <id>`,
+`verify delegate receipt <id> attempt N` exact-id only, no
+bulk), a Delegate receipt history card section, and
+`POST /api/authority` `receipt_history`. Forged history is
+sanitised/capped/deduped/secret-scrubbed on clean; import
+still never restores `delegate_ledger`. Health
+`delegate-receipts-v2`, live false. Landed ≠ live;
+billing_blocked, no card.

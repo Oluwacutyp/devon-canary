@@ -71571,3 +71571,635 @@ def browser_action(action, session="", owner_key="", url="",
         except Exception:
             pass
     return out
+
+
+# frontier-delegate9: receipt attempt history. Broken before
+# (delegate8 residual, reproduced): a row kept only its latest
+# receipt, so fail -> retry -> success erased the failed
+# attempt's receipt entirely; attempts said 2 but only the
+# done receipt survived, and its prev_hash pointed at the
+# overwritten receipt, so the surviving receipt even read
+# chain-unlinked. Earlier tampering was invisible. Fixed
+# generically (any executor/outcome, no lexicon): every run
+# appends its receipt to a capped per-row receipt_history
+# (legacy latest-only rows migrate on clean), each retained
+# attempt is hash-recomputed and labelled verified / invalid
+# (never proof) / chain-unlinked against every retained
+# hash, truncation past the cap is counted and named
+# incomplete, and the same descriptors drive receipts UX
+# counts/query/filter, state, brief, chat ('delegate receipt
+# history <id>', 'verify delegate receipt <id> attempt N'
+# exact-id only, no bulk), the Delegate receipt history card
+# and POST /api/authority receipt_history. Forged history is
+# sanitised/capped/deduped/secret-scrubbed on clean; import
+# still never restores delegate_ledger. Health
+# delegate-receipts-v2, live false. Landed != live.
+_DELEGATE_RECEIPT_HISTORY_CAP = 20
+_DELEGATE_RECEIPT_HISTORY_FILTERS = (
+    "history_invalid", "multi_attempt", "history")
+def _d9_scrub(v, limit=160):
+    text = _frontier_clean(v, limit)
+    try:
+        text = _shape_guard.guard_text(text)[0]
+    except Exception:
+        pass
+    if _secret_shaped(text) or _mem12_secret(text) \
+            or _facet_secret(text):
+        text = "[redacted]"
+    return text[:limit]
+def _d9_clean_one(v):
+    rc = _delegate_clean_receipt(v)
+    if rc:
+        rc["summary"] = _d9_scrub(rc.get("summary"), 160)
+    if rc and isinstance(v, dict) and (
+            "external" in v or "proof_ref" in v):
+        rc["external"] = v.get("external") is True
+        proof = _d9_scrub(v.get("proof_ref"), 60)
+        rc["proof_ref"] = "" if proof == "[redacted]" \
+            else proof
+    return rc
+def _d9_dropped(v):
+    if isinstance(v, int) and not isinstance(v, bool):
+        return max(0, min(999, v))
+    return 0
+def _d9_clean_history(src, receipt):
+    dropped = _d9_dropped(
+        src.get("receipt_history_dropped")
+        if isinstance(src, dict) else None)
+    entries, seen = [], set()
+    raw = src.get("receipt_history") \
+        if isinstance(src, dict) else None
+    if isinstance(raw, list):
+        for v in raw:
+            rc = _d9_clean_one(v)
+            if rc and rc["hash"] not in seen:
+                seen.add(rc["hash"])
+                entries.append(rc)
+    if len(entries) > _DELEGATE_RECEIPT_HISTORY_CAP:
+        excess = len(entries) - _DELEGATE_RECEIPT_HISTORY_CAP
+        dropped += excess
+        entries = entries[-_DELEGATE_RECEIPT_HISTORY_CAP:]
+    if not entries and receipt:
+        entries = [dict(receipt)]
+    return entries, dropped
+_delegate_clean_rows_prev_d9 = _delegate_clean_rows
+def _delegate_clean_rows(rows):
+    out = _delegate_clean_rows_prev_d9(rows)
+    orig = {}
+    if isinstance(rows, list):
+        for r in rows:
+            if isinstance(r, dict) and r.get("id"):
+                orig[str(r["id"])] = r
+    for r in out:
+        src = orig.get(r["id"]) or {}
+        hist, dropped = _d9_clean_history(
+            src, r.get("receipt"))
+        if hist:
+            r["receipt_history"] = hist
+            if dropped:
+                r["receipt_history_dropped"] = dropped
+    return out
+def _d9_verify_one(row, rc):
+    if not rc:
+        return False
+    if "external" in rc or rc.get("proof_ref"):
+        want = _delegate_receipt_hash_d4(
+            rc.get("prev_hash") or "", row, rc["outcome"],
+            rc["summary"], rc["artifact_id"], rc["finished"],
+            rc.get("executor"), rc.get("external") is True,
+            rc.get("proof_ref") or "")
+    else:
+        want = _delegate_receipt_hash(
+            rc.get("prev_hash") or "", row, rc["outcome"],
+            rc["summary"], rc["artifact_id"], rc["finished"])
+    return hmac.compare_digest(want, rc["hash"])
+def _d9_all_hashes(rows):
+    hashes = set()
+    for r in rows:
+        if r.get("receipt"):
+            hashes.add(str(r["receipt"].get("hash") or ""))
+        for rc in r.get("receipt_history") or []:
+            hashes.add(str(rc.get("hash") or ""))
+    hashes.discard("")
+    return hashes
+def _d9_history(row, hashes):
+    hist = list(row.get("receipt_history") or [])
+    dropped = _d9_dropped(row.get("receipt_history_dropped"))
+    attempts = max(int(row.get("attempts") or 0),
+                   dropped + len(hist))
+    latest = str((row.get("receipt") or {}).get("hash")
+                 or "")
+    latest_in = bool(hist and latest
+                     and hist[-1].get("hash") == latest)
+    if latest_in:
+        offset = max(dropped, attempts - len(hist), 0)
+    else:
+        offset = dropped
+    complete = bool(hist and latest_in and offset == 0
+                    and len(hist) >= attempts)
+    descs = []
+    for i, rc in enumerate(hist):
+        valid = _d9_verify_one(row, rc)
+        prev = str(rc.get("prev_hash") or "")
+        linked = (not prev) or prev in hashes
+        external = rc.get("external") is True
+        proof = _d9_scrub(rc.get("proof_ref"), 60)
+        if proof == "[redacted]":
+            proof = ""
+        summary = _d9_scrub(rc.get("summary"), 160)
+        descs.append({
+            "attempt": offset + i + 1,
+            "is_latest": bool(latest_in
+                              and i == len(hist) - 1),
+            "outcome": rc.get("outcome") or "",
+            "summary": summary,
+            "executor": rc.get("executor")
+                        or "delegate-executor",
+            "external": external, "proof_ref": proof,
+            "proof_missing": bool(external and not proof),
+            "artifact_id": rc.get("artifact_id") or "",
+            "started": rc.get("started") or "",
+            "finished": rc.get("finished") or "",
+            "hash": str(rc.get("hash") or "")[:12],
+            "prev_hash": prev[:12],
+            "verified": valid, "chain_linked": linked,
+            "proof_status": (
+                "invalid" if not valid else
+                "chain_unlinked" if not linked
+                else "verified"),
+            "reason": ("hash_chain_recomputed" if valid
+                       else "hash_mismatch"),
+            "live": False})
+    meta = {
+        "history_count": len(descs),
+        "attempts_recorded": len(descs),
+        "attempts_total": attempts,
+        "history_verified": sum(
+            1 for d in descs if d["verified"]),
+        "history_invalid": sum(
+            1 for d in descs if not d["verified"]),
+        "history_chain_unlinked": sum(
+            1 for d in descs
+            if d["proof_status"] == "chain_unlinked"),
+        "history_dropped": dropped,
+        "history_offset": offset,
+        "history_complete": complete,
+        "latest_in_history": latest_in,
+        "history_cap": _DELEGATE_RECEIPT_HISTORY_CAP}
+    return descs, meta
+def delegate_receipt_history(me, ref):
+    """Every retained attempt for one exact delegate id.
+    Mutates nothing; substring/text/bulk refs refuse."""
+    if not isinstance(me, dict):
+        return {"ok": False, "reason": "no_home",
+                "live": False}
+    rid = str(ref or "").strip()
+    if rid.lower() in ("all", "*", "everything"):
+        return {"ok": False, "reason": "bulk_refused",
+                "live": False}
+    rows = _delegate_rows(me)
+    row = next((r for r in rows if r["id"] == rid), None)
+    if row is None:
+        return {"ok": False,
+                "reason": "not_found_exact_id_only",
+                "live": False}
+    descs, meta = _d9_history(row, _d9_all_hashes(rows))
+    out = {"ok": True, "id": row["id"], "text": row["text"],
+           "state": row["state"],
+           "authority_required":
+               row["authority_required"],
+           "attempts": descs, "live": False}
+    out.update(meta)
+    out["counts"] = {
+        "total": meta["history_count"],
+        "verified": meta["history_verified"],
+        "invalid": meta["history_invalid"],
+        "chain_unlinked":
+            meta["history_chain_unlinked"]}
+    return out
+_delegate_verify_receipt_prev_d9 = delegate_verify_receipt
+def delegate_verify_receipt(me, ref, attempt=None,
+                            receipt_hash=None):
+    if attempt is None and not receipt_hash:
+        return _delegate_verify_receipt_prev_d9(me, ref)
+    hist = delegate_receipt_history(me, ref)
+    if not hist.get("ok"):
+        return {"valid": False,
+                "reason": hist.get("reason") or "no_receipt"}
+    want_hash = str(receipt_hash or "").strip().lower()
+    hit = None
+    for d in hist["attempts"]:
+        if attempt is not None and d["attempt"] == attempt:
+            hit = d
+        if want_hash and len(want_hash) == 64:
+            row = next(r for r in _delegate_rows(me)
+                       if r["id"] == hist["id"])
+            for rc in row.get("receipt_history") or []:
+                if rc.get("hash") == want_hash:
+                    hit = d if d["hash"] == want_hash[:12] \
+                        else hit
+    if hit is None:
+        return {"valid": False, "reason": "attempt_not_found",
+                "history": hist}
+    return {"valid": hit["verified"],
+            "reason": hit["reason"], "attempt": hit,
+            "history": hist}
+_delegate_run_prev_d9 = delegate_run
+def delegate_run(me, runner=None, limit=3, now=None,
+                 only_id=None):
+    snapshot = {}
+    if isinstance(me, dict):
+        for r in _delegate_rows(me):
+            snapshot[r["id"]] = (
+                [dict(x) for x in
+                 r.get("receipt_history") or []],
+                _d9_dropped(
+                    r.get("receipt_history_dropped")))
+    out = _delegate_run_prev_d9(
+        me, runner=runner, limit=limit, now=now,
+        only_id=only_id)
+    ran = out.get("ran") or [] if isinstance(out, dict) \
+        else []
+    if not ran or not isinstance(me, dict):
+        return out
+    rows = _delegate_rows(me, write=True)
+    by_id = {r["id"]: r for r in rows}
+    new_ran = []
+    for ran_row in ran:
+        target = by_id.get(ran_row["id"], ran_row)
+        rc = target.get("receipt")
+        if rc:
+            clean_rc = _d9_clean_one(rc)
+            if clean_rc and (clean_rc["summary"]
+                             != rc.get("summary")
+                             or clean_rc.get("proof_ref", "")
+                             != rc.get("proof_ref", "")):
+                clean_rc["prev_hash"] = rc.get(
+                    "prev_hash") or ""
+                if "external" in clean_rc or \
+                        clean_rc.get("proof_ref"):
+                    clean_rc["hash"] = \
+                        _delegate_receipt_hash_d4(
+                            clean_rc["prev_hash"], target,
+                            clean_rc["outcome"],
+                            clean_rc["summary"],
+                            clean_rc["artifact_id"],
+                            clean_rc["finished"],
+                            clean_rc.get("executor"),
+                            clean_rc.get("external") is True,
+                            clean_rc.get("proof_ref")
+                            or "")
+                else:
+                    clean_rc["hash"] = \
+                        _delegate_receipt_hash(
+                            clean_rc["prev_hash"], target,
+                            clean_rc["outcome"],
+                            clean_rc["summary"],
+                            clean_rc["artifact_id"],
+                            clean_rc["finished"])
+                target["receipt"] = clean_rc
+                rc = clean_rc
+            if target["id"] in snapshot:
+                base, dropped = snapshot[target["id"]]
+                base = [dict(x) for x in base]
+            else:
+                base = [dict(x) for x in
+                        target.get("receipt_history") or []
+                        if x.get("hash") != rc.get("hash")]
+                dropped = _d9_dropped(target.get(
+                    "receipt_history_dropped"))
+            if rc.get("hash") not in {
+                    x.get("hash") for x in base}:
+                base.append(dict(rc))
+            if len(base) > _DELEGATE_RECEIPT_HISTORY_CAP:
+                excess = (len(base)
+                          - _DELEGATE_RECEIPT_HISTORY_CAP)
+                dropped += excess
+                base = base[
+                    -_DELEGATE_RECEIPT_HISTORY_CAP:]
+            target["receipt_history"] = base
+            if dropped:
+                target["receipt_history_dropped"] = dropped
+            else:
+                target.pop("receipt_history_dropped", None)
+        new_ran.append(target)
+    me["delegate_ledger"] = rows[-100:]
+    out = dict(out)
+    out["ran"] = new_ran
+    out["ledger"] = delegate_ledger(me)
+    return out
+_delegate_receipts_ux_prev_d9 = delegate_receipts_ux
+def delegate_receipts_ux(me, query=None, filter=None,
+                         limit=20):
+    filt = str(filter or "").strip().lower()
+    q = re.sub(r"\s+", " ", str(query or "")).strip().lower()
+    extra = ""
+    if filt in _DELEGATE_RECEIPT_HISTORY_FILTERS:
+        extra, filt = filt, ""
+    elif not filt and q in _DELEGATE_RECEIPT_HISTORY_FILTERS:
+        extra, q = q, ""
+    elif not filt and q in _DELEGATE_RECEIPT_FILTERS:
+        pass  # prev turns the word into a filter
+    search = "" if (extra or filt or q in
+                    _DELEGATE_RECEIPT_FILTERS) else q
+    ux = _delegate_receipts_ux_prev_d9(
+        me, query=None if search or extra else query,
+        filter=filt or None, limit=50)
+    rows = _delegate_rows(me) if isinstance(me, dict) else []
+    hashes = _d9_all_hashes(rows)
+    by_id = {r["id"]: r for r in rows}
+    for d in ux["rows"]:
+        row = by_id.get(d["id"]) or {}
+        descs, meta = _d9_history(row, hashes)
+        d.update(meta)
+        d["history_attempts"] = descs
+        d["summary"] = _d9_scrub(d.get("summary"), 160)
+        _proof = _d9_scrub(d.get("proof_ref"), 60)
+        d["proof_ref"] = "" if _proof == "[redacted]" \
+            else _proof
+        d["proof_missing"] = bool(
+            d["external"] and not d["proof_ref"])
+        prev = str((row.get("receipt") or {}).get(
+            "prev_hash") or "")
+        if d["verified"] and prev and prev in hashes:
+            d["chain_linked"] = True
+            d["proof_status"] = "verified"
+    counts = ux["counts"]
+    totals = {"attempts_recorded": 0, "history_verified": 0,
+              "history_invalid": 0,
+              "history_chain_unlinked": 0,
+              "rows_with_history": 0,
+              "history_incomplete": 0,
+              "history_dropped": 0}
+    latest_unlinked = 0
+    for r in rows:
+        descs, meta = _d9_history(r, hashes)
+        totals["attempts_recorded"] += len(descs)
+        totals["history_verified"] += \
+            meta["history_verified"]
+        totals["history_invalid"] += meta["history_invalid"]
+        totals["history_chain_unlinked"] += \
+            meta["history_chain_unlinked"]
+        totals["rows_with_history"] += \
+            1 if len(descs) > 1 else 0
+        totals["history_incomplete"] += \
+            1 if descs and not meta["history_complete"] \
+            else 0
+        totals["history_dropped"] += meta["history_dropped"]
+        rc = r.get("receipt") or {}
+        if rc and _d9_verify_one(r, rc):
+            prev = str(rc.get("prev_hash") or "")
+            if prev and prev not in hashes:
+                latest_unlinked += 1
+    counts.update(totals)
+    counts["chain_unlinked"] = latest_unlinked
+    shown = ux["rows"]
+    if extra == "history_invalid":
+        shown = [d for d in shown if d["history_invalid"]]
+    elif extra in ("multi_attempt", "history"):
+        shown = [d for d in shown if d["history_count"] > 1]
+    if search:
+        def hay(d):
+            parts = [d["id"], d["text"], d["state"],
+                     d["outcome"], d["summary"],
+                     d["executor"], d["artifact_id"],
+                     d["proof_ref"], d["hash"]]
+            for a in d["history_attempts"]:
+                parts += [a["outcome"], a["summary"],
+                          a["executor"], a["artifact_id"],
+                          a["proof_ref"], a["hash"]]
+            return " ".join(parts).lower()
+        shown = [d for d in shown if search in hay(d)]
+    try:
+        lim = max(1, min(50, int(limit or 20)))
+    except Exception:
+        lim = 20
+    ux["rows"] = shown[:lim]
+    ux["shown"] = len(ux["rows"])
+    ux["matched"] = len(shown)
+    ux["truncated"] = max(0, len(shown) - len(ux["rows"]))
+    ux["query"] = search
+    ux["filter"] = extra or ux.get("filter") or ""
+    ux["version"] = "delegate-receipts-v2"
+    ux["attempt_history"] = True
+    ux["history_cap"] = _DELEGATE_RECEIPT_HISTORY_CAP
+    return ux
+_delegate_receipts_status_prev_d9 = delegate_receipts_status
+def delegate_receipts_status():
+    st = _delegate_receipts_status_prev_d9()
+    st.update({"version": "delegate-receipts-v2",
+               "attempt_history": True,
+               "history_cap":
+                   _DELEGATE_RECEIPT_HISTORY_CAP,
+               "history_truncation_named": True,
+               "live": False})
+    return st
+_delegate_receipt_action_prev_d9 = delegate_receipt_action
+def delegate_receipt_action(me, ref, action="verify"):
+    act = str(action or "verify").strip().lower()
+    if act in ("history", "receipt_history",
+               "attempt_history"):
+        hist = delegate_receipt_history(me, ref)
+        if not hist.get("ok"):
+            return hist
+        return {"ok": True, "action": "history",
+                "valid": hist["history_invalid"] == 0,
+                "history": hist, "live": False}
+    out = _delegate_receipt_action_prev_d9(me, ref, action)
+    if out.get("ok") and out.get("receipt"):
+        out = dict(out)
+        out["history"] = delegate_receipt_history(
+            me, out["receipt"]["id"])
+    return out
+def _d9_history_text(me, ref):
+    hist = delegate_receipt_history(me, ref)
+    if not hist.get("ok"):
+        return ("Couldn't show receipt history ("
+                + str(hist.get("reason") or "?")
+                + ") — exact delegate id only, no bulk. "
+                  "Say 'delegate receipts' for the list.")
+    if not hist["attempts"]:
+        return ("[" + hist["id"] + "] " + hist["text"]
+                + " — no attempts yet, so no receipts.")
+    lines = ["Receipt history [" + hist["id"] + "] "
+             + hist["text"] + " — "
+             + str(hist["history_count"])
+             + " attempt(s) recorded, "
+             + str(hist["history_verified"]) + " verified, "
+             + str(hist["history_invalid"]) + " invalid"
+             + (", history incomplete ("
+                + str(hist["history_offset"])
+                + " earlier attempt(s) not retained)"
+                if not hist["history_complete"] else "")
+             + ". Invalid attempts are not proof."]
+    for a in hist["attempts"]:
+        mark = ("✓ verified"
+                if a["proof_status"] == "verified" else
+                "⚠ chain unlinked"
+                if a["proof_status"] == "chain_unlinked"
+                else "✕ INVALID — not proof")
+        lines.append(
+            "  attempt " + str(a["attempt"])
+            + (" (latest)" if a["is_latest"] else "")
+            + ": " + mark + " — " + a["outcome"] + ": "
+            + a["summary"] + " (" + a["executor"]
+            + (", external proof " + a["proof_ref"]
+               if a["external"] and a["proof_ref"] else
+               ", external, proof missing"
+               if a["proof_missing"] else ", local")
+            + (", finished " + a["finished"]
+               if a["finished"] else "")
+            + ", receipt " + a["hash"] + "…)")
+    return "\n".join(lines)
+_delegate_chat_prev_d9 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    m = re.match(r"(?:delegate receipt history|"
+                 r"delegate attempt history|"
+                 r"receipt history)\s+(\S+)$", norm)
+    if m:
+        return _d9_history_text(me, m.group(1)), \
+            "delegate.receipt_history"
+    m = re.match(r"(?:verify delegate receipt|"
+                 r"delegate receipt)\s+(\S+)\s+attempt\s+"
+                 r"(\d+)$", norm)
+    if m:
+        out = delegate_verify_receipt(
+            me, m.group(1), attempt=int(m.group(2)))
+        a = out.get("attempt")
+        if not a:
+            return ("Couldn't verify that attempt ("
+                    + str(out.get("reason") or "?")
+                    + ") — exact delegate id and a recorded "
+                      "attempt number only. Say 'delegate "
+                      "receipt history " + m.group(1)
+                    + "'."), "delegate.receipt_history"
+        head = ("Attempt receipt verified — hash chain "
+                "recomputes"
+                if a["proof_status"] == "verified" else
+                "Attempt receipt hash recomputes but its "
+                "chain link is missing — treat with care"
+                if a["proof_status"] == "chain_unlinked"
+                else "Attempt receipt INVALID — hash "
+                     "mismatch, not proof")
+        return (head + ": attempt " + str(a["attempt"])
+                + " — " + a["outcome"] + ": " + a["summary"]
+                + " (" + a["executor"] + ", receipt "
+                + a["hash"] + "…)."), \
+            "delegate.receipt_history"
+    return _delegate_chat_prev_d9(me, msg, low)
+_state_of_prev_d9 = _state_of
+def _state_of(me, *a, **k):
+    st = _state_of_prev_d9(me, *a, **k)
+    if isinstance(st, dict) and isinstance(
+            st.get("delegate_ledger"), dict):
+        ux = st["delegate_ledger"].get("receipt_ux") or {}
+        by_id = {d["id"]: d for d in
+                 delegate_receipts_ux(me, limit=50)["rows"]}
+        for r in st["delegate_ledger"].get("rows") or []:
+            d = by_id.get(r.get("id"))
+            if d:
+                r["receipt_history_count"] = \
+                    d["history_count"]
+                r["receipt_history_invalid"] = \
+                    d["history_invalid"]
+                r["receipt_history_complete"] = \
+                    d["history_complete"]
+        st["delegate_ledger"]["receipt_history"] = {
+            "version": "delegate-receipts-v2",
+            "counts": {k: (ux.get("counts") or {}).get(k)
+                       for k in (
+                           "attempts_recorded",
+                           "history_verified",
+                           "history_invalid",
+                           "rows_with_history",
+                           "history_incomplete",
+                           "history_dropped")},
+            "history_cap": _DELEGATE_RECEIPT_HISTORY_CAP,
+            "live": False}
+    return st
+_frontier_brief_prev_d9 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_d9(me, browser_tz, now=now)
+    ux = delegate_receipts_ux(me, limit=50)
+    c = ux["counts"]
+    b["delegate_receipt_history"] = {
+        "version": "delegate-receipts-v2",
+        "attempts_recorded": c["attempts_recorded"],
+        "history_verified": c["history_verified"],
+        "history_invalid": c["history_invalid"],
+        "rows_with_history": c["rows_with_history"],
+        "history_incomplete": c["history_incomplete"],
+        "rows": [{"id": d["id"], "text": d["text"],
+                  "history_count": d["history_count"],
+                  "history_invalid": d["history_invalid"],
+                  "history_complete":
+                      d["history_complete"],
+                  "latest_proof_status":
+                      d["proof_status"]}
+                 for d in ux["rows"]
+                 if d["history_invalid"]
+                 or d["history_count"] > 1][:3],
+        "live": False}
+    if c["history_invalid"]:
+        b["interrupt"] = True
+    return b
+_delegate_status_prev_d9 = _delegate_status_text
+def _delegate_status_text(me):
+    out = _delegate_status_prev_d9(me)
+    c = delegate_receipts_ux(me)["counts"]
+    if c["attempts_recorded"]:
+        out += ("\nReceipt history: "
+                + str(c["attempts_recorded"])
+                + " attempt(s) recorded, "
+                + str(c["history_invalid"])
+                + " invalid (not proof), "
+                + str(c["rows_with_history"])
+                + " job(s) with multiple attempts. Say "
+                  "'delegate receipt history <id>'.")
+    return out
+_authority_action_prev_d9 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref=""):
+    """Receipt history rides the owner authority door:
+    POST /api/authority receipt_history, exact id only,
+    never bulk, mutates nothing."""
+    act = str(action or "").strip().lower()
+    if act not in ("receipt_history", "history_receipts",
+                   "attempt_history"):
+        return _authority_action_prev_d9(
+            action, session, owner_key, ref)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        result = delegate_receipt_action(
+            me, ref, "receipt_history")
+        if not result.get("ok"):
+            raise ValueError(
+                "receipt history refused: "
+                + str(result.get("reason") or "unknown"))
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+        if isinstance(st, dict):
+            st = dict(st)
+            st["delegate_receipt_result"] = result
+        return st
+_DELEGATE_RECEIPT_HISTORY_CARD_JS = r"""
+<script>
+(function(){function renderReceiptHistory(st){var el=document.getElementById("delegatecard");if(!el)return;var ux=st&&st.delegate_ledger&&st.delegate_ledger.receipt_ux;if(!ux||!ux.rows)return;var rows=ux.rows.filter(function(d){return d.history_count>1||d.history_invalid>0});if(!rows.length)return;var html=rows.map(function(d){var atts=(d.history_attempts||[]).map(function(a){var mark=a.proof_status==="verified"?"✓ verified":a.proof_status==="chain_unlinked"?"⚠ chain unlinked":"✕ INVALID — not proof";return '<div class="muted">attempt '+a.attempt+(a.is_latest?" (latest)":"")+": "+esc(mark)+" — "+esc(a.outcome)+": "+esc(a.summary)+" ("+esc(a.executor)+", receipt "+esc(a.hash)+"…)</div>"}).join("");return '<div class="item"><b>'+esc(d.text)+'</b> — '+d.history_count+' attempt(s) recorded'+(d.history_complete?"":" · history incomplete")+'<div class="muted">['+esc(d.id)+'] '+d.history_verified+' verified · '+d.history_invalid+' invalid</div>'+atts+'<div class="rowbtns"><button class="mini" type="button" data-receipt-history-action="receipt_history" data-receipt-history-id="'+esc(d.id)+'">Receipt history</button></div></div>'}).join("");el.innerHTML+='<section class="card"><h2>Delegate receipt history</h2><div class="muted">Every retained attempt, recomputed — invalid attempts are not proof.</div>'+html+'</section>';el.querySelectorAll("[data-receipt-history-action]").forEach(function(b){b.onclick=async function(){b.disabled=true;try{var out=await apiPost("/api/authority",{action:b.dataset.receiptHistoryAction,id:b.dataset.receiptHistoryId});if(out&&!out._genStale)render(out);var h=out&&out.delegate_receipt_result&&out.delegate_receipt_result.history;toast(h?("History: "+h.history_count+" attempt(s), "+h.history_invalid+" invalid"):"Receipt history unavailable")}catch(e){toast(e.message);b.disabled=false}}})}var prev=window.renderArtifacts;if(typeof prev==="function"){window.renderArtifacts=function(st){prev(st);renderReceiptHistory(st)}}window.renderDelegateReceiptHistory=renderReceiptHistory})();
+</script>
+"""
+_html_bundle_prev_d9 = _html_bundle
+def _html_bundle():
+    page, gz, etag = _html_bundle_prev_d9()
+    if "data-receipt-history-action" not in page:
+        page = page.replace(
+            "</body>",
+            _DELEGATE_RECEIPT_HISTORY_CARD_JS + "</body>", 1)
+        raw = page.encode()
+        gz = gzip.compress(raw, 6)
+        etag = '"' + hashlib.sha256(raw).hexdigest()[:16] \
+            + '"'
+        globals()["HTML"] = page
+    return page, gz, etag
