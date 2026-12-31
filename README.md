@@ -2398,3 +2398,24 @@ merlin-challenge24 adds reach/terrace/lowland/rim/prairie as descriptive segment
 generic mechanism. Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty24.py`.
 Landed != live; billing_blocked, no card.
+
+## Capability-real16 — large function body literal subsumption
+
+Real15's residual was large function bodies (`_facet_chat` 422KB,
+`_desplit_redact_uncached` 364KB, `_research_quality` 138KB).
+Measured inside function bodies only: 204 distinct long
+string literals (>=40 chars) were stored verbatim at
+951 occurrence sites (top: _facet_chat 409, _facts17 159, _time_reply 159, _facet_surface 130, offline_sync 30). Only proven
+redundancy deleted: each literal is now factored once into the
+`_CAP16` tuple near the top of `app.py` and every occurrence is
+`_CAP16[i]` with the identical value. Docstrings, f-string parts and
+match patterns were excluded; module-level literals were left as-is.
+Proof: every replaced segment asserted to evaluate to the factored
+value before deleting; after the transform, substituting the tuple
+values back and removing the definition gives an AST **identical**
+to the pre-transform `app.py` (dump equality), so semantics are
+unchanged; `_CAP16` dump 45,995 bytes sha256
+`672f64a040aa31f29e69408879479259916af2a814c26b61870b76e889761749`. app.py 6,932,501 ->
+6,797,858 bytes (-134,643 bytes). Unique
+literals and module-level bulk untouched, not claimed subsumed.
+Landed != live (billing_blocked, no card).

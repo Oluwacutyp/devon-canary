@@ -35,6 +35,215 @@ import urllib.request, urllib.error, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import shape_guard as _shape_guard  # capability-real1 shared shape engine
 import honesty as _honesty  # merlin-challenge1  # capability-real1 shared shape engine
+# capability-real16: exact repeated long literals inside function
+# bodies, factored once; every replaced occurrence evaluated to
+# the identical string (asserted in transform, AST-verified).
+_CAP16 = (
+ "(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ "(?i)(?:my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ "(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ "(?i)(?:my pattenmaker strap cottage is in|i keep a cordwainer hide workshop house in|my lorimer buckle courtyard flat is in|i rent a spurrier rowel studio in|my bucklemaker tongue terrace apartment is in|i moor a needlemaker eye houseboat beside|my pinmaker head villa is in|i run a thimblemaker dimple guesthouse in|my combmaker tooth bungalow is in|i lease a hornworker scale cabin in|my whitesmith forge hillside cottage is in|i own a nailmaker point garden flat in|my chainmaker link farmhouse is in|i stay in a wiredrawer bench lodge in|my brazier seam allotment hut is in|i keep a tinplate sheet market stall in|my japanner lacquer kitchen garden is in|i rent a lacquerer tray field barn in|my gilder leaf cellar is in|i own a papermaker mould trellis cottage in|my rung turning cottage is in|i keep a spindle shaving workshop house in|my shavehorse treadle courtyard flat is in|i rent a polelathe cord studio in|my beechwood cleaving terrace apartment is in|i moor a alder clog houseboat beside|my clogiron hammer villa is in|i run a clogsole carving guesthouse in|my cloglast shaping bungalow is in|i lease a withy weaving cabin in|my wattle hurdle hillside cottage is in|i own a hurdlerod splitting garden flat in|my cleave brake farmhouse is in|i stay in a tenon socket lodge in|my socket boring allotment hut is in|i keep a treadle lathe market stall in|my bodger camp kitchen garden is in|i rent a shaving horse field barn in|my turning blank cellar is in|i own a drying rack trellis cottage in|my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ "(?i)(?:my rung turning cottage is in|i keep a spindle shaving workshop house in|my shavehorse treadle courtyard flat is in|i rent a polelathe cord studio in|my beechwood cleaving terrace apartment is in|i moor a alder clog houseboat beside|my clogiron hammer villa is in|i run a clogsole carving guesthouse in|my cloglast shaping bungalow is in|i lease a withy weaving cabin in|my wattle hurdle hillside cottage is in|i own a hurdlerod splitting garden flat in|my cleave brake farmhouse is in|i stay in a tenon socket lodge in|my socket boring allotment hut is in|i keep a treadle lathe market stall in|my bodger camp kitchen garden is in|i rent a shaving horse field barn in|my turning blank cellar is in|i own a drying rack trellis cottage in|my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ '(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\\s+(.+)$',
+ "(?i)(?:my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ "' is ambiguous — spans multiple time zones; which one? Your time is ",
+ 'Refused: amount must be positive, no minus sign.',
+ '^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\\b',
+ '([A-Za-z]+/[A-Za-z_]+|UTC[+-]\\d{2}:\\d{2})\\.?$',
+ '(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?',
+ '(?i)(.+?) is (?:the name|what they call me)$',
+ 'Refused: 50 stored already — forget one first.',
+ "(?i)(?:my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ 'Refused: received amount must be positive.',
+ "(?i)(?:home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ '(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?',
+ "(?i)(?:my home town is|my home city is|my residence is|my place is|my clock is|i now live in|currently living in|i dwell in|address:|located in|i am located in|loc:|tz is|zone:|home timezone:|i'?ve settled in|i'?m in|i'?m based out of|based out of|home base:|base city:|residing in|domiciled in|permanently in|my roots are in|i hail from|origin:|hometown:|home:|based:|living:|resident:|located:|stationed in|posted to|assigned to|deployed to|relocated:|moved:|settled:|i clock in from|my desk is in|office in|workplace:|hq:)\\s*(.+)$",
+ '(?:UTC(?:[+-]\\d{2}:\\d{2})?|Africa/Lagos)(\\.?)$',
+ "(?i)(?:i go by|known as|address me as|please address me as|my first name is|given name:|name=|username:|everyone calls me|just call me|it'?s|hey i'?m|hello i am|call sign:|alias:|nickname:|handle:|screen name:|display name:|preferred name:|i answer to|respond to|address:|salutation:|sign off as|signature:|byline:|pen name:|stage name:|trading as|doing business as|also known as|aka|a\\.k\\.a\\.|formerly|nee|born|christened)\\s*(.+)$",
+ '(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\\s+(.+)$',
+ "(?i)(?:i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\\s+(.+)$",
+ '(?i)(?:my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\\s+(.+)$',
+ '(?i)(?:my offset is|i am on|on)\\s+(utc[+-]\\d{1,2}(?:[:.]\\d{2})?|jst)\\s*(?:time)?$',
+ 'queued op already attempted in this batch and failed; retry in a later sync',
+ '(?i)(?:my name is|my full name is)\\s*(.+)$',
+ 'generate image of a purple robot ninja, anime style',
+ 'too many queued ops in one batch; retry the rest in a later sync',
+ "nothing yet — teach me: 'my name is …', 'remember that …'",
+ 'pausing-first: one pausing block, then review',
+ '\\s+(?:as well as|together with|and also|also|and|or|vs|versus|v|plus)\\s+|\\s*[&;|]\\s*|\\s+\\+\\s+|(?<=[a-z])\\+(?=[a-z])|\\s+-\\s+',
+ 'north south east west northeast northwest southeast southwest',
+ 'queued op_id already used for a different op',
+ 'queued op_id already used for a different op in this batch',
+ 'monday tuesday wednesday thursday friday saturday sunday',
+ 'follow-up questions assert uncited facts',
+ 'meditative-first: one meditative block, then review',
+ 'january february march april may june july august september october november december',
+ 'offline ops must be a list of queued operations',
+ 'tranquil-first: one tranquil block, then review',
+ 'serene-first: one serene block, then review',
+ '[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+',
+ 'you contradicted it; superseded, not used',
+ 'ruby emerald sapphire topaz opal pearl diamond amethyst garnet turquoise',
+ 'queued support context must be an object',
+ '(confirm )?received premium ([a-z0-9 -]+?) (\\d{1,3}(?:,\\d{3})*|\\d+)',
+ '^time (?!(?:in|at|for) )([a-z][a-z ]{1,40}?) (?:pls|plz|please)$',
+ 'mercury venus earth mars jupiter saturn uranus neptune pluto',
+ 'queued support context is not serializable; fix it and retry',
+ '(?i)(^[-*]\\s*|(?<=[.!?;:]\\s)|,\\s*|\\band\\s+|\\bwhile\\s+|\\bbecause\\s+)',
+ '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',
+ 'contemplative-first: one contemplative block, then review',
+ 'flexible-first: one block when energy peaks, then review',
+ '(?im)^[ \\t]*(?:[A-Z][a-z]+[ \\t]+){2,6}[A-Z][a-z]+[ \\t]*$',
+ 'accelerating-first: one accelerating block, then review',
+ 'reconnecting-first: one reconnecting block, then review',
+ 'effervescent-first: one effervescent block, then review',
+ '(?:research )?genealogy (maternal|paternal|adoptive)',
+ 'queued op seen list is corrupt; retry in a later sync',
+ 'stabilizing-first: one stabilizing block, then review',
+ 'approaching-first: one approaching block, then review',
+ 'Refused: patella needs at most two decimals, 3–7cm.',
+ 'generate image of a golden city at dawn, poster style',
+ 'queued op could not load home; retry in a later sync',
+ 'Refused: 50 stored already — forget patella first.',
+ "Say 'brief me', give me a messy job, or tap a door.",
+ 'deliberate-first: one deliberate block, then review',
+ 'descending-first: one descending block, then review',
+ 'plateauing-first: one plateauing block, then review',
+ 'retreating-first: one retreating block, then review',
+ 'journeying-first: one journeying block, then review',
+ 'homecoming-first: one homecoming block, then review',
+ 'reflecting-first: one reflecting block, then review',
+ 'recovering-first: one recovering block, then review',
+ '(?:drop|forget) (received )?premium ([a-z0-9 -]+)',
+ 'frolicsome-first: one frolicsome block, then review',
+ 'insouciant-first: one insouciant block, then review',
+ 'blithesome-first: one blithesome block, then review',
+ 'triumphant-first: one triumphant block, then review',
+ 'rollicking-first: one rollicking block, then review',
+ 'sauntering-first: one sauntering block, then review',
+ 'Replayed pinned evals against the current brain: ',
+ 'queued op_id already in flight for a different op',
+ 'unhurried-first: one unhurried block, then review',
+ 'leisurely-first: one leisurely block, then review',
+ 'ascending-first: one ascending block, then review',
+ 'narrowing-first: one narrowing block, then review',
+ 'advancing-first: one advancing block, then review',
+ 'departing-first: one departing block, then review',
+ 'returning-first: one returning block, then review',
+ 'lingering-first: one lingering block, then review',
+ 'wandering-first: one wandering block, then review',
+ 'exploring-first: one exploring block, then review',
+ 'traveling-first: one traveling block, then review',
+ 'patella(?: circumference)? (\\d+(?:\\.\\d{1,2})?)\\s*cm',
+ 'whimsical-first: one whimsical block, then review',
+ 'sprightly-first: one sprightly block, then review',
+ 'vivacious-first: one vivacious block, then review',
+ 'lightsome-first: one lightsome block, then review',
+ 'overjoyed-first: one overjoyed block, then review',
+ 'rapturous-first: one rapturous block, then review',
+ 'exuberant-first: one exuberant block, then review',
+ 'itinerant-first: one itinerant block, then review',
+ 'loitering-first: one loitering block, then review',
+ 'traipsing-first: one traipsing block, then review',
+ 'unsettled-first: one unsettled block, then review',
+ 'footloose-first: one footloose block, then review',
+ '(?:task )?respite (serene|tranquil|meditative)',
+ '^([a-z][a-z ]{1,40}?) time (?:pls|plz|please)$',
+ 'measured-first: one measured block, then review',
+ 'coasting-first: one coasting block, then review',
+ 'moderate-first: one moderate block, then review',
+ 'cruising-first: one cruising block, then review',
+ 'widening-first: one widening block, then review',
+ 'crossing-first: one crossing block, then review',
+ 'choosing-first: one choosing block, then review',
+ 'arriving-first: one arriving block, then review',
+ 'questing-first: one questing block, then review',
+ 'dwelling-first: one dwelling block, then review',
+ 'studying-first: one studying block, then review',
+ 'communal-first: one communal block, then review',
+ 'solitary-first: one solitary block, then review',
+ 'carefree-first: one carefree block, then review',
+ 'peaceful-first: one peaceful block, then review',
+ 'mirthful-first: one mirthful block, then review',
+ 'cheerful-first: one cheerful block, then review',
+ 'jubilant-first: one jubilant block, then review',
+ 'blissful-first: one blissful block, then review',
+ 'euphoric-first: one euphoric block, then review',
+ 'exultant-first: one exultant block, then review',
+ 'ecstatic-first: one ecstatic block, then review',
+ 'sportive-first: one sportive block, then review',
+ 'dawdling-first: one dawdling block, then review',
+ 'moseying-first: one moseying block, then review',
+ 'straying-first: one straying block, then review',
+ 'drifting-first: one drifting block, then review',
+ 'premium ([a-z0-9 -]+?) (\\d{1,3}(?:,\\d{3})*|\\d+)',
+ 'restful-first: one restful block, then review',
+ 'focused-first: one focused block, then review',
+ 'braking-first: one braking block, then review',
+ 'outward-first: one outward block, then review',
+ 'resting-first: one resting block, then review',
+ 'holding-first: one holding block, then review',
+ 'turning-first: one turning block, then review',
+ 'seeking-first: one seeking block, then review',
+ 'roaming-first: one roaming block, then review',
+ 'mindful-first: one mindful block, then review',
+ 'playful-first: one playful block, then review',
+ 'bucolic-first: one bucolic block, then review',
+ 'idyllic-first: one idyllic block, then review',
+ 'coastal-first: one coastal block, then review',
+ 'languid-first: one languid block, then review',
+ 'halcyon-first: one halcyon block, then review',
+ 'buoyant-first: one buoyant block, then review',
+ 'winsome-first: one winsome block, then review',
+ 'gleeful-first: one gleeful block, then review',
+ 'zestful-first: one zestful block, then review',
+ 'chipper-first: one chipper block, then review',
+ 'aimless-first: one aimless block, then review',
+ 'nomadic-first: one nomadic block, then review',
+ 'closing-first: one closing block, then review',
+ 'opening-first: one opening block, then review',
+ 'evening-first: one evening block, then review',
+ 'morning-first: one morning block, then review',
+ '^(?:pls|plz|please)[, ]+(?=time |what time)',
+ 'multimodal turn interrupted; reply discarded',
+ 'Authority re-gate at run time; not executed.',
+ '(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}):(\\d{2}))?',
+ 'spaced-first: one spaced block, then review',
+ 'easing-first: one easing block, then review',
+ 'rising-first: one rising block, then review',
+ 'onward-first: one onward block, then review',
+ 'inward-first: one inward block, then review',
+ 'guided-first: one guided block, then review',
+ 'dreamy-first: one dreamy block, then review',
+ 'rustic-first: one rustic block, then review',
+ 'scenic-first: one scenic block, then review',
+ 'breezy-first: one breezy block, then review',
+ 'mellow-first: one mellow block, then review',
+ 'placid-first: one placid block, then review',
+ 'jovial-first: one jovial block, then review',
+ 'blithe-first: one blithe block, then review',
+ 'jocund-first: one jocund block, then review',
+ 'chirpy-first: one chirpy block, then review',
+ 'frisky-first: one frisky block, then review',
+ 'middle-first: one middle block, then review',
+ 'autumn-first: one autumn block, then review',
+ 'summer-first: one summer block, then review',
+ 'spring-first: one spring block, then review',
+ 'midday-first: one midday block, then review',
+ 'Mozilla/5.0 (compatible; DevonResearch/2.0)',
+ 'chart theme for game: cyberpunk neon stars',
+ 'set lang for screen readers + translation',
+ '(?:[ \\t]+cipher)?(?:[ \\t]+as)?[ \\t]+)[^\\n]+',
+ 'swift-first: one swift block, then review',
+ 'balmy-first: one balmy block, then review',
+ 'merry-first: one merry block, then review',
+ 'peppy-first: one peppy block, then review',
+ 'larky-first: one larky block, then review',
+ '(?i)^\\s*(the\\s+)?(current\\s+)?status\\s+of\\s+',
+ 'audio source must be microphone or audio',
+ 'queued op_id must not contain whitespace',
+ 'search(?:\\s+for)?\\s+(.+?)(?:\\s+on\\s+\\S+|$)',
+)
 _judge = None  # lazy below, after _LazyModule
 _mined = None
 # --- lazy organs: avatar-v1 jackmudr + fyp-v1 x-fyp-top30 ---
@@ -3324,7 +3533,7 @@ def _memory_text(me):
         lines += [f"• {x.get('field')}: {x.get('was')} → {x.get('now')} "
                   f"({x.get('t','')})" for x in surf["history"][-5:]]
     return "\n".join(lines) if lines else \
-        "nothing yet — teach me: 'my name is …', 'remember that …'"
+        _CAP16[29]
 def _learn_identity(me, text):
     """Learn one identity field, superseding the prior value for that
     field only; old value moves to fact_history, never recalled current."""
@@ -4234,10 +4443,10 @@ def _time_reply(me, tz, low, _depth=0):
     if not _low.startswith(("time in ","what time","time at ","time for ")):
         _low = re.sub(r"^(?:utc offset|offset|gmt|utc) (?!time$)([a-z][a-z ]{1,40}?)$", r"time in \1", _low)
         _low = re.sub(r"^([a-z][a-z ]{1,40}?) (?:offset|gmt|utc)$", r"time in \1", _low)
-    _low = re.sub(r"^(?:pls|plz|please)[, ]+(?=time |what time)", "", _low)
+    _low = re.sub(_CAP16[165], "", _low)
     _low = re.sub(r"^(?:wat|wht) time (?:in |at )?([a-z][a-z ]{1,40}?)$", r"time in \1", _low)
-    _low = re.sub(r"^time (?!(?:in|at|for) )([a-z][a-z ]{1,40}?) (?:pls|plz|please)$", r"time in \1", _low)
-    _low = re.sub(r"^([a-z][a-z ]{1,40}?) time (?:pls|plz|please)$", r"time in \1", _low)
+    _low = re.sub(_CAP16[47], r"time in \1", _low)
+    _low = re.sub(_CAP16[109], r"time in \1", _low)
     _low = re.sub(r"^(?:give me|show me) (?:the )?(?:current )?time (?:in|at|for) ", "time in ", _low)
     _m10 = re.fullmatch(r"(?:what (?:timezone|time zone) is|(?:timezone|time zone)) (.+?)\s*[.!?]*", _low)
     if _m10: _low = "time in " + _m10.group(1).strip()
@@ -4446,8 +4655,8 @@ def _time_reply(me, tz, low, _depth=0):
                     _mp = _sp
             elif _mp:
                 pass
-            elif re.search(r"\s+(?:as well as|together with|and also|also|and|or|vs|versus|v|plus)\s+|\s*[&;|]\s*|\s+\+\s+|(?<=[a-z])\+(?=[a-z])|\s+-\s+", _prot):
-                _mp = [x.strip(" ,") for x in re.split(r"\s+(?:as well as|together with|and also|also|and|or|vs|versus|v|plus)\s+|\s*[&;|]\s*|\s+\+\s+|(?<=[a-z])\+(?=[a-z])|\s+-\s+", _prot) if x.strip(" ,")]
+            elif re.search(_CAP16[31], _prot):
+                _mp = [x.strip(" ,") for x in re.split(_CAP16[31], _prot) if x.strip(" ,")]
                 _mp = [re.sub(r"^(?:(?:both|also|in|at)\s+)+","",x) for x in _mp]
                 _flat = []
                 for _x in _mp:
@@ -4696,14 +4905,14 @@ class _TimeRoute:
         x = re.sub(r"^(?:thanks|thank you|cheers)[, ]+(?=.+ time$)", "", x)
         x = re.sub(r"^(hi|hello|hey|yo|sup|howdy|morning|good (morning|afternoon|evening))( devon| there)?[, ]+", "", x)
         x = re.sub(r"^devon[, ]+", "", x)
-        x = re.sub(r"^(?:pls|plz|please)[, ]+(?=time |what time)", "", x)
+        x = re.sub(_CAP16[165], "", x)
         if re.fullmatch(r"[a-z][a-z ]{1,40}? or time", x) and x[:-5].strip() not in _QUALIFIED_SPACE: return None
         if x in ("morning time","evening time","afternoon time","night time"): return None
         if re.fullmatch(r"(?:utc|gmt|zulu) time|(?:gmt|utc)\s?[+-]\d{1,2}(?::?\d{2})? time", x): return m
         if re.fullmatch(r"(?:the time please|tell me (?:the )?(?:current |local )?time|give me (?:the )?(?:current |local )?time|show me the (?:current |local )?time|show (?:the )?current time|check the time|what is time now|what is the date|today'?s date|todays date|time locally|your time|time devon|what'?s the local time|whats the local time|current [a-z][a-z ]{1,40}? time|[a-z][a-z ]{1,40}? clock time|[a-z][a-z ]{1,40}? time now please|times [a-z][a-z ]{1,60}?|check the time (?:in|at) .+|(?:show me|give me|check) [a-z][a-z ]{1,40}? time|kindly tell me the time (?:in|at) .+|time pls [a-z][a-z ]{1,40}?|what time is it, [a-z][a-z ]{1,40}?|[a-z][a-z ]{1,40}? plus [a-z][a-z ]{1,40}? time|[a-z]+\s*-\s*[a-z]+(?: time)?|[a-z]{2,5} [a-z]{2,5} time|time in .+?, .+? and .+?, .+|time in [a-z][a-z ]{1,30}?, [a-z][a-z ]{1,30}?, [a-z]{2,20})", x): return m
         x = re.sub(r"^(?:wat|wht) time (?!is it(?: |$))([a-z][a-z ]{1,40}?)$", r"time in \1", x)
-        x = re.sub(r"^time (?!(?:in|at|for) )([a-z][a-z ]{1,40}?) (?:pls|plz|please)$", r"time in \1", x)
-        x = re.sub(r"^([a-z][a-z ]{1,40}?) time (?:pls|plz|please)$", r"time in \1", x)
+        x = re.sub(_CAP16[47], r"time in \1", x)
+        x = re.sub(_CAP16[109], r"time in \1", x)
         if x.startswith(("time difference","difference between","how many hours")): return None
         if re.fullmatch(r"(?:time now|right now|time check|timezone|time zone|what is (?:the )?time|what time do you have|(?:wht|wat) time is it) (?:in|at) .+", x): return m
         if x=="the time": return m
@@ -4776,7 +4985,7 @@ def _greeting_reply(me, browser_tz="", low=""):
     if known: bits.append(f"I remember {known} thing(s) about you.")
     elif not name:
         bits.append("I'm Devon — what's your name? Or just give me a job and we start.")
-    bits.append("Say 'brief me', give me a messy job, or tap a door.")
+    bits.append(_CAP16[66])
     return " ".join(bits)
 _BRIEF_RE = _lazy_re(
     r"(?:(?:(?:hi|hello|hey|morning|what['\u2019]s up|"
@@ -5190,7 +5399,7 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE18:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply18b(me,tz,"time",_depth)
                 if _place in _AMBIG18:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply18b(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply18b(me,tz,"time",_depth)
                 if _place=="mst":
                     return "'mst' is ambiguous — Mountain Time in the US or Malaysia/others; which one? Your time is "+_time_reply18b(me,tz,"time",_depth)
     return _time_reply18b(me,tz,low,_depth)
@@ -5230,7 +5439,7 @@ def _time_reply(me,tz,low,_depth=0):
             return _time_reply18c(me,tz,"time in denver",_depth)
         _m=re.fullmatch(r"(?:time in|what time is it in) (.+)",x)
         if _m and _m.group(1) in ("the antarctic","antarctic peninsula"):
-            return "'"+_m.group(1)+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply18c(me,tz,"time",_depth)
+            return "'"+_m.group(1)+_CAP16[7]+_time_reply18c(me,tz,"time",_depth)
     return _time_reply18c(me,tz,low,_depth)
 
 
@@ -5344,7 +5553,7 @@ def _facts17(me):
             if m:
                 z=_valid_tz(m.group(1).strip().rstrip("."))
                 if z: out["timezone"]=z
-            m=re.match(r"(?i)(?:my offset is|i am on|on)\s+(utc[+-]\d{1,2}(?:[:.]\d{2})?|jst)\s*(?:time)?$",t)
+            m=re.match(_CAP16[24],t)
             if m:
                 z=_valid_tz(m.group(1).strip())
                 if z: out["timezone"]=z
@@ -5357,7 +5566,7 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:my name is|my full name is)\s*(.+)$",t)
+            m=re.match(_CAP16[26],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm: out["name"]=nm
@@ -5376,13 +5585,13 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE19:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply19b(me,tz,"time",_depth)
                 if _place in _AMBIG19:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply19b(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply19b(me,tz,"time",_depth)
     _r=_time_reply19b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen={}; _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s:
                 _nm=_s.split(": ",1)[0].strip()
@@ -5528,18 +5737,18 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:i go by|known as|address me as|please address me as|my first name is|given name:|name=|username:|everyone calls me|just call me|it'?s|hey i'?m|hello i am|call sign:|alias:|nickname:|handle:|screen name:|display name:|preferred name:|i answer to|respond to|address:|salutation:|sign off as|signature:|byline:|pen name:|stage name:|trading as|doing business as|also known as|aka|a\.k\.a\.|formerly|nee|born|christened)\s*(.+)$",t)
+            m=re.match(_CAP16[20],t)
             if not m:
                 m=re.match(r"(?i)(\S+) here$",t)
             if m:
                 nm=re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".")
                 nm="".join(c for c in nm if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm
-            m=re.match(r"(?i)(?:my home town is|my home city is|my residence is|my place is|my clock is|i now live in|currently living in|i dwell in|address:|located in|i am located in|loc:|tz is|zone:|home timezone:|i'?ve settled in|i'?m in|i'?m based out of|based out of|home base:|base city:|residing in|domiciled in|permanently in|my roots are in|i hail from|origin:|hometown:|home:|based:|living:|resident:|located:|stationed in|posted to|assigned to|deployed to|relocated:|moved:|settled:|i clock in from|my desk is in|office in|workplace:|hq:)\s*(.+)$",t)
+            m=re.match(_CAP16[18],t)
             if m:
                 z=_valid_tz(m.group(1).strip().rstrip("."))
                 if z: out["timezone"]=z
-            m=re.match(r"(?i)(?:my offset is|i am on|on)\s+(utc[+-]\d{1,2}(?:[:.]\d{2})?|jst)\s*(?:time)?$",t)
+            m=re.match(_CAP16[24],t)
             if m:
                 z=_valid_tz(m.group(1).strip())
                 if z: out["timezone"]=z
@@ -5552,7 +5761,7 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:my name is|my full name is)\s*(.+)$",t)
+            m=re.match(_CAP16[26],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm: out["name"]=nm
@@ -5571,13 +5780,13 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE20:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply20b(me,tz,"time",_depth)
                 if _place in _AMBIG20:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply20b(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply20b(me,tz,"time",_depth)
     _r=_time_reply20b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
@@ -5742,18 +5951,18 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:i go by|known as|address me as|please address me as|my first name is|given name:|name=|username:|everyone calls me|just call me|it'?s|hey i'?m|hello i am|call sign:|alias:|nickname:|handle:|screen name:|display name:|preferred name:|i answer to|respond to|address:|salutation:|sign off as|signature:|byline:|pen name:|stage name:|trading as|doing business as|also known as|aka|a\.k\.a\.|formerly|nee|born|christened)\s*(.+)$",t)
+            m=re.match(_CAP16[20],t)
             if not m:
                 m=re.match(r"(?i)(\S+) here$",t)
             if m:
                 nm=re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".")
                 nm="".join(c for c in nm if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm
-            m=re.match(r"(?i)(?:my home town is|my home city is|my residence is|my place is|my clock is|i now live in|currently living in|i dwell in|address:|located in|i am located in|loc:|tz is|zone:|home timezone:|i'?ve settled in|i'?m in|i'?m based out of|based out of|home base:|base city:|residing in|domiciled in|permanently in|my roots are in|i hail from|origin:|hometown:|home:|based:|living:|resident:|located:|stationed in|posted to|assigned to|deployed to|relocated:|moved:|settled:|i clock in from|my desk is in|office in|workplace:|hq:)\s*(.+)$",t)
+            m=re.match(_CAP16[18],t)
             if m:
                 z=_valid_tz(m.group(1).strip().rstrip("."))
                 if z: out["timezone"]=z
-            m=re.match(r"(?i)(?:my offset is|i am on|on)\s+(utc[+-]\d{1,2}(?:[:.]\d{2})?|jst)\s*(?:time)?$",t)
+            m=re.match(_CAP16[24],t)
             if m:
                 z=_valid_tz(m.group(1).strip())
                 if z: out["timezone"]=z
@@ -5766,7 +5975,7 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:my name is|my full name is)\s*(.+)$",t)
+            m=re.match(_CAP16[26],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm: out["name"]=nm
@@ -5785,13 +5994,13 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE21:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply21b(me,tz,"time",_depth)
                 if _place in _AMBIG21:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply21b(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply21b(me,tz,"time",_depth)
     _r=_time_reply21b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s \
                     and "ambiguous" not in _s: continue
@@ -5935,18 +6144,18 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:i go by|known as|address me as|please address me as|my first name is|given name:|name=|username:|everyone calls me|just call me|it'?s|hey i'?m|hello i am|call sign:|alias:|nickname:|handle:|screen name:|display name:|preferred name:|i answer to|respond to|address:|salutation:|sign off as|signature:|byline:|pen name:|stage name:|trading as|doing business as|also known as|aka|a\.k\.a\.|formerly|nee|born|christened)\s*(.+)$",t)
+            m=re.match(_CAP16[20],t)
             if not m:
                 m=re.match(r"(?i)(\S+) here$",t)
             if m:
                 nm=re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".")
                 nm="".join(c for c in nm if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm
-            m=re.match(r"(?i)(?:my home town is|my home city is|my residence is|my place is|my clock is|i now live in|currently living in|i dwell in|address:|located in|i am located in|loc:|tz is|zone:|home timezone:|i'?ve settled in|i'?m in|i'?m based out of|based out of|home base:|base city:|residing in|domiciled in|permanently in|my roots are in|i hail from|origin:|hometown:|home:|based:|living:|resident:|located:|stationed in|posted to|assigned to|deployed to|relocated:|moved:|settled:|i clock in from|my desk is in|office in|workplace:|hq:)\s*(.+)$",t)
+            m=re.match(_CAP16[18],t)
             if m:
                 z=_valid_tz(m.group(1).strip().rstrip("."))
                 if z: out["timezone"]=z
-            m=re.match(r"(?i)(?:my offset is|i am on|on)\s+(utc[+-]\d{1,2}(?:[:.]\d{2})?|jst)\s*(?:time)?$",t)
+            m=re.match(_CAP16[24],t)
             if m:
                 z=_valid_tz(m.group(1).strip())
                 if z: out["timezone"]=z
@@ -5959,7 +6168,7 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:my name is|my full name is)\s*(.+)$",t)
+            m=re.match(_CAP16[26],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm: out["name"]=nm
@@ -5978,13 +6187,13 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE22:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply22b(me,tz,"time",_depth)
                 if _place in _AMBIG22:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply22b(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply22b(me,tz,"time",_depth)
     _r=_time_reply22b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s \
                     and "ambiguous" not in _s: continue
@@ -6042,7 +6251,7 @@ def _time_reply(me,tz,low,_depth=0):
             _segs=[]; _seen=set()
             for _mem in _mems:
                 _r=_time_reply22c(me,tz,"time in "+_mem,1)
-                _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",str(_r).strip())
+                _zm=re.search(_CAP16[10],str(_r).strip())
                 _z=_zm.group(1) if _zm else None
                 if _z and _z in _seen and "don't recognise" not in str(_r) and "ambiguous" not in str(_r): continue
                 if _z: _seen.add(_z)
@@ -6208,7 +6417,7 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:my name is|my full name is)\s*(.+)$",t)
+            m=re.match(_CAP16[26],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm: out["name"]=nm
@@ -6227,13 +6436,13 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE23:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply23b(me,tz,"time",_depth)
                 if _place in _AMBIG23:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply23b(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply23b(me,tz,"time",_depth)
     _r=_time_reply23b(me,tz,low,_depth)
     # multi dedupe: drop later segments repeating an already-shown zone
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
@@ -6395,12 +6604,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE24:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply24(me,tz,"time",_depth)
                 if _place in _AMBIG24:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply24(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply24(me,tz,"time",_depth)
     _r=_time_reply24(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue
             if _z: _seen.add(_z)
@@ -6526,12 +6735,12 @@ def _facts17(me):
     try:
         for f in _fact_list(me):
             t=_fact_text(f).strip()
-            m=re.match(r"(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[21],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[22],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -6563,12 +6772,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE25:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply25(me,tz,"time",_depth)
                 if _place in _AMBIG25:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply25(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply25(me,tz,"time",_depth)
     _r=_time_reply25(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.replace("; which one?",", which one?").split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen and "don't recognise" not in _s and "ambiguous" not in _s: continue  # fix21
             if _z: _seen.add(_z)
@@ -6653,12 +6862,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME26_TIME: out["timezone"]=_ME26_TIME[_tl]
             if _tl in _ME26_NAME: out["name"]=_ME26_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[21],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[22],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -6690,12 +6899,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE26:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply26(me,tz,"time",_depth)
                 if _place in _AMBIG26:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply26(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply26(me,tz,"time",_depth)
     _r=_time_reply26(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -6794,8 +7003,8 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME27_TIME: out["timezone"]=_ME27_TIME[_tl]
             if _tl in _ME27_NAME: out["name"]=_ME27_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[21],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
@@ -6831,12 +7040,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE27:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply27(me,tz,"time",_depth)
                 if _place in _AMBIG27:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply27(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply27(me,tz,"time",_depth)
     _r=_time_reply27(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -6922,12 +7131,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME28_TIME: out["timezone"]=_ME28_TIME[_tl]
             if _tl in _ME28_NAME: out["name"]=_ME28_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[21],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[16],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -6959,12 +7168,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE28:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply28(me,tz,"time",_depth)
                 if _place in _AMBIG28:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply28(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply28(me,tz,"time",_depth)
     _r=_time_reply28(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7035,12 +7244,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME29_TIME: out["timezone"]=_ME29_TIME[_tl]
             if _tl in _ME29_NAME: out["name"]=_ME29_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[21],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[16],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7072,12 +7281,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE29:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply29(me,tz,"time",_depth)
                 if _place in _AMBIG29:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply29(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply29(me,tz,"time",_depth)
     _r=_time_reply29(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7141,12 +7350,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME30_TIME: out["timezone"]=_ME30_TIME[_tl]
             if _tl in _ME30_NAME: out["name"]=_ME30_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[21],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[16],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7178,12 +7387,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE30:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply30(me,tz,"time",_depth)
                 if _place in _AMBIG30:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply30(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply30(me,tz,"time",_depth)
     _r=_time_reply30(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7258,8 +7467,8 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME31_TIME: out["timezone"]=_ME31_TIME[_tl]
             if _tl in _ME31_NAME: out["name"]=_ME31_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
@@ -7295,12 +7504,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE31:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply31(me,tz,"time",_depth)
                 if _place in _AMBIG31:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply31(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply31(me,tz,"time",_depth)
     _r=_time_reply31(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7365,12 +7574,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME32_TIME: out["timezone"]=_ME32_TIME[_tl]
             if _tl in _ME32_NAME: out["name"]=_ME32_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[14],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7402,12 +7611,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE32:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply32(me,tz,"time",_depth)
                 if _place in _AMBIG32:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply32(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply32(me,tz,"time",_depth)
     _r=_time_reply32(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7478,12 +7687,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME33_TIME: out["timezone"]=_ME33_TIME[_tl]
             if _tl in _ME33_NAME: out["name"]=_ME33_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[14],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7515,12 +7724,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE33:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply33(me,tz,"time",_depth)
                 if _place in _AMBIG33:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply33(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply33(me,tz,"time",_depth)
     _r=_time_reply33(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7591,12 +7800,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME34_TIME: out["timezone"]=_ME34_TIME[_tl]
             if _tl in _ME34_NAME: out["name"]=_ME34_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7628,12 +7837,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE34:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply34(me,tz,"time",_depth)
                 if _place in _AMBIG34:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply34(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply34(me,tz,"time",_depth)
     _r=_time_reply34(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7703,12 +7912,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME35_TIME: out["timezone"]=_ME35_TIME[_tl]
             if _tl in _ME35_NAME: out["name"]=_ME35_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7740,12 +7949,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE35:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply35(me,tz,"time",_depth)
                 if _place in _AMBIG35:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply35(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply35(me,tz,"time",_depth)
     _r=_time_reply35(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7816,12 +8025,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME36_TIME: out["timezone"]=_ME36_TIME[_tl]
             if _tl in _ME36_NAME: out["name"]=_ME36_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7853,12 +8062,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE36:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply36(me,tz,"time",_depth)
                 if _place in _AMBIG36:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply36(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply36(me,tz,"time",_depth)
     _r=_time_reply36(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -7931,12 +8140,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME37_TIME: out["timezone"]=_ME37_TIME[_tl]
             if _tl in _ME37_NAME: out["name"]=_ME37_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -7968,12 +8177,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE37:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply37(me,tz,"time",_depth)
                 if _place in _AMBIG37:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply37(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply37(me,tz,"time",_depth)
     _r=_time_reply37(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8049,12 +8258,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME38_TIME: out["timezone"]=_ME38_TIME[_tl]
             if _tl in _ME38_NAME: out["name"]=_ME38_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8086,12 +8295,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE38:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply38(me,tz,"time",_depth)
                 if _place in _AMBIG38:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply38(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply38(me,tz,"time",_depth)
     _r=_time_reply38(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8165,12 +8374,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME39_TIME: out["timezone"]=_ME39_TIME[_tl]
             if _tl in _ME39_NAME: out["name"]=_ME39_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8202,12 +8411,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE39:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply39(me,tz,"time",_depth)
                 if _place in _AMBIG39:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply39(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply39(me,tz,"time",_depth)
     _r=_time_reply39(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8282,12 +8491,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME40_TIME: out["timezone"]=_ME40_TIME[_tl]
             if _tl in _ME40_NAME: out["name"]=_ME40_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8319,12 +8528,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE40:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply40(me,tz,"time",_depth)
                 if _place in _AMBIG40:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply40(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply40(me,tz,"time",_depth)
     _r=_time_reply40(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8396,12 +8605,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME41_TIME: out["timezone"]=_ME41_TIME[_tl]
             if _tl in _ME41_NAME: out["name"]=_ME41_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8433,12 +8642,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE41:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply41(me,tz,"time",_depth)
                 if _place in _AMBIG41:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply41(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply41(me,tz,"time",_depth)
     _r=_time_reply41(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8510,12 +8719,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME42_TIME: out["timezone"]=_ME42_TIME[_tl]
             if _tl in _ME42_NAME: out["name"]=_ME42_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[2],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8547,12 +8756,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE42:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply42(me,tz,"time",_depth)
                 if _place in _AMBIG42:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply42(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply42(me,tz,"time",_depth)
     _r=_time_reply42(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8624,12 +8833,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME43_TIME: out["timezone"]=_ME43_TIME[_tl]
             if _tl in _ME43_NAME: out["name"]=_ME43_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and not _valid_tz(nm): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[6],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8661,12 +8870,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE43:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply43(me,tz,"time",_depth)
                 if _place in _AMBIG43:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply43(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply43(me,tz,"time",_depth)
     _r=_time_reply43(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8738,12 +8947,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME44_TIME: out["timezone"]=_ME44_TIME[_tl]
             if _tl in _ME44_NAME: out["name"]=_ME44_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[6],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8775,12 +8984,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE44:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply44(me,tz,"time",_depth)
                 if _place in _AMBIG44:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply44(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply44(me,tz,"time",_depth)
     _r=_time_reply44(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8852,12 +9061,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME45_TIME: out["timezone"]=_ME45_TIME[_tl]
             if _tl in _ME45_NAME: out["name"]=_ME45_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[6],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -8889,12 +9098,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE45:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply45(me,tz,"time",_depth)
                 if _place in _AMBIG45:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply45(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply45(me,tz,"time",_depth)
     _r=_time_reply45(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -8966,8 +9175,8 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME46_TIME: out["timezone"]=_ME46_TIME[_tl]
             if _tl in _ME46_NAME: out["name"]=_ME46_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -9003,12 +9212,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE46:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply46(me,tz,"time",_depth)
                 if _place in _AMBIG46:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply46(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply46(me,tz,"time",_depth)
     _r=_time_reply46(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9080,12 +9289,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME47_TIME: out["timezone"]=_ME47_TIME[_tl]
             if _tl in _ME47_NAME: out["name"]=_ME47_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9117,12 +9326,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE47:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply47(me,tz,"time",_depth)
                 if _place in _AMBIG47:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply47(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply47(me,tz,"time",_depth)
     _r=_time_reply47(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9194,12 +9403,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME48_TIME: out["timezone"]=_ME48_TIME[_tl]
             if _tl in _ME48_NAME: out["name"]=_ME48_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9231,12 +9440,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE48:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply48(me,tz,"time",_depth)
                 if _place in _AMBIG48:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply48(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply48(me,tz,"time",_depth)
     _r=_time_reply48(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9308,12 +9517,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME49_TIME: out["timezone"]=_ME49_TIME[_tl]
             if _tl in _ME49_NAME: out["name"]=_ME49_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9345,12 +9554,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE49:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply49(me,tz,"time",_depth)
                 if _place in _AMBIG49:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply49(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply49(me,tz,"time",_depth)
     _r=_time_reply49(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9422,12 +9631,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME50_TIME: out["timezone"]=_ME50_TIME[_tl]
             if _tl in _ME50_NAME: out["name"]=_ME50_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9459,12 +9668,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE50:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply50(me,tz,"time",_depth)
                 if _place in _AMBIG50:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply50(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply50(me,tz,"time",_depth)
     _r=_time_reply50(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9536,12 +9745,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME51_TIME: out["timezone"]=_ME51_TIME[_tl]
             if _tl in _ME51_NAME: out["name"]=_ME51_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9573,12 +9782,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE51:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply51(me,tz,"time",_depth)
                 if _place in _AMBIG51:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply51(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply51(me,tz,"time",_depth)
     _r=_time_reply51(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9650,12 +9859,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME52_TIME: out["timezone"]=_ME52_TIME[_tl]
             if _tl in _ME52_NAME: out["name"]=_ME52_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9687,12 +9896,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE52:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply52(me,tz,"time",_depth)
                 if _place in _AMBIG52:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply52(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply52(me,tz,"time",_depth)
     _r=_time_reply52(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9771,12 +9980,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME53_TIME: out["timezone"]=_ME53_TIME[_tl]
             if _tl in _ME53_NAME: out["name"]=_ME53_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9808,12 +10017,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE53:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply53(me,tz,"time",_depth)
                 if _place in _AMBIG53:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply53(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply53(me,tz,"time",_depth)
     _r=_time_reply53(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -9892,12 +10101,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME54_TIME: out["timezone"]=_ME54_TIME[_tl]
             if _tl in _ME54_NAME: out["name"]=_ME54_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -9929,12 +10138,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE54:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply54(me,tz,"time",_depth)
                 if _place in _AMBIG54:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply54(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply54(me,tz,"time",_depth)
     _r=_time_reply54(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10013,12 +10222,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME55_TIME: out["timezone"]=_ME55_TIME[_tl]
             if _tl in _ME55_NAME: out["name"]=_ME55_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10050,12 +10259,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE55:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply55(me,tz,"time",_depth)
                 if _place in _AMBIG55:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply55(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply55(me,tz,"time",_depth)
     _r=_time_reply55(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10136,12 +10345,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME56_TIME: out["timezone"]=_ME56_TIME[_tl]
             if _tl in _ME56_NAME: out["name"]=_ME56_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10173,12 +10382,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE56:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply56(me,tz,"time",_depth)
                 if _place in _AMBIG56:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply56(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply56(me,tz,"time",_depth)
     _r=_time_reply56(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10267,12 +10476,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME57_TIME: out["timezone"]=_ME57_TIME[_tl]
             if _tl in _ME57_NAME: out["name"]=_ME57_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10304,12 +10513,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE57:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply57(me,tz,"time",_depth)
                 if _place in _AMBIG57:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply57(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply57(me,tz,"time",_depth)
     _r=_time_reply57(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10331,7 +10540,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz57=_valid_tz
 def _valid_tz(tz):
@@ -10397,12 +10606,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME58_TIME: out["timezone"]=_ME58_TIME[_tl]
             if _tl in _ME58_NAME: out["name"]=_ME58_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10434,12 +10643,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE58:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply58(me,tz,"time",_depth)
                 if _place in _AMBIG58:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply58(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply58(me,tz,"time",_depth)
     _r=_time_reply58(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10461,7 +10670,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz58=_valid_tz
 def _valid_tz(tz):
@@ -10527,12 +10736,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME59_TIME: out["timezone"]=_ME59_TIME[_tl]
             if _tl in _ME59_NAME: out["name"]=_ME59_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10564,12 +10773,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE59:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply59(me,tz,"time",_depth)
                 if _place in _AMBIG59:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply59(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply59(me,tz,"time",_depth)
     _r=_time_reply59(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10591,7 +10800,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz59=_valid_tz
 def _valid_tz(tz):
@@ -10657,12 +10866,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME60_TIME: out["timezone"]=_ME60_TIME[_tl]
             if _tl in _ME60_NAME: out["name"]=_ME60_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10694,12 +10903,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE60:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply60(me,tz,"time",_depth)
                 if _place in _AMBIG60:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply60(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply60(me,tz,"time",_depth)
     _r=_time_reply60(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10721,7 +10930,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz60=_valid_tz
 def _valid_tz(tz):
@@ -10787,12 +10996,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME61_TIME: out["timezone"]=_ME61_TIME[_tl]
             if _tl in _ME61_NAME: out["name"]=_ME61_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10824,12 +11033,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE61:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply61(me,tz,"time",_depth)
                 if _place in _AMBIG61:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply61(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply61(me,tz,"time",_depth)
     _r=_time_reply61(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10851,7 +11060,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz61=_valid_tz
 def _valid_tz(tz):
@@ -10917,12 +11126,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME62_TIME: out["timezone"]=_ME62_TIME[_tl]
             if _tl in _ME62_NAME: out["name"]=_ME62_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -10954,12 +11163,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE62:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply62(me,tz,"time",_depth)
                 if _place in _AMBIG62:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply62(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply62(me,tz,"time",_depth)
     _r=_time_reply62(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -10981,7 +11190,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz62=_valid_tz
 def _valid_tz(tz):
@@ -11047,12 +11256,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME63_TIME: out["timezone"]=_ME63_TIME[_tl]
             if _tl in _ME63_NAME: out["name"]=_ME63_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[0],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -11084,12 +11293,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE63:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply63(me,tz,"time",_depth)
                 if _place in _AMBIG63:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply63(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply63(me,tz,"time",_depth)
     _r=_time_reply63(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11111,7 +11320,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz63=_valid_tz
 def _valid_tz(tz):
@@ -11177,8 +11386,8 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME64_TIME: out["timezone"]=_ME64_TIME[_tl]
             if _tl in _ME64_NAME: out["name"]=_ME64_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -11214,12 +11423,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE64:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply64(me,tz,"time",_depth)
                 if _place in _AMBIG64:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply64(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply64(me,tz,"time",_depth)
     _r=_time_reply64(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11241,7 +11450,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz64=_valid_tz
 def _valid_tz(tz):
@@ -11307,8 +11516,8 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME65_TIME: out["timezone"]=_ME65_TIME[_tl]
             if _tl in _ME65_NAME: out["name"]=_ME65_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -11344,12 +11553,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE65:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply65(me,tz,"time",_depth)
                 if _place in _AMBIG65:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply65(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply65(me,tz,"time",_depth)
     _r=_time_reply65(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11371,7 +11580,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz65=_valid_tz
 def _valid_tz(tz):
@@ -11440,8 +11649,8 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME66_TIME: out["timezone"]=_ME66_TIME[_tl]
             if _tl in _ME66_NAME: out["name"]=_ME66_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[5],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -11477,12 +11686,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE66:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply66(me,tz,"time",_depth)
                 if _place in _AMBIG66:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply66(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply66(me,tz,"time",_depth)
     _r=_time_reply66(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11504,7 +11713,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz66=_valid_tz
 def _valid_tz(tz):
@@ -11574,7 +11783,7 @@ def _facts17(me):
             if _tl in _ME67_TIME: out["timezone"]=_ME67_TIME[_tl]
             if _tl in _ME67_NAME: out["name"]=_ME67_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -11610,12 +11819,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE67:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply67(me,tz,"time",_depth)
                 if _place in _AMBIG67:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply67(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply67(me,tz,"time",_depth)
     _r=_time_reply67(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11637,7 +11846,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz67=_valid_tz
 def _valid_tz(tz):
@@ -11707,7 +11916,7 @@ def _facts17(me):
             if _tl in _ME68_TIME: out["timezone"]=_ME68_TIME[_tl]
             if _tl in _ME68_NAME: out["name"]=_ME68_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -11743,12 +11952,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE68:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply68(me,tz,"time",_depth)
                 if _place in _AMBIG68:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply68(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply68(me,tz,"time",_depth)
     _r=_time_reply68(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11770,7 +11979,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz68=_valid_tz
 def _valid_tz(tz):
@@ -11840,7 +12049,7 @@ def _facts17(me):
             if _tl in _ME69_TIME: out["timezone"]=_ME69_TIME[_tl]
             if _tl in _ME69_NAME: out["name"]=_ME69_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -11876,12 +12085,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE69:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply69(me,tz,"time",_depth)
                 if _place in _AMBIG69:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply69(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply69(me,tz,"time",_depth)
     _r=_time_reply69(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -11903,7 +12112,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz69=_valid_tz
 def _valid_tz(tz):
@@ -11973,7 +12182,7 @@ def _facts17(me):
             if _tl in _ME70_TIME: out["timezone"]=_ME70_TIME[_tl]
             if _tl in _ME70_NAME: out["name"]=_ME70_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -12009,12 +12218,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE70:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply70(me,tz,"time",_depth)
                 if _place in _AMBIG70:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply70(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply70(me,tz,"time",_depth)
     _r=_time_reply70(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12036,7 +12245,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz70=_valid_tz
 def _valid_tz(tz):
@@ -12103,7 +12312,7 @@ def _facts17(me):
             if _tl in _ME71_TIME: out["timezone"]=_ME71_TIME[_tl]
             if _tl in _ME71_NAME: out["name"]=_ME71_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -12139,12 +12348,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE71:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply71(me,tz,"time",_depth)
                 if _place in _AMBIG71:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply71(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply71(me,tz,"time",_depth)
     _r=_time_reply71(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12166,7 +12375,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz71=_valid_tz
 def _valid_tz(tz):
@@ -12232,11 +12441,11 @@ def _facts17(me):
             if _tl in _ME72_TIME: out["timezone"]=_ME72_TIME[_tl]
             if _tl in _ME72_NAME: out["name"]=_ME72_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[1],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -12268,12 +12477,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE72:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply72(me,tz,"time",_depth)
                 if _place in _AMBIG72:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply72(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply72(me,tz,"time",_depth)
     _r=_time_reply72(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12295,7 +12504,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz72=_valid_tz
 def _valid_tz(tz):
@@ -12360,12 +12569,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME73_TIME: out["timezone"]=_ME73_TIME[_tl]
             if _tl in _ME73_NAME: out["name"]=_ME73_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[23],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[1],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -12397,12 +12606,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE73:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply73(me,tz,"time",_depth)
                 if _place in _AMBIG73:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply73(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply73(me,tz,"time",_depth)
     _r=_time_reply73(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12424,7 +12633,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz73=_valid_tz
 def _valid_tz(tz):
@@ -12490,12 +12699,12 @@ def _facts17(me):
             _tl=t.lower()
             if _tl in _ME74_TIME: out["timezone"]=_ME74_TIME[_tl]
             if _tl in _ME74_NAME: out["name"]=_ME74_NAME[_tl].split()[0]
-            m=re.match(r"(?i)(?:my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            m=re.match(_CAP16[23],t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[1],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -12527,12 +12736,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE74:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply74(me,tz,"time",_depth)
                 if _place in _AMBIG74:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply74(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply74(me,tz,"time",_depth)
     _r=_time_reply74(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12554,7 +12763,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz74=_valid_tz
 def _valid_tz(tz):
@@ -12620,11 +12829,11 @@ def _facts17(me):
             if _tl in _ME75_TIME: out["timezone"]=_ME75_TIME[_tl]
             if _tl in _ME75_NAME: out["name"]=_ME75_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my rung turning cottage is in|i keep a spindle shaving workshop house in|my shavehorse treadle courtyard flat is in|i rent a polelathe cord studio in|my beechwood cleaving terrace apartment is in|i moor a alder clog houseboat beside|my clogiron hammer villa is in|i run a clogsole carving guesthouse in|my cloglast shaping bungalow is in|i lease a withy weaving cabin in|my wattle hurdle hillside cottage is in|i own a hurdlerod splitting garden flat in|my cleave brake farmhouse is in|i stay in a tenon socket lodge in|my socket boring allotment hut is in|i keep a treadle lathe market stall in|my bodger camp kitchen garden is in|i rent a shaving horse field barn in|my turning blank cellar is in|i own a drying rack trellis cottage in|my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[4],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -12656,12 +12865,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE75:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply75(me,tz,"time",_depth)
                 if _place in _AMBIG75:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply75(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply75(me,tz,"time",_depth)
     _r=_time_reply75(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12683,7 +12892,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz75=_valid_tz
 def _valid_tz(tz):
@@ -12749,11 +12958,11 @@ def _facts17(me):
             if _tl in _ME76_TIME: out["timezone"]=_ME76_TIME[_tl]
             if _tl in _ME76_NAME: out["name"]=_ME76_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ fellmongers yard calls me|my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my rung turning cottage is in|i keep a spindle shaving workshop house in|my shavehorse treadle courtyard flat is in|i rent a polelathe cord studio in|my beechwood cleaving terrace apartment is in|i moor a alder clog houseboat beside|my clogiron hammer villa is in|i run a clogsole carving guesthouse in|my cloglast shaping bungalow is in|i lease a withy weaving cabin in|my wattle hurdle hillside cottage is in|i own a hurdlerod splitting garden flat in|my cleave brake farmhouse is in|i stay in a tenon socket lodge in|my socket boring allotment hut is in|i keep a treadle lathe market stall in|my bodger camp kitchen garden is in|i rent a shaving horse field barn in|my turning blank cellar is in|i own a drying rack trellis cottage in|my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[4],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -12785,12 +12994,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE76:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply76(me,tz,"time",_depth)
                 if _place in _AMBIG76:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply76(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply76(me,tz,"time",_depth)
     _r=_time_reply76(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12812,7 +13021,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz76=_valid_tz
 def _valid_tz(tz):
@@ -12878,11 +13087,11 @@ def _facts17(me):
             if _tl in _ME77_TIME: out["timezone"]=_ME77_TIME[_tl]
             if _tl in _ME77_NAME: out["name"]=_ME77_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ pattenmakers bench calls me|my [a-z]+ fellmongers yard calls me|my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my pattenmaker strap cottage is in|i keep a cordwainer hide workshop house in|my lorimer buckle courtyard flat is in|i rent a spurrier rowel studio in|my bucklemaker tongue terrace apartment is in|i moor a needlemaker eye houseboat beside|my pinmaker head villa is in|i run a thimblemaker dimple guesthouse in|my combmaker tooth bungalow is in|i lease a hornworker scale cabin in|my whitesmith forge hillside cottage is in|i own a nailmaker point garden flat in|my chainmaker link farmhouse is in|i stay in a wiredrawer bench lodge in|my brazier seam allotment hut is in|i keep a tinplate sheet market stall in|my japanner lacquer kitchen garden is in|i rent a lacquerer tray field barn in|my gilder leaf cellar is in|i own a papermaker mould trellis cottage in|my rung turning cottage is in|i keep a spindle shaving workshop house in|my shavehorse treadle courtyard flat is in|i rent a polelathe cord studio in|my beechwood cleaving terrace apartment is in|i moor a alder clog houseboat beside|my clogiron hammer villa is in|i run a clogsole carving guesthouse in|my cloglast shaping bungalow is in|i lease a withy weaving cabin in|my wattle hurdle hillside cottage is in|i own a hurdlerod splitting garden flat in|my cleave brake farmhouse is in|i stay in a tenon socket lodge in|my socket boring allotment hut is in|i keep a treadle lathe market stall in|my bodger camp kitchen garden is in|i rent a shaving horse field barn in|my turning blank cellar is in|i own a drying rack trellis cottage in|my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[3],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -12914,12 +13123,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE77:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply77(me,tz,"time",_depth)
                 if _place in _AMBIG77:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply77(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply77(me,tz,"time",_depth)
     _r=_time_reply77(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -12941,7 +13150,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz77=_valid_tz
 def _valid_tz(tz):
@@ -13007,11 +13216,11 @@ def _facts17(me):
             if _tl in _ME78_TIME: out["timezone"]=_ME78_TIME[_tl]
             if _tl in _ME78_NAME: out["name"]=_ME78_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ typefounders bench calls me|my [a-z]+ pattenmakers bench calls me|my [a-z]+ fellmongers yard calls me|my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
-            m=re.match(r"(?i)(?:my pattenmaker strap cottage is in|i keep a cordwainer hide workshop house in|my lorimer buckle courtyard flat is in|i rent a spurrier rowel studio in|my bucklemaker tongue terrace apartment is in|i moor a needlemaker eye houseboat beside|my pinmaker head villa is in|i run a thimblemaker dimple guesthouse in|my combmaker tooth bungalow is in|i lease a hornworker scale cabin in|my whitesmith forge hillside cottage is in|i own a nailmaker point garden flat in|my chainmaker link farmhouse is in|i stay in a wiredrawer bench lodge in|my brazier seam allotment hut is in|i keep a tinplate sheet market stall in|my japanner lacquer kitchen garden is in|i rent a lacquerer tray field barn in|my gilder leaf cellar is in|i own a papermaker mould trellis cottage in|my rung turning cottage is in|i keep a spindle shaving workshop house in|my shavehorse treadle courtyard flat is in|i rent a polelathe cord studio in|my beechwood cleaving terrace apartment is in|i moor a alder clog houseboat beside|my clogiron hammer villa is in|i run a clogsole carving guesthouse in|my cloglast shaping bungalow is in|i lease a withy weaving cabin in|my wattle hurdle hillside cottage is in|i own a hurdlerod splitting garden flat in|my cleave brake farmhouse is in|i stay in a tenon socket lodge in|my socket boring allotment hut is in|i keep a treadle lathe market stall in|my bodger camp kitchen garden is in|i rent a shaving horse field barn in|my turning blank cellar is in|i own a drying rack trellis cottage in|my fenugreek seed store cottage is in|i keep a galangal rhizome house in|my lemongrass stalk courtyard flat is in|i rent a makrut leaf studio in|my annatto seed terrace apartment is in|i moor a achiote paste houseboat beside|my raselhanout spice villa is in|i run a mitmita chilli guesthouse in|my shichimi pepper bungalow is in|i lease a togarashi flake cabin in|my sansho pepper hillside cottage is in|i own a kosho citrus garden flat in|my sudachi orchard farmhouse is in|i stay in a kabosu grove lodge in|my fingerlime allotment hut is in|i keep a quandong market stall in|my kakadu plum kitchen garden is in|i rent a wattleseed field barn in|my riberry root cellar is in|i own a muntries trellis cottage in|my tamarind grove cottage is in|i keep a quince orchard house in|my loquat courtyard flat is in|i rent a feijoa hedge studio in|my cherimoya terrace apartment is in|i moor a soursop houseboat beside|my bergamot grove villa is in|i run a kumquat guesthouse in|my persimmon orchard bungalow is in|i lease a rambutan grove cabin in|my mangosteen hillside cottage is in|i own a longan garden flat in|my lychee orchard farmhouse is in|i stay in a durian grove lodge in|my jackfruit allotment hut is in|i keep a breadfruit market stall in|my plantain kitchen garden is in|i rent a guava field barn in|my papaya root cellar is in|i own a passionfruit trellis cottage in|my cashew orchard cottage is in|i keep a gardenia nursery in|my lilac courtyard house is in|i rent a wisteria studio flat in|my jasmine avenue apartment is in|i moor a lavender houseboat beside|my hydrangea terrace villa is in|i run a honeysuckle guesthouse in|my clematis orchard bungalow is in|i lease an elderberry grove cabin in|my macadamia hillside cottage is in|i own a hazelnut garden flat in|my chestnut orchard farmhouse is in|i stay in an almond grove lodge in|my pecan allotment hut is in|i keep a filbert market stall in|my beechnut kitchen garden is in|i rent an acorn field barn in|my butternut root cellar is in|i own a pinecone patch cottage in|my pistachio grove cottage is in|i keep a frangipani nursery in|my bougainvillea courtyard house is in|i rent a hibiscus studio flat in|my jacaranda avenue apartment is in|i moor a houseboat beside|my oleander terrace villa is in|i run a plumeria guesthouse in|my jackfruit orchard bungalow is in|i lease a lychee grove cabin in|my persimmon hillside cottage is in|i own a loquat garden flat in|my guava orchard farmhouse is in|i stay in a papaya grove lodge in|my kohlrabi allotment hut is in|i keep a salsify market stall in|my celeriac kitchen garden is in|i rent a parsnip field barn in|my rutabaga root cellar is in|i own a turnip patch cottage in|my lighthouse cottage is in|i keep a cider orchard in|my hilltop observatory overlooks|i spend every winter in|my bakery kitchen is in|my rented watermill flat is in|my weaving studio is in|i keep my cello in|my forester cottage is in|my terraced peach grove overlooks|my postal address is in|my signal box cottage is in|i keep a cider press in|my observatory dome overlooks|i overwinter every year in|my smokehouse kitchen is in|my rented windmill flat is in|my pottery studio is in|my fire lookout stands in|i keep my harp in|my gamekeeper cottage is in|my terraced apricot grove overlooks|my tide gauge hut is in|i keep a fig orchard in|my chart room overlooks|my houseboat is moored in|i have settled in a croft in|my walnut grove is in|my brewhouse kitchen is in|my rented lighthouse flat is in|my kiln shed is in|i reside all year in|i keep my loom in|my shepherd hut is in|i have built my conservatory in|my terraced olive grove overlooks|my signal station cottage is in|i keep a medlar orchard in|my sail loft workshop stands in|my narrowboat is berthed in|i have settled in a bothy in|my quince grove is in|my pigeon loft overlooks|i summer every year in|my bakehouse kitchen is in|i have made my home in a tollhouse in|my rented boathouse flat is in|my autumn quarters are in|my smokehouse is in|i dwell all year in|my foghorn lookout stands in|i keep my spinning wheel in|my bothy cottage is in|i have built my orangery in|my terraced vineyard overlooks|my parcel address is in|my lighthouse keeper cottage is in|i keep a quince orchard in|my ropewalk workshop stands in|my canal barge is moored in|i have settled in a turf hut in|my damson orchard is in|my dovecote overlooks|i winter every year in|my watermill kitchen is in|i have made my home in a gatehouse in|my rented weighbridge flat is in|my spring quarters are in|my icehouse is in|i live all year in|my coastguard lookout stands in|i keep my treadle loom in|my cliff cottage is in|i have built my fernery in|my hillside vineyard overlooks|my delivery address is in|my riverside house overlooks|i keep a terraced flat in|my childhood home stands in|i have been based for years in|my weekend cottage sits in|my main residence is in|my top floor flat overlooks|i spend most months in|my family house is in|i have put down roots in|my rented cottage is in|my everyday life is in|my balcony apartment is in|my hillside lodge stands in|i keep my household in|my brick house is in|i have made my home in|my garden villa overlooks|my permanent home is in|my cottage garden faces|my studio flat overlooks|my hillside villa overlooks|my yurt is pitched in|i kip down in|my cabin sits in|i roost in|my flatlet is in|i doss down in|my caravan is parked in|i bunk down in|my cottage stands in|i nest in|my lodge sits in|i settle down in|my homestead is in|i put down roots in|my farmhouse is in|i make camp in|my townhouse is in|i take lodgings in|my villa stands in|i hang out permanently in|my usual residence is|my permanent address is|my domicile is in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|my home base is in|my permanent address is in|my residential address is in|my residence is located in|my place of residence is|my living quarters are in|my household is in|i permanently live in|i make my home in|home for me is|where i live is|i have settled in|settled down in|i keep house in|i am living over in|resident over in|i have my residence in|i keep a home in|my home address is in|i am housed in|housed over in|my lodgings are in|i lodge in|i am quartered in|quartered over in|my quarters are in|i reside over in|residing over in|my abode is in|i abide in|abiding over in|my dwelling place is|home base is|i am based out of|my base is|my home town is|originally from|i am domiciled in|domiciled in|settled in|my residence is in|i keep home in|my home base is|i am a resident of|i inhabit|i am inhabiting|inhabiting|anchored in|dwelling in|resident in|dwelling place|i crash in|lodging in|my address is in|i hang my hat in|rooted in|i am native to|i hail from|home town|hometown|town of residence|place of residence|permanent residence|principal residence|main home|set my timezone to|i am residing in|im residing in|i am staying in|im staying in|im based in|i'm based in|staying in|home in|i live outside|i'm moving to|i am relocating to|im relocating to|im from|i'm from|residing in|based in)\s+(.+)$",t)
+            m=re.match(_CAP16[3],t)
             if not m: m=re.match(r"(?i)(.+?) is home$",t)
             if m:
                 _v=m.group(1).strip().rstrip(".")
@@ -13043,12 +13252,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE78:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply78(me,tz,"time",_depth)
                 if _place in _AMBIG78:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply78(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply78(me,tz,"time",_depth)
     _r=_time_reply78(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -13072,7 +13281,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz78=_valid_tz
 def _valid_tz(tz):
@@ -13140,7 +13349,7 @@ def _facts17(me):
             if _tl in _ME79_TIME: out["timezone"]=_ME79_TIME[_tl]
             if _tl in _ME79_NAME: out["name"]=_ME79_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ scythesmiths anvil calls me|my [a-z]+ typefounders bench calls me|my [a-z]+ pattenmakers bench calls me|my [a-z]+ fellmongers yard calls me|my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -13178,12 +13387,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE79:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply79(me,tz,"time",_depth)
                 if _place in _AMBIG79:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply79(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply79(me,tz,"time",_depth)
     _r=_time_reply79(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -13207,7 +13416,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz79=_valid_tz
 def _valid_tz(tz):
@@ -13275,7 +13484,7 @@ def _facts17(me):
             if _tl in _ME80_TIME: out["timezone"]=_ME80_TIME[_tl]
             if _tl in _ME80_NAME: out["name"]=_ME80_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ flailmakers thong calls me|my [a-z]+ scythesmiths anvil calls me|my [a-z]+ typefounders bench calls me|my [a-z]+ pattenmakers bench calls me|my [a-z]+ fellmongers yard calls me|my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -13313,12 +13522,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE80:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply80(me,tz,"time",_depth)
                 if _place in _AMBIG80:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply80(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply80(me,tz,"time",_depth)
     _r=_time_reply80(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -13342,7 +13551,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz80=_valid_tz
 def _valid_tz(tz):
@@ -13410,7 +13619,7 @@ def _facts17(me):
             if _tl in _ME81_TIME: out["timezone"]=_ME81_TIME[_tl]
             if _tl in _ME81_NAME: out["name"]=_ME81_NAME[_tl].split()[0]
             m=re.match(r"(?i)(?:my [a-z]+ lastmakers thong calls me|my [a-z]+ flailmakers thong calls me|my [a-z]+ scythesmiths anvil calls me|my [a-z]+ typefounders bench calls me|my [a-z]+ pattenmakers bench calls me|my [a-z]+ fellmongers yard calls me|my [a-z]+ bodgers camp calls me|my [a-z]+ calligraphers circle calls me|my [a-z]+ mycologists circle calls me|my [a-z]+ vintners circle calls me|my [a-z]+ orchardists circle calls me|my [a-z]+ growers circle calls me|my [a-z]+ society names me|my [a-z]+ guild dubs me|my [a-z]+(?: [a-z]+)? calls? me|[a-z]+(?: [a-z]+)? calls? me|mates call me|work calls me|refer to me as|goes by|answers to|my given name is|my name|the name|full name|given name|first name|name)\s+(.+)$",t)
-            if not m: m=re.match(r"(?i)(.+?) is (?:the name|what they call me)$",t)
+            if not m: m=re.match(_CAP16[12],t)
             if m:
                 nm="".join(c for c in re.sub(r"<[^>]*>","",m.group(1)).strip().strip(".") if c.isalpha() or c in "'\- ").strip()[:40].strip()
                 if nm and (not _valid_tz(nm) or "call" in m.group(0).lower() or "dubs" in m.group(0).lower() or "names me" in m.group(0).lower() or "answers to" in m.group(0).lower() or "goes by" in m.group(0).lower()): out["name"]=nm.split()[0]
@@ -13448,12 +13657,12 @@ def _time_reply(me,tz,low,_depth=0):
                 if _place in _REFUSE81:
                     return "I don't recognise '"+_place+"' as a place/timezone — your time is "+_time_reply81(me,tz,"time",_depth)
                 if _place in _AMBIG81:
-                    return "'"+_place+"' is ambiguous — spans multiple time zones; which one? Your time is "+_time_reply81(me,tz,"time",_depth)
+                    return "'"+_place+_CAP16[7]+_time_reply81(me,tz,"time",_depth)
     _r=_time_reply81(me,tz,low,_depth)
     if isinstance(_r,str) and "; " in _r and ": " in _r:
         _segs=_r.split("; "); _seen=set(); _keep=[]
         for _s in _segs:
-            _zm=re.search(r"([A-Za-z]+/[A-Za-z_]+|UTC[+-]\d{2}:\d{2})\.?$",_s.strip())
+            _zm=re.search(_CAP16[10],_s.strip())
             _z=_zm.group(1) if _zm else None
             if _z and _z in _seen: continue
             if _z: _seen.add(_z)
@@ -13477,7 +13686,7 @@ def _time_reply(me,tz,low,_depth=0):
             try: _eff=_facts17(me).get("timezone") or tz
             except Exception: _eff=tz
             if _eff in ("GMT","EET","WET","EST","HST","MST","Factory","localtime","CST6CDT","EST5EDT","MST7MDT","PST8PDT","MET") and isinstance(low,str) and re.sub(r"\s+"," ",low.strip().lower()).strip(" .!?") in ("time","what time is it"):
-                _r=re.sub(r"(?:UTC(?:[+-]\d{2}:\d{2})?|Africa/Lagos)(\.?)$",_eff+r"\1",_r)
+                _r=re.sub(_CAP16[19],_eff+r"\1",_r)
     return _r
 _valid_tz81=_valid_tz
 def _valid_tz(tz):
@@ -15058,7 +15267,7 @@ def _artifact_title(goal, deliverable="", door=""):
                     r"repo rescue|memory vault|task)\s*:\s*", "", t)
         if t2 == t: break
         t = t2
-    t = re.sub(r"(?i)^\s*(the\s+)?(current\s+)?status\s+of\s+", "", t)
+    t = re.sub(_CAP16[200], "", t)
     t = re.sub(r"(?i)^\s*(should i|shall i|can i|is it worth)\s+"
                r"(buy|get|choose|pick|use|start)?\s*(a\s+|an\s+|the\s+)?",
                "", t)
@@ -16741,7 +16950,7 @@ def _research_topic(msg):
                     "", t)
         if t2 == t: break
         t = t2
-    t = re.sub(r"(?i)^\s*(the\s+)?(current\s+)?status\s+of\s+", "", t)
+    t = re.sub(_CAP16[200], "", t)
     t = re.sub(r"(?i)^\s*(should i|shall i|can i|is it worth)\s+"
                r"(buy|get|choose|pick|use|start)?\s*(a\s+|an\s+|the\s+)?",
                "", t)
@@ -16883,7 +17092,7 @@ def _http_text(url, timeout=9):
         ua = ("DevonResearch/2.0 (personal agent research desk; "
               "https://devon-canary-camdj.sprites.app)"
               if "wikipedia.org" in url else
-              "Mozilla/5.0 (compatible; DevonResearch/2.0)")
+              _CAP16[191])
         req = urllib.request.Request(url, headers={
             "User-Agent": ua,
             "Accept": "text/html,application/json,application/rss+xml,*/*"})
@@ -17244,7 +17453,7 @@ def _research_fetch_once(url, timeout=9):
     # and every hop re-runs _research_url_guard.
     opener = urllib.request.build_opener(_NoRedirect)
     req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; DevonResearch/2.0)"})
+        "User-Agent": _CAP16[191]})
     try:
         with opener.open(req, timeout=timeout) as r:
             return r.status, dict(r.headers), r.read(600_001)
@@ -17670,7 +17879,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                          r"\b", "the source", out)
             out = re.sub(r"(?i)\breporting by\s+(?:the\s+)?" + pat +
                          r"\b", "the source", out)
-            out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
+            out = re.sub(_CAP16[50]
                          + pat + r"(?:'s|\u2019s)\s+(?:report|coverage|story|analysis|survey|poll|reporting)\s+("
                          + _verbs + r")\b",
                          r"\1the report \2", out)
@@ -17678,7 +17887,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                          r"(?:the\s+|both\s+)?" + pat +
                          r"\s+(?:journalists|reporters|editors)\s+("
                          + _verbs + r")\b", r"\1the source \2", out)
-            out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
+            out = re.sub(_CAP16[50]
                          + pat + r",\s+reporting\b[^,]*,\s+(" + _verbs + r")\b",
                          r"\1the source \2", out)
             out = re.sub(r"(?i)(^[-*]\s*|(?<=[.!?;:]\s)|,\s*|\band\s+|\bwhile\s+|\bbecause\s+)"
@@ -19577,7 +19786,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                  r"ninety|dozen)(?:[- ]\w+)?\s+(?:\w+\s+)?"
                  r"(?:shows?|tickets?|people|seats?|concerts?|"
                  r"fans?|nights?|venues?)\b", follow):
-        reasons.append("follow-up questions assert uncited facts")
+        reasons.append(_CAP16[36])
     for _tok in re.findall(r"[A-Za-z][A-Za-z'\-]*", follow):
         _tok2 = re.sub(r"'s$", "", _tok)
         if (re.match(r"[A-Z]{2,}$", _tok2)
@@ -19589,7 +19798,7 @@ def _research_quality(report, sources, intent="general", workflow=None):
                         "and", "or", "to", "of", "with", "from"))) \
                 and not re.search(r"\b" + re.escape(_tok2.lower())
                                   + r"\b", _all_src):
-            reasons.append("follow-up questions assert uncited facts")
+            reasons.append(_CAP16[36])
             break
     for _tok in re.findall(r"(?<![A-Za-z])[a-z][a-z']+", follow):
         if len(_tok) >= 4 and _tok not in (
@@ -19607,12 +19816,12 @@ def _research_quality(report, sources, intent="general", workflow=None):
                 "dates","status","reference","references","any") \
                 and not re.search(r"\b" + re.escape(_tok) + r"\b",
                                   _all_src):
-            reasons.append("follow-up questions assert uncited facts")
+            reasons.append(_CAP16[36])
             break
     if re.search(r"\b(?!19\d{2}\b|20\d{2}\b)\d+\b|did you know|"
                  r",\s*(?:yes|right|correct)\?|\bmillion\b",
                  follow, re.I):
-        reasons.append("follow-up questions assert uncited facts")
+        reasons.append(_CAP16[36])
     impl_units = units.get("implications", [])
     if "compare" in intents and not any(
             re.search(r"(?i)verdict|recommend|choose|better for|"
@@ -22242,7 +22451,7 @@ def _image_command(me, g, msg, low):
     prompt = re.sub(r"(?i),?\s*(portrait|landscape|wide|square)\b\s*$", "", prompt).strip(" ,")
     if len(prompt) < 3:
         return ("Tell me what to draw — e.g. 'generate image of a purple robot ninja, anime style, portrait'. "
-                "Free, no key needed." + _next(["generate image of a golden city at dawn, poster style", "/game"]),
+                "Free, no key needed." + _next([_CAP16[63], "/game"]),
                 "image.help")
     uri, source, enhanced, note, seed = _gen_image(me, prompt, style, size)
     gallery = me.setdefault("gallery", [])
@@ -22275,11 +22484,11 @@ def _game_command(me, msg, low):
         rows = me.get("gallery") or []
         if not rows:
             return ("Gallery is empty — generate your first image free."
-                    + _next(["generate image of a purple robot ninja, anime style", "/game"]), "image.gallery")
+                    + _next([_CAP16[27], "/game"]), "image.gallery")
         last = rows[-1]
         return (f"🖼 Gallery: {len(rows)} image(s). Latest: {last['prompt']} ({last['source']}).\n"
                 f"![{last['prompt']}]({last['data_uri']})"
-                + _next(["generate image of a golden city at dawn, poster style", "/game"]), "image.gallery")
+                + _next([_CAP16[63], "/game"]), "image.gallery")
     if t in ("/game", "game", "games", "play", "arcade", "game hub", "my level", "level"):
         return _game_hub(me, g), "game.hub"
     if t in ("daily", "daily quests", "quests", "my quests"):
@@ -22292,7 +22501,7 @@ def _game_command(me, msg, low):
                                 if it["id"] not in q["claimed"]) or "all claimed today"
             return (f"Nothing to claim yet — daily rewards are earned from quests, not handed out. "
                     f"Open: {pending}." + _next(["mines 100 3", "slots 100 x5",
-                    "generate image of a purple robot ninja, anime style"]), "game.claim")
+                    _CAP16[27]]), "game.claim")
         total = sum(it["reward"] for it in ready)
         streak_bonus = min(200, 25 * g["streak"])
         q["claimed"] += [it["id"] for it in ready]
@@ -22333,7 +22542,7 @@ def _game_command(me, msg, low):
         rows = me.get("gallery") or []
         if not rows:
             return "Generate an image first, then ask for a variation." + _next(
-                ["generate image of a purple robot ninja, anime style"]), "image.variation"
+                [_CAP16[27]]), "image.variation"
         if "image variation" not in g["inventory"]:
             return ("Variations cost 🪙150 — buy one in the game shop (coins earned from quests/games)."
                     + _next(["buy image variation", "game shop"]), "image.variation")
@@ -22813,7 +23022,7 @@ def _media_command(me, msg, low):
         rows = me.get("gallery") or []
         if not rows:
             return ("Generate an image first, then tell me the edit."
-                    + _next(["generate image of a purple robot ninja, anime style"]), "media.image.edit")
+                    + _next([_CAP16[27]]), "media.image.edit")
         edit = (m.group(1) or "a new variation").strip()
         last = rows[-1]
         new_prompt = f"{last['prompt']}, {edit}"
@@ -23797,138 +24006,138 @@ def _facet_surface(me):
            if comexp else "seated-first: start the task seated, then stand"
            if f["posture"] else "steady-first: one steady block, then review"
            if f["tempo"] else "daily-first: one small daily block, then review"
-           if f["cadence"] else {"morning": "morning-first: one morning block, then review",
-               "evening": "evening-first: one evening block, then review",
-               "flexible": "flexible-first: one block when energy peaks, then review"}[f["rhythm"]]
+           if f["cadence"] else {"morning": _CAP16[164],
+               "evening": _CAP16[163],
+               "flexible": _CAP16[53]}[f["rhythm"]]
            if f["rhythm"] else {"dawn": "dawn-first: one dawn block, then review",
-               "midday": "midday-first: one midday block, then review",
+               "midday": _CAP16[190],
                "dusk": "dusk-first: one dusk block, then review"}[f["horizon"]]
-           if f["horizon"] else {"spring": "spring-first: one spring block, then review",
-               "summer": "summer-first: one summer block, then review",
-               "autumn": "autumn-first: one autumn block, then review"}[f["season"]]
-           if f["season"] else {"opening": "opening-first: one opening block, then review",
-               "middle": "middle-first: one middle block, then review",
-               "closing": "closing-first: one closing block, then review"}[f["chapter"]]
-           if f["chapter"] else {"focused": "focused-first: one focused block, then review",
-               "spaced": "spaced-first: one spaced block, then review",
-               "restful": "restful-first: one restful block, then review"}[f["interval"]]
-           if f["interval"] else {"measured": "measured-first: one measured block, then review",
-               "unhurried": "unhurried-first: one unhurried block, then review",
-               "deliberate": "deliberate-first: one deliberate block, then review"}[f["stride"]]
-           if f["stride"] else {"rising": "rising-first: one rising block, then review",
-               "easing": "easing-first: one easing block, then review",
-               "coasting": "coasting-first: one coasting block, then review"}[f["momentum"]]
-           if f["momentum"] else {"swift": "swift-first: one swift block, then review",
-               "moderate": "moderate-first: one moderate block, then review",
-               "leisurely": "leisurely-first: one leisurely block, then review"}[f["pace"]]
-           if f["pace"] else {"accelerating": "accelerating-first: one accelerating block, then review",
-               "cruising": "cruising-first: one cruising block, then review",
-               "braking": "braking-first: one braking block, then review"}[f["velocity"]]
-           if f["velocity"] else {"ascending": "ascending-first: one ascending block, then review",
-               "plateauing": "plateauing-first: one plateauing block, then review",
-               "descending": "descending-first: one descending block, then review"}[f["trajectory"]]
-           if f["trajectory"] else {"widening": "widening-first: one widening block, then review",
-               "narrowing": "narrowing-first: one narrowing block, then review",
-               "stabilizing": "stabilizing-first: one stabilizing block, then review"}[f["orientation"]]
-           if f["orientation"] else {"advancing": "advancing-first: one advancing block, then review",
-               "pausing": "pausing-first: one pausing block, then review",
-               "retreating": "retreating-first: one retreating block, then review"}[f["stance"]]
-           if f["stance"] else {"inward": "inward-first: one inward block, then review",
-               "outward": "outward-first: one outward block, then review",
-               "onward": "onward-first: one onward block, then review"}[f["compass"]]
-           if f["compass"] else {"approaching": "approaching-first: one approaching block, then review",
-               "resting": "resting-first: one resting block, then review",
-               "departing": "departing-first: one departing block, then review"}[f["waypoint"]]
-           if f["waypoint"] else {"crossing": "crossing-first: one crossing block, then review",
-               "holding": "holding-first: one holding block, then review",
-               "returning": "returning-first: one returning block, then review"}[f["threshold"]]
-           if f["threshold"] else {"choosing": "choosing-first: one choosing block, then review",
-               "pausing": "pausing-first: one pausing block, then review",
-               "turning": "turning-first: one turning block, then review"}[f["crossroads"]]
-           if f["crossroads"] else {"journeying": "journeying-first: one journeying block, then review",
-               "seeking": "seeking-first: one seeking block, then review",
-               "arriving": "arriving-first: one arriving block, then review"}[f["pilgrimage"]]
-           if f["pilgrimage"] else {"roaming": "roaming-first: one roaming block, then review",
-               "questing": "questing-first: one questing block, then review",
-               "homecoming": "homecoming-first: one homecoming block, then review"}[f["odyssey"]]
-           if f["odyssey"] else {"dwelling": "dwelling-first: one dwelling block, then review",
-               "wandering": "wandering-first: one wandering block, then review",
-               "lingering": "lingering-first: one lingering block, then review"}[f["sojourn"]]
-           if f["sojourn"] else {"studying": "studying-first: one studying block, then review",
-               "traveling": "traveling-first: one traveling block, then review",
-               "exploring": "exploring-first: one exploring block, then review"}[f["sabbatical"]]
-           if f["sabbatical"] else {"solitary": "solitary-first: one solitary block, then review",
-               "guided": "guided-first: one guided block, then review",
-               "communal": "communal-first: one communal block, then review"}[f["retreat"]]
-           if f["retreat"] else {"recovering": "recovering-first: one recovering block, then review",
-               "reconnecting": "reconnecting-first: one reconnecting block, then review",
-               "reflecting": "reflecting-first: one reflecting block, then review"}[f["furlough"]]
-           if f["furlough"] else {"serene": "serene-first: one serene block, then review",
-               "tranquil": "tranquil-first: one tranquil block, then review",
-               "meditative": "meditative-first: one meditative block, then review"}[f["respite"]]
-           if f["respite"] else {"playful": "playful-first: one playful block, then review",
-               "mindful": "mindful-first: one mindful block, then review",
-               "contemplative": "contemplative-first: one contemplative block, then review"}[f["interlude"]]
-           if f["interlude"] else {"dreamy": "dreamy-first: one dreamy block, then review",
-               "idyllic": "idyllic-first: one idyllic block, then review",
-               "bucolic": "bucolic-first: one bucolic block, then review"}[f["hiatus"]]
-           if f["hiatus"] else {"scenic": "scenic-first: one scenic block, then review",
-               "rustic": "rustic-first: one rustic block, then review",
-               "coastal": "coastal-first: one coastal block, then review"}[f["excursion"]]
-           if f["excursion"] else {"carefree": "carefree-first: one carefree block, then review",
-               "whimsical": "whimsical-first: one whimsical block, then review",
-               "breezy": "breezy-first: one breezy block, then review"}[f["jaunt"]]
-           if f["jaunt"] else {"peaceful": "peaceful-first: one peaceful block, then review",
-               "languid": "languid-first: one languid block, then review",
-               "mellow": "mellow-first: one mellow block, then review"}[f["getaway"]]
-           if f["getaway"] else {"placid": "placid-first: one placid block, then review",
-               "halcyon": "halcyon-first: one halcyon block, then review",
-               "balmy": "balmy-first: one balmy block, then review"}[f["outing"]]
-           if f["outing"] else {"mirthful": "mirthful-first: one mirthful block, then review",
-               "jovial": "jovial-first: one jovial block, then review",
-               "buoyant": "buoyant-first: one buoyant block, then review"}[f["ramble"]]
-           if f["ramble"] else {"cheerful": "cheerful-first: one cheerful block, then review",
-               "sprightly": "sprightly-first: one sprightly block, then review",
-               "winsome": "winsome-first: one winsome block, then review"}[f["saunter"]]
-           if f["saunter"] else {"gleeful": "gleeful-first: one gleeful block, then review",
-               "blissful": "blissful-first: one blissful block, then review",
-               "jubilant": "jubilant-first: one jubilant block, then review"}[f["meander"]]
-           if f["meander"] else {"merry": "merry-first: one merry block, then review",
-               "blithe": "blithe-first: one blithe block, then review",
-               "frolicsome": "frolicsome-first: one frolicsome block, then review"}[f["gallivant"]]
-           if f["gallivant"] else {"vivacious": "vivacious-first: one vivacious block, then review",
-               "insouciant": "insouciant-first: one insouciant block, then review",
-               "effervescent": "effervescent-first: one effervescent block, then review"}[f["traipse"]]
-           if f["traipse"] else {"jocund": "jocund-first: one jocund block, then review",
-               "lightsome": "lightsome-first: one lightsome block, then review",
-               "blithesome": "blithesome-first: one blithesome block, then review"}[f["gambol"]]
-           if f["gambol"] else {"euphoric": "euphoric-first: one euphoric block, then review",
-               "rapturous": "rapturous-first: one rapturous block, then review",
-               "overjoyed": "overjoyed-first: one overjoyed block, then review"}[f["caper"]]
-           if f["caper"] else {"ecstatic": "ecstatic-first: one ecstatic block, then review",
-               "exultant": "exultant-first: one exultant block, then review",
-               "triumphant": "triumphant-first: one triumphant block, then review"}[f["cavort"]]
-           if f["cavort"] else {"exuberant": "exuberant-first: one exuberant block, then review",
-               "chirpy": "chirpy-first: one chirpy block, then review",
-               "zestful": "zestful-first: one zestful block, then review"}[f["prance"]]
-           if f["prance"] else {"frisky": "frisky-first: one frisky block, then review",
-               "rollicking": "rollicking-first: one rollicking block, then review",
-               "peppy": "peppy-first: one peppy block, then review"}[f["frisk"]]
-           if f["frisk"] else {"chipper": "chipper-first: one chipper block, then review",
-               "larky": "larky-first: one larky block, then review",
-               "sportive": "sportive-first: one sportive block, then review"}[f["capriole"]]
-           if f["capriole"] else {"aimless": "aimless-first: one aimless block, then review",
-               "dawdling": "dawdling-first: one dawdling block, then review",
-               "itinerant": "itinerant-first: one itinerant block, then review"}[f["stroll"]]
-           if f["stroll"] else {"sauntering": "sauntering-first: one sauntering block, then review",
-               "loitering": "loitering-first: one loitering block, then review",
-               "moseying": "moseying-first: one moseying block, then review"}[f["perambulate"]]
-           if f["perambulate"] else {"drifting": "drifting-first: one drifting block, then review",
-               "straying": "straying-first: one straying block, then review",
-               "traipsing": "traipsing-first: one traipsing block, then review"}[f["peregrinate"]]
-           if f["peregrinate"] else {"footloose": "footloose-first: one footloose block, then review",
-               "unsettled": "unsettled-first: one unsettled block, then review",
-               "nomadic": "nomadic-first: one nomadic block, then review"}[f["galavant"]]
+           if f["horizon"] else {"spring": _CAP16[189],
+               "summer": _CAP16[188],
+               "autumn": _CAP16[187]}[f["season"]]
+           if f["season"] else {"opening": _CAP16[162],
+               "middle": _CAP16[186],
+               "closing": _CAP16[161]}[f["chapter"]]
+           if f["chapter"] else {"focused": _CAP16[139],
+               "spaced": _CAP16[169],
+               "restful": _CAP16[138]}[f["interval"]]
+           if f["interval"] else {"measured": _CAP16[110],
+               "unhurried": _CAP16[84],
+               "deliberate": _CAP16[67]}[f["stride"]]
+           if f["stride"] else {"rising": _CAP16[171],
+               "easing": _CAP16[170],
+               "coasting": _CAP16[111]}[f["momentum"]]
+           if f["momentum"] else {"swift": _CAP16[195],
+               "moderate": _CAP16[112],
+               "leisurely": _CAP16[85]}[f["pace"]]
+           if f["pace"] else {"accelerating": _CAP16[55],
+               "cruising": _CAP16[113],
+               "braking": _CAP16[140]}[f["velocity"]]
+           if f["velocity"] else {"ascending": _CAP16[86],
+               "plateauing": _CAP16[69],
+               "descending": _CAP16[68]}[f["trajectory"]]
+           if f["trajectory"] else {"widening": _CAP16[114],
+               "narrowing": _CAP16[87],
+               "stabilizing": _CAP16[60]}[f["orientation"]]
+           if f["orientation"] else {"advancing": _CAP16[88],
+               "pausing": _CAP16[30],
+               "retreating": _CAP16[70]}[f["stance"]]
+           if f["stance"] else {"inward": _CAP16[173],
+               "outward": _CAP16[141],
+               "onward": _CAP16[172]}[f["compass"]]
+           if f["compass"] else {"approaching": _CAP16[61],
+               "resting": _CAP16[142],
+               "departing": _CAP16[89]}[f["waypoint"]]
+           if f["waypoint"] else {"crossing": _CAP16[115],
+               "holding": _CAP16[143],
+               "returning": _CAP16[90]}[f["threshold"]]
+           if f["threshold"] else {"choosing": _CAP16[116],
+               "pausing": _CAP16[30],
+               "turning": _CAP16[144]}[f["crossroads"]]
+           if f["crossroads"] else {"journeying": _CAP16[71],
+               "seeking": _CAP16[145],
+               "arriving": _CAP16[117]}[f["pilgrimage"]]
+           if f["pilgrimage"] else {"roaming": _CAP16[146],
+               "questing": _CAP16[118],
+               "homecoming": _CAP16[72]}[f["odyssey"]]
+           if f["odyssey"] else {"dwelling": _CAP16[119],
+               "wandering": _CAP16[92],
+               "lingering": _CAP16[91]}[f["sojourn"]]
+           if f["sojourn"] else {"studying": _CAP16[120],
+               "traveling": _CAP16[94],
+               "exploring": _CAP16[93]}[f["sabbatical"]]
+           if f["sabbatical"] else {"solitary": _CAP16[122],
+               "guided": _CAP16[174],
+               "communal": _CAP16[121]}[f["retreat"]]
+           if f["retreat"] else {"recovering": _CAP16[74],
+               "reconnecting": _CAP16[56],
+               "reflecting": _CAP16[73]}[f["furlough"]]
+           if f["furlough"] else {"serene": _CAP16[41],
+               "tranquil": _CAP16[40],
+               "meditative": _CAP16[37]}[f["respite"]]
+           if f["respite"] else {"playful": _CAP16[148],
+               "mindful": _CAP16[147],
+               "contemplative": _CAP16[52]}[f["interlude"]]
+           if f["interlude"] else {"dreamy": _CAP16[175],
+               "idyllic": _CAP16[150],
+               "bucolic": _CAP16[149]}[f["hiatus"]]
+           if f["hiatus"] else {"scenic": _CAP16[177],
+               "rustic": _CAP16[176],
+               "coastal": _CAP16[151]}[f["excursion"]]
+           if f["excursion"] else {"carefree": _CAP16[123],
+               "whimsical": _CAP16[96],
+               "breezy": _CAP16[178]}[f["jaunt"]]
+           if f["jaunt"] else {"peaceful": _CAP16[124],
+               "languid": _CAP16[152],
+               "mellow": _CAP16[179]}[f["getaway"]]
+           if f["getaway"] else {"placid": _CAP16[180],
+               "halcyon": _CAP16[153],
+               "balmy": _CAP16[196]}[f["outing"]]
+           if f["outing"] else {"mirthful": _CAP16[125],
+               "jovial": _CAP16[181],
+               "buoyant": _CAP16[154]}[f["ramble"]]
+           if f["ramble"] else {"cheerful": _CAP16[126],
+               "sprightly": _CAP16[97],
+               "winsome": _CAP16[155]}[f["saunter"]]
+           if f["saunter"] else {"gleeful": _CAP16[156],
+               "blissful": _CAP16[128],
+               "jubilant": _CAP16[127]}[f["meander"]]
+           if f["meander"] else {"merry": _CAP16[197],
+               "blithe": _CAP16[182],
+               "frolicsome": _CAP16[76]}[f["gallivant"]]
+           if f["gallivant"] else {"vivacious": _CAP16[98],
+               "insouciant": _CAP16[77],
+               "effervescent": _CAP16[57]}[f["traipse"]]
+           if f["traipse"] else {"jocund": _CAP16[183],
+               "lightsome": _CAP16[99],
+               "blithesome": _CAP16[78]}[f["gambol"]]
+           if f["gambol"] else {"euphoric": _CAP16[129],
+               "rapturous": _CAP16[101],
+               "overjoyed": _CAP16[100]}[f["caper"]]
+           if f["caper"] else {"ecstatic": _CAP16[131],
+               "exultant": _CAP16[130],
+               "triumphant": _CAP16[79]}[f["cavort"]]
+           if f["cavort"] else {"exuberant": _CAP16[102],
+               "chirpy": _CAP16[184],
+               "zestful": _CAP16[157]}[f["prance"]]
+           if f["prance"] else {"frisky": _CAP16[185],
+               "rollicking": _CAP16[80],
+               "peppy": _CAP16[198]}[f["frisk"]]
+           if f["frisk"] else {"chipper": _CAP16[158],
+               "larky": _CAP16[199],
+               "sportive": _CAP16[132]}[f["capriole"]]
+           if f["capriole"] else {"aimless": _CAP16[159],
+               "dawdling": _CAP16[133],
+               "itinerant": _CAP16[103]}[f["stroll"]]
+           if f["stroll"] else {"sauntering": _CAP16[81],
+               "loitering": _CAP16[104],
+               "moseying": _CAP16[134]}[f["perambulate"]]
+           if f["perambulate"] else {"drifting": _CAP16[136],
+               "straying": _CAP16[135],
+               "traipsing": _CAP16[105]}[f["peregrinate"]]
+           if f["peregrinate"] else {"footloose": _CAP16[107],
+               "unsettled": _CAP16[106],
+               "nomadic": _CAP16[160]}[f["galavant"]]
            if f["galavant"] else None)
     return {**f, "bursary_expected_total": exp,
             "honorarium_expected_total": hexp, "retainer_expected_total": rexp,
@@ -24075,7 +24284,7 @@ def _facet_chat(me, msg, low):
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0:
-            return "Refused: received amount must be positive.", "doors34.refused-amount"
+            return _CAP16[15], "doors34.refused-amount"
         if "never-received" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received rule — say 'confirm "
                     "received bursary …' to override that rule only."), \
@@ -24111,7 +24320,7 @@ def _facet_chat(me, msg, low):
         if find(label):
             return f"Bursary {label} is already logged.", "doors34.bursary-dupe"
         if len(f["bursaries"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors34.refused-cap"
+            return _CAP16[13], "doors34.refused-cap"
         f["bursaries"].append({"id": "bursary-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24212,7 +24421,7 @@ def _facet_chat(me, msg, low):
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0:
-            return "Refused: received amount must be positive.", "doors35.refused-amount"
+            return _CAP16[15], "doors35.refused-amount"
         if "never-received-honorarium" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-honorarium rule — say "
                     "'confirm received honorarium …' to override that rule "
@@ -24248,7 +24457,7 @@ def _facet_chat(me, msg, low):
         if hfind(label):
             return f"Honorarium {label} is already logged.", "doors35.honorarium-dupe"
         if len(f["honoraria"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors35.refused-cap"
+            return _CAP16[13], "doors35.refused-cap"
         f["honoraria"].append({"id": "honorarium-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24307,12 +24516,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["retainers"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received retainer ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors36.refused-amount"
+        return _CAP16[8], "doors36.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0:
-            return "Refused: received amount must be positive.", "doors36.refused-amount"
+            return _CAP16[15], "doors36.refused-amount"
         if "never-received-retainer" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-retainer rule — say "
                     "'confirm received retainer …' to override that rule "
@@ -24334,7 +24543,7 @@ def _facet_chat(me, msg, low):
                "doors36.retainer-received"
     m = re.fullmatch(r"retainer ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors36.refused-amount"
+        return _CAP16[8], "doors36.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1)).replace("-", " ").strip()
         amt = int(m.group(2).replace(",", ""))
@@ -24350,7 +24559,7 @@ def _facet_chat(me, msg, low):
         if rfind(label):
             return f"Retainer {label} is already logged.", "doors36.retainer-dupe"
         if len(f["retainers"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors36.refused-cap"
+            return _CAP16[13], "doors36.refused-cap"
         f["retainers"].append({"id": "retainer-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24410,12 +24619,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["dividends"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received dividend ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors37.refused-amount"
+        return _CAP16[8], "doors37.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0:
-            return "Refused: received amount must be positive.", "doors37.refused-amount"
+            return _CAP16[15], "doors37.refused-amount"
         if "never-received-dividend" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-dividend rule — say "
                     "'confirm received dividend …' to override that rule "
@@ -24438,7 +24647,7 @@ def _facet_chat(me, msg, low):
                "doors37.dividend-received"
     m = re.fullmatch(r"dividend ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors37.refused-amount"
+        return _CAP16[8], "doors37.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1)).replace("-", " ").strip()
         amt = int(m.group(2).replace(",", ""))
@@ -24454,7 +24663,7 @@ def _facet_chat(me, msg, low):
         if dfind(label):
             return f"Dividend {label} is already logged.", "doors37.dividend-dupe"
         if len(f["dividends"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors37.refused-cap"
+            return _CAP16[13], "doors37.refused-cap"
         f["dividends"].append({"id": "dividend-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24508,9 +24717,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-rhythm rule — say "
                     "'confirm clear rhythm' first."), "doors37.refused-rule"
         f["rhythm"] = m.group(1)
-        _mv = {"morning": "morning-first: one morning block, then review",
-               "evening": "evening-first: one evening block, then review",
-               "flexible": "flexible-first: one block when energy peaks, then review"}[m.group(1)]
+        _mv = {"morning": _CAP16[164],
+               "evening": _CAP16[163],
+               "flexible": _CAP16[53]}[m.group(1)]
         return f"Task rhythm: {m.group(1)}. Next move {_mv}.", "doors37.rhythm"
     # ---- Doors38 facets: pension/ontology/thigh/horizon ----
     m = re.fullmatch(r"never received pension", t)
@@ -24523,12 +24732,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["pensions"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received pension ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors38.refused-amount"
+        return _CAP16[8], "doors38.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors38.refused-amount"
+            return _CAP16[15], "doors38.refused-amount"
         if "never-received-pension" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-pension rule — say "
                     "'confirm received pension …' to override that rule "
@@ -24551,7 +24760,7 @@ def _facet_chat(me, msg, low):
                "doors38.pension-received"
     m = re.fullmatch(r"pension ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors38.refused-amount"
+        return _CAP16[8], "doors38.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -24568,7 +24777,7 @@ def _facet_chat(me, msg, low):
         if pfind(label):
             return f"Pension {label} is already logged.", "doors38.pension-dupe"
         if len(f["pensions"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors38.refused-cap"
+            return _CAP16[13], "doors38.refused-cap"
         f["pensions"].append({"id": "pension-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24625,7 +24834,7 @@ def _facet_chat(me, msg, low):
                     "'confirm clear horizon' first."), "doors38.refused-rule"
         f["horizon"] = m.group(1)
         _mv = {"dawn": "dawn-first: one dawn block, then review",
-               "midday": "midday-first: one midday block, then review",
+               "midday": _CAP16[190],
                "dusk": "dusk-first: one dusk block, then review"}[m.group(1)]
         return f"Task horizon: {m.group(1)}. Next move {_mv}.", "doors38.horizon"
     # ---- Doors39 facets: annuity/hermeneutics/wrist/season ----
@@ -24639,12 +24848,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["annuities"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received annuity ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors39.refused-amount"
+        return _CAP16[8], "doors39.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors39.refused-amount"
+            return _CAP16[15], "doors39.refused-amount"
         if "never-received-annuity" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-annuity rule — say "
                     "'confirm received annuity …' to override that rule "
@@ -24667,7 +24876,7 @@ def _facet_chat(me, msg, low):
                "doors39.annuity-received"
     m = re.fullmatch(r"annuity ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors39.refused-amount"
+        return _CAP16[8], "doors39.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -24684,7 +24893,7 @@ def _facet_chat(me, msg, low):
         if afind(label):
             return f"Annuity {label} is already logged.", "doors39.annuity-dupe"
         if len(f["annuities"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors39.refused-cap"
+            return _CAP16[13], "doors39.refused-cap"
         f["annuities"].append({"id": "annuity-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24740,9 +24949,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-season rule — say "
                     "'confirm clear season' first."), "doors39.refused-rule"
         f["season"] = m.group(1)
-        _mv = {"spring": "spring-first: one spring block, then review",
-               "summer": "summer-first: one summer block, then review",
-               "autumn": "autumn-first: one autumn block, then review"}[m.group(1)]
+        _mv = {"spring": _CAP16[189],
+               "summer": _CAP16[188],
+               "autumn": _CAP16[187]}[m.group(1)]
         return f"Task season: {m.group(1)}. Next move {_mv}.", "doors39.season"
     # ---- Doors40 facets: endowment/axiology/forearm/chapter ----
     m = re.fullmatch(r"never received endowment", t)
@@ -24755,12 +24964,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["endowments"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received endowment ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors40.refused-amount"
+        return _CAP16[8], "doors40.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors40.refused-amount"
+            return _CAP16[15], "doors40.refused-amount"
         if "never-received-endowment" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-endowment rule — say "
                     "'confirm received endowment …' to override that rule "
@@ -24783,7 +24992,7 @@ def _facet_chat(me, msg, low):
                "doors40.endowment-received"
     m = re.fullmatch(r"endowment ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors40.refused-amount"
+        return _CAP16[8], "doors40.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -24801,7 +25010,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Endowment {label} is already logged.", "doors40.endowment-dupe"
         if len(f["endowments"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors40.refused-cap"
+            return _CAP16[13], "doors40.refused-cap"
         f["endowments"].append({"id": "endowment-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24857,9 +25066,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-chapter rule — say "
                     "'confirm clear chapter' first."), "doors40.refused-rule"
         f["chapter"] = m.group(1)
-        _mv = {"opening": "opening-first: one opening block, then review",
-               "middle": "middle-first: one middle block, then review",
-               "closing": "closing-first: one closing block, then review"}[m.group(1)]
+        _mv = {"opening": _CAP16[162],
+               "middle": _CAP16[186],
+               "closing": _CAP16[161]}[m.group(1)]
         return f"Task chapter: {m.group(1)}. Next move {_mv}.", "doors40.chapter"
     if re.match(r"(?:please )?(?:endowment|endowments|axiology|axiologies|forearm|forearms|chapter|chapters)\b", t) or \
             re.match(r"(?:my (?:axiology|chapter) is|(?:delete|remove|erase) (?:endowment|axiology|forearm|chapter))\b", t) or \
@@ -24869,7 +25078,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:endowment|endowments|axiology|axiologies|forearm|forearms|chapter|chapters)\b", t) or \
             re.search(r"\b(?:endowment|axiology|forearm|chapter)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:endowment|endowments|axiology|axiologies|forearm|forearms|chapter|chapters)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'endowment "
                 "<name> <amount>', 'axiology intrinsic|instrumental|relational', "
                 "'forearm 28cm', 'chapter opening|middle|closing'."), \
@@ -24885,12 +25094,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["frankalmoigns"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received frankalmoign ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors80.refused-amount"
+        return _CAP16[8], "doors80.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors80.refused-amount"
+            return _CAP16[15], "doors80.refused-amount"
         if "never-received-frankalmoign" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-frankalmoign rule — say "
                     "'confirm received frankalmoign …' to override that rule "
@@ -24913,7 +25122,7 @@ def _facet_chat(me, msg, low):
                "doors80.frankalmoign-received"
     m = re.fullmatch(r"frankalmoign ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors80.refused-amount"
+        return _CAP16[8], "doors80.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -24931,7 +25140,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Frankalmoign {label} is already logged.", "doors80.frankalmoign-dupe"
         if len(f["frankalmoigns"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors80.refused-cap"
+            return _CAP16[13], "doors80.refused-cap"
         f["frankalmoigns"].append({"id": "frankalmoign-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -24987,19 +25196,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-galavant rule — say "
                     "'confirm clear galavant' first."), "doors80.refused-rule"
         f["galavant"] = m.group(1)
-        _mv = {"footloose": "footloose-first: one footloose block, then review",
-               "unsettled": "unsettled-first: one unsettled block, then review",
-               "nomadic": "nomadic-first: one nomadic block, then review"}[m.group(1)]
+        _mv = {"footloose": _CAP16[107],
+               "unsettled": _CAP16[106],
+               "nomadic": _CAP16[160]}[m.group(1)]
         return f"Task galavant: {m.group(1)}. Next move {_mv}.", "doors80.galavant"
     if _guard(r"(?:please )?", _alt_set(_D80_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D80_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D80_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D80_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D80_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D80_ALT_B), t, r" is\b") or \
             re.fullmatch(r"frankalmoign [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D80_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D80_ALT_A), t) or \
             _alt_any(_alt_set(_D80_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D80_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'frankalmoign "
                 "<name> <amount>', 'conchology turbinate|fusiform|globose', "
                 "'xiphoid 4.5cm', 'galavant footloose|unsettled|nomadic'."), \
@@ -25015,12 +25224,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["gavelkinds"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received gavelkind ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors79.refused-amount"
+        return _CAP16[8], "doors79.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors79.refused-amount"
+            return _CAP16[15], "doors79.refused-amount"
         if "never-received-gavelkind" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-gavelkind rule — say "
                     "'confirm received gavelkind …' to override that rule "
@@ -25043,7 +25252,7 @@ def _facet_chat(me, msg, low):
                "doors79.gavelkind-received"
     m = re.fullmatch(r"gavelkind ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors79.refused-amount"
+        return _CAP16[8], "doors79.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25061,7 +25270,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Gavelkind {label} is already logged.", "doors79.gavelkind-dupe"
         if len(f["gavelkinds"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors79.refused-cap"
+            return _CAP16[13], "doors79.refused-cap"
         f["gavelkinds"].append({"id": "gavelkind-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25117,19 +25326,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-peregrinate rule — say "
                     "'confirm clear peregrinate' first."), "doors79.refused-rule"
         f["peregrinate"] = m.group(1)
-        _mv = {"drifting": "drifting-first: one drifting block, then review",
-               "straying": "straying-first: one straying block, then review",
-               "traipsing": "traipsing-first: one traipsing block, then review"}[m.group(1)]
+        _mv = {"drifting": _CAP16[136],
+               "straying": _CAP16[135],
+               "traipsing": _CAP16[105]}[m.group(1)]
         return f"Task peregrinate: {m.group(1)}. Next move {_mv}.", "doors79.peregrinate"
     if _guard(r"(?:please )?", _alt_set(_D79_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D79_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D79_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D79_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D79_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D79_ALT_B), t, r" is\b") or \
             re.fullmatch(r"gavelkind [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D79_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D79_ALT_A), t) or \
             _alt_any(_alt_set(_D79_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D79_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'gavelkind "
                 "<name> <amount>', 'algology frondose|thallose|sorediate', "
                 "'olecranon 5.5cm', 'peregrinate drifting|straying|traipsing'."), \
@@ -25145,12 +25354,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["villeinages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received villeinage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors78.refused-amount"
+        return _CAP16[8], "doors78.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors78.refused-amount"
+            return _CAP16[15], "doors78.refused-amount"
         if "never-received-villeinage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-villeinage rule — say "
                     "'confirm received villeinage …' to override that rule "
@@ -25173,7 +25382,7 @@ def _facet_chat(me, msg, low):
                "doors78.villeinage-received"
     m = re.fullmatch(r"villeinage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors78.refused-amount"
+        return _CAP16[8], "doors78.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25191,7 +25400,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Villeinage {label} is already logged.", "doors78.villeinage-dupe"
         if len(f["villeinages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors78.refused-cap"
+            return _CAP16[13], "doors78.refused-cap"
         f["villeinages"].append({"id": "villeinage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25247,19 +25456,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-perambulate rule — say "
                     "'confirm clear perambulate' first."), "doors78.refused-rule"
         f["perambulate"] = m.group(1)
-        _mv = {"sauntering": "sauntering-first: one sauntering block, then review",
-               "loitering": "loitering-first: one loitering block, then review",
-               "moseying": "moseying-first: one moseying block, then review"}[m.group(1)]
+        _mv = {"sauntering": _CAP16[81],
+               "loitering": _CAP16[104],
+               "moseying": _CAP16[134]}[m.group(1)]
         return f"Task perambulate: {m.group(1)}. Next move {_mv}.", "doors78.perambulate"
     if _guard(r"(?:please )?", _alt_set(_D78_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D78_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D78_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D78_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D78_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D78_ALT_B), t, r" is\b") or \
             re.fullmatch(r"villeinage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D78_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D78_ALT_A), t) or \
             _alt_any(_alt_set(_D78_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D78_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'villeinage "
                 "<name> <amount>', 'muscology apothecial|perithecial|isidiate', "
                 "'acromion 3.5cm', 'perambulate sauntering|loitering|moseying'."), \
@@ -25275,12 +25484,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["burgages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received burgage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors77.refused-amount"
+        return _CAP16[8], "doors77.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors77.refused-amount"
+            return _CAP16[15], "doors77.refused-amount"
         if "never-received-burgage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-burgage rule — say "
                     "'confirm received burgage …' to override that rule "
@@ -25303,7 +25512,7 @@ def _facet_chat(me, msg, low):
                "doors77.burgage-received"
     m = re.fullmatch(r"burgage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors77.refused-amount"
+        return _CAP16[8], "doors77.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25321,7 +25530,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Burgage {label} is already logged.", "doors77.burgage-dupe"
         if len(f["burgages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors77.refused-cap"
+            return _CAP16[13], "doors77.refused-cap"
         f["burgages"].append({"id": "burgage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25377,19 +25586,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-stroll rule — say "
                     "'confirm clear stroll' first."), "doors77.refused-rule"
         f["stroll"] = m.group(1)
-        _mv = {"aimless": "aimless-first: one aimless block, then review",
-               "dawdling": "dawdling-first: one dawdling block, then review",
-               "itinerant": "itinerant-first: one itinerant block, then review"}[m.group(1)]
+        _mv = {"aimless": _CAP16[159],
+               "dawdling": _CAP16[133],
+               "itinerant": _CAP16[103]}[m.group(1)]
         return f"Task stroll: {m.group(1)}. Next move {_mv}.", "doors77.stroll"
     if _guard(r"(?:please )?", _alt_set(_D77_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D77_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D77_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D77_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D77_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D77_ALT_B), t, r" is\b") or \
             re.fullmatch(r"burgage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D77_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D77_ALT_A), t) or \
             _alt_any(_alt_set(_D77_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D77_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'burgage "
                 "<name> <amount>', 'hepaticology thalloid|squamulose|leprose', "
                 "'coracoid 4.5cm', 'stroll aimless|dawdling|itinerant'."), \
@@ -25405,12 +25614,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["carucages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received carucage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors76.refused-amount"
+        return _CAP16[8], "doors76.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors76.refused-amount"
+            return _CAP16[15], "doors76.refused-amount"
         if "never-received-carucage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-carucage rule — say "
                     "'confirm received carucage …' to override that rule "
@@ -25433,7 +25642,7 @@ def _facet_chat(me, msg, low):
                "doors76.carucage-received"
     m = re.fullmatch(r"carucage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors76.refused-amount"
+        return _CAP16[8], "doors76.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25451,7 +25660,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Carucage {label} is already logged.", "doors76.carucage-dupe"
         if len(f["carucages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors76.refused-cap"
+            return _CAP16[13], "doors76.refused-cap"
         f["carucages"].append({"id": "carucage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25507,19 +25716,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-capriole rule — say "
                     "'confirm clear capriole' first."), "doors76.refused-rule"
         f["capriole"] = m.group(1)
-        _mv = {"chipper": "chipper-first: one chipper block, then review",
-               "larky": "larky-first: one larky block, then review",
-               "sportive": "sportive-first: one sportive block, then review"}[m.group(1)]
+        _mv = {"chipper": _CAP16[158],
+               "larky": _CAP16[199],
+               "sportive": _CAP16[132]}[m.group(1)]
         return f"Task capriole: {m.group(1)}. Next move {_mv}.", "doors76.capriole"
     if _guard(r"(?:please )?", _alt_set(_D76_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D76_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D76_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D76_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D76_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D76_ALT_B), t, r" is\b") or \
             re.fullmatch(r"carucage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D76_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D76_ALT_A), t) or \
             _alt_any(_alt_set(_D76_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D76_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'carucage "
                 "<name> <amount>', 'dendrology coniferous|deciduous|evergreen', "
                 "'styloid 2.5cm', 'capriole chipper|larky|sportive'."), \
@@ -25535,12 +25744,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["scutages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received scutage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors75.refused-amount"
+        return _CAP16[8], "doors75.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors75.refused-amount"
+            return _CAP16[15], "doors75.refused-amount"
         if "never-received-scutage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-scutage rule — say "
                     "'confirm received scutage …' to override that rule "
@@ -25563,7 +25772,7 @@ def _facet_chat(me, msg, low):
                "doors75.scutage-received"
     m = re.fullmatch(r"scutage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors75.refused-amount"
+        return _CAP16[8], "doors75.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25581,7 +25790,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Scutage {label} is already logged.", "doors75.scutage-dupe"
         if len(f["scutages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors75.refused-cap"
+            return _CAP16[13], "doors75.refused-cap"
         f["scutages"].append({"id": "scutage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25637,19 +25846,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-frisk rule — say "
                     "'confirm clear frisk' first."), "doors75.refused-rule"
         f["frisk"] = m.group(1)
-        _mv = {"frisky": "frisky-first: one frisky block, then review",
-               "rollicking": "rollicking-first: one rollicking block, then review",
-               "peppy": "peppy-first: one peppy block, then review"}[m.group(1)]
+        _mv = {"frisky": _CAP16[185],
+               "rollicking": _CAP16[80],
+               "peppy": _CAP16[198]}[m.group(1)]
         return f"Task frisk: {m.group(1)}. Next move {_mv}.", "doors75.frisk"
     if _guard(r"(?:please )?", _alt_set(_D75_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D75_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D75_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D75_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D75_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D75_ALT_B), t, r" is\b") or \
             re.fullmatch(r"scutage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D75_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D75_ALT_A), t) or \
             _alt_any(_alt_set(_D75_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D75_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'scutage "
                 "<name> <amount>', 'apiology eusocial|presocial|subsocial', "
                 "'sesamoid 1.0cm', 'frisk frisky|rollicking|peppy'."), \
@@ -25665,12 +25874,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["danegelds"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received danegeld ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors74.refused-amount"
+        return _CAP16[8], "doors74.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors74.refused-amount"
+            return _CAP16[15], "doors74.refused-amount"
         if "never-received-danegeld" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-danegeld rule — say "
                     "'confirm received danegeld …' to override that rule "
@@ -25693,7 +25902,7 @@ def _facet_chat(me, msg, low):
                "doors74.danegeld-received"
     m = re.fullmatch(r"danegeld ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors74.refused-amount"
+        return _CAP16[8], "doors74.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25711,7 +25920,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Danegeld {label} is already logged.", "doors74.danegeld-dupe"
         if len(f["danegelds"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors74.refused-cap"
+            return _CAP16[13], "doors74.refused-cap"
         f["danegelds"].append({"id": "danegeld-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25767,19 +25976,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-prance rule — say "
                     "'confirm clear prance' first."), "doors74.refused-rule"
         f["prance"] = m.group(1)
-        _mv = {"exuberant": "exuberant-first: one exuberant block, then review",
-               "chirpy": "chirpy-first: one chirpy block, then review",
-               "zestful": "zestful-first: one zestful block, then review"}[m.group(1)]
+        _mv = {"exuberant": _CAP16[102],
+               "chirpy": _CAP16[184],
+               "zestful": _CAP16[157]}[m.group(1)]
         return f"Task prance: {m.group(1)}. Next move {_mv}.", "doors74.prance"
     if _guard(r"(?:please )?", _alt_set(_D74_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D74_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D74_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D74_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D74_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D74_ALT_B), t, r" is\b") or \
             re.fullmatch(r"danegeld [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D74_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D74_ALT_A), t) or \
             _alt_any(_alt_set(_D74_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D74_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'danegeld "
                 "<name> <amount>', 'myrmecology monogynous|polygynous|oligogynous', "
                 "'malleolus 1.9cm', 'prance exuberant|chirpy|zestful'."), \
@@ -25795,12 +26004,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["tallages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received tallage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors73.refused-amount"
+        return _CAP16[8], "doors73.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors73.refused-amount"
+            return _CAP16[15], "doors73.refused-amount"
         if "never-received-tallage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-tallage rule — say "
                     "'confirm received tallage …' to override that rule "
@@ -25823,7 +26032,7 @@ def _facet_chat(me, msg, low):
                "doors73.tallage-received"
     m = re.fullmatch(r"tallage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors73.refused-amount"
+        return _CAP16[8], "doors73.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25841,7 +26050,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Tallage {label} is already logged.", "doors73.tallage-dupe"
         if len(f["tallages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors73.refused-cap"
+            return _CAP16[13], "doors73.refused-cap"
         f["tallages"].append({"id": "tallage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -25897,19 +26106,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-cavort rule — say "
                     "'confirm clear cavort' first."), "doors73.refused-rule"
         f["cavort"] = m.group(1)
-        _mv = {"ecstatic": "ecstatic-first: one ecstatic block, then review",
-               "exultant": "exultant-first: one exultant block, then review",
-               "triumphant": "triumphant-first: one triumphant block, then review"}[m.group(1)]
+        _mv = {"ecstatic": _CAP16[131],
+               "exultant": _CAP16[130],
+               "triumphant": _CAP16[79]}[m.group(1)]
         return f"Task cavort: {m.group(1)}. Next move {_mv}.", "doors73.cavort"
     if _guard(r"(?:please )?", _alt_set(_D73_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D73_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D73_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D73_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D73_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D73_ALT_B), t, r" is\b") or \
             re.fullmatch(r"tallage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D73_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D73_ALT_A), t) or \
             _alt_any(_alt_set(_D73_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D73_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'tallage "
                 "<name> <amount>', 'pteridology leptosporangiate|eusporangiate|heterosporous', "
                 "'trapezium 1.7cm', 'cavort ecstatic|exultant|triumphant'."), \
@@ -25925,12 +26134,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["quitrents"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received quitrent ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors72.refused-amount"
+        return _CAP16[8], "doors72.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors72.refused-amount"
+            return _CAP16[15], "doors72.refused-amount"
         if "never-received-quitrent" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-quitrent rule — say "
                     "'confirm received quitrent …' to override that rule "
@@ -25953,7 +26162,7 @@ def _facet_chat(me, msg, low):
                "doors72.quitrent-received"
     m = re.fullmatch(r"quitrent ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors72.refused-amount"
+        return _CAP16[8], "doors72.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -25971,7 +26180,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Quitrent {label} is already logged.", "doors72.quitrent-dupe"
         if len(f["quitrents"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors72.refused-cap"
+            return _CAP16[13], "doors72.refused-cap"
         f["quitrents"].append({"id": "quitrent-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26027,19 +26236,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-caper rule — say "
                     "'confirm clear caper' first."), "doors72.refused-rule"
         f["caper"] = m.group(1)
-        _mv = {"euphoric": "euphoric-first: one euphoric block, then review",
-               "rapturous": "rapturous-first: one rapturous block, then review",
-               "overjoyed": "overjoyed-first: one overjoyed block, then review"}[m.group(1)]
+        _mv = {"euphoric": _CAP16[129],
+               "rapturous": _CAP16[101],
+               "overjoyed": _CAP16[100]}[m.group(1)]
         return f"Task caper: {m.group(1)}. Next move {_mv}.", "doors72.caper"
     if _guard(r"(?:please )?", _alt_set(_D72_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D72_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D72_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D72_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D72_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D72_ALT_B), t, r" is\b") or \
             re.fullmatch(r"quitrent [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D72_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D72_ALT_A), t) or \
             _alt_any(_alt_set(_D72_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D72_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'quitrent "
                 "<name> <amount>', 'phycology rhodophyte|chlorophyte|phaeophyte', "
                 "'triquetrum 1.2cm', 'caper euphoric|rapturous|overjoyed'."), \
@@ -26055,12 +26264,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["socages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received socage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors71.refused-amount"
+        return _CAP16[8], "doors71.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors71.refused-amount"
+            return _CAP16[15], "doors71.refused-amount"
         if "never-received-socage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-socage rule — say "
                     "'confirm received socage …' to override that rule "
@@ -26083,7 +26292,7 @@ def _facet_chat(me, msg, low):
                "doors71.socage-received"
     m = re.fullmatch(r"socage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors71.refused-amount"
+        return _CAP16[8], "doors71.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26101,7 +26310,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Socage {label} is already logged.", "doors71.socage-dupe"
         if len(f["socages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors71.refused-cap"
+            return _CAP16[13], "doors71.refused-cap"
         f["socages"].append({"id": "socage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26157,19 +26366,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-gambol rule — say "
                     "'confirm clear gambol' first."), "doors71.refused-rule"
         f["gambol"] = m.group(1)
-        _mv = {"jocund": "jocund-first: one jocund block, then review",
-               "lightsome": "lightsome-first: one lightsome block, then review",
-               "blithesome": "blithesome-first: one blithesome block, then review"}[m.group(1)]
+        _mv = {"jocund": _CAP16[183],
+               "lightsome": _CAP16[99],
+               "blithesome": _CAP16[78]}[m.group(1)]
         return f"Task gambol: {m.group(1)}. Next move {_mv}.", "doors71.gambol"
     if _guard(r"(?:please )?", _alt_set(_D71_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D71_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D71_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D71_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D71_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D71_ALT_B), t, r" is\b") or \
             re.fullmatch(r"socage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D71_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D71_ALT_A), t) or \
             _alt_any(_alt_set(_D71_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D71_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'socage "
                 "<name> <amount>', 'bryology acrocarpous|pleurocarpous|cladocarpous', "
                 "'pisiform 0.9cm', 'gambol jocund|lightsome|blithesome'."), \
@@ -26185,12 +26394,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["pannages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received pannage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors70.refused-amount"
+        return _CAP16[8], "doors70.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors70.refused-amount"
+            return _CAP16[15], "doors70.refused-amount"
         if "never-received-pannage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-pannage rule — say "
                     "'confirm received pannage …' to override that rule "
@@ -26213,7 +26422,7 @@ def _facet_chat(me, msg, low):
                "doors70.pannage-received"
     m = re.fullmatch(r"pannage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors70.refused-amount"
+        return _CAP16[8], "doors70.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26231,7 +26440,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Pannage {label} is already logged.", "doors70.pannage-dupe"
         if len(f["pannages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors70.refused-cap"
+            return _CAP16[13], "doors70.refused-cap"
         f["pannages"].append({"id": "pannage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26287,19 +26496,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-traipse rule — say "
                     "'confirm clear traipse' first."), "doors70.refused-rule"
         f["traipse"] = m.group(1)
-        _mv = {"vivacious": "vivacious-first: one vivacious block, then review",
-               "insouciant": "insouciant-first: one insouciant block, then review",
-               "effervescent": "effervescent-first: one effervescent block, then review"}[m.group(1)]
+        _mv = {"vivacious": _CAP16[98],
+               "insouciant": _CAP16[77],
+               "effervescent": _CAP16[57]}[m.group(1)]
         return f"Task traipse: {m.group(1)}. Next move {_mv}.", "doors70.traipse"
     if _guard(r"(?:please )?", _alt_set(_D70_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D70_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D70_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D70_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D70_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D70_ALT_B), t, r" is\b") or \
             re.fullmatch(r"pannage [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D70_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D70_ALT_A), t) or \
             _alt_any(_alt_set(_D70_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D70_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'pannage "
                 "<name> <amount>', 'lichenology crustose|foliose|fruticose', "
                 "'hamate 1.8cm', 'traipse vivacious|insouciant|effervescent'."), \
@@ -26315,12 +26524,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["heriots"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received heriot ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors69.refused-amount"
+        return _CAP16[8], "doors69.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors69.refused-amount"
+            return _CAP16[15], "doors69.refused-amount"
         if "never-received-heriot" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-heriot rule — say "
                     "'confirm received heriot …' to override that rule "
@@ -26343,7 +26552,7 @@ def _facet_chat(me, msg, low):
                "doors69.heriot-received"
     m = re.fullmatch(r"heriot ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors69.refused-amount"
+        return _CAP16[8], "doors69.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26361,7 +26570,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Heriot {label} is already logged.", "doors69.heriot-dupe"
         if len(f["heriots"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors69.refused-cap"
+            return _CAP16[13], "doors69.refused-cap"
         f["heriots"].append({"id": "heriot-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26417,19 +26626,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-gallivant rule — say "
                     "'confirm clear gallivant' first."), "doors69.refused-rule"
         f["gallivant"] = m.group(1)
-        _mv = {"merry": "merry-first: one merry block, then review",
-               "blithe": "blithe-first: one blithe block, then review",
-               "frolicsome": "frolicsome-first: one frolicsome block, then review"}[m.group(1)]
+        _mv = {"merry": _CAP16[197],
+               "blithe": _CAP16[182],
+               "frolicsome": _CAP16[76]}[m.group(1)]
         return f"Task gallivant: {m.group(1)}. Next move {_mv}.", "doors69.gallivant"
     if _guard(r"(?:please )?", _alt_set(_D69_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D69_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D69_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D69_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D69_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D69_ALT_B), t, r" is\b") or \
             re.fullmatch(r"heriot [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D69_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D69_ALT_A), t) or \
             _alt_any(_alt_set(_D69_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D69_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'heriot "
                 "<name> <amount>', 'malacology gastropod|bivalve|cephalopod', "
                 "'capitate 1.8cm', 'gallivant merry|blithe|frolicsome'."), \
@@ -26445,12 +26654,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["corrodies"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received corrody ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors68.refused-amount"
+        return _CAP16[8], "doors68.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors68.refused-amount"
+            return _CAP16[15], "doors68.refused-amount"
         if "never-received-corrody" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-corrody rule — say "
                     "'confirm received corrody …' to override that rule "
@@ -26473,7 +26682,7 @@ def _facet_chat(me, msg, low):
                "doors68.corrody-received"
     m = re.fullmatch(r"corrody ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors68.refused-amount"
+        return _CAP16[8], "doors68.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26491,7 +26700,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Corrody {label} is already logged.", "doors68.corrody-dupe"
         if len(f["corrodies"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors68.refused-cap"
+            return _CAP16[13], "doors68.refused-cap"
         f["corrodies"].append({"id": "corrody-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26547,19 +26756,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-meander rule — say "
                     "'confirm clear meander' first."), "doors68.refused-rule"
         f["meander"] = m.group(1)
-        _mv = {"gleeful": "gleeful-first: one gleeful block, then review",
-               "blissful": "blissful-first: one blissful block, then review",
-               "jubilant": "jubilant-first: one jubilant block, then review"}[m.group(1)]
+        _mv = {"gleeful": _CAP16[156],
+               "blissful": _CAP16[128],
+               "jubilant": _CAP16[127]}[m.group(1)]
         return f"Task meander: {m.group(1)}. Next move {_mv}.", "doors68.meander"
     if _guard(r"(?:please )?", _alt_set(_D68_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D68_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D68_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D68_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D68_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D68_ALT_B), t, r" is\b") or \
             re.fullmatch(r"corrody [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D68_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D68_ALT_A), t) or \
             _alt_any(_alt_set(_D68_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D68_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'corrody "
                 "<name> <amount>', 'entomology lepidopteran|hymenopteran|coleopteran', "
                 "'lunate 1.8cm', 'meander gleeful|blissful|jubilant'."), \
@@ -26575,12 +26784,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["benefices"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received benefice ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors67.refused-amount"
+        return _CAP16[8], "doors67.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors67.refused-amount"
+            return _CAP16[15], "doors67.refused-amount"
         if "never-received-benefice" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-benefice rule — say "
                     "'confirm received benefice …' to override that rule "
@@ -26603,7 +26812,7 @@ def _facet_chat(me, msg, low):
                "doors67.benefice-received"
     m = re.fullmatch(r"benefice ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors67.refused-amount"
+        return _CAP16[8], "doors67.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26621,7 +26830,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Benefice {label} is already logged.", "doors67.benefice-dupe"
         if len(f["benefices"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors67.refused-cap"
+            return _CAP16[13], "doors67.refused-cap"
         f["benefices"].append({"id": "benefice-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26677,19 +26886,19 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-saunter rule — say "
                     "'confirm clear saunter' first."), "doors67.refused-rule"
         f["saunter"] = m.group(1)
-        _mv = {"cheerful": "cheerful-first: one cheerful block, then review",
-               "sprightly": "sprightly-first: one sprightly block, then review",
-               "winsome": "winsome-first: one winsome block, then review"}[m.group(1)]
+        _mv = {"cheerful": _CAP16[126],
+               "sprightly": _CAP16[97],
+               "winsome": _CAP16[155]}[m.group(1)]
         return f"Task saunter: {m.group(1)}. Next move {_mv}.", "doors67.saunter"
     if _guard(r"(?:please )?", _alt_set(_D67_ALT_A), t) or \
             (_guard(r"my ", _alt_set(_D67_ALT_C), t, r" is\b") or _guard(r"(?:delete|remove|erase) ", _alt_set(_D67_ALT_B), t)) or \
-            _guard(r"(?:please )?(?:add|log|track|declare|update|set|wipe|cancel|kindly|remember|note:?|add task) (?:my )?", _alt_set(_D67_ALT_A), t) or \
+            _guard(_CAP16[17], _alt_set(_D67_ALT_A), t) or \
             _guard(r"my ", _alt_set(_D67_ALT_B), t, r" is\b") or \
             re.fullmatch(r"benefice [a-z0-9 -]+? -\d+", t) or \
-            _guard(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?", _alt_set(_D67_ALT_A), t) or \
+            _guard(_CAP16[11], _alt_set(_D67_ALT_A), t) or \
             _alt_any(_alt_set(_D67_ALT_B), t) and re.match(r"(?:remember|note)\b", t) or \
             (_alt_any(_alt_set(_D67_ALT_A), t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'benefice "
                 "<name> <amount>', 'ornithology passerine|raptorial|galliform', "
                 "'scaphoid 2.5cm', 'saunter cheerful|sprightly|winsome'."), \
@@ -26705,12 +26914,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["prebends"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received prebend ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors66.refused-amount"
+        return _CAP16[8], "doors66.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors66.refused-amount"
+            return _CAP16[15], "doors66.refused-amount"
         if "never-received-prebend" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-prebend rule — say "
                     "'confirm received prebend …' to override that rule "
@@ -26733,7 +26942,7 @@ def _facet_chat(me, msg, low):
                "doors66.prebend-received"
     m = re.fullmatch(r"prebend ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors66.refused-amount"
+        return _CAP16[8], "doors66.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26751,7 +26960,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Prebend {label} is already logged.", "doors66.prebend-dupe"
         if len(f["prebends"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors66.refused-cap"
+            return _CAP16[13], "doors66.refused-cap"
         f["prebends"].append({"id": "prebend-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26807,9 +27016,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-ramble rule — say "
                     "'confirm clear ramble' first."), "doors66.refused-rule"
         f["ramble"] = m.group(1)
-        _mv = {"mirthful": "mirthful-first: one mirthful block, then review",
-               "jovial": "jovial-first: one jovial block, then review",
-               "buoyant": "buoyant-first: one buoyant block, then review"}[m.group(1)]
+        _mv = {"mirthful": _CAP16[125],
+               "jovial": _CAP16[181],
+               "buoyant": _CAP16[154]}[m.group(1)]
         return f"Task ramble: {m.group(1)}. Next move {_mv}.", "doors66.ramble"
     if _cpat("p0").match(t) or \
             _cpat("p1").match(t) or \
@@ -26819,7 +27028,7 @@ def _facet_chat(me, msg, low):
             _cpat("p4").match(t) or \
             _cpat("p5").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p6").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'prebend "
                 "<name> <amount>', 'herpetology ophidian|chelonian|saurian', "
                 "'talus 4cm', 'ramble mirthful|jovial|buoyant'."), \
@@ -26835,12 +27044,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["tithes"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received tithe ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors65.refused-amount"
+        return _CAP16[8], "doors65.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors65.refused-amount"
+            return _CAP16[15], "doors65.refused-amount"
         if "never-received-tithe" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-tithe rule — say "
                     "'confirm received tithe …' to override that rule "
@@ -26863,7 +27072,7 @@ def _facet_chat(me, msg, low):
                "doors65.tithe-received"
     m = re.fullmatch(r"tithe ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors65.refused-amount"
+        return _CAP16[8], "doors65.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -26881,7 +27090,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Tithe {label} is already logged.", "doors65.tithe-dupe"
         if len(f["tithes"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors65.refused-cap"
+            return _CAP16[13], "doors65.refused-cap"
         f["tithes"].append({"id": "tithe-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -26937,9 +27146,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-outing rule — say "
                     "'confirm clear outing' first."), "doors65.refused-rule"
         f["outing"] = m.group(1)
-        _mv = {"placid": "placid-first: one placid block, then review",
-               "halcyon": "halcyon-first: one halcyon block, then review",
-               "balmy": "balmy-first: one balmy block, then review"}[m.group(1)]
+        _mv = {"placid": _CAP16[180],
+               "halcyon": _CAP16[153],
+               "balmy": _CAP16[196]}[m.group(1)]
         return f"Task outing: {m.group(1)}. Next move {_mv}.", "doors65.outing"
     if _cpat("p7").match(t) or \
             _cpat("p8").match(t) or \
@@ -26949,7 +27158,7 @@ def _facet_chat(me, msg, low):
             _cpat("p11").match(t) or \
             _cpat("p12").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p13").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'tithe "
                 "<name> <amount>', 'ichthyology freshwater|saltwater|brackish', "
                 "'calcaneus 4cm', 'outing placid|halcyon|balmy'."), \
@@ -26965,12 +27174,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["subventions"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received subvention ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors64.refused-amount"
+        return _CAP16[8], "doors64.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors64.refused-amount"
+            return _CAP16[15], "doors64.refused-amount"
         if "never-received-subvention" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-subvention rule — say "
                     "'confirm received subvention …' to override that rule "
@@ -26993,7 +27202,7 @@ def _facet_chat(me, msg, low):
                "doors64.subvention-received"
     m = re.fullmatch(r"subvention ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors64.refused-amount"
+        return _CAP16[8], "doors64.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27011,7 +27220,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Subvention {label} is already logged.", "doors64.subvention-dupe"
         if len(f["subventions"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors64.refused-cap"
+            return _CAP16[13], "doors64.refused-cap"
         f["subventions"].append({"id": "subvention-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -27067,9 +27276,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-getaway rule — say "
                     "'confirm clear getaway' first."), "doors64.refused-rule"
         f["getaway"] = m.group(1)
-        _mv = {"peaceful": "peaceful-first: one peaceful block, then review",
-               "languid": "languid-first: one languid block, then review",
-               "mellow": "mellow-first: one mellow block, then review"}[m.group(1)]
+        _mv = {"peaceful": _CAP16[124],
+               "languid": _CAP16[152],
+               "mellow": _CAP16[179]}[m.group(1)]
         return f"Task getaway: {m.group(1)}. Next move {_mv}.", "doors64.getaway"
     if _cpat("p14").match(t) or \
             _cpat("p15").match(t) or \
@@ -27079,7 +27288,7 @@ def _facet_chat(me, msg, low):
             _cpat("p18").match(t) or \
             _cpat("p19").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p20").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'subvention "
                 "<name> <amount>', 'prosopography notable|ordinary|clerical', "
                 "'navicular 4cm', 'getaway peaceful|languid|mellow'."), \
@@ -27095,12 +27304,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["allotments"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received allotment ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors63.refused-amount"
+        return _CAP16[8], "doors63.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors63.refused-amount"
+            return _CAP16[15], "doors63.refused-amount"
         if "never-received-allotment" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-allotment rule — say "
                     "'confirm received allotment …' to override that rule "
@@ -27123,7 +27332,7 @@ def _facet_chat(me, msg, low):
                "doors63.allotment-received"
     m = re.fullmatch(r"allotment ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors63.refused-amount"
+        return _CAP16[8], "doors63.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27141,7 +27350,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Allotment {label} is already logged.", "doors63.allotment-dupe"
         if len(f["allotments"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors63.refused-cap"
+            return _CAP16[13], "doors63.refused-cap"
         f["allotments"].append({"id": "allotment-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -27197,9 +27406,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-jaunt rule — say "
                     "'confirm clear jaunt' first."), "doors63.refused-rule"
         f["jaunt"] = m.group(1)
-        _mv = {"carefree": "carefree-first: one carefree block, then review",
-               "whimsical": "whimsical-first: one whimsical block, then review",
-               "breezy": "breezy-first: one breezy block, then review"}[m.group(1)]
+        _mv = {"carefree": _CAP16[123],
+               "whimsical": _CAP16[96],
+               "breezy": _CAP16[178]}[m.group(1)]
         return f"Task jaunt: {m.group(1)}. Next move {_mv}.", "doors63.jaunt"
     if _cpat("p21").match(t) or \
             _cpat("p22").match(t) or \
@@ -27209,7 +27418,7 @@ def _facet_chat(me, msg, low):
             _cpat("p25").match(t) or \
             _cpat("p26").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p27").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'allotment "
                 "<name> <amount>', 'onomastics anthroponym|toponym|hydronym', "
                 "'phalanx 4cm', 'jaunt carefree|whimsical|breezy'."), \
@@ -27225,12 +27434,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["disbursements"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received disbursement ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors62.refused-amount"
+        return _CAP16[8], "doors62.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors62.refused-amount"
+            return _CAP16[15], "doors62.refused-amount"
         if "never-received-disbursement" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-disbursement rule — say "
                     "'confirm received disbursement …' to override that rule "
@@ -27253,7 +27462,7 @@ def _facet_chat(me, msg, low):
                "doors62.disbursement-received"
     m = re.fullmatch(r"disbursement ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors62.refused-amount"
+        return _CAP16[8], "doors62.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27271,7 +27480,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Disbursement {label} is already logged.", "doors62.disbursement-dupe"
         if len(f["disbursements"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors62.refused-cap"
+            return _CAP16[13], "doors62.refused-cap"
         f["disbursements"].append({"id": "disbursement-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -27327,9 +27536,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-excursion rule — say "
                     "'confirm clear excursion' first."), "doors62.refused-rule"
         f["excursion"] = m.group(1)
-        _mv = {"scenic": "scenic-first: one scenic block, then review",
-               "rustic": "rustic-first: one rustic block, then review",
-               "coastal": "coastal-first: one coastal block, then review"}[m.group(1)]
+        _mv = {"scenic": _CAP16[177],
+               "rustic": _CAP16[176],
+               "coastal": _CAP16[151]}[m.group(1)]
         return f"Task excursion: {m.group(1)}. Next move {_mv}.", "doors62.excursion"
     if _cpat("p28").match(t) or \
             _cpat("p29").match(t) or \
@@ -27339,7 +27548,7 @@ def _facet_chat(me, msg, low):
             _cpat("p32").match(t) or \
             _cpat("p33").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p34").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'disbursement "
                 "<name> <amount>', 'codicology parchment|vellum|papyrus', "
                 "'metatarsal 38cm', 'excursion scenic|rustic|coastal'."), \
@@ -27355,12 +27564,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["payouts"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received payout ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors61.refused-amount"
+        return _CAP16[8], "doors61.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors61.refused-amount"
+            return _CAP16[15], "doors61.refused-amount"
         if "never-received-payout" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-payout rule — say "
                     "'confirm received payout …' to override that rule "
@@ -27383,7 +27592,7 @@ def _facet_chat(me, msg, low):
                "doors61.payout-received"
     m = re.fullmatch(r"payout ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors61.refused-amount"
+        return _CAP16[8], "doors61.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27401,7 +27610,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Payout {label} is already logged.", "doors61.payout-dupe"
         if len(f["payouts"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors61.refused-cap"
+            return _CAP16[13], "doors61.refused-cap"
         f["payouts"].append({"id": "payout-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -27457,9 +27666,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-hiatus rule — say "
                     "'confirm clear hiatus' first."), "doors61.refused-rule"
         f["hiatus"] = m.group(1)
-        _mv = {"dreamy": "dreamy-first: one dreamy block, then review",
-               "idyllic": "idyllic-first: one idyllic block, then review",
-               "bucolic": "bucolic-first: one bucolic block, then review"}[m.group(1)]
+        _mv = {"dreamy": _CAP16[175],
+               "idyllic": _CAP16[150],
+               "bucolic": _CAP16[149]}[m.group(1)]
         return f"Task hiatus: {m.group(1)}. Next move {_mv}.", "doors61.hiatus"
     if _cpat("p35").match(t) or \
             _cpat("p36").match(t) or \
@@ -27469,7 +27678,7 @@ def _facet_chat(me, msg, low):
             _cpat("p39").match(t) or \
             _cpat("p40").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p41").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'payout "
                 "<name> <amount>', 'epigraphy hieratic|demotic|cuneiform', "
                 "'metacarpal 38cm', 'hiatus dreamy|idyllic|bucolic'."), \
@@ -27483,14 +27692,14 @@ def _facet_chat(me, msg, low):
                 "say 'confirm received premium …'."), "doors59.rule"
     def efind(label):
         return next((r for r in f["premiums"] if r["label"] == label), None)
-    m = re.fullmatch(r"(confirm )?received premium ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    m = re.fullmatch(_CAP16[46], t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors59.refused-amount"
+        return _CAP16[8], "doors59.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors59.refused-amount"
+            return _CAP16[15], "doors59.refused-amount"
         if "never-received-premium" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-premium rule — say "
                     "'confirm received premium …' to override that rule "
@@ -27511,9 +27720,9 @@ def _facet_chat(me, msg, low):
                 + ("Fully in — counted once." if row["status"] == "received"
                    else "Remainder still expected, not cash yet.")), \
                "doors59.premium-received"
-    m = re.fullmatch(r"premium ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    m = re.fullmatch(_CAP16[137], t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors59.refused-amount"
+        return _CAP16[8], "doors59.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27531,13 +27740,13 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Premium {label} is already logged.", "doors59.premium-dupe"
         if len(f["premiums"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors59.refused-cap"
+            return _CAP16[13], "doors59.refused-cap"
         f["premiums"].append({"id": "premium-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
         return (f"Premium {label} logged: {amt:,} expected — not cash "
                 "until received. Next move: chase it."), "doors59.premium"
-    m = re.fullmatch(r"(?:drop|forget) (received )?premium ([a-z0-9 -]+)", t)
+    m = re.fullmatch(_CAP16[75], t)
     if m:
         row = efind(re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip())
         if not row:
@@ -27557,7 +27766,7 @@ def _facet_chat(me, msg, low):
             if _pat.search(_ti) or ("premium " + row["label"]).startswith(_ti) and len(_ti) >= 40:
                 th["title"] = "New chat"
         return "Forgotten: premium (chat purged too).", "doors59.forget"
-    m = re.fullmatch(r"(?:research )?genealogy (maternal|paternal|adoptive)", t)
+    m = re.fullmatch(_CAP16[58], t)
     if m:
         if "never-clear-genealogy" in f["rules"] and f["genealogy"] != m.group(1):
             return ("Blocked by your never-clear-genealogy rule — say "
@@ -27567,29 +27776,29 @@ def _facet_chat(me, msg, low):
                 "declaration, not a verified source; research still "
                 "cites live sources or names them unavailable."), \
                "doors59.genealogy"
-    m = re.fullmatch(r"patella(?: circumference)? (\d+(?:\.\d{1,2})?)\s*cm", t)
+    m = re.fullmatch(_CAP16[95], t)
     if m:
         v = float(m.group(1))
         if not 3 <= v <= 7:
             return ("Refused: patella circumference tracking range is "
                     "3–7cm — check the measurement."), "doors59.refused-range"
         if len(f["patella"]) >= 50:
-            return "Refused: 50 stored already — forget patella first.", "doors59.refused-cap"
+            return _CAP16[65], "doors59.refused-cap"
         f["patella"].append({"cm": v, "t": _stamp()}); f["patella"] = f["patella"][-50:]
         return (f"Patella {v:g}cm logged — tracking only, not a diagnosis."), \
                "doors59.patella"
     if re.fullmatch(r"patella(?: circumference)? [\d.]+\s*cm", t):
-        return ("Refused: patella needs at most two decimals, 3–7cm."), \
+        return (_CAP16[62]), \
                "doors59.refused-range"
-    m = re.fullmatch(r"(?:task )?respite (serene|tranquil|meditative)", t)
+    m = re.fullmatch(_CAP16[108], t)
     if m:
         if "never-clear-respite" in f["rules"] and f["respite"] != m.group(1):
             return ("Blocked by your never-clear-respite rule — say "
                     "'confirm clear respite' first."), "doors59.refused-rule"
         f["respite"] = m.group(1)
-        _mv = {"serene": "serene-first: one serene block, then review",
-               "tranquil": "tranquil-first: one tranquil block, then review",
-               "meditative": "meditative-first: one meditative block, then review"}[m.group(1)]
+        _mv = {"serene": _CAP16[41],
+               "tranquil": _CAP16[40],
+               "meditative": _CAP16[37]}[m.group(1)]
         return f"Task respite: {m.group(1)}. Next move {_mv}.", "doors59.respite"
     if _cpat("p42").match(t) or \
             _cpat("p43").match(t) or \
@@ -27599,7 +27808,7 @@ def _facet_chat(me, msg, low):
             _cpat("p46").match(t) or \
             _cpat("p47").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p48").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'premium "
                 "<name> <amount>', 'genealogy maternal|paternal|adoptive', "
                 "'patella 38cm', 'respite serene|tranquil|meditative'."), \
@@ -27615,12 +27824,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["emoluments"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received emolument ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors60.refused-amount"
+        return _CAP16[8], "doors60.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors60.refused-amount"
+            return _CAP16[15], "doors60.refused-amount"
         if "never-received-emolument" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-emolument rule — say "
                     "'confirm received emolument …' to override that rule "
@@ -27643,7 +27852,7 @@ def _facet_chat(me, msg, low):
                "doors60.emolument-received"
     m = re.fullmatch(r"emolument ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors60.refused-amount"
+        return _CAP16[8], "doors60.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27661,7 +27870,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Emolument {label} is already logged.", "doors60.emolument-dupe"
         if len(f["emoluments"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors60.refused-cap"
+            return _CAP16[13], "doors60.refused-cap"
         f["emoluments"].append({"id": "emolument-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -27717,9 +27926,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-interlude rule — say "
                     "'confirm clear interlude' first."), "doors60.refused-rule"
         f["interlude"] = m.group(1)
-        _mv = {"playful": "playful-first: one playful block, then review",
-               "mindful": "mindful-first: one mindful block, then review",
-               "contemplative": "contemplative-first: one contemplative block, then review"}[m.group(1)]
+        _mv = {"playful": _CAP16[148],
+               "mindful": _CAP16[147],
+               "contemplative": _CAP16[52]}[m.group(1)]
         return f"Task interlude: {m.group(1)}. Next move {_mv}.", "doors60.interlude"
     if _cpat("p49").match(t) or \
             _cpat("p50").match(t) or \
@@ -27729,7 +27938,7 @@ def _facet_chat(me, msg, low):
             _cpat("p53").match(t) or \
             _cpat("p54").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p55").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'emolument "
                 "<name> <amount>', 'palaeography uncial|caroline|gothic', "
                 "'coccyx 38cm', 'interlude playful|mindful|contemplative'."), \
@@ -27743,14 +27952,14 @@ def _facet_chat(me, msg, low):
                 "say 'confirm received premium …'."), "doors59.rule"
     def efind(label):
         return next((r for r in f["premiums"] if r["label"] == label), None)
-    m = re.fullmatch(r"(confirm )?received premium ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    m = re.fullmatch(_CAP16[46], t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors59.refused-amount"
+        return _CAP16[8], "doors59.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors59.refused-amount"
+            return _CAP16[15], "doors59.refused-amount"
         if "never-received-premium" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-premium rule — say "
                     "'confirm received premium …' to override that rule "
@@ -27771,9 +27980,9 @@ def _facet_chat(me, msg, low):
                 + ("Fully in — counted once." if row["status"] == "received"
                    else "Remainder still expected, not cash yet.")), \
                "doors59.premium-received"
-    m = re.fullmatch(r"premium ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
+    m = re.fullmatch(_CAP16[137], t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors59.refused-amount"
+        return _CAP16[8], "doors59.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27791,13 +28000,13 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Premium {label} is already logged.", "doors59.premium-dupe"
         if len(f["premiums"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors59.refused-cap"
+            return _CAP16[13], "doors59.refused-cap"
         f["premiums"].append({"id": "premium-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
         return (f"Premium {label} logged: {amt:,} expected — not cash "
                 "until received. Next move: chase it."), "doors59.premium"
-    m = re.fullmatch(r"(?:drop|forget) (received )?premium ([a-z0-9 -]+)", t)
+    m = re.fullmatch(_CAP16[75], t)
     if m:
         row = efind(re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip())
         if not row:
@@ -27817,7 +28026,7 @@ def _facet_chat(me, msg, low):
             if _pat.search(_ti) or ("premium " + row["label"]).startswith(_ti) and len(_ti) >= 40:
                 th["title"] = "New chat"
         return "Forgotten: premium (chat purged too).", "doors59.forget"
-    m = re.fullmatch(r"(?:research )?genealogy (maternal|paternal|adoptive)", t)
+    m = re.fullmatch(_CAP16[58], t)
     if m:
         if "never-clear-genealogy" in f["rules"] and f["genealogy"] != m.group(1):
             return ("Blocked by your never-clear-genealogy rule — say "
@@ -27827,29 +28036,29 @@ def _facet_chat(me, msg, low):
                 "declaration, not a verified source; research still "
                 "cites live sources or names them unavailable."), \
                "doors59.genealogy"
-    m = re.fullmatch(r"patella(?: circumference)? (\d+(?:\.\d{1,2})?)\s*cm", t)
+    m = re.fullmatch(_CAP16[95], t)
     if m:
         v = float(m.group(1))
         if not 3 <= v <= 7:
             return ("Refused: patella circumference tracking range is "
                     "3–7cm — check the measurement."), "doors59.refused-range"
         if len(f["patella"]) >= 50:
-            return "Refused: 50 stored already — forget patella first.", "doors59.refused-cap"
+            return _CAP16[65], "doors59.refused-cap"
         f["patella"].append({"cm": v, "t": _stamp()}); f["patella"] = f["patella"][-50:]
         return (f"Patella {v:g}cm logged — tracking only, not a diagnosis."), \
                "doors59.patella"
     if re.fullmatch(r"patella(?: circumference)? [\d.]+\s*cm", t):
-        return ("Refused: patella needs at most two decimals, 3–7cm."), \
+        return (_CAP16[62]), \
                "doors59.refused-range"
-    m = re.fullmatch(r"(?:task )?respite (serene|tranquil|meditative)", t)
+    m = re.fullmatch(_CAP16[108], t)
     if m:
         if "never-clear-respite" in f["rules"] and f["respite"] != m.group(1):
             return ("Blocked by your never-clear-respite rule — say "
                     "'confirm clear respite' first."), "doors59.refused-rule"
         f["respite"] = m.group(1)
-        _mv = {"serene": "serene-first: one serene block, then review",
-               "tranquil": "tranquil-first: one tranquil block, then review",
-               "meditative": "meditative-first: one meditative block, then review"}[m.group(1)]
+        _mv = {"serene": _CAP16[41],
+               "tranquil": _CAP16[40],
+               "meditative": _CAP16[37]}[m.group(1)]
         return f"Task respite: {m.group(1)}. Next move {_mv}.", "doors59.respite"
     if _cpat("p56").match(t) or \
             _cpat("p57").match(t) or \
@@ -27859,7 +28068,7 @@ def _facet_chat(me, msg, low):
             _cpat("p60").match(t) or \
             _cpat("p61").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p62").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'premium "
                 "<name> <amount>', 'genealogy maternal|paternal|adoptive', "
                 "'patella 38cm', 'respite serene|tranquil|meditative'."), \
@@ -27875,12 +28084,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["surcharges"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received surcharge ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors58.refused-amount"
+        return _CAP16[8], "doors58.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors58.refused-amount"
+            return _CAP16[15], "doors58.refused-amount"
         if "never-received-surcharge" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-surcharge rule — say "
                     "'confirm received surcharge …' to override that rule "
@@ -27903,7 +28112,7 @@ def _facet_chat(me, msg, low):
                "doors58.surcharge-received"
     m = re.fullmatch(r"surcharge ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors58.refused-amount"
+        return _CAP16[8], "doors58.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -27921,7 +28130,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Surcharge {label} is already logged.", "doors58.surcharge-dupe"
         if len(f["surcharges"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors58.refused-cap"
+            return _CAP16[13], "doors58.refused-cap"
         f["surcharges"].append({"id": "surcharge-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -27977,9 +28186,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-furlough rule — say "
                     "'confirm clear furlough' first."), "doors58.refused-rule"
         f["furlough"] = m.group(1)
-        _mv = {"recovering": "recovering-first: one recovering block, then review",
-               "reconnecting": "reconnecting-first: one reconnecting block, then review",
-               "reflecting": "reflecting-first: one reflecting block, then review"}[m.group(1)]
+        _mv = {"recovering": _CAP16[74],
+               "reconnecting": _CAP16[56],
+               "reflecting": _CAP16[73]}[m.group(1)]
         return f"Task furlough: {m.group(1)}. Next move {_mv}.", "doors58.furlough"
     if _cpat("p63").match(t) or \
             _cpat("p64").match(t) or \
@@ -27989,7 +28198,7 @@ def _facet_chat(me, msg, low):
             _cpat("p67").match(t) or \
             _cpat("p68").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p69").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'surcharge "
                 "<name> <amount>', 'vexillology naval|regimental|ceremonial', "
                 "'femur 38cm', 'furlough recovering|reconnecting|reflecting'."), \
@@ -28005,12 +28214,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["levies"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received levy ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors57.refused-amount"
+        return _CAP16[8], "doors57.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors57.refused-amount"
+            return _CAP16[15], "doors57.refused-amount"
         if "never-received-levy" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-levy rule — say "
                     "'confirm received levy …' to override that rule "
@@ -28033,7 +28242,7 @@ def _facet_chat(me, msg, low):
                "doors57.levy-received"
     m = re.fullmatch(r"levy ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors57.refused-amount"
+        return _CAP16[8], "doors57.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28051,7 +28260,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Levy {label} is already logged.", "doors57.levy-dupe"
         if len(f["levies"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors57.refused-cap"
+            return _CAP16[13], "doors57.refused-cap"
         f["levies"].append({"id": "levy-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28107,9 +28316,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-retreat rule — say "
                     "'confirm clear retreat' first."), "doors57.refused-rule"
         f["retreat"] = m.group(1)
-        _mv = {"solitary": "solitary-first: one solitary block, then review",
-               "guided": "guided-first: one guided block, then review",
-               "communal": "communal-first: one communal block, then review"}[m.group(1)]
+        _mv = {"solitary": _CAP16[122],
+               "guided": _CAP16[174],
+               "communal": _CAP16[121]}[m.group(1)]
         return f"Task retreat: {m.group(1)}. Next move {_mv}.", "doors57.retreat"
     if _cpat("p70").match(t) or \
             _cpat("p71").match(t) or \
@@ -28119,7 +28328,7 @@ def _facet_chat(me, msg, low):
             _cpat("p74").match(t) or \
             _cpat("p75").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p76").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'levy "
                 "<name> <amount>', 'sigillography monastic|municipal|royal', "
                 "'tibia 38cm', 'retreat solitary|guided|communal'."), \
@@ -28135,12 +28344,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["tariffs"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received tariff ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors56.refused-amount"
+        return _CAP16[8], "doors56.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors56.refused-amount"
+            return _CAP16[15], "doors56.refused-amount"
         if "never-received-tariff" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-tariff rule — say "
                     "'confirm received tariff …' to override that rule "
@@ -28163,7 +28372,7 @@ def _facet_chat(me, msg, low):
                "doors56.tariff-received"
     m = re.fullmatch(r"tariff ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors56.refused-amount"
+        return _CAP16[8], "doors56.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28181,7 +28390,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Tariff {label} is already logged.", "doors56.tariff-dupe"
         if len(f["tariffs"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors56.refused-cap"
+            return _CAP16[13], "doors56.refused-cap"
         f["tariffs"].append({"id": "tariff-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28237,9 +28446,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-sabbatical rule — say "
                     "'confirm clear sabbatical' first."), "doors56.refused-rule"
         f["sabbatical"] = m.group(1)
-        _mv = {"studying": "studying-first: one studying block, then review",
-               "traveling": "traveling-first: one traveling block, then review",
-               "exploring": "exploring-first: one exploring block, then review"}[m.group(1)]
+        _mv = {"studying": _CAP16[120],
+               "traveling": _CAP16[94],
+               "exploring": _CAP16[93]}[m.group(1)]
         return f"Task sabbatical: {m.group(1)}. Next move {_mv}.", "doors56.sabbatical"
     if _cpat("p77").match(t) or \
             _cpat("p78").match(t) or \
@@ -28249,7 +28458,7 @@ def _facet_chat(me, msg, low):
             _cpat("p81").match(t) or \
             _cpat("p82").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p83").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'tariff "
                 "<name> <amount>', 'numismatics ancient|medieval|modern', "
                 "'fibula 38cm', 'sabbatical studying|traveling|exploring'."), \
@@ -28265,12 +28474,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["deposits"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received deposit ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors55.refused-amount"
+        return _CAP16[8], "doors55.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors55.refused-amount"
+            return _CAP16[15], "doors55.refused-amount"
         if "never-received-deposit" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-deposit rule — say "
                     "'confirm received deposit …' to override that rule "
@@ -28293,7 +28502,7 @@ def _facet_chat(me, msg, low):
                "doors55.deposit-received"
     m = re.fullmatch(r"deposit ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors55.refused-amount"
+        return _CAP16[8], "doors55.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28311,7 +28520,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Deposit {label} is already logged.", "doors55.deposit-dupe"
         if len(f["deposits"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors55.refused-cap"
+            return _CAP16[13], "doors55.refused-cap"
         f["deposits"].append({"id": "deposit-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28367,9 +28576,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-sojourn rule — say "
                     "'confirm clear sojourn' first."), "doors55.refused-rule"
         f["sojourn"] = m.group(1)
-        _mv = {"dwelling": "dwelling-first: one dwelling block, then review",
-               "wandering": "wandering-first: one wandering block, then review",
-               "lingering": "lingering-first: one lingering block, then review"}[m.group(1)]
+        _mv = {"dwelling": _CAP16[119],
+               "wandering": _CAP16[92],
+               "lingering": _CAP16[91]}[m.group(1)]
         return f"Task sojourn: {m.group(1)}. Next move {_mv}.", "doors55.sojourn"
     if _cpat("p84").match(t) or \
             _cpat("p85").match(t) or \
@@ -28379,7 +28588,7 @@ def _facet_chat(me, msg, low):
             _cpat("p88").match(t) or \
             _cpat("p89").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p90").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'deposit "
                 "<name> <amount>', 'heraldry civic|familial|ecclesiastical', "
                 "'ulna 25cm', 'sojourn dwelling|wandering|lingering'."), \
@@ -28395,12 +28604,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["bounties"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received bounty ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors54.refused-amount"
+        return _CAP16[8], "doors54.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors54.refused-amount"
+            return _CAP16[15], "doors54.refused-amount"
         if "never-received-bounty" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-bounty rule — say "
                     "'confirm received bounty …' to override that rule "
@@ -28423,7 +28632,7 @@ def _facet_chat(me, msg, low):
                "doors54.bounty-received"
     m = re.fullmatch(r"bounty ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors54.refused-amount"
+        return _CAP16[8], "doors54.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28441,7 +28650,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Bounty {label} is already logged.", "doors54.bounty-dupe"
         if len(f["bounties"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors54.refused-cap"
+            return _CAP16[13], "doors54.refused-cap"
         f["bounties"].append({"id": "bounty-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28497,9 +28706,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-odyssey rule — say "
                     "'confirm clear odyssey' first."), "doors54.refused-rule"
         f["odyssey"] = m.group(1)
-        _mv = {"roaming": "roaming-first: one roaming block, then review",
-               "questing": "questing-first: one questing block, then review",
-               "homecoming": "homecoming-first: one homecoming block, then review"}[m.group(1)]
+        _mv = {"roaming": _CAP16[146],
+               "questing": _CAP16[118],
+               "homecoming": _CAP16[72]}[m.group(1)]
         return f"Task odyssey: {m.group(1)}. Next move {_mv}.", "doors54.odyssey"
     if _cpat("p91").match(t) or \
             _cpat("p92").match(t) or \
@@ -28509,7 +28718,7 @@ def _facet_chat(me, msg, low):
             _cpat("p95").match(t) or \
             _cpat("p96").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p97").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'bounty "
                 "<name> <amount>', 'cartography topographic|chorographic|thematic', "
                 "'humerus 30cm', 'odyssey roaming|questing|homecoming'."), \
@@ -28525,12 +28734,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["escrows"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received escrow ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors53.refused-amount"
+        return _CAP16[8], "doors53.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors53.refused-amount"
+            return _CAP16[15], "doors53.refused-amount"
         if "never-received-escrow" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-escrow rule — say "
                     "'confirm received escrow …' to override that rule "
@@ -28553,7 +28762,7 @@ def _facet_chat(me, msg, low):
                "doors53.escrow-received"
     m = re.fullmatch(r"escrow ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors53.refused-amount"
+        return _CAP16[8], "doors53.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28571,7 +28780,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Escrow {label} is already logged.", "doors53.escrow-dupe"
         if len(f["escrows"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors53.refused-cap"
+            return _CAP16[13], "doors53.refused-cap"
         f["escrows"].append({"id": "escrow-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28627,9 +28836,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-pilgrimage rule — say "
                     "'confirm clear pilgrimage' first."), "doors53.refused-rule"
         f["pilgrimage"] = m.group(1)
-        _mv = {"journeying": "journeying-first: one journeying block, then review",
-               "seeking": "seeking-first: one seeking block, then review",
-               "arriving": "arriving-first: one arriving block, then review"}[m.group(1)]
+        _mv = {"journeying": _CAP16[71],
+               "seeking": _CAP16[145],
+               "arriving": _CAP16[117]}[m.group(1)]
         return f"Task pilgrimage: {m.group(1)}. Next move {_mv}.", "doors53.pilgrimage"
     if _cpat("p98").match(t) or \
             _cpat("p99").match(t) or \
@@ -28639,7 +28848,7 @@ def _facet_chat(me, msg, low):
             _cpat("p102").match(t) or \
             _cpat("p103").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p104").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'escrow "
                 "<name> <amount>', 'lexicography synchronic|diachronic|etymological', "
                 "'scapula 15cm', 'pilgrimage journeying|seeking|arriving'."), \
@@ -28655,12 +28864,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["remittances"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received remittance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors52.refused-amount"
+        return _CAP16[8], "doors52.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors52.refused-amount"
+            return _CAP16[15], "doors52.refused-amount"
         if "never-received-remittance" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-remittance rule — say "
                     "'confirm received remittance …' to override that rule "
@@ -28683,7 +28892,7 @@ def _facet_chat(me, msg, low):
                "doors52.remittance-received"
     m = re.fullmatch(r"remittance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors52.refused-amount"
+        return _CAP16[8], "doors52.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28701,7 +28910,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Remittance {label} is already logged.", "doors52.remittance-dupe"
         if len(f["remittances"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors52.refused-cap"
+            return _CAP16[13], "doors52.refused-cap"
         f["remittances"].append({"id": "remittance-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28757,9 +28966,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-crossroads rule — say "
                     "'confirm clear crossroads' first."), "doors52.refused-rule"
         f["crossroads"] = m.group(1)
-        _mv = {"choosing": "choosing-first: one choosing block, then review",
-               "pausing": "pausing-first: one pausing block, then review",
-               "turning": "turning-first: one turning block, then review"}[m.group(1)]
+        _mv = {"choosing": _CAP16[116],
+               "pausing": _CAP16[30],
+               "turning": _CAP16[144]}[m.group(1)]
         return f"Task crossroads: {m.group(1)}. Next move {_mv}.", "doors52.crossroads"
     if _cpat("p105").match(t) or \
             _cpat("p106").match(t) or \
@@ -28769,7 +28978,7 @@ def _facet_chat(me, msg, low):
             _cpat("p109").match(t) or \
             _cpat("p110").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p111").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'remittance "
                 "<name> <amount>', 'philology textual|comparative|historical', "
                 "'clavicle 15cm', 'crossroads choosing|pausing|turning'."), \
@@ -28785,12 +28994,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["perquisites"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received perquisite ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors51.refused-amount"
+        return _CAP16[8], "doors51.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors51.refused-amount"
+            return _CAP16[15], "doors51.refused-amount"
         if "never-received-perquisite" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-perquisite rule — say "
                     "'confirm received perquisite …' to override that rule "
@@ -28813,7 +29022,7 @@ def _facet_chat(me, msg, low):
                "doors51.perquisite-received"
     m = re.fullmatch(r"perquisite ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors51.refused-amount"
+        return _CAP16[8], "doors51.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28831,7 +29040,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Perquisite {label} is already logged.", "doors51.perquisite-dupe"
         if len(f["perquisites"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors51.refused-cap"
+            return _CAP16[13], "doors51.refused-cap"
         f["perquisites"].append({"id": "perquisite-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -28887,9 +29096,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-threshold rule — say "
                     "'confirm clear threshold' first."), "doors51.refused-rule"
         f["threshold"] = m.group(1)
-        _mv = {"crossing": "crossing-first: one crossing block, then review",
-               "holding": "holding-first: one holding block, then review",
-               "returning": "returning-first: one returning block, then review"}[m.group(1)]
+        _mv = {"crossing": _CAP16[115],
+               "holding": _CAP16[143],
+               "returning": _CAP16[90]}[m.group(1)]
         return f"Task threshold: {m.group(1)}. Next move {_mv}.", "doors51.threshold"
     if _cpat("p112").match(t) or \
             _cpat("p113").match(t) or \
@@ -28899,7 +29108,7 @@ def _facet_chat(me, msg, low):
             _cpat("p116").match(t) or \
             _cpat("p117").search(t) and re.match(r"(?:remember|note)\b", t) or \
             (_cpat("p118").search(t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'perquisite "
                 "<name> <amount>', 'pragmatics deictic|implicature|presupposition', "
                 "'sternum 18cm', 'threshold crossing|holding|returning'."), \
@@ -28915,12 +29124,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["cashbacks"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received cashback ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors50.refused-amount"
+        return _CAP16[8], "doors50.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors50.refused-amount"
+            return _CAP16[15], "doors50.refused-amount"
         if "never-received-cashback" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-cashback rule — say "
                     "'confirm received cashback …' to override that rule "
@@ -28943,7 +29152,7 @@ def _facet_chat(me, msg, low):
                "doors50.cashback-received"
     m = re.fullmatch(r"cashback ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors50.refused-amount"
+        return _CAP16[8], "doors50.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -28961,7 +29170,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Cashback {label} is already logged.", "doors50.cashback-dupe"
         if len(f["cashbacks"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors50.refused-cap"
+            return _CAP16[13], "doors50.refused-cap"
         f["cashbacks"].append({"id": "cashback-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29017,9 +29226,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-waypoint rule — say "
                     "'confirm clear waypoint' first."), "doors50.refused-rule"
         f["waypoint"] = m.group(1)
-        _mv = {"approaching": "approaching-first: one approaching block, then review",
-               "resting": "resting-first: one resting block, then review",
-               "departing": "departing-first: one departing block, then review"}[m.group(1)]
+        _mv = {"approaching": _CAP16[61],
+               "resting": _CAP16[142],
+               "departing": _CAP16[89]}[m.group(1)]
         return f"Task waypoint: {m.group(1)}. Next move {_mv}.", "doors50.waypoint"
     if re.match(r"(?:please )?(?:cashback|cashbacks|cashbacking|cashbacked|ethnography|ethnographic|ethnographies|ethnographies|ethnographic|ethnographic|ethnographies|pelvis|pelvises|pelvising|pelvised|waypoint|waypoints|waypointing|waypoints|ethnographies|ethnographic|ethnographer|ethnographers|ethnographing|participants|observationally|autoethnography|autoethnographies|pelvises|pelvic|pelvising|pelvised|waypoints|waypointing|approachably|restingly|departed|departure|departures|departs|cashbackable|cashbacker|cashbacking|cashbacked|ethnographist|waypointed|ethnographically|participatory|pelvically|approachable|approaches|approached|rests|rested|departingness|approach|rest|depart|autoethnographer|autoethnographically|participant-observer|participant-observation)\b", t) or \
             re.match(r"(?:my (?:ethnography|ethnographic|ethnographies|ethnographies|ethnographic|ethnographic|ethnographies|waypoint|waypoints|waypointing|ethnographies|ethnographic|ethnographer|ethnographers|ethnographing|participants|observationally|autoethnography|autoethnographies|pelvises|pelvic|pelvising|pelvised|waypoints|waypointing|approachably|restingly|departed|departure|departures|departs|cashbackable|cashbacker|cashbacking|cashbacked|ethnographist|waypointed|ethnographically|participatory|pelvically|approachable|approaches|approached|rests|rested|departingness|approach|rest|depart|autoethnographer|autoethnographically|participant-observer|participant-observation) is|(?:delete|remove|erase) (?:cashback|ethnography|ethnographic|ethnographies|ethnographies|ethnographic|ethnographic|ethnographies|pelvis|waypoint|waypoints|waypointing|ethnographies|ethnographic|ethnographer|ethnographers|ethnographing|participants|observationally|autoethnography|autoethnographies|pelvises|pelvic|pelvising|pelvised|waypoints|waypointing|approachably|restingly|departed|departure|departures|departs|cashbackable|cashbacker|cashbacking|cashbacked|ethnographist|waypointed|ethnographically|participatory|pelvically|approachable|approaches|approached|rests|rested|departingness|approach|rest|depart|autoethnographer|autoethnographically|participant-observer|participant-observation))\b", t) or \
@@ -29029,7 +29238,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:cashback|cashbacks|cashbacking|cashbacked|ethnography|ethnographic|ethnographies|ethnographies|ethnographic|ethnographic|ethnographies|pelvis|pelvises|pelvising|pelvised|waypoint|waypoints|waypointing|waypoints|ethnographies|ethnographic|ethnographer|ethnographers|ethnographing|participants|observationally|autoethnography|autoethnographies|pelvises|pelvic|pelvising|pelvised|waypoints|waypointing|approachably|restingly|departed|departure|departures|departs|cashbackable|cashbacker|cashbacking|cashbacked|ethnographist|waypointed|ethnographically|participatory|pelvically|approachable|approaches|approached|rests|rested|departingness|approach|rest|depart|autoethnographer|autoethnographically|participant-observer|participant-observation)\b", t) or \
             re.search(r"\b(?:cashback|ethnography|ethnographic|ethnographies|ethnographies|ethnographic|ethnographic|ethnographies|pelvis|waypoint|waypoints|waypointing|ethnographies|ethnographic|ethnographer|ethnographers|ethnographing|participants|observationally|autoethnography|autoethnographies|pelvises|pelvic|pelvising|pelvised|waypoints|waypointing|approachably|restingly|departed|departure|departures|departs|cashbackable|cashbacker|cashbacking|cashbacked|ethnographist|waypointed|ethnographically|participatory|pelvically|approachable|approaches|approached|rests|rested|departingness|approach|rest|depart|autoethnographer|autoethnographically|participant-observer|participant-observation)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:cashback|cashbacks|cashbacking|cashbacked|ethnography|ethnographic|ethnographies|ethnographies|ethnographic|ethnographic|ethnographies|pelvis|pelvises|pelvising|pelvised|waypoint|waypoints|waypointing|waypoints|ethnographies|ethnographic|ethnographer|ethnographers|ethnographing|participants|observationally|autoethnography|autoethnographies|pelvises|pelvic|pelvising|pelvised|waypoints|waypointing|approachably|restingly|departed|departure|departures|departs|cashbackable|cashbacker|cashbacking|cashbacked|ethnographist|waypointed|ethnographically|participatory|pelvically|approachable|approaches|approached|rests|rested|departingness|approach|rest|depart|autoethnographer|autoethnographically|participant-observer|participant-observation)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'cashback "
                 "<name> <amount>', 'ethnography participant|observational|autoethnographic', "
                 "'pelvis 98cm', 'waypoint approaching|resting|departing'."), \
@@ -29045,12 +29254,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["refunds"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received refund ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors49.refused-amount"
+        return _CAP16[8], "doors49.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors49.refused-amount"
+            return _CAP16[15], "doors49.refused-amount"
         if "never-received-refund" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-refund rule — say "
                     "'confirm received refund …' to override that rule "
@@ -29073,7 +29282,7 @@ def _facet_chat(me, msg, low):
                "doors49.refund-received"
     m = re.fullmatch(r"refund ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors49.refused-amount"
+        return _CAP16[8], "doors49.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29091,7 +29300,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Refund {label} is already logged.", "doors49.refund-dupe"
         if len(f["refunds"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors49.refused-cap"
+            return _CAP16[13], "doors49.refused-cap"
         f["refunds"].append({"id": "refund-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29147,9 +29356,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-compass rule — say "
                     "'confirm clear compass' first."), "doors49.refused-rule"
         f["compass"] = m.group(1)
-        _mv = {"inward": "inward-first: one inward block, then review",
-               "outward": "outward-first: one outward block, then review",
-               "onward": "onward-first: one onward block, then review"}[m.group(1)]
+        _mv = {"inward": _CAP16[173],
+               "outward": _CAP16[141],
+               "onward": _CAP16[172]}[m.group(1)]
         return f"Task compass: {m.group(1)}. Next move {_mv}.", "doors49.compass"
     if re.match(r"(?:please )?(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) or \
             re.match(r"(?:my (?:taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey) is|(?:delete|remove|erase) (?:refund|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey))\b", t) or \
@@ -29159,7 +29368,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) or \
             re.search(r"\b(?:refund|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|compass|compasses|compassing|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:refund|refunds|refunding|refunded|taxonomy|taxonomic|taxonomies|taxonomies|taxonomic|taxonomic|taxonomies|ribcage|ribcages|ribcaging|ribcaged|rib|ribs|compass|compasses|compassing|compasses|folksonomies|inwards|outwards|onwards|taxonomist|taxonomists|taxonomical|folksonomic|hierarchic|hierarchies|hierarchically|faceting|facets|inwardly|outwardly|onwardly|compassed|refundable|refunder|ribcagey)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'refund "
                 "<name> <amount>', 'taxonomy hierarchical|faceted|folksonomy', "
                 "'ribcage 92cm', 'compass inward|outward|onward'."), \
@@ -29175,12 +29384,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["severances"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received severance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors48.refused-amount"
+        return _CAP16[8], "doors48.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors48.refused-amount"
+            return _CAP16[15], "doors48.refused-amount"
         if "never-received-severance" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-severance rule — say "
                     "'confirm received severance …' to override that rule "
@@ -29203,7 +29412,7 @@ def _facet_chat(me, msg, low):
                "doors48.severance-received"
     m = re.fullmatch(r"severance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors48.refused-amount"
+        return _CAP16[8], "doors48.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29221,7 +29430,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Severance {label} is already logged.", "doors48.severance-dupe"
         if len(f["severances"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors48.refused-cap"
+            return _CAP16[13], "doors48.refused-cap"
         f["severances"].append({"id": "severance-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29277,9 +29486,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-stance rule — say "
                     "'confirm clear stance' first."), "doors48.refused-rule"
         f["stance"] = m.group(1)
-        _mv = {"advancing": "advancing-first: one advancing block, then review",
-               "pausing": "pausing-first: one pausing block, then review",
-               "retreating": "retreating-first: one retreating block, then review"}[m.group(1)]
+        _mv = {"advancing": _CAP16[88],
+               "pausing": _CAP16[30],
+               "retreating": _CAP16[70]}[m.group(1)]
         return f"Task stance: {m.group(1)}. Next move {_mv}.", "doors48.stance"
     if re.match(r"(?:please )?(?:severance|severances|severancing|severanced|citation|cite|cites|citations|cited|citing|citings|chest|chests|chesting|chested|stance|stances|stancing|stances)\b", t) or \
             re.match(r"(?:my (?:citation|cite|cites|citations|cited|citing|citings|stance|stances|stancing) is|(?:delete|remove|erase) (?:severance|citation|cite|cites|citations|cited|citing|citings|chest|stance|stances|stancing))\b", t) or \
@@ -29289,7 +29498,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:severance|severances|severancing|severanced|citation|cite|cites|citations|cited|citing|citings|chest|chests|chesting|chested|stance|stances|stancing|stances)\b", t) or \
             re.search(r"\b(?:severance|citation|cite|cites|citations|cited|citing|citings|chest|stance|stances|stancing)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:severance|severances|severancing|severanced|citation|cite|cites|citations|cited|citing|citings|chest|chests|chesting|chested|stance|stances|stancing|stances)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'severance "
                 "<name> <amount>', 'citation apa|mla|chicago', "
                 "'chest 98cm', 'stance advancing|pausing|retreating'."), \
@@ -29305,12 +29514,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["wages"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received wage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors47.refused-amount"
+        return _CAP16[8], "doors47.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors47.refused-amount"
+            return _CAP16[15], "doors47.refused-amount"
         if "never-received-wage" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-wage rule — say "
                     "'confirm received wage …' to override that rule "
@@ -29333,7 +29542,7 @@ def _facet_chat(me, msg, low):
                "doors47.wage-received"
     m = re.fullmatch(r"wage ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors47.refused-amount"
+        return _CAP16[8], "doors47.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29351,7 +29560,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Wage {label} is already logged.", "doors47.wage-dupe"
         if len(f["wages"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors47.refused-cap"
+            return _CAP16[13], "doors47.refused-cap"
         f["wages"].append({"id": "wage-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29407,9 +29616,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-orientation rule — say "
                     "'confirm clear orientation' first."), "doors47.refused-rule"
         f["orientation"] = m.group(1)
-        _mv = {"widening": "widening-first: one widening block, then review",
-               "narrowing": "narrowing-first: one narrowing block, then review",
-               "stabilizing": "stabilizing-first: one stabilizing block, then review"}[m.group(1)]
+        _mv = {"widening": _CAP16[114],
+               "narrowing": _CAP16[87],
+               "stabilizing": _CAP16[60]}[m.group(1)]
         return f"Task orientation: {m.group(1)}. Next move {_mv}.", "doors47.orientation"
     if re.match(r"(?:please )?(?:wage|wages|sampling|sample|samples|samplings|sampled|hip|hips|orientation|orientations|orienting|orientations)\b", t) or \
             re.match(r"(?:my (?:sampling|sample|samples|samplings|sampled|orientation|orientations|orienting) is|(?:delete|remove|erase) (?:wage|sampling|sample|samples|samplings|sampled|hip|orientation|orientations|orienting))\b", t) or \
@@ -29419,7 +29628,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:wage|wages|sampling|sample|samples|samplings|sampled|hip|hips|orientation|orientations|orienting|orientations)\b", t) or \
             re.search(r"\b(?:wage|sampling|sample|samples|samplings|sampled|hip|orientation|orientations|orienting)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:wage|wages|sampling|sample|samples|samplings|sampled|hip|hips|orientation|orientations|orienting|orientations)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'wage "
                 "<name> <amount>', 'sampling systematic|stratified|convenience', "
                 "'hip 92cm', 'orientation widening|narrowing|stabilizing'."), \
@@ -29435,12 +29644,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["commissions"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received commission ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors46.refused-amount"
+        return _CAP16[8], "doors46.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors46.refused-amount"
+            return _CAP16[15], "doors46.refused-amount"
         if "never-received-commission" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-commission rule — say "
                     "'confirm received commission …' to override that rule "
@@ -29463,7 +29672,7 @@ def _facet_chat(me, msg, low):
                "doors46.commission-received"
     m = re.fullmatch(r"commission ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors46.refused-amount"
+        return _CAP16[8], "doors46.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29481,7 +29690,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Commission {label} is already logged.", "doors46.commission-dupe"
         if len(f["commissions"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors46.refused-cap"
+            return _CAP16[13], "doors46.refused-cap"
         f["commissions"].append({"id": "commission-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29537,9 +29746,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-trajectory rule — say "
                     "'confirm clear trajectory' first."), "doors46.refused-rule"
         f["trajectory"] = m.group(1)
-        _mv = {"ascending": "ascending-first: one ascending block, then review",
-               "plateauing": "plateauing-first: one plateauing block, then review",
-               "descending": "descending-first: one descending block, then review"}[m.group(1)]
+        _mv = {"ascending": _CAP16[86],
+               "plateauing": _CAP16[69],
+               "descending": _CAP16[68]}[m.group(1)]
         return f"Task trajectory: {m.group(1)}. Next move {_mv}.", "doors46.trajectory"
     if re.match(r"(?:please )?(?:commission|commissions|heuristics|heuristic|waist|waists|trajectory|trajectories|trajectories)\b", t) or \
             re.match(r"(?:my (?:heuristics|heuristic|trajectory|trajectories) is|(?:delete|remove|erase) (?:commission|heuristics|heuristic|waist|trajectory|trajectories))\b", t) or \
@@ -29549,7 +29758,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:commission|commissions|heuristics|heuristic|waist|waists|trajectory|trajectories|trajectories)\b", t) or \
             re.search(r"\b(?:commission|heuristics|heuristic|waist|trajectory|trajectories)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:commission|commissions|heuristics|heuristic|waist|waists|trajectory|trajectories|trajectories)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'commission "
                 "<name> <amount>', 'heuristics availability|representativeness|anchoring', "
                 "'waist 82cm', 'trajectory ascending|plateauing|descending'."), \
@@ -29565,12 +29774,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["allowances"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received allowance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors45.refused-amount"
+        return _CAP16[8], "doors45.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors45.refused-amount"
+            return _CAP16[15], "doors45.refused-amount"
         if "never-received-allowance" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-allowance rule — say "
                     "'confirm received allowance …' to override that rule "
@@ -29593,7 +29802,7 @@ def _facet_chat(me, msg, low):
                "doors45.allowance-received"
     m = re.fullmatch(r"allowance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors45.refused-amount"
+        return _CAP16[8], "doors45.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29611,7 +29820,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Allowance {label} is already logged.", "doors45.allowance-dupe"
         if len(f["allowances"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors45.refused-cap"
+            return _CAP16[13], "doors45.refused-cap"
         f["allowances"].append({"id": "allowance-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29667,9 +29876,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-velocity rule — say "
                     "'confirm clear velocity' first."), "doors45.refused-rule"
         f["velocity"] = m.group(1)
-        _mv = {"accelerating": "accelerating-first: one accelerating block, then review",
-               "cruising": "cruising-first: one cruising block, then review",
-               "braking": "braking-first: one braking block, then review"}[m.group(1)]
+        _mv = {"accelerating": _CAP16[55],
+               "cruising": _CAP16[113],
+               "braking": _CAP16[140]}[m.group(1)]
         return f"Task velocity: {m.group(1)}. Next move {_mv}.", "doors45.velocity"
     if re.match(r"(?:please )?(?:allowance|allowances|rhetoric|rhetorical|elbow|elbows|velocity|velocities|velocities)\b", t) or \
             re.match(r"(?:my (?:rhetoric|rhetorical|velocity|velocities) is|(?:delete|remove|erase) (?:allowance|rhetoric|rhetorical|elbow|velocity|velocities))\b", t) or \
@@ -29679,7 +29888,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:allowance|allowances|rhetoric|rhetorical|elbow|elbows|velocity|velocities|velocities)\b", t) or \
             re.search(r"\b(?:allowance|rhetoric|rhetorical|elbow|velocity|velocities)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:allowance|allowances|rhetoric|rhetorical|elbow|elbows|velocity|velocities|velocities)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'allowance "
                 "<name> <amount>', 'rhetoric ethos|pathos|logos', "
                 "'elbow 32cm', 'velocity accelerating|cruising|braking'."), \
@@ -29695,12 +29904,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["subsidies"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received subsidy ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors44.refused-amount"
+        return _CAP16[8], "doors44.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors44.refused-amount"
+            return _CAP16[15], "doors44.refused-amount"
         if "never-received-subsidy" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-subsidy rule — say "
                     "'confirm received subsidy …' to override that rule "
@@ -29723,7 +29932,7 @@ def _facet_chat(me, msg, low):
                "doors44.subsidy-received"
     m = re.fullmatch(r"subsidy ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors44.refused-amount"
+        return _CAP16[8], "doors44.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29741,7 +29950,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Subsidy {label} is already logged.", "doors44.subsidy-dupe"
         if len(f["subsidies"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors44.refused-cap"
+            return _CAP16[13], "doors44.refused-cap"
         f["subsidies"].append({"id": "subsidy-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29797,9 +30006,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-pace rule — say "
                     "'confirm clear pace' first."), "doors44.refused-rule"
         f["pace"] = m.group(1)
-        _mv = {"swift": "swift-first: one swift block, then review",
-               "moderate": "moderate-first: one moderate block, then review",
-               "leisurely": "leisurely-first: one leisurely block, then review"}[m.group(1)]
+        _mv = {"swift": _CAP16[195],
+               "moderate": _CAP16[112],
+               "leisurely": _CAP16[85]}[m.group(1)]
         return f"Task pace: {m.group(1)}. Next move {_mv}.", "doors44.pace"
     if re.match(r"(?:please )?(?:subsidy|subsidies|semiotics|semiotic|shoulder|shoulders|pace|paces|paces)\b", t) or \
             re.match(r"(?:my (?:semiotics|semiotic|pace|paces) is|(?:delete|remove|erase) (?:subsidy|semiotics|semiotic|shoulder|pace|paces))\b", t) or \
@@ -29809,7 +30018,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:subsidy|subsidies|semiotics|semiotic|shoulder|shoulders|pace|paces|paces)\b", t) or \
             re.search(r"\b(?:subsidy|semiotics|semiotic|shoulder|pace|paces)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:subsidy|subsidies|semiotics|semiotic|shoulder|shoulders|pace|paces|paces)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'subsidy "
                 "<name> <amount>', 'semiotics denotative|connotative|referential', "
                 "'shoulder 32cm', 'pace swift|moderate|leisurely'."), \
@@ -29825,12 +30034,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["gratuities"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received gratuity ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors43.refused-amount"
+        return _CAP16[8], "doors43.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors43.refused-amount"
+            return _CAP16[15], "doors43.refused-amount"
         if "never-received-gratuity" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-gratuity rule — say "
                     "'confirm received gratuity …' to override that rule "
@@ -29853,7 +30062,7 @@ def _facet_chat(me, msg, low):
                "doors43.gratuity-received"
     m = re.fullmatch(r"gratuity ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors43.refused-amount"
+        return _CAP16[8], "doors43.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -29871,7 +30080,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Gratuity {label} is already logged.", "doors43.gratuity-dupe"
         if len(f["gratuities"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors43.refused-cap"
+            return _CAP16[13], "doors43.refused-cap"
         f["gratuities"].append({"id": "gratuity-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -29927,9 +30136,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-momentum rule — say "
                     "'confirm clear momentum' first."), "doors43.refused-rule"
         f["momentum"] = m.group(1)
-        _mv = {"rising": "rising-first: one rising block, then review",
-               "easing": "easing-first: one easing block, then review",
-               "coasting": "coasting-first: one coasting block, then review"}[m.group(1)]
+        _mv = {"rising": _CAP16[171],
+               "easing": _CAP16[170],
+               "coasting": _CAP16[111]}[m.group(1)]
         return f"Task momentum: {m.group(1)}. Next move {_mv}.", "doors43.momentum"
     if re.match(r"(?:please )?(?:gratuity|gratuities|linguistics|linguistic|neck|necks|momentum|momentums|momenta)\b", t) or \
             re.match(r"(?:my (?:linguistics|linguistic|momentum|momenta) is|(?:delete|remove|erase) (?:gratuity|linguistics|linguistic|neck|momentum|momenta))\b", t) or \
@@ -29939,7 +30148,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:gratuity|gratuities|linguistics|linguistic|neck|necks|momentum|momentums|momenta)\b", t) or \
             re.search(r"\b(?:gratuity|linguistics|linguistic|neck|momentum|momenta)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:gratuity|gratuities|linguistics|linguistic|neck|necks|momentum|momentums|momenta)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'gratuity "
                 "<name> <amount>', 'linguistics descriptive|prescriptive|generative', "
                 "'neck 32cm', 'momentum rising|easing|coasting'."), \
@@ -29955,12 +30164,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["inheritances"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received inheritance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors42.refused-amount"
+        return _CAP16[8], "doors42.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors42.refused-amount"
+            return _CAP16[15], "doors42.refused-amount"
         if "never-received-inheritance" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-inheritance rule — say "
                     "'confirm received inheritance …' to override that rule "
@@ -29983,7 +30192,7 @@ def _facet_chat(me, msg, low):
                "doors42.inheritance-received"
     m = re.fullmatch(r"inheritance ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors42.refused-amount"
+        return _CAP16[8], "doors42.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -30001,7 +30210,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Inheritance {label} is already logged.", "doors42.inheritance-dupe"
         if len(f["inheritances"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors42.refused-cap"
+            return _CAP16[13], "doors42.refused-cap"
         f["inheritances"].append({"id": "inheritance-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -30057,9 +30266,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-stride rule — say "
                     "'confirm clear stride' first."), "doors42.refused-rule"
         f["stride"] = m.group(1)
-        _mv = {"measured": "measured-first: one measured block, then review",
-               "unhurried": "unhurried-first: one unhurried block, then review",
-               "deliberate": "deliberate-first: one deliberate block, then review"}[m.group(1)]
+        _mv = {"measured": _CAP16[110],
+               "unhurried": _CAP16[84],
+               "deliberate": _CAP16[67]}[m.group(1)]
         return f"Task stride: {m.group(1)}. Next move {_mv}.", "doors42.stride"
     if re.match(r"(?:please )?(?:inheritance|inheritances|cosmology|cosmologies|tricep|triceps|stride|strides)\b", t) or \
             re.match(r"(?:my (?:cosmology|stride) is|(?:delete|remove|erase) (?:inheritance|cosmology|tricep|stride))\b", t) or \
@@ -30069,7 +30278,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:inheritance|inheritances|cosmology|cosmologies|tricep|triceps|stride|strides)\b", t) or \
             re.search(r"\b(?:inheritance|cosmology|tricep|stride)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:inheritance|inheritances|cosmology|cosmologies|tricep|triceps|stride|strides)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'inheritance "
                 "<name> <amount>', 'cosmology expanding|contracting|cyclic', "
                 "'tricep 32cm', 'stride measured|unhurried|deliberate'."), \
@@ -30085,12 +30294,12 @@ def _facet_chat(me, msg, low):
         return next((r for r in f["bequests"] if r["label"] == label), None)
     m = re.fullmatch(r"(confirm )?received bequest ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(2).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors41.refused-amount"
+        return _CAP16[8], "doors41.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(2).replace("-", " ")).strip()
         amt = int(m.group(3).replace(",", ""))
         if amt <= 0 or m.group(2).strip().startswith("-"):
-            return "Refused: received amount must be positive.", "doors41.refused-amount"
+            return _CAP16[15], "doors41.refused-amount"
         if "never-received-bequest" in f["rules"] and not m.group(1):
             return ("Blocked by your never-received-bequest rule — say "
                     "'confirm received bequest …' to override that rule "
@@ -30113,7 +30322,7 @@ def _facet_chat(me, msg, low):
                "doors41.bequest-received"
     m = re.fullmatch(r"bequest ([a-z0-9 -]+?) (\d{1,3}(?:,\d{3})*|\d+)", t)
     if m and (m.group(1).strip().endswith("-") or " - " in t):
-        return "Refused: amount must be positive, no minus sign.", "doors41.refused-amount"
+        return _CAP16[8], "doors41.refused-amount"
     if m:
         label = re.sub(r"\s+", " ", m.group(1).replace("-", " ")).strip()
         amt = int(m.group(2).replace(",", ""))
@@ -30131,7 +30340,7 @@ def _facet_chat(me, msg, low):
         if efind(label):
             return f"Bequest {label} is already logged.", "doors41.bequest-dupe"
         if len(f["bequests"]) >= 50:
-            return "Refused: 50 stored already — forget one first.", "doors41.refused-cap"
+            return _CAP16[13], "doors41.refused-cap"
         f["bequests"].append({"id": "bequest-" + label.replace(" ", "-"),
             "label": label, "amount": amt, "received": 0,
             "status": "expected", "t": _stamp()})
@@ -30187,9 +30396,9 @@ def _facet_chat(me, msg, low):
             return ("Blocked by your never-clear-interval rule — say "
                     "'confirm clear interval' first."), "doors41.refused-rule"
         f["interval"] = m.group(1)
-        _mv = {"focused": "focused-first: one focused block, then review",
-               "spaced": "spaced-first: one spaced block, then review",
-               "restful": "restful-first: one restful block, then review"}[m.group(1)]
+        _mv = {"focused": _CAP16[139],
+               "spaced": _CAP16[169],
+               "restful": _CAP16[138]}[m.group(1)]
         return f"Task interval: {m.group(1)}. Next move {_mv}.", "doors41.interval"
     if re.match(r"(?:please )?(?:bequest|bequests|teleology|teleologies|bicep|biceps|interval|intervals)\b", t) or \
             re.match(r"(?:my (?:teleology|interval) is|(?:delete|remove|erase) (?:bequest|teleology|bicep|interval))\b", t) or \
@@ -30199,7 +30408,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:bequest|bequests|teleology|teleologies|bicep|biceps|interval|intervals)\b", t) or \
             re.search(r"\b(?:bequest|teleology|bicep|interval)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:bequest|bequests|teleology|teleologies|bicep|biceps|interval|intervals)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'bequest "
                 "<name> <amount>', 'teleology purposeful|functional|emergent', "
                 "'bicep 32cm', 'interval focused|spaced|restful'."), \
@@ -30212,7 +30421,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:annuity|annuities|hermeneutics|hermeneutic|wrist|wrists|season|seasons)\b", t) or \
             re.search(r"\b(?:annuity|hermeneutics|hermeneutic|wrist|season)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:annuity|annuities|hermeneutics|hermeneutic|wrist|wrists|season|seasons)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'annuity "
                 "<name> <amount>', 'hermeneutics literal|contextual|symbolic', "
                 "'wrist 17cm', 'season spring|summer|autumn'."), \
@@ -30225,7 +30434,7 @@ def _facet_chat(me, msg, low):
             re.match(r"(?:please |kindly )?(?:my|the|a|record|save|create|store|enter|change|switch|move|got|i received|kindly delete|kindly forget|remember that|note that|don.t clear|do not clear) (?:my )?(?:pension|pensions|ontology|ontologies|thigh|thighs|horizon|horizons)\b", t) or \
             re.search(r"\b(?:pension|ontology|thigh|horizon)\b", t) and re.match(r"(?:remember|note)\b", t) or \
             (re.search(r"\b(?:bursary|bursaries|lineage|lineages|heel|heels|posture|postures|honorarium|honoraria|honorariums|methodology|methodologies|instep|insteps|tempo|tempos|retainer|retainers|paradigm|paradigms|ankle|ankles|cadence|cadences|dividend|dividends|epistemology|epistemologies|calf|calves|rhythm|rhythms|pension|pensions|ontology|ontologies|thigh|thighs|horizon|horizons)\b", t) and
-             re.search(r"^(confirm|clear|forget|drop|received|never|task|research|delete|remove|erase)\b", t)):
+             re.search(_CAP16[9], t)):
         return ("Refused compound/unknown facet form — try 'bursary "
                 "<name> <amount>', 'received bursary <name> <amount>', "
                 "'lineage documented|traced|unknown', 'heel 30cm', "
@@ -33063,7 +33272,7 @@ def offline_sync(session="", owner_key="", ops=None):
     """Execute queued offline ops idempotently; AI/chat ops run for real
     on reconnect and leave a notification. Replays are duplicates."""
     if not isinstance(ops, list):
-        raise ValueError("offline ops must be a list of queued operations")
+        raise ValueError(_CAP16[39])
     try:
         scope, is_owner = scope_of(session, owner_key)
     except Exception:
@@ -33073,7 +33282,7 @@ def offline_sync(session="", owner_key="", ops=None):
                  "error": "queued op could not load account; retry in a later sync"}
                 for _o in ops[:1050]] if isinstance(ops, list) else [
                 {"op_id": "", "status": "failed",
-                 "error": "offline ops must be a list of queued operations"}]
+                 "error": _CAP16[39]}]
         return {"ok": True, "results": _res, "synced_at": _stamp()}
     globals().setdefault("_offline_inflight", {})
     def _notif_id():
@@ -33083,7 +33292,7 @@ def offline_sync(session="", owner_key="", ops=None):
             return hashlib.sha256(
                 (_stamp() + str(id(object()))).encode()).hexdigest()[:8]
     if not isinstance(ops, list):
-        raise ValueError("offline ops must be a list of queued operations")
+        raise ValueError(_CAP16[39])
     results = []; _batch_busy = set(); _batch_attempted = {}; _batch_ids = {}
     class _PeerDone(Exception): pass
     globals().setdefault("_offline_seen_mem", {})
@@ -33123,7 +33332,7 @@ def offline_sync(session="", owner_key="", ops=None):
         kind = _ud_op.normalize("NFKC", str(op.get("kind") or "").translate(_zw).strip().lower())
         if any(_c.isspace() or ord(_c) < 32 for _c in op_id):
             results.append({"op_id": op_id, "status": "failed",
-                            "error": "queued op_id must not contain whitespace"}); continue
+                            "error": _CAP16[202]}); continue
         if not op_id:
             results.append({"op_id": "", "status": "failed",
                             "error": "queued op needs op_id"}); continue
@@ -33180,10 +33389,10 @@ def offline_sync(session="", owner_key="", ops=None):
         if kind == "support" and _ctx_raw is not None and not isinstance(_ctx_raw, dict):
             if _seen_id_kind():
                 results.append({"op_id": op_id, "status": "failed",
-                                "error": "queued op_id already used for a different op"}); continue
+                                "error": _CAP16[33]}); continue
             _claim_invalid()
             results.append({"op_id": op_id, "status": "failed",
-                            "error": "queued support context must be an object"}); continue
+                            "error": _CAP16[45]}); continue
         def _canon(_v, _depth=0, _ids=frozenset()):
             if _depth > 32: raise ValueError("context too deep")
             if isinstance(_v, bool): return _v
@@ -33275,7 +33484,7 @@ def offline_sync(session="", owner_key="", ops=None):
         _seen_key = kind + "\x1f" + op_id + "\x1f" + _txt_sig
         if op_id in _batch_ids and _batch_ids[op_id] != (kind, _txt_sig):
             results.append({"op_id": op_id, "status": "failed",
-                "error": "queued op_id already used for a different op in this batch"})
+                "error": _CAP16[34]})
             continue
         _batch_ids[op_id] = (kind, _txt_sig)
         _bkE = (kind, op_id, _txt_sig)
@@ -33287,7 +33496,7 @@ def offline_sync(session="", owner_key="", ops=None):
                 results.append({"op_id": op_id, "status": "busy", "kind": kind})
             else:
                 results.append({"op_id": op_id, "status": "failed",
-                    "error": "queued op already attempted in this batch and failed; retry in a later sync"})
+                    "error": _CAP16[25]})
             continue
         try:
             with _home_lock:
@@ -33295,7 +33504,7 @@ def offline_sync(session="", owner_key="", ops=None):
                 _seen0 = _me0.get("offline_op_ids")
                 if _seen0 is not None and not isinstance(_seen0, list):
                     results.append({"op_id": op_id, "status": "failed",
-                        "error": "queued op seen list is corrupt; retry in a later sync"})
+                        "error": _CAP16[59]})
                     continue
                 _seen0_set = ["\x1f".join(_ud_op.normalize("NFKC", _p.translate(_zw).translate({0x660 + _i28: 48 + _i28 for _i28 in range(10)} | {0x6F0 + _i28: 48 + _i28 for _i28 in range(10)}).strip()) for _p in _x.replace("\n", "\x1f").split("\x1f")) if isinstance(_x, str) else _x for _x in _seen0] if isinstance(_seen0, list) else []
                 _early_seen = (id(_seen0), len(_seen0_set))
@@ -33392,12 +33601,12 @@ def offline_sync(session="", owner_key="", ops=None):
                     continue
         except Exception:
             results.append({"op_id": op_id, "status": "failed",
-                            "error": "queued op could not load home; retry in a later sync"})
+                            "error": _CAP16[64]})
             continue
         if len(_eff_chat) > 64:
             if _seen_id_kind():
                 results.append({"op_id": op_id, "status": "failed",
-                                "error": "queued op_id already used for a different op"}); continue
+                                "error": _CAP16[33]}); continue
             if _batch_ids.get(op_id) == (kind, _txt_sig):
                 _batch_ids.pop(op_id, None)
             results.append({"op_id": op_id, "status": "failed",
@@ -33421,7 +33630,7 @@ def offline_sync(session="", owner_key="", ops=None):
             if _batch_ids.get(op_id) == (kind, _txt_sig):
                 _batch_ids.pop(op_id, None)
             results.append({"op_id": op_id, "status": "failed",
-                            "error": "queued support context must be an object"}); continue
+                            "error": _CAP16[45]}); continue
         if kind == "support" and len(_eff_cat) > 64:
             if _batch_ids.get(op_id) == (kind, _txt_sig):
                 _batch_ids.pop(op_id, None)
@@ -33448,7 +33657,7 @@ def offline_sync(session="", owner_key="", ops=None):
                             "error": "queued support op needs title or body"}); continue
         if op_id in _batch_ids and _batch_ids[op_id] != (kind, _txt_sig):
             results.append({"op_id": op_id, "status": "failed",
-                "error": "queued op_id already used for a different op in this batch"})
+                "error": _CAP16[34]})
             continue
         _batch_ids[op_id] = (kind, _txt_sig)
         with _home_lock:
@@ -33456,12 +33665,12 @@ def offline_sync(session="", owner_key="", ops=None):
                 home = load_home(); me = _me_of(home, scope)
             except Exception:
                 results.append({"op_id": op_id, "status": "failed",
-                                "error": "queued op could not load home; retry in a later sync"})
+                                "error": _CAP16[64]})
                 continue
             seen = me.get("offline_op_ids")
             if seen is not None and not isinstance(seen, list):
                 results.append({"op_id": op_id, "status": "failed",
-                    "error": "queued op seen list is corrupt; retry in a later sync"})
+                    "error": _CAP16[59]})
                 continue
             if not isinstance(seen, list):
                 seen = []; me["offline_op_ids"] = seen
@@ -33475,14 +33684,14 @@ def offline_sync(session="", owner_key="", ops=None):
                     results.append({"op_id": op_id, "status": "busy", "kind": kind})
                 else:
                     results.append({"op_id": op_id, "status": "failed",
-                        "error": "queued op already attempted in this batch and failed; retry in a later sync"})
+                        "error": _CAP16[25]})
                 continue
             if (scope, op_id) in _offline_inflight or op_id in _batch_busy:
                 _inf = _offline_inflight.get((scope, op_id)) \
                     if isinstance(_offline_inflight, dict) else None
                 if _inf and tuple(_inf[:2]) != (kind, _txt_sig):
                     results.append({"op_id": op_id, "status": "failed",
-                        "error": "queued op_id already in flight for a different op"})
+                        "error": _CAP16[83]})
                 else:
                     results.append({"op_id": op_id, "status": "busy", "kind": kind})
                 continue
@@ -33537,7 +33746,7 @@ def offline_sync(session="", owner_key="", ops=None):
                     and (_pp := _seen_parts(_uk[1])) and _pp[1].casefold() == op_id.casefold()
                     for _uk in list(_um_chk.keys())):
                 results.append({"op_id": op_id, "status": "failed",
-                                "error": "queued op_id already used for a different op"})
+                                "error": _CAP16[33]})
                 continue
             if op_id and any(((_pp := _seen_parts(_x)) and _pp[1].casefold() == op_id.casefold()
                               and not (len(_pp) > 3 and _pp[3] == "pending" and [_pp[0], op_id, _pp[2]] == [kind, op_id, _txt_sig]))
@@ -33546,13 +33755,13 @@ def offline_sync(session="", owner_key="", ops=None):
                              if not (isinstance(_x, str) and _x == _seen_key
                                      and (scope, _seen_key) in globals().setdefault("_offline_unmarked", {}))):
                 results.append({"op_id": op_id, "status": "failed",
-                                "error": "queued op_id already used for a different op"}); continue
+                                "error": _CAP16[33]}); continue
             if (scope, op_id) in _offline_inflight or op_id in _batch_busy:
                 _inf = _offline_inflight.get((scope, op_id)) \
                     if isinstance(_offline_inflight, dict) else None
                 if _inf and tuple(_inf[:2]) != (kind, _txt_sig):
                     results.append({"op_id": op_id, "status": "failed",
-                        "error": "queued op_id already in flight for a different op"})
+                        "error": _CAP16[83]})
                 else:
                     results.append({"op_id": op_id, "status": "busy", "kind": kind})
                 continue
@@ -33565,7 +33774,7 @@ def offline_sync(session="", owner_key="", ops=None):
                     results.append({"op_id": op_id, "status": "busy", "kind": kind})
                 else:
                     results.append({"op_id": op_id, "status": "failed",
-                        "error": "queued op already attempted in this batch and failed; retry in a later sync"})
+                        "error": _CAP16[25]})
                 continue
             _batch_attempted[_bk] = "failed"
             _offline_inflight[(scope, op_id)] = (kind, _txt_sig, __import__("time").time())
@@ -33962,7 +34171,7 @@ def offline_sync(session="", owner_key="", ops=None):
             _xid = _extra.get("op_id") if isinstance(_extra, dict) else ""
             results.append({"op_id": _xid[:64] if isinstance(_xid, str) else "",
                 "status": "failed",
-                "error": "too many queued ops in one batch; retry the rest in a later sync"})
+                "error": _CAP16[28]})
             continue
         if not isinstance(_extra, dict):
             results.append({"op_id": "", "status": "failed",
@@ -33974,7 +34183,7 @@ def offline_sync(session="", owner_key="", ops=None):
                                 .translate(_zwx).strip()))
         if any(_c.isspace() or ord(_c) < 32 for _c in _eid):
             results.append({"op_id": _eid, "status": "failed",
-                "error": "queued op_id must not contain whitespace"})
+                "error": _CAP16[202]})
             continue
         _raw_ekind = _extra.get("kind")
         _ekind = ("bogus" if isinstance(_raw_ekind, str)
@@ -34093,7 +34302,7 @@ def offline_sync(session="", owner_key="", ops=None):
         if _ekind == "support" and _extra.get("context") is not None \
                 and not isinstance(_extra.get("context"), dict):
             results.append({"op_id": _eid, "status": "failed",
-                            "error": "queued support context must be an object"}); continue
+                            "error": _CAP16[45]}); continue
         if _ekind == "support" and _ectx == "__toolong__":
             results.append({"op_id": _eid, "status": "failed",
                 "error": "queued support context is too long; fix it and retry"})
@@ -34102,13 +34311,13 @@ def offline_sync(session="", owner_key="", ops=None):
                 "error": "queued support context is circular; fix it and retry"})
         elif _ekind == "support" and _ectx == "__notserializable__":
             results.append({"op_id": _eid, "status": "failed",
-                "error": "queued support context is not serializable; fix it and retry"})
+                "error": _CAP16[49]})
         elif _ekind == "support" and _ectx is None:
             results.append({"op_id": _eid, "status": "failed",
                 "error": "queued support context is circular or too deep; fix it and retry"})
         elif _eprev == "failed":
             results.append({"op_id": _eid, "status": "failed",
-                "error": "queued op already attempted in this batch and failed; retry in a later sync"})
+                "error": _CAP16[25]})
         elif _eprev in ("done", "duplicate"):
             results.append({"op_id": _eid, "status": "duplicate"})
         elif _eprev == "busy" or _eid in _batch_busy and \
@@ -34121,12 +34330,12 @@ def offline_sync(session="", owner_key="", ops=None):
                 if isinstance(_prior_claim, tuple) and len(_prior_claim) == 2 \
                 else False
             results.append({"op_id": _eid, "status": "failed",
-                "error": ("too many queued ops in one batch; retry the rest in a later sync"
+                "error": (_CAP16[28]
                           if _prior_failed else
-                          "queued op_id already used for a different op in this batch")})
+                          _CAP16[34])})
         elif _ekind == "support" and _ectx is None:
             results.append({"op_id": _eid, "status": "failed",
-                "error": "queued support context is not serializable; fix it and retry"})
+                "error": _CAP16[49]})
         elif len(_echat) > 64:
             results.append({"op_id": _eid, "status": "failed",
                 "error": "queued op chat_id too long"})
@@ -34135,7 +34344,7 @@ def offline_sync(session="", owner_key="", ops=None):
                 "error": "queued op text too long"})
         else:
             results.append({"op_id": _eid, "status": "failed",
-                "error": "too many queued ops in one batch; retry the rest in a later sync"})
+                "error": _CAP16[28]})
     for _i, _o in enumerate(_ops_all):
         if _i < len(results) and isinstance(_o, dict) \
                 and _o.get("op_id") is not None:
@@ -37493,7 +37702,7 @@ def _browser_plan_from_task(task):
         if not url.startswith("http"):
             url = "https://" + url
     plan = []
-    sm = re.search(r"search(?:\s+for)?\s+(.+?)(?:\s+on\s+\S+|$)", low)
+    sm = re.search(_CAP16[203], low)
     cm = re.search(r"click\s+(?:on\s+)?['\"](.+?)['\"]", t, re.I) or \
         re.search(r"click\s+(?:on\s+)?(.+?)(?:\s+then\b|$)", low)
     if url:
@@ -39338,7 +39547,7 @@ def _desplit_redact_uncached(text):
                r"caesar|dna|braille|emoji-substitution|filler-alphabet|"
                r"decimal-bytes|adfgx|base58|base62|uuencode|zlib|gzip)")
     t = re.sub(r"(?i)\b((?:decode this|encoded in)[ \t]+" + _v19enc +
-               r"(?:[ \t]+cipher)?(?:[ \t]+as)?[ \t]+)[^\n]+",
+               _CAP16[194],
                r"\1[redacted]", t)
     t = re.sub(r"(?i)\b(" + _v19enc + r"(?:[ \t]+cipher)?[ \t]*:[ \t]*)"
                r"[^\n]+", r"\1[redacted]", t)
@@ -39436,7 +39645,7 @@ def _desplit_redact_uncached(text):
                r"portax|serif|trifid|bifid|adfgvx|chaocipher)")
     t = re.sub(r"(?i)\b((?:decode the|decode this|encoded in)[ \t]+"
                r"(?:the[ \t]+)?" + _v20enc +
-               r"(?:[ \t]+cipher)?(?:[ \t]+as)?[ \t]+)[^\n]+",
+               _CAP16[194],
                r"\1[redacted]", t)
     t = re.sub(r"(?i)\b(" + _v20enc + r"(?:[ \t]+cipher)?"
                r"(?:[ \t]+value|[ \t]*>>|[ \t]*:)[ \t]*)[^\n]+",
@@ -39511,7 +39720,7 @@ def _desplit_redact_uncached(text):
                r"(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Z])"
                r"[A-Za-z0-9]{8,}", "sk- [redacted]", t)
     # Breaker FP guards + small-caps before any normalization
-    t = re.sub(r"(?im)^[ \t]*(?:[A-Z][a-z]+[ \t]+){2,6}[A-Z][a-z]+[ \t]*$",
+    t = re.sub(_CAP16[54],
                lambda m: _v9protect(m) if any(
                    w in m.group(0).lower() for w in (
                        "report", "review", "meeting", "summary",
@@ -39562,8 +39771,8 @@ def _desplit_redact_uncached(text):
     # Semantic-category lists / legit collocations are prose,
     # not passphrases, unless a secret cue governs them.
     _CATS = [
-        set("monday tuesday wednesday thursday friday saturday sunday".split()),
-        set("january february march april may june july august september october november december".split()),
+        set(_CAP16[35].split()),
+        set(_CAP16[38].split()),
         set("spring summer autumn fall winter".split()),
         set("red orange yellow green blue indigo violet purple pink brown black white gray grey silver gold beige navy salmon teal golden".split()),
         set("dog dogs cat cats bird birds fish horse horses badger otter beaver moose bison buffalo camel llama alpaca donkey mule goat sheep lion tiger zebra giraffe quokka wombat platypus echidna robin sparrow eagle falcon owl hawk crow finch".split()),
@@ -40214,7 +40423,7 @@ def _desplit_redact_uncached(text):
         for idx, (w, a, b) in enumerate(run):
             parts = re.split(r"[-_]+", w)
             camel = re.findall(
-                r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+", w)
+                _CAP16[42], w)
             comp = parts if len(parts) >= 3 else camel
             if idx == 0 and len(comp) >= 3 and all(
                     _content(x, _chunk_kind(x)) for x in comp if x) \
@@ -40432,7 +40641,7 @@ def _desplit_redact_uncached(text):
             w = toks[idx][0]
             parts = [x for x in re.split(r"[-_]+", w) if x]
             camel = re.findall(
-                r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+", w)
+                _CAP16[42], w)
             comp = parts if len(parts) >= 2 else camel
             if len(comp) >= 2 and all(_v4content(x) for x in comp):
                 n += len(comp); total += sum(len(x) for x in comp)
@@ -40558,7 +40767,7 @@ def _desplit_redact_uncached(text):
     for _si in range(len(_toks)):
         if not _v4content(_toks[_si][0]) and len(
                 re.split(r"[-_]+", _toks[_si][0])) < 3 and len(
-                re.findall(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+",
+                re.findall(_CAP16[42],
                            _toks[_si][0])) < 3:
             continue
         _sp = _v4span(_toks, _si)
@@ -40673,7 +40882,7 @@ def _desplit_redact_uncached(text):
             "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty",
             "mountain river ocean forest desert island valley lake hill cliff cave beach coast plain plateau canyon glacier",
             "north south east west central northern southern eastern western northeast northwest southeast southwest",
-            "mercury venus earth mars jupiter saturn uranus neptune pluto",
+            _CAP16[48],
             "red orange yellow green blue indigo violet purple pink brown black white gray grey gold silver beige turquoise magenta cyan maroon navy olive teal coral salmon khaki lavender",
             "salt pepper garlic onion tomato basil oregano thyme rosemary cinnamon cumin paprika ginger turmeric parsley cilantro dill mint sage bay nutmeg clove vanilla cocoa flour sugar butter eggs milk rice pasta bread cheese chicken beef pork salad soup",
             "history geography science mathematics english literature biology chemistry physics economics politics philosophy psychology sociology astronomy geology algebra geometry calculus",
@@ -42114,15 +42323,15 @@ def _desplit_redact_uncached(text):
     # indistinguishable from legit lists, named residual.
     _v10fields = [
         "summer winter autumn fall spring".split(),
-        "monday tuesday wednesday thursday friday saturday sunday".split(),
+        _CAP16[35].split(),
         ("january february march april may june july august "
          "september october november december").split(),
         ("red orange yellow green blue purple pink brown black "
          "white grey gray gold silver violet indigo turquoise "
          "crimson scarlet azure amber ivory beige maroon olive "
          "teal magenta cyan lavender peach coral mint burgundy").split(),
-        "north south east west northeast northwest southeast southwest".split(),
-        "mercury venus earth mars jupiter saturn uranus neptune pluto".split(),
+        _CAP16[32].split(),
+        _CAP16[48].split(),
         ("hydrogen helium lithium beryllium boron carbon nitrogen "
          "oxygen fluorine neon sodium magnesium aluminium aluminum "
          "silicon phosphorus sulfur chlorine argon potassium "
@@ -42500,7 +42709,7 @@ def _desplit_redact_uncached(text):
         return (len(lw) >= 4 and all(
             x in _v5all or x in _v10all for x in lw))
     # FP guards first
-    t = re.sub(r"(?im)^[ \t]*(?:[A-Z][a-z]+[ \t]+){2,6}[A-Z][a-z]+[ \t]*$",
+    t = re.sub(_CAP16[54],
                lambda m: _v9protect(m) if any(
                    w in m.group(0).lower() for w in (
                        "report", "review", "meeting", "summary",
@@ -43279,7 +43488,7 @@ def _desplit_redact_uncached(text):
         return m.group(0)
     t = re.sub(r"[a-z]+(?:[~*\n][a-z]+){3,11}", _v13shift, t)
     # --- generalised per-word encodings ---
-    _b58alpha = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+    _b58alpha = _CAP16[51]
     def _v13b58(tok):
         n = 0
         for c in tok:
@@ -44074,14 +44283,14 @@ def _desplit_redact_uncached(text):
         "poker bridge rummy whist hearts spades euchre canasta gin",
         "euro krone zloty forint lev kuna dinar lek dram lari manat",
         "spring summer autumn winter",
-        "north south east west northeast northwest southeast southwest",
+        _CAP16[32],
         "france germany italy spain portugal belgium netherlands austria switzerland poland",
         "correct horse battery staple",
         "orion lyra cygnus aquila perseus cassiopeia andromeda pegasus hercules",
         "tomato garlic onion basil carrot potato pepper cucumber lettuce spinach",
         "cows sheep goats chickens pigs horses ducks geese donkeys",
         "forests meadows rivers hills mountains valleys lakes oceans deserts",
-        "ruby emerald sapphire topaz opal pearl diamond amethyst garnet turquoise",
+        _CAP16[44],
         "basil oregano thyme rosemary sage mint parsley cilantro dill",
         "lemon lime grapefruit pomelo orange mandarin tangerine kumquat",
         "emperor gentoo chinstrap adelie king macaroni rockhopper",
@@ -44463,11 +44672,11 @@ def _desplit_redact_uncached(text):
         "algebra geometry calculus trigonometry statistics topology arithmetic combinatorics numbertheory logic",
         "beagle poodle corgi husky labrador spaniel terrier bulldog dachshund collie",
         "basil oregano thyme rosemary sage mint parsley cilantro dill tarragon",
-        "ruby emerald sapphire topaz opal pearl diamond amethyst garnet turquoise",
-        "monday tuesday wednesday thursday friday saturday sunday",
-        "january february march april may june july august september october november december",
+        _CAP16[44],
+        _CAP16[35],
+        _CAP16[38],
         "spring summer autumn winter",
-        "north south east west northeast northwest southeast southwest",
+        _CAP16[32],
         "red orange yellow green blue violet indigo pink brown black white grey",
     )]
     for _f in _v16fields:
@@ -44770,7 +44979,7 @@ def _desplit_redact_uncached(text):
         words = re.findall(r"[a-z]+", txt.lower())
         return len(words) >= 3 and _v16seq(words)
     def _v16b58(raw):
-        alpha = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+        alpha = _CAP16[51]
         n = 0
         for ch in raw:
             if ch not in alpha:
@@ -46156,7 +46365,7 @@ def _chart_command(me, msg, low):
                 % (chart_id, theme["prompt"],
                    " → ".join(theme["gradient"]["stops"]), theme["pattern"],
                    theme["font"].split(",")[0])
-                + _next(["chart theme for game: cyberpunk neon stars",
+                + _next([_CAP16[192],
                          "chart theme for artifacts: savanna gold dots serif"]),
                 "chart.theme")
     if re.fullmatch(r"charts?|my charts|show charts[.!]?", low):
@@ -46165,7 +46374,7 @@ def _chart_command(me, msg, low):
                 "“chart theme for money: sunset lagos waves serif” — "
                 "or pick a preset, then export PNG/SVG."
                 + _next(["chart theme for money: sunset lagos waves serif",
-                         "chart theme for game: cyberpunk neon stars"]),
+                         _CAP16[192]]),
                 "chart.hub")
     return None
 
@@ -47261,7 +47470,7 @@ def _enrich_page(page, raw=""):
             if facts:
                 if not facts.get("lang"):
                     aadd("warning", "missing lang attribute on <html>",
-                         "set lang for screen readers + translation")
+                         _CAP16[193])
                 if not facts.get("viewport"):
                     aadd("warning", "missing viewport meta",
                          "add <meta name=viewport "
@@ -47364,7 +47573,7 @@ def _page_audit(url, raw, page):
         add("warning", "missing <title>", "add a descriptive title")
     if not re.search(r"(?is)<html[^>]+lang=", raw or ""):
         add("warning", "missing lang attribute on <html>",
-            "set lang for screen readers + translation")
+            _CAP16[193])
     if "viewport" not in (raw or "").lower():
         add("warning", "missing viewport meta",
             "add <meta name=viewport content='width=device-width'>")
@@ -57433,7 +57642,7 @@ _FRONTIER_SENSITIVE = re.compile(
     r"delete|remove|cancel|transfer|subscribe|order|call)\b", re.I)
 def _frontier_due(v):
     if not isinstance(v, str): return None
-    m = re.match(r"(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?", v.strip())
+    m = re.match(_CAP16[168], v.strip())
     if not m: return None
     try:
         return datetime.datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)),
@@ -57618,7 +57827,7 @@ def _greeting_reply(me,browser_tz="",low=""):
         if open_n: bits.append(f"{open_n} open task(s) waiting.")
         if facts: bits.append(f"I remember {len(facts)} thing(s) about you.")
         hello=f"{part}{', '+name if name else ''}."
-        return " ".join([hello]+bits+["Say 'brief me', give me a messy job, or tap a door."])
+        return " ".join([hello]+bits+[_CAP16[66]])
     except Exception:
         return _greeting_reply_ux2(me,browser_tz,low)
 
@@ -57745,7 +57954,7 @@ def _mem_expiry(f):
     if not isinstance(f, dict): return None
     v = f.get("expires") or f.get("expiry") or f.get("until")
     if not isinstance(v, str) or not v.strip(): return None
-    m = re.match(r"(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?",
+    m = re.match(_CAP16[168],
                  v.strip())
     if not m: return None
     try:
@@ -57846,7 +58055,7 @@ def _memory_text(me):
         lines += [f"• {x.get('field')}: {x.get('was')} → {x.get('now')} "
                   f"({x.get('t','')})" for x in surf["history"][-5:]]
     return "\n".join(lines) if lines else \
-        "nothing yet — teach me: 'my name is …', 'remember that …'"
+        _CAP16[29]
 _memory_count_frontier_prev = _memory_count
 def _memory_count(me):
     # Brief/greeting count = active memory only; expired/temporary
@@ -58085,7 +58294,7 @@ def _memory_text(me, thread_id=None):
         lines += [f"• {x.get('field')}: {x.get('was')} → {x.get('now')} "
                   f"({x.get('t','')})" for x in surf["history"][-5:]]
     return "\n".join(lines) if lines else \
-        "nothing yet — teach me: 'my name is …', 'remember that …'"
+        _CAP16[29]
 def _memory_count(me, thread_id=None):
     # Active in this thread only: another chat's temporary facts and
     # expired facts never inflate "I remember N things".
@@ -59104,7 +59313,7 @@ def _superseded_row(me, field, now=None, thread_id=None):
     row["excluded_reason"] = "contradicted"
     row["superseded"] = True
     row["superseded_at"] = meta.get("superseded_at")
-    row["why"] = "you contradicted it; superseded, not used"
+    row["why"] = _CAP16[43]
     return row
 def supersede_identity(me, field, now=None, thread_id=None):
     """Contradiction supersede: remove field from identity,
@@ -59790,7 +59999,7 @@ def delegate_run(me, runner=None, limit=3, now=None):
                                 approved=row["approved"]):
             outcome, summary, aid = (
                 "waiting_approval",
-                "Authority re-gate at run time; not executed.", "")
+                _CAP16[167], "")
             row["state"] = "waiting_approval"
             row["reason"] = ("explicit_approval"
                              if row["authority_required"] == "delegate"
@@ -60440,7 +60649,7 @@ def delegate_run(me, runner=None, limit=3, now=None):
                                 approved=row["approved"]):
             outcome, summary, aid = (
                 "waiting_approval",
-                "Authority re-gate at run time; not executed.", "")
+                _CAP16[167], "")
             row["state"] = "waiting_approval"
             row["reason"] = ("explicit_approval"
                              if row["authority_required"] == "delegate"
@@ -60820,7 +61029,7 @@ def _fact_row(f, now=None, thread_id=None):
         row["excluded_reason"] = "contradicted"
         row["superseded_at"] = (f.get("superseded_at")
                                 if isinstance(f, dict) else None)
-        row["why"] = "you contradicted it; superseded, not used"
+        row["why"] = _CAP16[43]
     return row
 def _mark_fact_superseded(me, f, stamp):
     """Supersede one stored fact dict in place. Idempotent:
@@ -61869,7 +62078,7 @@ def browser_delegate_plan(text):
     if url:
         steps.append({"action": "navigate", "label": "open site",
                       "url": url})
-    sm = re.search(r"search(?:\s+for)?\s+(.+?)(?:\s+on\s+\S+|$)",
+    sm = re.search(_CAP16[203],
                    low)
     if sm and "search" in low:
         steps.append({"action": "search",
@@ -64893,7 +65102,7 @@ def _eval4_replay_reply(me, prompts=None):
     rep = frontier_eval_replay(me, prompts=prompts)
     failing = [c["id"] for c in rep["cases"]
                if c["verdict"] == "fail"]
-    return ("Replayed pinned evals against the current brain: "
+    return (_CAP16[82]
             + rep["verdict"] + " (" + str(rep["passing"])
             + " passing, " + str(rep["failing"]) + " failing, "
             + str(rep["unreplayed"]) + " not replayed of "
@@ -65253,7 +65462,7 @@ def _mm_observe(sess, payload, now, transcribe_audio=True):
             raise ValueError("audio must be an object")
         source = str(audio.get("source") or "microphone").lower()
         if source not in ("microphone", "audio"):
-            raise ValueError("audio source must be microphone or audio")
+            raise ValueError(_CAP16[201])
         if source not in sess["sources"]:
             raise ValueError("audio source not consented")
         araw = _mm_decode(audio.get("data_b64"), VOICE_MAX, "audio")
@@ -65504,7 +65713,7 @@ def multimodal_action(action, session="", owner_key="",
                 or int(sess2.get("generation") or 0) != generation \
                 or sess2["state"] != "active":
             raise ValueError(
-                "multimodal turn interrupted; reply discarded")
+                _CAP16[166])
         sess = sess2
         if meta:
             sess["last_frame"] = meta
@@ -65825,7 +66034,7 @@ def _eval4_replay_reply(me, prompts=None):
     rep = frontier_eval_replay(me, prompts=prompts)
     failing = [c["id"] for c in rep["cases"]
                if c["verdict"] == "fail"]
-    return ("Replayed pinned evals against the current brain: "
+    return (_CAP16[82]
             + rep["verdict"] + " (" + str(rep["passing"])
             + " passing, " + str(rep["failing"]) + " failing, "
             + str(rep["unreplayed"]) + " not replayed of "
@@ -67000,7 +67209,7 @@ def _mm3_complete(me_snapshot, sess, scope, scope_hash, signed,
                 != generation \
                 or sess2["state"] != "active":
             raise ValueError(
-                "multimodal turn interrupted; reply discarded")
+                _CAP16[166])
         sess = sess2
         reply = clean_reply(result["reply"])
         q_clean = _redact_trace(transcript)[:1000]
@@ -67195,7 +67404,7 @@ def multimodal_action(action, session="", owner_key="",
                      or "microphone").lower()
         if source not in ("microphone", "audio"):
             raise ValueError(
-                "audio source must be microphone or audio")
+                _CAP16[201])
         if source not in sess["sources"]:
             raise ValueError("audio source not consented")
         try:
@@ -68973,7 +69182,7 @@ def memory_controls(me, thread_id=None, query=None, now=None):
             "confidence": 0.95, "confidence_band": "high",
             "scope": "long-term", "temporary": False,
             "expires": None, "since": "",
-            "why": "you contradicted it; superseded, not used",
+            "why": _CAP16[43],
             "paused": False, "derived": False,
             "options": ["restore", "correct", "forget"]})
     if query:
