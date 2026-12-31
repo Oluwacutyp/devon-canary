@@ -17,4 +17,4 @@ def test_pill_only_unseen():
 def test_dedupe_inflight():
     assert "_inflightMsg" in h
 def test_draft_cleared():
-    assert 'devon-draft-typed-' in h and 'localStorage.removeItem("devon-draft-typed-"+_tabId)' in h  # composer9 typed drafts
+    assert 'devon-draft-typed-' in SERVED and 'localStorage.removeItem("devon-draft-typed-"+_tabId)' in SERVED  # real23: served, real13 factoring splits raw  # composer9 typed drafts

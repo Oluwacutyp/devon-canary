@@ -26,7 +26,7 @@ def test_no_pure_black_backgrounds():
     assert "#241243" in APP and "#f5f3ff" in APP
 
 def test_suggest_pills_not_ovals():
-    css = APP.split("light-aurora-v1")[1]
+    css = SERVED.split("light-aurora-v1")[1]  # real23: served, real13 factoring splits raw grid rule
     assert "grid-template-columns:repeat(auto-fit,minmax(140px,1fr))" in css
     assert "border-radius:20px" in css
     assert "max-height:64px" in css

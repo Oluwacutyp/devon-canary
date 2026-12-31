@@ -24,8 +24,11 @@ except Exception:
 
 
 def block():
-    i = SRC.index("forms-gradients-v1")
-    return SRC[i:SRC.index("</style>", i)]
+    # real23: check served shell, not raw app.py — real13 factoring
+    # splits .setgrid/.devgrid rules across _CAP13 constants in raw
+    # source, so raw pins false-failed though served CSS is intact.
+    i = SERVED.index("forms-gradients-v1")
+    return SERVED[i:SERVED.index("</style>", i)]
 
 
 def test_composer_bar_is_composer_only_forms_use_formbar():

@@ -2978,3 +2978,9 @@ values (numeric pins digit-boundary regex); intentional raw
 code-pattern/CSS-cascade pins are allowlisted in
 `tests/test_capability_real22.py`, which guards the class.
 Landed != live (billing_blocked, no card).
+
+Capability-real23: the 4 pre-existing plain-function failures named
+by real22 (ui-forms dev-stats/rowbtns, chatux draft-cleared, light
+suggest-pills) were stale raw-source pins split by real13 factoring;
+served CSS/JS intact. Tests now check served shell; guarded by
+`tests/test_capability_real23.py`. Landed != live (billing_blocked).
