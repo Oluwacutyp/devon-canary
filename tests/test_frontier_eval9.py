@@ -256,13 +256,13 @@ class FrontierEval9(unittest.TestCase):
     def test_health_status_brief_surface(self):
         health = app.eval_suite_status()
         self.assertEqual(health["version"],
-                         "eval-suite-wallclock-v1")
+                         "eval-suite-multislot-v1")
         self.assertTrue(health["wallclock_runner"])
         self.assertFalse(health["live"])
         me = wall_me()
         st = app.frontier_eval_status(me)
         self.assertEqual(st["suite_replay"]["version"],
-                         "eval-suite-wallclock-v1")
+                         "eval-suite-multislot-v1")
         sched = st["suite_replay"]["schedule"]
         self.assertEqual(sched["mode"], "wallclock")
         self.assertFalse(st["live"])

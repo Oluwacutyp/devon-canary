@@ -2831,3 +2831,27 @@ substitution; `app.py` −142 bytes). New
 size-ceiling assert in any capability test, no singleton defaults
 remain, and real13's shell pin matches the actual shell; real19's
 harness set gains real20. Landed != live (billing_blocked, no card).
+
+## Frontier eval10: multiple eval slots per day
+
+The wall-clock scheduled auto-fold can now run at several
+times on each chosen day instead of one. Chat `schedule
+evals daily at 7am and 7pm` or `schedule evals weekdays at
+07:00, 12:30 and 19:00` (or
+`frontier_eval_schedule_configure(..., mode="wallclock",
+times=["07:00", "19:00"], days=[...])`, at most six slots;
+legacy `at="07:00"` still means one slot). Each slot is due
+independently: enabling between slots waits for the next
+one, and slots missed while off, quiet, or snoozed catch up
+exactly once, never as a burst per missed slot. All
+existing vetoes still apply: schedule-off, auto-fold-off,
+quiet-hours, and snoozed refusals burn nothing; force
+bypasses timing only; per-run and daily model budgets still
+cap spend, with an exhausted daily budget folding
+insufficient rather than passing silently. Forged slot
+lists sanitise fail-closed (invalid dropped, sorted and
+deduped, capped; an all-invalid list has no slots and is
+never due); schedule state is dropped on export and never
+restored on import. Status and health surface
+`eval-suite-multislot-v1`, `live: false`. Grading only, not
+live.

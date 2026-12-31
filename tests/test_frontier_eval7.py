@@ -189,7 +189,7 @@ class FrontierEval7(unittest.TestCase):
     def test_health_and_status_surface(self):
         health = app.eval_suite_status()
         self.assertEqual(health["version"],
-                         "eval-suite-wallclock-v1")
+                         "eval-suite-multislot-v1")
         self.assertFalse(health["default_folded"])
         self.assertFalse(health["live"])
         me = me_with()
