@@ -76,8 +76,12 @@ class FrontierMemory(unittest.TestCase):
         r = app.chat("remember temporarily that hotel hint is mango",
                      sid)["reply"]
         self.assertIn("temporary", r)
+        # frontier-memory2: temporary is thread-scoped -- usable in
+        # its originating chat, excluded from other chats (covered
+        # in test_frontier_memory2.py).
         r = app.chat("what do you know about me", sid)["reply"]
-        self.assertIn("[not used: temporary]", r)
+        self.assertIn("this chat only", r)
+        self.assertNotIn("[not used: temporary] hotel hint", r)
 
 if __name__ == "__main__":
     unittest.main()

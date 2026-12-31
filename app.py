@@ -2020,9 +2020,8 @@ def _brain_failure_reason(e):
 
 def groq_chat(me, msg, max_tokens=800, isolated=False, deadline=None):
     gw = brain_gateway()
-    facts = [] if isolated else [_fact_text(f)
-                                 for f in _fact_list(me)
-                                 if _fact_active(f)][:20]
+    facts = [] if isolated else [r["prompt"] for r in
+                                 memory_context(me)["facts"]]
     ident = {k: v for k, v in (me.get("identity") or {}).items()
              if not _secret_shaped(str(v))}
     tasks = [t["text"] for t in me.get("tasks", []) if not t.get("done")][:10]
@@ -30941,6 +30940,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         me = me0  # snapshot home discarded after this; base is the pristine copy
     thread = _active_chat(me, str(chat_id or ""))
     me["chat"] = list(thread.get("messages") or [])[-100:]
+    me["_thread_id"] = thread["id"]  # transient, popped pre-save
     me["scope_id"] = _scope_id_of(scope)
     if tz:
         try:
@@ -30949,7 +30949,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
         except Exception: pass
     reply, tool = None, "brain"
     browser_card = None
-    def facts_text(): return _memory_text(me)
+    def facts_text(): return _memory_text(me, thread["id"])
     if _secret_shaped(msg) or re.match(
             r"(?i)(?:please\s+)?(?:remember|note)(?:\s+that)?\s+.*"
             r"\b(?:password|passwd|secret|token|api[_-]?key|"
@@ -31438,7 +31438,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 hits.append(f"your {r['field']} is {r['value']} — you "
                             f"taught me" + (f" on {r['since']}" if r["since"] else ""))
         if q:
-            hits += _why_used_text(me, q)
+            hits += _why_used_text(me, q, thread["id"])
         for x in surf["history"]:
             if q in str(x.get("was","")).lower() or field_q == x.get("field"):
                 hits.append(f"{x.get('field')} changed {x.get('was')} → "
@@ -31463,7 +31463,9 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                 if m else msg).strip().rstrip(".")
         _dir = parse_memory_directive(fact)
         fact = _dir["text"] or fact
-        known = next((r for r in map(_fact_row, _fact_list(me))
+        known = next((r for r in map(
+                      lambda f: _fact_row(f, thread_id=thread["id"]),
+                      _fact_list(me))
                       if r["text"].lower() == fact.lower()
                       and r.get("active")), None)
         if known:
@@ -31475,11 +31477,14 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
                     "confidence": 0.95,
                     "why": "you asked me to remember it"}
             if _dir["expires"]: _row["expires"] = _dir["expires"]
-            if _dir["temporary"]: _row["temporary"] = True
+            if _dir["temporary"]:
+                _row["temporary"] = True
+                _row["thread_id"] = thread["id"]
             me["facts"] = (_fact_list(me) + [_row])[-100:]
             reply = f"Locked in. I now remember: {fact}" + (
                 f" (expires {_dir['expires']})" if _dir["expires"] else
-                " (temporary — excluded from long-term memory)"
+                " (temporary — this chat only; excluded from "
+                "other chats and long-term memory)"
                 if _dir["temporary"] else "")
         tool = "memory.write"
     elif re.search(r"what do you (remember|know) about me|show (?:me )?"
@@ -32085,7 +32090,7 @@ def _chat_locked(msg, low, scope, is_owner, idem="", owner_key="", chat_id="", t
     if job and len(opts)<2:
         opts=_clean_suggestions(opts+_clean_suggestions(
             (job.get("plan_json") or {}).get("next_actions",[])))
-    me.pop("_tz_hint", None)
+    me.pop("_tz_hint", None); me.pop("_thread_id", None)
     with _home_lock:
         home = load_home(); scopes = home.setdefault("scopes", {})
         cur = scopes.get(scope)
@@ -33445,7 +33450,7 @@ def _state_of(me, scope, is_owner, username=None, chat_id="",
             "session":_signed_session(scope),
             "identity":me.get("identity",{}),
             "facts":[_fact_text(f) for f in _fact_list(me)],
-            "memory":_memory_surface(me),"notes":me["notes"][_nstart:_nend],"notes_offset":_nstart,"notes_before":_nend,
+            "memory":_memory_surface(me, thread["id"]),"notes":me["notes"][_nstart:_nend],"notes_offset":_nstart,"notes_before":_nend,
             "tasks":me["tasks"][_tstart:_tend],"tasks_offset":_tstart,"tasks_before":_tend,"reminders":me["reminders"][_rstart:_rend],"reminders_offset":_rstart,"reminders_before":_rend,
             "journal":me["journal"][-20:],
             "counts":{"tasks":len(me.get("tasks",[])),"open_tasks":sum(1 for t in me.get("tasks",[]) if isinstance(t,dict) and not t.get("done")),"facts":len(_fact_list(me)),"activity":len(_feed),"files":len(me.get("files",[])),"connectors":len(me.get("connectors",{})),"reminders":len(me.get("reminders",[])),"schedules":len(me.get("schedules",[])),"goals":len(me.get("goals",[])),"events":len(me.get("events",[])),"jobs":len(me.get("jobs",[])),"artifacts":len(me.get("artifacts",[])),"notes":len(me.get("notes",[])),"chats":len(_ensure_chats(me))},
@@ -56554,6 +56559,246 @@ def _why_used_text(me, query):
                      else "") + f"; source: {r['source']}, confidence "
                     f"{r['confidence']:.2f})")
     return hits
+
+
+# frontier-memory2: confidence consumer + thread-scoped temporary
+# memory. Broken before (Merlin frontier2 conditional): confidence was
+# displayed but nothing consumed it -- brain injection took the first
+# 20 active facts in storage order, low-confidence inferred/legacy
+# facts were injected and counted exactly like taught ones with no
+# hedging instruction; and temporary facts were excluded everywhere,
+# even in the chat where the user said "for this chat only", with no
+# thread scope stored to tell chats apart. Fixed generically (any
+# fact, no lexicon): confidence bands drive ranking, prompt wording,
+# recall order, why-used policy, and the brief summary; temporary
+# facts carry thread_id and are active only in that thread (legacy
+# temporary facts with no thread stay inactive everywhere, honestly).
+def _confidence_band(c):
+    try:
+        c = float(c)
+    except Exception:
+        c = 0.5
+    return "high" if c >= 0.85 else "medium" if c >= 0.65 else "low"
+def _confidence_policy(c):
+    return {"high": "use",
+            "medium": "use_with_hedge",
+            "low": "verify_before_relying"}[_confidence_band(c)]
+def _fact_thread_id(f):
+    if isinstance(f, dict):
+        v = f.get("thread_id") or f.get("chat_id") or f.get("thread")
+        if isinstance(v, str) and v.strip():
+            return v.strip()[:128]
+    return ""
+def _mem_thread(me, thread_id=None):
+    if isinstance(thread_id, str) and thread_id.strip():
+        return thread_id.strip()[:128]
+    if isinstance(me, dict):
+        v = me.get("_thread_id")
+        if isinstance(v, str) and v.strip():
+            return v.strip()[:128]
+    return ""
+def _fact_active(f, now=None, thread_id=None):
+    if not _fact_text(f).strip(): return False
+    exp = _mem_expiry(f)
+    if exp is not None and exp < _mem_now(now): return False
+    if _fact_temporary(f):
+        # Thread-scoped: usable only in its originating chat.
+        return bool(thread_id) and _fact_thread_id(f) == str(thread_id)
+    return True
+_fact_row_mem2_prev = _fact_row
+def _fact_row(f, now=None, thread_id=None):
+    row = dict(_fact_row_mem2_prev(f, now))
+    tid = _fact_thread_id(f)
+    row["thread_id"] = tid or None
+    row["scope"] = "thread" if row.get("temporary") else "long-term"
+    row["confidence_band"] = _confidence_band(row.get("confidence"))
+    row["use_policy"] = _confidence_policy(row.get("confidence"))
+    row["active"] = _fact_active(f, now, thread_id)
+    row["excluded_reason"] = (None if row["active"] else
+                              "expired" if row.get("expired") else
+                              "temporary" if row.get("temporary") else
+                              "empty")
+    return row
+def memory_provenance(me, query=None, now=None, thread_id=None):
+    """Structured provenance for evals/UI. Pure read. Temporary
+    facts are active only when thread_id is their originating chat;
+    confidence bands/policies are included for consumers."""
+    if not isinstance(me, dict): me = {}
+    tid = _mem_thread(me, thread_id)
+    rows = [_fact_row(f, now, tid) for f in _fact_list(me)[:10000]
+            if _fact_text(f).strip()]
+    if query:
+        q = str(query).strip().lower()
+        rows = [r for r in rows if q in r["text"].lower()]
+    active = [r for r in rows if r["active"]]
+    bands = {b: sum(1 for r in active if r["confidence_band"] == b)
+             for b in ("high", "medium", "low")}
+    return {"active": active,
+            "inactive": [r for r in rows if not r["active"]],
+            "thread_id": tid or None,
+            "confidence_bands": bands,
+            "low_confidence": [r["text"] for r in active
+                               if r["confidence_band"] == "low"],
+            "thread_scoped": [r["text"] for r in active
+                              if r["scope"] == "thread"],
+            "counts": {"active": len(active),
+                       "inactive": len(rows) - len(active)}}
+def memory_context(me, thread_id=None, limit=20, now=None):
+    """The confidence consumer: ranked, policy-annotated memory for
+    brain injection / recall. High confidence first (then most
+    recent), thread-scoped facts only in their thread, low
+    confidence explicitly marked verify-before-relying so the brain
+    never states inferred/legacy facts as certain. Pure read."""
+    if not isinstance(me, dict): me = {}
+    tid = _mem_thread(me, thread_id)
+    rows = memory_provenance(me, now=now, thread_id=tid)["active"]
+    rows.sort(key=lambda r: (-float(r.get("confidence") or 0),
+                             r["text"].lower()))
+    try:
+        limit = max(0, min(100, int(limit)))
+    except Exception:
+        limit = 20
+    out = []
+    for r in rows[:limit]:
+        band = r["confidence_band"]
+        note = ""
+        if r["scope"] == "thread":
+            note += " (this chat only)"
+        if band == "medium":
+            note += (f" (confidence {r['confidence']:.2f}, "
+                     f"source {r['source']} — hedge if relying on it)")
+        elif band == "low":
+            note += (f" (low confidence {r['confidence']:.2f}, "
+                     f"source {r['source']} — verify before relying; "
+                     f"do not state as certain)")
+        out.append({**r, "prompt": r["text"] + note})
+    return {"thread_id": tid or None, "facts": out,
+            "confidence_bands": {b: sum(1 for r in out
+                                        if r["confidence_band"] == b)
+                                 for b in ("high", "medium", "low")},
+            "low_confidence": [r["text"] for r in out
+                               if r["confidence_band"] == "low"],
+            "thread_scoped": [r["text"] for r in out
+                              if r["scope"] == "thread"]}
+def _memory_surface(me, thread_id=None):
+    surf = _memory_surface_frontier_prev(me)
+    prov = memory_provenance(me, thread_id=thread_id)
+    # Recall order consumes confidence: most trusted first.
+    surf["facts"] = sorted(
+        prov["active"],
+        key=lambda r: (-float(r.get("confidence") or 0),
+                       r["text"].lower()))
+    surf["inactive_facts"] = prov["inactive"]
+    surf["confidence_bands"] = prov["confidence_bands"]
+    surf["low_confidence"] = prov["low_confidence"]
+    surf["thread_scoped"] = prov["thread_scoped"]
+    surf["thread_id"] = prov["thread_id"]
+    for r in surf.get("identity", []):
+        r.setdefault("confidence", 0.95)
+        r.setdefault("confidence_band", "high")
+        r.setdefault("use_policy", "use")
+        r.setdefault("scope", "long-term")
+        r.setdefault("why", "you taught me")
+        r.setdefault("active", True)
+    return surf
+def _memory_text(me, thread_id=None):
+    surf = _memory_surface(me, thread_id); lines = []
+    _set = me.get("settings") if isinstance(me, dict) else None
+    _style = _set.get("style") if isinstance(_set, dict) else None
+    if _style in ("concise", "detailed"):
+        lines.append(f"• reply style: {_style} — " +
+                     ("short, direct answers" if _style == "concise"
+                      else "thorough answers with detail"))
+    for r in surf["identity"]:
+        lines.append(f"• {r['field']}: {r['value']} "
+                     f"(source: {r['source']}, confidence "
+                     f"{r['confidence']:.2f}" +
+                     (f", since {r['since']}" if r["since"] else "") +
+                     f"; why: {r['why']})")
+    for r in surf["facts"]:
+        lines.append(f"• {r['text']} (source: {r['source']}, "
+                     f"confidence {r['confidence']:.2f} "
+                     f"[{r['confidence_band']}]" +
+                     (", this chat only" if r["scope"] == "thread"
+                      else "") +
+                     (f", since {r['since']}" if r["since"] else
+                      ", taught before provenance stamps") +
+                     (f", expires {r['expires']}" if r["expires"]
+                      else "") +
+                     ("; low confidence — I'll verify before "
+                      "relying on it" if r["confidence_band"] == "low"
+                      else "") + f"; why: {r['why']})")
+    for r in surf.get("inactive_facts", []):
+        lines.append(f"• [not used: {r['excluded_reason']}] {r['text']}"
+                     + (f" (expired {r['expires']})" if r["expired"]
+                        else " (other chat only)"
+                        if r["excluded_reason"] == "temporary"
+                        and r.get("thread_id") else ""))
+    if surf["history"]:
+        lines.append("Changed:")
+        lines += [f"• {x.get('field')}: {x.get('was')} → {x.get('now')} "
+                  f"({x.get('t','')})" for x in surf["history"][-5:]]
+    return "\n".join(lines) if lines else \
+        "nothing yet — teach me: 'my name is …', 'remember that …'"
+def _memory_count(me, thread_id=None):
+    # Active in this thread only: another chat's temporary facts and
+    # expired facts never inflate "I remember N things".
+    if not isinstance(me, dict): return 0
+    tid = _mem_thread(me, thread_id)
+    active = sum(1 for f in _fact_list(me)[:10000]
+                 if _fact_active(f, thread_id=tid))
+    ident = me.get("identity") if isinstance(me.get("identity"), dict) \
+        else {}
+    try:
+        derived = _facts17(me)
+    except Exception:
+        derived = {}
+    extra = sum(1 for k, v in ident.items()
+                if v and derived.get(k) != v)
+    return active + extra
+def _why_used_text(me, query, thread_id=None):
+    prov = memory_provenance(me, query, thread_id=thread_id)
+    hits = []
+    for r in prov["active"]:
+        hits.append(f"'{r['text']}' — I use it because {r['why']} "
+                    f"(source: {r['source']}, confidence "
+                    f"{r['confidence']:.2f} [{r['confidence_band']}, "
+                    f"policy: {r['use_policy']}]" +
+                    (", this chat only" if r["scope"] == "thread"
+                     else "") +
+                    (f", since {r['since']}" if r["since"] else "") +
+                    (f", expires {r['expires']}" if r["expires"]
+                     else "") + ")")
+    for r in prov["inactive"]:
+        hits.append(f"'{r['text']}' — I do NOT use it "
+                    f"({r['excluded_reason']}" +
+                    (f", expired {r['expires']}" if r["expired"]
+                     else ", scoped to another chat"
+                     if r["excluded_reason"] == "temporary"
+                     and r.get("thread_id") else "") +
+                    f"; source: {r['source']}, confidence "
+                    f"{r['confidence']:.2f})")
+    return hits
+_frontier_brief_mem2_prev = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_mem2_prev(me, browser_tz, now)
+    ctx = memory_context(me, now=now)
+    b["memory_confidence"] = ctx["confidence_bands"]
+    b["memory_low_confidence"] = ctx["low_confidence"][:5]
+    b["memory_thread_scoped"] = ctx["thread_scoped"][:5]
+    return b
+_brief_reply_mem2_prev = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_mem2_prev(me, browser_tz)
+    ctx = memory_context(me)
+    low = ctx["low_confidence"]
+    if low:
+        line = (f"• {len(low)} low-confidence memor"
+                f"{'y' if len(low) == 1 else 'ies'} I'll verify "
+                f"before relying on: " + "; ".join(low[:3]))
+        out = out.replace("\nNext:", "\n" + line + "\nNext:", 1) \
+            if "\nNext:" in out else out + "\n" + line
+    return out
 
 if __name__ == "__main__":
     port = _port(os.environ.get("PORT", "8080"))

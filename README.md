@@ -1374,3 +1374,8 @@ Every remembered fact now carries source, confidence (taught 0.95, inferred 0.6,
 ## Capability-real2 — avatar/glassfx early blocks on shape_guard
 
 Avatar `_clean_text` and glassfx `_label_ok` now run the shared `shape_guard.classify` early block: public-code shapes keep verbatim, labelled private/secret/assignment shapes redact/refuse, everything else runs existing guards unchanged. Labelled-private generalized to any kind (kind/admin lexicons deleted; digit-bearing value >=4 so prose stays prose). Landed != live; billing_blocked, no card.
+
+
+## frontier-memory2 — confidence consumer + thread-scoped temporary memory
+
+Confidence now has consumers, not just display: `memory_context(me, thread_id)` ranks active facts high→medium→low for brain injection and recall, annotates medium facts hedge-if-relying and low facts verify-before-relying / do-not-state-as-certain, why-used answers name the band and policy, and the brief reports low-confidence memories. Temporary facts store their originating `thread_id` and are active only in that chat (recall, why-used, count, brain, state surface); other chats see them as `[not used: temporary] (other chat only)`, and legacy temporary facts with no thread stay inactive everywhere.
