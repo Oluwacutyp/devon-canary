@@ -1,4 +1,4 @@
-"""merlin-challenge39: _CORE43/_MULTI44 deleted; honesty-v43.
+"""merlin-challenge39: _CORE43/_MULTI44 deleted; honesty-v44.
 
 Generic fix: participle + beside (situated/located/resting
 beside) is a connector in multi_anchor_zones; both segments
@@ -12,7 +12,7 @@ import honesty
 
 class Coverage39(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v43")
+        self.assertEqual(honesty.VERSION, "honesty-v44")
 
     def test_airport_code_exact_anchor(self):
         anchors = {"ush": "America/Argentina/Ushuaia",

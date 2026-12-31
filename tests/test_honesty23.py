@@ -1,4 +1,4 @@
-"""merlin-challenge23: _CORE59/_MULTI60 deleted; honesty-v43.
+"""merlin-challenge23: _CORE59/_MULTI60 deleted; honesty-v44.
 
 Generic fixes (first parity 234/243 -> 243/243, no entries
 re-added): mouth/peninsula/bank/hills/gorge are descriptive
@@ -32,7 +32,7 @@ class Boundaries23(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v43")
+        self.assertEqual(honesty.VERSION, "honesty-v44")
 
     def test_mouth_gorge_pair(self):
         self.assertEqual(

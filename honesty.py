@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-VERSION = "honesty-v43"  # merlin-challenge46: _CORE36/_MULTI37 deleted  # merlin-challenge45: _CORE37/_MULTI38 deleted  # merlin-challenge44: _CORE38/_MULTI39 deleted  # merlin-challenge43: _CORE39/_MULTI40 deleted  # merlin-challenge42: _CORE40/_MULTI41 deleted  # merlin-challenge41: _CORE41/_MULTI42 deleted  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
+VERSION = "honesty-v44"  # merlin-challenge47: _CORE35/_MULTI36 deleted  # merlin-challenge46: _CORE36/_MULTI37 deleted  # merlin-challenge45: _CORE37/_MULTI38 deleted  # merlin-challenge44: _CORE38/_MULTI39 deleted  # merlin-challenge43: _CORE39/_MULTI40 deleted  # merlin-challenge42: _CORE40/_MULTI41 deleted  # merlin-challenge41: _CORE41/_MULTI42 deleted  # merlin-challenge40: _CORE42/_MULTI43 deleted  # merlin-challenge39: _CORE43/_MULTI44 deleted  # merlin-challenge38: _CORE44/_MULTI45 deleted  # merlin-challenge37: _CORE45/_MULTI46 deleted  # merlin-challenge36: _CORE46/_MULTI47 deleted  # merlin-challenge35: _CORE47/_MULTI48 deleted  # merlin-challenge34: _CORE48/_MULTI49 deleted  # merlin-challenge33: _CORE49/_MULTI50 deleted  # merlin-challenge32: _CORE50/_MULTI51 deleted  # merlin-challenge31: _CORE51/_MULTI52 deleted  # merlin-challenge30: _CORE52/_MULTI53 deleted  # merlin-challenge29: _CORE53/_MULTI54 deleted  # merlin-challenge28: _CORE54/_MULTI55 deleted  # merlin-challenge27: _CORE55/_MULTI56 deleted  # merlin-challenge26: _CORE56/_MULTI57 deleted  # merlin-challenge25: _CORE57/_MULTI58 deleted  # merlin-challenge24: _CORE58/_MULTI59 deleted  # merlin-challenge23: mouth/peninsula/bank/hills/gorge boundaries, _CORE59/_MULTI60 deleted  # merlin-challenge22: _CORE60/_MULTI61 covered as-is, 221/221 parity  # merlin-challenge21: upland/floodplain boundaries + city/town descriptor scenery, _CORE61/_MULTI62 deleted, 243/243 parity  # merlin-challenge20: foothills boundary, _CORE62/_MULTI63 deleted, 213/213 parity  # merlin-challenge19: harbour/taiga/steppe/lagoon/archipelago/island boundaries, _CORE63/_MULTI64 deleted, 241/241 parity  # merlin-challenge18: reef/strait/plateau/estuary/bend boundaries, _CORE64/_MULTI65 deleted, 219/219 parity  # merlin-challenge17: _CORE65/_MULTI66 covered as-is, 225/225 parity
 # Zone aliases that are the same clock; canonical name for display.
 ALIASES = {"Asia/Istanbul": "Europe/Istanbul",
            "Asia/Calcutta": "Asia/Kolkata",
@@ -355,6 +355,11 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
     # the participle shape covers those endings too. Both
     # segments must still resolve, so eating a place word
     # ending in -t/-d/-n can only fall through.
+    # merlin-challenge47: participle + from/to ('differentiated
+    # from', 'coupled to'), '<word> from' ('apart from',
+    # 'aside from') and plain 'besides' are generic connectors;
+    # both segments must still resolve, whole-phrase exact
+    # places never split, unresolved segments fall through.
     # merlin-challenge42: idiom-shaped connectors are generic
     # shapes, not entries -- 'in <noun> with/to' ('in tandem
     # with', 'in relation to'), 'relative to', and
@@ -370,10 +375,11 @@ def multi_anchor_zones(place, anchors, ambig, qualified, home_q,
             r"\b(?:in [a-z]+ (?:with|to)|relative to)\b",
             r"\b(?:[a-z]+ (?:by|to|in|and) [a-z]+ with)\b",
             r"\b(?:[a-z]+(?:ed|ing|en)(?: (?:up|together))? "
-            r"(?:beside|alongside|by|with|against)|"
+            r"(?:beside|alongside|by|with|against|from|to)|"
             r"in addition to|paired with|compared with|"
             r"together with|next to|and also|alongside|versus|"
-            r"against|plus|beside|and)\b",
+            r"against|plus|beside|besides|and)\b",
+            r"\b(?:[a-z]+ from)\b",
             # merlin-challenge43: irregular participle pass last,
             # so plain connectors win first ('atikokan alongside'
             # is a place + connector, not a participle).
