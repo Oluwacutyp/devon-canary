@@ -57228,7 +57228,9 @@ class H(BaseHTTPRequestHandler):
                     d.get("action", ""),
                     self._sess(d.get("session", "")),
                     self.headers.get("x-devon-owner-key", ""),
-                    d.get("id", "") or d.get("ref", "")))
+                    d.get("id", "") or d.get("ref", ""),
+                    token=d.get("token", "") or
+                    d.get("confirm_token", "")))
             elif path == "/api/proactive":
                 self._json(200, proactive_action(
                     d.get("action", ""),
@@ -70962,7 +70964,8 @@ _BROWSER_CHECKPOINT_JS = r"""
 (function(){
 var labels={approve:"✓ Approve",reject:"✕ Reject",
  unapprove:"↩ Undo approval",cancel:"Cancel",
- handoff_done:"✓ Handoff done — verify"};
+ handoff_done:"✓ Handoff done — verify",
+ confirm:"✓ Confirm — do it"};
 function cpHtml(cp){
  if(!cp||!cp.options||!cp.options.length)return "";
  var age=(cp.age_hours!=null)?" · waiting "+esc(String(cp.age_hours))+"h"+(cp.stale?" (stale)":""):"";
@@ -70970,6 +70973,7 @@ function cpHtml(cp){
   return '<button class="mini" type="button" data-bcp-action="'+esc(o)+'" data-bcp-id="'+esc(cp.id)+'">'+esc(labels[o]||o)+'</button>'}).join("");
  var what=cp.options.map(function(o){
   var t=o==="handoff_done"?cp.what_if_handoff_done:
+   o==="confirm"?cp.what_if_confirm:
    o==="approve"?cp.what_if_approve:
    o==="reject"?cp.what_if_reject:cp.what_if_cancel;
   return t?esc(labels[o]||o)+": "+esc(t):""}).filter(Boolean).join(" ");
@@ -70980,13 +70984,14 @@ function cpHtml(cp){
   +(what?'<p class="muted">'+what+'</p>':"")
   +'<div class="rowbtns">'+btns+'</div>'
   +'<p class="muted">Exact id only, one decision at a time. Take over drives this same delegate session — not your own tab.</p></div>'}
-function wireCp(root){
+function wireCp(root,cardToken){
  if(!root)return;
  root.querySelectorAll("[data-bcp-action]").forEach(function(b){
   if(b.dataset.bcpWired)return;b.dataset.bcpWired="1";
   b.onclick=async function(){b.disabled=true;
-   try{var out=await apiPost("/api/authority",
-     {action:b.dataset.bcpAction,id:b.dataset.bcpId});
+   try{var tok=cardToken||(typeof browserConfirmToken!=="undefined"?browserConfirmToken:"");
+    var out=await apiPost("/api/authority",
+     {action:b.dataset.bcpAction,id:b.dataset.bcpId,token:tok});
     if(out&&!out._genStale&&typeof render==="function")render(out);
     toast("Checkpoint "+b.dataset.bcpAction.replace("_"," ")+" done");
     if(typeof browserCall==="function")
@@ -71001,7 +71006,7 @@ if(typeof browserCardHtml==="function"){
   return cp?html+cpHtml(cp):html}}
 if(typeof wireBrowserCard==="function"){
  var prevWire=wireBrowserCard;
- wireBrowserCard=function(row,card){prevWire(row,card);wireCp(row)}}
+ wireBrowserCard=function(row,card){prevWire(row,card);wireCp(row,card&&card.confirm_token)}}
 function renderCp(d){
  var anchor=document.getElementById("browser-credential");
  if(!anchor)return;
@@ -71037,3 +71042,532 @@ def _html_bundle():
         etag = '"' + hashlib.sha256(raw).hexdigest()[:16] + '"'
         globals()["HTML"] = page
     return page, gz, etag
+
+
+# frontier-browser7: fold the needs_confirm gate into the one
+# checkpoint list. Broken before (browser6 residual, reproduced):
+# a consequential browser step paused at the confirm gate
+# (fetch card_pending / CDP sess.pending, 5-minute token) was
+# invisible to authority_checkpoints() and
+# browser_checkpoint_descriptors() -- count 0, brief next None --
+# while the card/page had their own separate Confirm button.
+# The most time-sensitive owner decision (it expires in
+# minutes) was the one the checkpoint surface hid, and
+# authority_decide("confirm") was unknown_action.
+# Fixed generically (any site/step, no lexicon):
+# - A valid pending gate is a kind=browser_confirm checkpoint
+#   in BOTH lists (authority + browser slice), first/next
+#   because it expires soonest, with why/host/expiry/options
+#   confirm|cancel. Its id is a hash of the gate token; the
+#   token itself never enters a descriptor, state, brief or
+#   chat text. Forged shapes earn nothing: short/non-string
+#   token, non-numeric/bool expiry, or an expiry far beyond
+#   the 300s gate lifetime (persisted-state forgery) are
+#   invalid; an expired gate shows cancel-only.
+# - Decide rides the same owner door (POST /api/authority
+#   confirm|cancel, exact id only, no bulk) WITHOUT bypassing
+#   the token: confirm must present the gate token the card/
+#   page already holds (hmac compared, wrong/missing executes
+#   nothing and keeps the gate). Chat "confirm checkpoint
+#   <id>" therefore refuses named -- typed chat confirm keeps
+#   its existing explicit-owner door, checkpoint chat never
+#   mints/supplies a token server-side. Cancel is exact-id
+#   and clears the gate, nothing submitted.
+# - Confirm executes through the owning engine only (fetch
+#   card_pending / CDP session pending, incl. plan_rest), so
+#   single-use/expiry/receipt semantics stay the engine's.
+# - Brief/brief-reply/state/status/chat/health and the
+#   browser card/page checkpoint panel (Confirm button sends
+#   the card/page-held token to /api/authority) surface the
+#   same descriptor. Landed != live.
+def _confirm_pending_valid(pend, now_ts=None):
+    if not isinstance(pend, dict):
+        return None
+    token = pend.get("token")
+    label = pend.get("label")
+    exp = pend.get("exp")
+    if not isinstance(token, str) or not 8 <= len(token) <= 128:
+        return None
+    if not isinstance(label, str) or not label.strip():
+        return None
+    if not isinstance(exp, (int, float)) \
+            or isinstance(exp, bool) or exp != exp \
+            or abs(exp) == float("inf"):
+        return None
+    at = time.time() if now_ts is None else now_ts
+    if exp > at + 600:
+        return None  # gate lifetime is 300s; far-future = forged
+    return {"token": token, "label": label.strip()[:160],
+            "exp": float(exp),
+            "url": pend.get("url") if isinstance(
+                pend.get("url"), str) else "",
+            "action": pend.get("action") if isinstance(
+                pend.get("action"), str) else "",
+            "kind": pend.get("kind") if isinstance(
+                pend.get("kind"), str) else ""}
+def _confirm_id(engine, token):
+    return "confirm-" + hashlib.sha256(
+        ("browser-confirm:" + engine + ":" + token).encode()
+    ).hexdigest()[:12]
+def _confirm_descriptor(me, engine, pend, host="", now_ts=None):
+    at = time.time() if now_ts is None else now_ts
+    expired = pend["exp"] <= at
+    label = pend["label"]
+    if _secret_shaped(label):
+        label = "[redacted consequential step]"
+    if not host and pend.get("url"):
+        try:
+            host = urllib.parse.urlsplit(pend["url"]).netloc
+        except Exception:
+            host = ""
+    if _secret_shaped(host):
+        host = ""
+    cid = _confirm_id(engine, pend["token"])
+    return {
+        "id": cid, "kind": "browser_confirm",
+        "text": label, "confirm_label": label,
+        "state": "expired" if expired else "waiting_confirm",
+        "waiting_confirm": not expired,
+        "engine": engine, "host": host,
+        "authority_required": "delegate",
+        "ceiling": authority_ceiling(me),
+        "why": ("Consequential browser step paused at the "
+                "confirm gate"
+                + (" for " + host if host else "")
+                + ": nothing was submitted. The gate token "
+                  "expires in minutes, so this decision "
+                  "comes first."
+                if not expired else
+                "This confirm gate expired; the step was "
+                "never submitted. Ask again to re-arm it."),
+        "instructions": (
+            "Tap Confirm on the browser card/page checkpoint "
+            "(it presents the gate token it already holds), "
+            "or Cancel. Chat cannot confirm a checkpoint by "
+            "id alone -- the token is never in chat/state."),
+        "what_if_confirm": (
+            "Presents the gate token to the owning browser "
+            "engine and runs exactly this paused step once; "
+            "the token is single-use and expiry still "
+            "applies."),
+        "what_if_cancel": (
+            "Clears the gate; nothing is submitted. You can "
+            "ask for the step again later."),
+        "options": ["cancel"] if expired
+                   else ["confirm", "cancel"],
+        "expires_in_seconds": max(0, int(pend["exp"] - at)),
+        "approval_expired": expired,
+        "expired": expired, "stale": False,
+        "age_hours": None, "reversible": not expired,
+        "token_required": True, "token_in_descriptor": False,
+        "decide_door": "/api/authority",
+        "exact_id_only": True, "bulk": False,
+        "browser": True, "surface": "browser",
+        "live": False}
+def _confirm_sources(me, scope=None, now_ts=None):
+    """[(engine, pend, host, sess_scope)] valid gates for me."""
+    out = []
+    if not isinstance(me, dict):
+        return out
+    prof = me.get("browser") if isinstance(
+        me.get("browser"), dict) else {}
+    pend = _confirm_pending_valid(prof.get("card_pending"),
+                                  now_ts)
+    if pend:
+        out.append(("fetch", pend, "", scope or ""))
+    sid = str(me.get("scope_id") or "")
+    candidates = []
+    if scope:
+        candidates.append(scope)
+    try:
+        candidates.append(_browser_delegate_scope(me))
+    except Exception:
+        pass
+    for sc, sess in list(_BROWSER_SESSIONS.items()):
+        if sc in candidates:
+            pass
+        elif sid and _scope_id_of(sc) == sid:
+            pass
+        else:
+            continue
+        pend = _confirm_pending_valid(
+            getattr(sess, "pending", None), now_ts)
+        if not pend:
+            continue
+        host = ""
+        try:
+            tab = sess.tabs[sess.active] \
+                if getattr(sess, "tabs", None) else {}
+            host = urllib.parse.urlsplit(
+                str(tab.get("url") or "")).netloc
+        except Exception:
+            host = ""
+        out.append(("cdp", pend, host, sc))
+    return out
+def browser_confirm_checkpoints(me, scope=None, now_ts=None):
+    return [_confirm_descriptor(me, engine, pend, host, now_ts)
+            for engine, pend, host, _sc
+            in _confirm_sources(me, scope, now_ts)]
+_authority_checkpoints_prev_fb7 = authority_checkpoints
+def authority_checkpoints(me, now=None):
+    cps = _authority_checkpoints_prev_fb7(me, now=now)
+    now_ts = None
+    if isinstance(now, datetime.datetime):
+        now_ts = now.replace(
+            tzinfo=datetime.timezone.utc).timestamp() \
+            if now.tzinfo is None else now.timestamp()
+    confirms = browser_confirm_checkpoints(me, now_ts=now_ts)
+    if not confirms:
+        cps = dict(cps)
+        cps["waiting_confirm"] = 0
+        return cps
+    waiting = [c for c in confirms if c["waiting_confirm"]]
+    rows = confirms + list(cps.get("rows") or [])
+    out = dict(cps)
+    out["rows"] = rows[:20]
+    out["waiting_confirm"] = len(waiting)
+    out["waiting"] = int(cps.get("waiting") or 0) + len(waiting)
+    out["count"] = out["waiting"]
+    out["expired"] = int(cps.get("expired") or 0) + \
+        (len(confirms) - len(waiting))
+    out["next"] = waiting[0] if waiting else cps.get("next")
+    return out
+_browser_checkpoint_descriptors_prev_fb7 = \
+    browser_checkpoint_descriptors
+def browser_checkpoint_descriptors(me, now=None, scope=None):
+    cps = _browser_checkpoint_descriptors_prev_fb7(me, now=now)
+    now_ts = None
+    if isinstance(now, datetime.datetime):
+        now_ts = now.replace(
+            tzinfo=datetime.timezone.utc).timestamp() \
+            if now.tzinfo is None else now.timestamp()
+    confirms = browser_confirm_checkpoints(
+        me, scope=scope, now_ts=now_ts)
+    out = dict(cps)
+    out["waiting_confirm"] = sum(
+        1 for c in confirms if c["waiting_confirm"])
+    out["confirm_folded"] = True
+    out["confirm_options"] = ["confirm", "cancel"]
+    out["token_required"] = True
+    if confirms:
+        waiting = [c for c in confirms if c["waiting_confirm"]]
+        out["rows"] = (confirms
+                       + list(cps.get("rows") or []))[:20]
+        out["waiting"] = int(cps.get("waiting") or 0) \
+            + len(waiting)
+        out["count"] = out["waiting"]
+        out["expired"] = int(cps.get("expired") or 0) \
+            + (len(confirms) - len(waiting))
+        out["next"] = waiting[0] if waiting else cps.get("next")
+    return out
+_browser_checkpoint_status_prev_fb7 = browser_checkpoint_status
+def browser_checkpoint_status():
+    st = _browser_checkpoint_status_prev_fb7()
+    st["includes_needs_confirm"] = True
+    st["confirm_options"] = ["confirm", "cancel"]
+    st["confirm_token_required"] = True
+    st["confirm_token_in_descriptor"] = False
+    return st
+_authority_checkpoint_status_prev_fb7 = \
+    authority_checkpoint_status
+def authority_checkpoint_status():
+    st = _authority_checkpoint_status_prev_fb7()
+    st["includes_browser_confirm"] = True
+    st["confirm_options"] = ["confirm", "cancel"]
+    st["confirm_token_required"] = True
+    return st
+def _confirm_find(me, ref, scope=None):
+    rid = str(ref or "").strip()
+    for engine, pend, host, sc in _confirm_sources(me, scope):
+        if _confirm_id(engine, pend["token"]) == rid:
+            return engine, pend, host, sc
+    return None
+def _confirm_decide(me, ref, action, token="", scope=""):
+    rid = str(ref or "").strip()
+    hit = _confirm_find(me, rid, scope or None)
+    if hit is None:
+        return {"ok": False,
+                "reason": "not_found_or_ambiguous"}
+    engine, pend, host, sc = hit
+    cp = _confirm_descriptor(me, engine, pend, host)
+    if action == "cancel":
+        if engine == "fetch":
+            prof = me.get("browser") if isinstance(
+                me.get("browser"), dict) else None
+            if prof is not None:
+                prof.pop("card_pending", None)
+        else:
+            sess = _BROWSER_SESSIONS.get(sc)
+            if sess is not None:
+                sess.pending = None
+        return {"ok": True, "action": "cancel", "id": rid,
+                "state": "cancelled", "checkpoint": cp,
+                "submitted": False}
+    # confirm: token gate is never bypassed.
+    if cp["expired"]:
+        return {"ok": False, "reason": "confirmation_expired",
+                "checkpoint": cp, "submitted": False}
+    if not token:
+        return {"ok": False, "reason": "confirm_token_required",
+                "checkpoint": cp, "submitted": False}
+    if not hmac.compare_digest(str(token), pend["token"]):
+        return {"ok": False,
+                "reason": "confirm_token_mismatch",
+                "checkpoint": cp, "submitted": False}
+    try:
+        if engine == "fetch":
+            run_scope = scope or sc
+            if not run_scope and str(me.get("scope_id") or "") \
+                    == _scope_id_of("owner"):
+                run_scope = "owner"
+            if not run_scope:
+                return {"ok": False,
+                        "reason": "confirm_scope_required",
+                        "checkpoint": cp, "submitted": False}
+            out = _browser_fetch_action(
+                "confirm", run_scope, token=str(token))
+        else:
+            out = _browser_real("confirm", _scope=sc,
+                                token=str(token))
+    except ValueError as e:
+        return {"ok": False, "reason": str(e)[:160],
+                "checkpoint": cp, "submitted": False}
+    out = out if isinstance(out, dict) else {}
+    page = out.get("page") if isinstance(
+        out.get("page"), dict) else {}
+    result = {"ok": True, "action": "confirm", "id": rid,
+              "state": "confirmed", "checkpoint": cp,
+              "submitted": True,
+              "engine": out.get("engine") or engine,
+              "page_url": _frontier_clean(
+                  page.get("url"), 160),
+              "page_title": _frontier_clean(
+                  page.get("title"), 80),
+              "receipt": out.get("receipt") or {},
+              "needs_confirm": bool(out.get("needs_confirm"))}
+    if out.get("needs_confirm"):
+        # Chained gate (plan_rest): surface the new checkpoint,
+        # token stays with the card/page out, not here.
+        fresh = browser_confirm_checkpoints(me, scope=scope)
+        result["next_checkpoint"] = fresh[0] if fresh else None
+    return result
+_authority_decide_prev_fb7 = authority_decide
+def authority_decide(me, ref, action, now=None, exact=False,
+                     token="", scope=""):
+    act = str(action or "").strip().lower()
+    rid = str(ref or "").strip()
+    if act == "confirm" or (act == "cancel"
+                            and rid.startswith("confirm-")):
+        if not exact and act == "confirm":
+            # Chat/internal callers never confirm by text match.
+            hit = _confirm_find(me, rid, scope or None)
+            if hit is None:
+                return {"ok": False,
+                        "reason": "not_found_or_ambiguous"}
+        return _confirm_decide(me, rid, act, token=token,
+                               scope=scope)
+    return _authority_decide_prev_fb7(
+        me, ref, action, now=now, exact=exact)
+_authority_action_prev_fb7 = authority_action
+def authority_action(action, session="", owner_key="",
+                     ref="", token=""):
+    """Confirm/cancel-confirm ride the owner authority door:
+    POST /api/authority {action:confirm|cancel, id, token}.
+    Exact id only; confirm presents the gate token, execution
+    outside the home lock, state reloaded fresh after."""
+    act = str(action or "").strip().lower()
+    rid = str(ref or "").strip()
+    if act != "confirm" and not (
+            act == "cancel" and rid.startswith("confirm-")):
+        return _authority_action_prev_fb7(
+            action, session, owner_key, ref)
+    scope, is_owner = scope_of(session, owner_key)
+    with _home_lock:
+        home = load_home(); me = _me_of(home, scope)
+        me["scope_id"] = _scope_id_of(scope)
+    result = _confirm_decide(me, rid, act, token=token,
+                             scope=scope)
+    if not result.get("ok"):
+        raise ValueError(
+            "checkpoint decision refused: "
+            + str(result.get("reason") or "unknown"))
+    with _home_lock:
+        home = load_home()
+        if act == "cancel":
+            # Fetch cancel mutated the snapshot profile; apply
+            # to the fresh home only if the gate is still the
+            # same one (id match), never clobber a newer gate.
+            fresh_me = _me_of(home, scope)
+            hit = _confirm_find(fresh_me, rid, scope)
+            if hit is not None and hit[0] == "fetch":
+                prof = fresh_me.get("browser") or {}
+                prof.pop("card_pending", None)
+            save_home(home)
+        me = _me_of(home, scope)
+        me["scope_id"] = _scope_id_of(scope)
+        st = _state_of(me, scope, is_owner,
+                       _username_of(home, scope), home=home)
+    if isinstance(st, dict):
+        st = dict(st)
+        st["checkpoint_result"] = {
+            k: result.get(k) for k in
+            ("ok", "action", "id", "state", "submitted",
+             "engine", "page_url", "page_title", "receipt",
+             "needs_confirm", "next_checkpoint", "checkpoint")
+            if k in result}
+    return st
+_browser_delegate_status_prev_fb7 = browser_delegate_status
+def browser_delegate_status(me):
+    st = _browser_delegate_status_prev_fb7(me)
+    confirms = browser_confirm_checkpoints(me)
+    st["confirm_checkpoints"] = confirms
+    st["waiting_confirm"] = sum(
+        1 for c in confirms if c["waiting_confirm"])
+    return st
+_frontier_brief_prev_fb7 = frontier_brief
+def frontier_brief(me, browser_tz="", now=None):
+    b = _frontier_brief_prev_fb7(me, browser_tz, now=now)
+    cps = browser_checkpoint_descriptors(me, now=now)
+    if isinstance(b.get("browser_checkpoints"), dict):
+        b["browser_checkpoints"]["waiting_confirm"] = \
+            cps["waiting_confirm"]
+        if cps["next"] and cps["next"].get("kind") == \
+                "browser_confirm":
+            b["browser_checkpoints"]["next"] = {
+                "id": cps["next"]["id"],
+                "kind": "browser_confirm",
+                "host": cps["next"].get("host", ""),
+                "why": cps["next"]["why"],
+                "options": cps["next"]["options"]}
+    if cps["waiting_confirm"]:
+        b["interrupt"] = True
+    return b
+_brief_reply_prev_fb7 = _brief_reply
+def _brief_reply(me, browser_tz=""):
+    out = _brief_reply_prev_fb7(me, browser_tz)
+    nxt = authority_checkpoints(me).get("next")
+    if nxt and nxt.get("kind") == "browser_confirm":
+        out = out.replace(
+            "Approval checkpoint [" + nxt["id"] + "]",
+            "Confirm checkpoint [" + nxt["id"] + "]", 1)
+        out = out.replace(
+            "Tap Approve/Reject on the Delegate queue card, "
+            "or say 'approve checkpoint " + nxt["id"] + "'.",
+            "Tap Confirm/Cancel on the browser card/page "
+            "checkpoint before the gate expires — chat "
+            "cannot confirm by id alone.", 1)
+    return out
+def _fb7_checkpoint_lines(me):
+    cps = authority_checkpoints(me)
+    if not cps["rows"]:
+        return None
+    lines = ["Checkpoints (" + str(cps["waiting"])
+             + " waiting: " + str(cps["waiting_confirm"])
+             + " confirm, "
+             + str(cps.get("waiting_approval", 0))
+             + " approval, "
+             + str(cps.get("waiting_handoff", 0))
+             + " browser handoff; ceiling "
+             + cps["ceiling"] + "):"]
+    for c in cps["rows"][:8]:
+        lines.append(
+            "  - [" + c["id"] + "] " + c["text"] + " — "
+            + c.get("kind", "approval") + "/" + c["state"]
+            + ((" for " + c["host"]) if c.get("host") else "")
+            + ((" · expires in "
+                + str(c["expires_in_seconds"]) + "s")
+               if c.get("kind") == "browser_confirm"
+               and not c.get("expired") else "")
+            + ("\n    Why: " + c["why"] if c.get("why") else "")
+            + ("\n    " + c["instructions"]
+               if c.get("instructions") else "")
+            + ("\n    Options: " + " / ".join(c["options"])
+               + " — say '" + c["options"][0].replace("_", " ")
+               + " checkpoint " + c["id"] + "'."
+               if c.get("options") else ""))
+    lines.append(
+        "Confirm checkpoints need the gate token held by "
+        "the browser card/page — tap Confirm there; chat "
+        "confirm by id alone never executes. Approving "
+        "queues only; handoff done attests only. Take "
+        "over drives the same delegate session, never "
+        "your own tab.")
+    return "\n".join(lines)
+_delegate_chat_prev_fb7 = delegate_chat
+def delegate_chat(me, msg, low):
+    norm = re.sub(r"\s+", " ", str(low or "")).strip() \
+        .strip(".!?")
+    if norm in ("approval checkpoints", "checkpoints",
+                "what needs my approval",
+                "what needs approval", "my approvals",
+                "approval checkpoint status",
+                "browser checkpoints", "browser checkpoint",
+                "browser checkpoint status",
+                "browser delegation checkpoints"):
+        text = _fb7_checkpoint_lines(me)
+        tool = ("delegate.browser_checkpoint"
+                if norm.startswith("browser")
+                else "authority.checkpoints")
+        if text is None:
+            return ("No browser checkpoints — nothing is "
+                    "waiting on your decision."
+                    if norm.startswith("browser") else
+                    "No checkpoints — nothing is waiting "
+                    "on your decision."), tool
+        return text, tool
+    m = re.match(r"confirm checkpoint\s+(\S+)", norm)
+    if m:
+        hit = _confirm_find(me, m.group(1))
+        if hit is None:
+            return ("No confirm checkpoint with that exact "
+                    "id is waiting. Say 'checkpoints' to "
+                    "see ids."), "authority.confirm"
+        cp = _confirm_descriptor(me, hit[0], hit[1], hit[2])
+        return ("[" + cp["id"] + "] " + cp["text"]
+                + " — not confirmed from chat: the gate "
+                  "token lives on the browser card/page "
+                  "checkpoint, tap Confirm there before it "
+                  "expires ("
+                + str(cp["expires_in_seconds"])
+                + "s left). Nothing was submitted."), \
+            "authority.confirm"
+    m = re.match(r"cancel checkpoint\s+(confirm-\S+)", norm)
+    if m:
+        out = _confirm_decide(me, m.group(1), "cancel")
+        if out.get("ok"):
+            return ("[" + m.group(1) + "] confirm gate "
+                    "cancelled — nothing was submitted."), \
+                "authority.cancel"
+        return ("Couldn't cancel that confirm checkpoint ("
+                + str(out.get("reason") or "?")
+                + "). Exact id only; say 'checkpoints'."), \
+            "authority.cancel"
+    return _delegate_chat_prev_fb7(me, msg, low)
+_browser_action_prev_fb7 = browser_action
+def browser_action(action, session="", owner_key="", url="",
+                   form=0, fields=None, limit=20, depth=2,
+                   text="", **kw):
+    out = _browser_action_prev_fb7(
+        action, session=session, owner_key=owner_key, url=url,
+        form=form, fields=fields, limit=limit, depth=depth,
+        text=text, **kw)
+    if isinstance(out, dict) and out.get("needs_confirm"):
+        try:
+            scope = kw.get("_scope") or scope_of(
+                session, owner_key)[0]
+            me = _me_of(load_home(), scope)
+            me["scope_id"] = _scope_id_of(scope)
+            cps = browser_checkpoint_descriptors(
+                me, scope=scope)
+            out["browser_checkpoints"] = cps
+            cp = next((c for c in cps["rows"]
+                       if c.get("kind") == "browser_confirm"
+                       and c["waiting_confirm"]), None)
+            if cp:
+                out["checkpoint"] = cp
+                card = out.get("card")
+                if isinstance(card, dict):
+                    card["checkpoint"] = cp
+        except Exception:
+            pass
+    return out

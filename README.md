@@ -2510,3 +2510,20 @@ app.py 6,782,012 -> 6,758,137 bytes (-23,875 bytes). Unique
 literals, `_CORE`/`_MULTI` and class-body/default literals
 untouched, not claimed subsumed. Landed != live
 (billing_blocked, no card).
+
+## Frontier-browser7: needs_confirm folded into checkpoints
+
+A consequential browser step paused at the confirm gate (fetch
+`card_pending` / CDP session pending, 5-minute token) is now a
+`kind=browser_confirm` checkpoint in both the authority list and
+the browser slice — first/next because it expires soonest — with
+why/host/expiry and exact options `confirm|cancel`. The checkpoint
+id is a hash of the gate token; the token never enters a
+descriptor, state, brief or chat text, and forged/expired gates
+earn cancel-only or nothing. Decide rides `POST /api/authority`
+exact-id only without bypassing the token: Confirm must present
+the token the browser card/page already holds (wrong/missing
+executes nothing, gate kept); chat confirm by id alone refuses
+named. Cancel clears the gate, nothing submitted. Brief, state,
+status, chat and health surface the same descriptor. Tests
+`tests/test_frontier_browser7.py`. Landed != live; billing_blocked.
