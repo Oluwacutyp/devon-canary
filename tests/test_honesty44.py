@@ -1,4 +1,4 @@
-"""merlin-challenge44: _CORE38/_MULTI39 deleted; honesty-v50.
+"""merlin-challenge44: _CORE38/_MULTI39 deleted; honesty-v51.
 
 Exact registry place absent from the ambiguity registry is
 not ambiguous ('merida', 'san pedro'); listed places still
@@ -14,7 +14,7 @@ import honesty
 
 class Coverage44(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v50")
+        self.assertEqual(honesty.VERSION, "honesty-v51")
 
     def test_exact_unambiguous_beats_generic_ambiguity(self):
         anchors = {"merida": "America/Merida",
