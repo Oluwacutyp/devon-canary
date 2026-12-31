@@ -6,7 +6,7 @@ class Cap13(unittest.TestCase):
   cls.src=APP.read_text();tree=ast.parse(cls.src);keep=[]
   for n in tree.body:
    if isinstance(n,ast.FunctionDef) and n.name=='_cap13e':keep.append(n)
-   elif isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL') or re.match(r'_CAP13_\d+$',n.targets[0].id)):keep.append(n)
+   elif isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP17') or re.match(r'_CAP13_\d+$',n.targets[0].id)):keep.append(n)
   cls.ns={};exec(compile(ast.Module(body=keep,type_ignores=[]),'app.py','exec'),cls.ns)
  def test_exact_values(self):
   self.assertEqual(len(self.ns['SW_JS']),175004)

@@ -2486,3 +2486,27 @@ multi-split; city/district/county qualified-ending + wrapper
 only) plus county-repeat qualifier, same generic mechanism. Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty26.py`.
 Landed != live; billing_blocked, no card.
+
+
+## Capability-real17 — module-level literal subsumption
+
+Real16's residual was module-level repeated literals. Measured at
+module level only (top-level statements; function/class bodies,
+docstring, f-string parts, match patterns and the challenge-owned
+`_CORE`/`_MULTI` tables excluded): 296 distinct string literals
+(>=16 chars) were stored verbatim at 2,461 occurrence sites (e.g.
+'spans multiple time zones' and timezone names across
+`_TIME_CITIES`/`_QUALIFIED_SPACE`/`_STATE_Q`). Only proven
+redundancy deleted: each literal is now factored once into the
+`_CAP17` tuple after `_CAP16` in `app.py` and every occurrence is
+`_CAP17[i]` with the identical value; literals with non-positive
+net saving left as-is. Proof: every replaced segment asserted to
+`ast.literal_eval` to the factored value before deleting
+(2,461/2,461); substituting the tuple values back and removing the
+definition gives an AST **identical** to the pre-transform `app.py`
+(dump equality); `_CAP17` dump 11,973 bytes sha256
+`c10fd112c6f2e5e000de9df20a1eea458bafd3a179ddb5cfaeac5109f7203fda`.
+app.py 6,782,012 -> 6,758,137 bytes (-23,875 bytes). Unique
+literals, `_CORE`/`_MULTI` and class-body/default literals
+untouched, not claimed subsumed. Landed != live
+(billing_blocked, no card).

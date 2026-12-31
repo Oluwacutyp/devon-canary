@@ -20,6 +20,9 @@ class Cap15(unittest.TestCase):
                 continue
             if {x.id for x in ast.walk(n) if isinstance(x, ast.Name)} & TARGETS:
                 keep.append(n)
+            elif isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) \
+                    and n.targets[0].id == '_CAP17':
+                keep.append(n)
         assigned = {x.id for n in keep for x in ast.walk(n)
                     if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)}
         imported = {a.asname or a.name.split('.')[0] for n in keep
