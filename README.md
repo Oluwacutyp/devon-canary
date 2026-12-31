@@ -1292,6 +1292,8 @@ P0 greeting77: septuaquinquagesimal towns worldwide, greet/brief/core, hijack to
 
 P0 greeting79: nonaquinquagesimal towns worldwide, greet/brief/core, hijack topics, breaker79 incorporation (places/qualified/airport/ambig/wrong-tail/hijack/core/greet/brief/me-facts/multi/diacritics/abbrevs); health v79-nonaquinquagesimal; landed direct main PRs [1], landed != live.
 
+P0 greeting80: octogesimal towns worldwide, greet/brief/core, hijack topics, breaker80 incorporation (places/qualified/airport/ambig/wrong-tail/hijack/core/greet/brief/me-facts/multi/diacritics/abbrevs); health v80-octogesimal; landed direct main PRs [1], landed != live.
+
 P0 greeting78: octuaquinquagesimal towns worldwide, greet/brief/core, hijack topics, breaker78 incorporation (places/qualified/airport/ambig/wrong-tail/hijack/core/greet/brief/me-facts/multi/diacritics/abbrevs); health v78-octuaquinquagesimal; landed direct main PRs [1], landed != live.
 
 P0 greeting76: sexaquinquagesimal towns worldwide, greet/brief/core, hijack topics, breaker76 incorporation (places/qualified/airport/ambig/wrong-tail/hijack/core/greet/brief/me-facts/multi/diacritics/abbrevs); health v76-sexaquinquagesimal; landed direct main PRs [1], landed != live.

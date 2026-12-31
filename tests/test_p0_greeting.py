@@ -1712,3 +1712,15 @@ class Breaker79(unittest.TestCase):
         self.assertIn("ambiguous",app.chat('time in scottsbluff nebraska nebraska city western nebraska border',tz="Africa/Lagos")["reply"])
         self.assertIsNone(app._TIME_RE.fullmatch('time in southall chapel yard london london england meridian city town london thames embankment england shore scythesmith blade tallies'))
         self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon scythesmith scytheblade'))
+
+class Greeting80(unittest.TestCase):
+ def test_greeting80(self):
+  out=app.chat('time in limbe market cross blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore',tz="Africa/Lagos"); self.assertEqual(out["tool"],"time",'time in limbe market cross blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore'); self.assertIn('Africa/Blantyre',out["reply"],'time in limbe market cross blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore')
+  self.assertEqual(app._valid_tz('burlington colorado colorado city eastern colorado border'),"")
+
+class Breaker80(unittest.TestCase):
+    def test_breaker80(self):
+        self.assertIn('Africa/Blantyre',app.chat('time in limbe market cross blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore',tz="Africa/Lagos")["reply"],'time in limbe market cross blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore')
+        self.assertIn("ambiguous",app.chat('time in burlington colorado colorado city eastern colorado border',tz="Africa/Lagos")["reply"])
+        self.assertIsNone(app._TIME_RE.fullmatch('time in lunzu chapel yard blantyre blantyre malawi shire highlands city town blantyre soche hill malawi shore flailmaker head tallies'))
+        self.assertIsNotNone(app._GREET_RE.fullmatch('greetings devon flailmaker flailhead'))
