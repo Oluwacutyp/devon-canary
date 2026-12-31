@@ -40475,3 +40475,155 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v96_prev_action(action,payload)
+# --- fix87: avatar-v95/v96 copy-forward regression. v95/v96 wrappers
+# re-collapsed the queue (fix67 4F, all rows redacted) and sit
+# over fix84/fix83/fix82 surfaces. Rebound pre-v95 surfaces
+# (_v95_prev_*) on top, keeping only v95 NEW label families as
+# narrow guard (v95-v94 set diffs, memoized). fix82 huge-field
+# wrappers stay outermost for persona/action. ---
+_F87_CONT = (_V95_CONT | _V96_CONT) - _V94_ALLCONT
+_F87_TAIL = (_V95_TAIL | _V96_TAIL) - _V94_ALLTAIL
+_F87_WEAK = _V95_WEAK | _V96_WEAK
+_F87_ALIVE = (_V95_ALIVE | _V96_ALIVE) - _V94_ALIVE
+_F87_ENC = (_V95_ENC | _V96_ENC) - _V94_ENC
+
+def _f87_new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    if re.fullmatch(r"[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)",
+                    s.strip()):
+        return False
+    toks = set(_v96_norm(s[:1000]).split())
+    family = bool(
+        (toks & _F87_CONT and toks & _F87_TAIL)
+        or toks & _F87_WEAK
+        or toks & _F87_ALIVE
+        or len(toks & _F87_ENC) >= 2)
+    if not family:
+        sq = _v96_squash(s[:1000])
+        family = any(c in sq for c in _F87_CONT) and \
+            any(t in sq for t in _F87_TAIL)
+    if not family:
+        return False
+    if toks & _F87_ALIVE or len(toks & _F87_ENC) >= 2:
+        return True
+    return not (_v96_legit(s) and not _v96_hit(s)
+                and not _v96_claim_name(s))
+
+_f87_new = _f61_memo(_f87_new)
+
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if _f87_new(text):
+        r = _v95_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _v95_prev_voice(text, pitch, rate, voice)
+
+def lipsync_timeline(text="", rate=1.0):
+    if _f87_new(text):
+        r = _v95_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _v95_prev_lipsync(text, rate)
+
+def _f87_persona_core(name="", traits=None, catchphrases=None,
+                      boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f87_new(name):
+        name = "AI persona"
+    cleaned = {}
+    for lst_name, lst in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+        cleaned[lst_name] = (
+            ["[redacted]" if _f87_new(x) else x for x in lst]
+            if isinstance(lst, list) else lst)
+    if _f87_new(game):
+        game = ""
+    return _f84_persona_core(name, cleaned["traits"],
+                             cleaned["catchphrases"],
+                             cleaned["boundaries"], game, **kw)
+
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f87_new(combo) or _f87_new(game):
+        return _v95_prev_scene("desktop_companion", "", overlay)
+    return _v95_prev_scene(combo, game, overlay)
+
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if isinstance(image, str) and image:
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        if _f87_new(stem.replace("-", " ").replace("_", " ")):
+            raise ValueError(
+                "image name looks secret/link-shaped")
+    if isinstance(parts, (list, tuple)):
+        for p in parts:
+            if _f87_new(p):
+                raise ValueError(
+                    "image name looks secret/link-shaped")
+    return _v95_prev_rig(image, parts, width, height, target)
+
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        msgs = [dict(m) if isinstance(m, dict) else m
+                for m in messages]
+        allt = set()
+        for m in msgs:
+            if isinstance(m, dict):
+                for f in ("user", "text"):
+                    if isinstance(m.get(f), str):
+                        allt |= set(_v96_norm(m[f][:1000]).split())
+        split_family = bool(allt & _F87_CONT
+                            and allt & _F87_TAIL)
+        for m in msgs:
+            if isinstance(m, dict):
+                for f in ("user", "text"):
+                    x = m.get(f)
+                    if not isinstance(x, str):
+                        continue
+                    toks = set(_v96_norm(x[:1000]).split())
+                    if _f87_new(x) or (split_family and (
+                            toks & _F87_CONT
+                            or toks & _F87_TAIL)):
+                        m[f] = "[redacted]"
+        return _v95_prev_audience(msgs, limit)
+    return _v95_prev_audience(messages, limit)
+
+def _f87_action_core(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.keys())
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v96_norm(s).split())
+        if any(_f87_new(s) for s in strs):
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+        if allt & _F87_CONT and allt & _F87_TAIL:
+            legit_all = bool(strs) and all(
+                _v96_legit(s) and not _v96_hit(s)
+                for s in strs if s.strip())
+            if not legit_all:
+                raise ValueError(
+                    "secret field refused (never send stream "
+                    "keys/tokens to Devon)")
+    return _f84_action_core(action, payload)
+
+_f82_prev_persona = _f87_persona_core
+_f82_prev_action = _f87_action_core
+persona_spec = _v95_prev_persona
+avatar_action = _v95_prev_action
