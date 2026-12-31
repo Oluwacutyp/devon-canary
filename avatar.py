@@ -39635,3 +39635,127 @@ def audience_queue(messages=None, limit=5):
     return {"queue": queue, "held": 0,
             "dropped": max(0, len(messages) - len(queue)),
             "posted": False}
+
+# --- fix84: fix54 rig regression. avatar-v93/v94 copy-forward
+# wrappers regressed fix54/56 surfaces; fix78/fix81 restored only
+# the queue, leaving voice/lipsync/persona/scene/rig/action on
+# v94 (private-school rig refused, HomoMika kept, Human History
+# Club redacted, confirmation-phrases value echoed, scene action
+# refused). Rebound pre-v93 surfaces (_v93_prev_*, fix74 restore
+# era) on top, keeping only v93/v94 NEW label families as narrow
+# guard. fix82 huge-field wrappers stay outermost for persona/
+# action by re-pointing their prev at the restored cores; queue
+# untouched (fix78/81/82/83). ---
+_F84_CONT = _V94_CONT - _V92_CONT
+_F84_TAIL = _V94_TAIL - _V92_TAIL
+_F84_WEAK = _V94_WEAK - _V92_WEAK
+_F84_ALIVE = _V94_ALIVE - _V92_ALIVE
+_F84_ENC = _V94_ENC - _V92_ENC
+
+def _f84_new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    if re.fullmatch(r"[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)",
+                    s.strip()):
+        return False
+    toks = set(_v94_norm(s[:1000]).split())
+    family = bool(
+        (toks & _F84_CONT and toks & _F84_TAIL)
+        or toks & _F84_WEAK
+        or toks & _F84_ALIVE
+        or len(toks & _F84_ENC) >= 2)
+    if not family:
+        sq = _v94_squash(s[:1000])
+        family = any(c in sq for c in _F84_CONT) and \
+            any(t in sq for t in _F84_TAIL)
+    if not family:
+        return False
+    if toks & _F84_ALIVE or len(toks & _F84_ENC) >= 2:
+        return True
+    return not (_v94_legit(s) and not _v94_hit(s)
+                and not _v94_claim_name(s))
+
+_f84_new = _f61_memo(_f84_new)
+
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if _f84_new(text):
+        r = _v93_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _v93_prev_voice(text, pitch, rate, voice)
+
+def lipsync_timeline(text="", rate=1.0):
+    if _f84_new(text):
+        r = _v93_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _v93_prev_lipsync(text, rate)
+
+def _f84_persona_core(name="", traits=None, catchphrases=None,
+                      boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f84_new(name):
+        name = "AI persona"
+    cleaned = {}
+    for lst_name, lst in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+        cleaned[lst_name] = (
+            ["[redacted]" if _f84_new(x) else x for x in lst]
+            if isinstance(lst, list) else lst)
+    if _f84_new(game):
+        game = ""
+    return _v93_prev_persona(name, cleaned["traits"],
+                             cleaned["catchphrases"],
+                             cleaned["boundaries"], game, **kw)
+
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f84_new(combo) or _f84_new(game):
+        return _v93_prev_scene("desktop_companion", "", overlay)
+    return _v93_prev_scene(combo, game, overlay)
+
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if isinstance(image, str) and image:
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        if _f84_new(stem.replace("-", " ").replace("_", " ")):
+            raise ValueError(
+                "image name looks secret/link-shaped")
+    return _v93_prev_rig(image, parts, width, height, target)
+
+def _f84_action_core(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.keys())
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v94_norm(s).split())
+        if any(_f84_new(s) for s in strs):
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+        if allt & _F84_CONT and allt & _F84_TAIL:
+            legit_all = bool(strs) and all(
+                _v94_legit(s) and not _v94_hit(s)
+                for s in strs if s.strip())
+            if not legit_all:
+                raise ValueError(
+                    "secret field refused (never send stream "
+                    "keys/tokens to Devon)")
+    return _v93_prev_action(action, payload)
+
+_f82_prev_persona = _f84_persona_core
+_f82_prev_action = _f84_action_core
