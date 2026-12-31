@@ -1,4 +1,4 @@
-"""merlin-challenge48: _CORE34/_MULTI35 deleted; honesty-v45.
+"""merlin-challenge48: _CORE34/_MULTI35 deleted; honesty-v46.
 
 Proximity connectors ('next door to', '(by|at) the side of',
 adjective + 'to', bare -ing) are generic shapes between two
@@ -12,7 +12,7 @@ import honesty
 
 class Coverage48(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v45")
+        self.assertEqual(honesty.VERSION, "honesty-v46")
 
     def test_proximity_connectors(self):
         anchors = {"kabul": "Asia/Kabul", "oslo": "Europe/Oslo"}

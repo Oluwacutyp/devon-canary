@@ -1,4 +1,4 @@
-"""merlin-challenge24: _CORE58/_MULTI59 deleted; honesty-v45.
+"""merlin-challenge24: _CORE58/_MULTI59 deleted; honesty-v46.
 
 Generic fix (first parity 211/219 -> 219/219, no entries
 re-added): reach/terrace/lowland/rim/prairie are descriptive
@@ -29,7 +29,7 @@ class Boundaries24(unittest.TestCase):
             place, self.ANCHORS, {}, self.QUAL, {}, self.COUNTRIES)
 
     def test_version(self):
-        self.assertEqual(honesty.VERSION, "honesty-v45")
+        self.assertEqual(honesty.VERSION, "honesty-v46")
 
     def test_reach_terrace_pair(self):
         self.assertEqual(
