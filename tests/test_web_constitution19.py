@@ -8,9 +8,9 @@ SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 try:
  import ast as _ast,re as _re
  _t=_ast.parse(SRC);_k=[n for n in _t.body if (isinstance(n,_ast.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast.Assign) and isinstance(n.targets[0],_ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re.match(r'_CAP13_\d+$',n.targets[0].id)))]
- _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','')
+ _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','');SWGEN=_ns.get('SW_JS','');SHELLGEN=_ns.get('_HTML_SHELL','')
 except Exception:
- pass
+ SWGEN='';SHELLGEN=''
 class Web19(unittest.TestCase):
  def _legacy(self,token,key="hunter2"):
   return token+"."+hmac.new(key.encode(),("guest-session:"+token).encode(),hashlib.sha256).hexdigest()[:32]
@@ -55,7 +55,7 @@ class Web19(unittest.TestCase):
   self.assertIn("acctSwitchClear(prevAcct&&prevAcct===d.username",SRC)  # recognize
   self.assertIn('swSwitch(w,sid,_ob)',SRC)  # web21 atomic switch + old-SW clear
  def test_empty_capture_baseline_before_dispatch(self):
-  self.assertEqual(SRC.count("const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid)"),2)
+  self.assertEqual(SHELLGEN.count("const _g0=_acctGen,_s0=sid;const _ok=await refreshState();if(!_ok||_g0!==_acctGen||_s0!==sid)"),2)
   self.assertIn("legacy-sunset+cache-allowlist+switch-clear+empty-capture-baseline-v19",SRC)
  def test_breaker19_incorporated(self):
   self.assertIn("_LEGACY_SIG_CUTOFF = 1798588800",SRC)

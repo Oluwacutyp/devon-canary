@@ -8,9 +8,9 @@ SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 try:
  import ast as _ast,re as _re
  _t=_ast.parse(SRC);_k=[n for n in _t.body if (isinstance(n,_ast.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast.Assign) and isinstance(n.targets[0],_ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re.match(r'_CAP13_\d+$',n.targets[0].id)))]
- _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','')
+ _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','');SWGEN=_ns.get('SW_JS','');SHELLGEN=_ns.get('_HTML_SHELL','')
 except Exception:
- pass
+ SWGEN='';SHELLGEN=''
 class Web18(unittest.TestCase):
  def test_identity_key_decoupled_from_receipt(self):
   old=app._RECEIPT_KEY_ENV
@@ -50,17 +50,17 @@ class Web18(unittest.TestCase):
  def test_stale_render_gen_guards(self):
   self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache");cacheBkClear()}catch(e){}acctSwitchClear(prevAcct&&prevAcct===d.username,prevAcct&&prevAcct===d.username,draft0);render(d.state)',SRC)  # recognize (fix24 cacheBkClear respelling)
   self.assertIn('_acctGen++;try{localStorage.removeItem("devon-state-cache");cacheBkClear()}catch(e){}acctSwitchClear(action==="register"||(prevAcct&&prevAcct===d.username),action==="register"||(prevAcct&&prevAcct===d.username),draft0);render(d.state)',SRC)  # auth
-  self.assertEqual(SRC.count("d._genStale=gen0!==_acctGen"),2)  # apiPost+postVoice
-  self.assertEqual(SRC.count("if(!d._genStale)render(d.state)"),3)  # media x3
+  self.assertEqual(SHELLGEN.count("d._genStale=gen0!==_acctGen"),2)  # apiPost+postVoice
+  self.assertEqual(SHELLGEN.count("if(!d._genStale)render(d.state)"),3)  # media x3
   self.assertIn('if(d._genStale){note.childNodes[0]',SRC)
   self.assertIn('if(d._genStale){callState("Account changed"',SRC)
   self.assertIn("if(gen0!==_acctGen)return null;",SRC)  # chatsGo
   self.assertIn('_fail("Account changed',SRC)  # send (fix78 respelling: wait.fail->_fail, behaviour preserved)
  def test_cache_identity_strip_and_empty_capture(self):
   self.assertIn("_cw=st.wallet,_ct=(st.tasks||[]).slice(-50)",SRC)  # fix24 mac-format respelling
-  self.assertEqual(SRC.count("if(!home0&&!scopeId0)await refreshState();"),2)
+  self.assertEqual(SHELLGEN.count("if(!home0&&!scopeId0)await refreshState();"),2)
   self.assertIn("identity-key-decoupled+stale-render-gen+cache-identity-strip-v18",SRC)
-  self.assertEqual(SRC.count("renderFresh(await"),9)  # fix24: composer slices consolidated render paths
+  self.assertEqual(SHELLGEN.count("renderFresh(await"),9)  # fix24: composer slices consolidated render paths
   self.assertNotIn("render(await",SRC)
   self.assertIn("if(d&&d._genStale){callState(",SRC)
   self.assertIn("session:sid0,chat_id:chat0",SRC)

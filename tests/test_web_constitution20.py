@@ -9,9 +9,9 @@ SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 try:
  import ast as _ast,re as _re
  _t=_ast.parse(SRC);_k=[n for n in _t.body if (isinstance(n,_ast.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast.Assign) and isinstance(n.targets[0],_ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re.match(r'_CAP13_\d+$',n.targets[0].id)))]
- _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','')
+ _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','');SWGEN=_ns.get('SW_JS','');SHELLGEN=_ns.get('_HTML_SHELL','')
 except Exception:
- pass
+ SWGEN='';SHELLGEN=''
 class Web20(unittest.TestCase):
  def test_cache_expiry_bind_caps(self):
   self.assertIn("{v:26,exp:exp,bind:cacheBind(cs),",SRC)
@@ -21,8 +21,8 @@ class Web20(unittest.TestCase):
  def test_cache_bind_executed_in_node(self):
   node=shutil.which("node")
   if not node: self.skipTest("node unavailable")
-  i=SRC.index("function cacheBind");j=SRC.index("async function queueOp")
-  helpers=SRC[i:j]
+  i=SHELLGEN.index("function cacheBind");j=SHELLGEN.index("async function queueOp")
+  helpers=SHELLGEN[i:j]
   js=helpers+"""
 let sid="guest-token-aaa";const store={};
 global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]};_cacheBkMem="bk";
@@ -75,10 +75,10 @@ console.log("cache-bind ok")"""
  def test_breaker20_atomic_switch_no_wedge(self):
   # B1: no separate session/outbox posts remain; switch is atomic
   # web21: legacy session post only inside swSwitch, after outbox
-  self.assertEqual(SRC.count('postMessage({type:"session",session:session,seq:_seq})'),1)
+  self.assertEqual(SHELLGEN.count('postMessage({type:"session",session:session,seq:_seq})'),1)
   # web21: one legacy empty-outbox clear for old SWs, inside swSwitch
-  self.assertEqual(SRC.count('postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq}'),1)
-  self.assertEqual(SRC.count('const _swm={type:"switch"'),1)  # web34: only swSwitch posts switch (outbox omitted when corrupt)
+  self.assertEqual(SHELLGEN.count('postMessage({type:"outbox",session:session,outbox:outbox,seq:_seq}'),1)
+  self.assertEqual(SHELLGEN.count('const _swm={type:"switch"'),1)  # web34: only swSwitch posts switch (outbox omitted when corrupt)
   self.assertIn("{const _shc=await _kvGetR('session');if(!_shc[0]&&_shc[1]!==d.session){await kvDel('shown');await kvDel('shown2');",SRC)
   # B2: abort covers body parse; idb always settles; notification raced
   self.assertIn("d=await r.json()}finally{if(_at)clearTimeout(_at)}",SRC)

@@ -8,9 +8,9 @@ SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 try:
  import ast as _ast,re as _re
  _t=_ast.parse(SRC);_k=[n for n in _t.body if (isinstance(n,_ast.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast.Assign) and isinstance(n.targets[0],_ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re.match(r'_CAP13_\d+$',n.targets[0].id)))]
- _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','')
+ _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','');SWGEN=_ns.get('SW_JS','');SHELLGEN=_ns.get('_HTML_SHELL','')
 except Exception:
- pass
+ SWGEN='';SHELLGEN=''
 IDB_FAKE="""
 const _idbStore={};
 function _req(v){const q={result:v};queueMicrotask(()=>q.onsuccess&&q.onsuccess());return q}
@@ -48,8 +48,7 @@ class Web43(unittest.TestCase):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
   scripts=re.findall(r"<script>(.*?)</script>",SRC,re.S)
-  sw=SRC[SRC.index("const C='devon-v99';"):SRC.index('# --- Per-user Telegram')]
-  sw=sw[:sw.rindex('\"\"\"')]
+  sw=SWGEN  # fix128: generated SW (capability-real13 factored raw)
   for name,js in [("page",max(scripts,key=len)),("sw",sw)]:
    with tempfile.NamedTemporaryFile("w",suffix=".js",delete=False) as f:
     f.write(js);path=f.name
@@ -58,13 +57,12 @@ class Web43(unittest.TestCase):
  def test_execution(self):
   node=shutil.which("node")
   if not node:self.skipTest("node unavailable")
-  i=SRC.index("function outboxOps()");j=SRC.index("function _sha256Bytes")
-  k=SRC.index("let _swAckSeq=0;");m=SRC.index("function acctSwitchClear")
-  n=SRC.index("function cacheBind");o=SRC.index("async function queueOp")
-  q=SRC.index("async function offlineBrain")
-  sw=SRC[SRC.index("const C='devon-v99';"):SRC.index('# --- Per-user Telegram')]
-  sw=sw[:sw.rindex('\"\"\"')]
-  js=IDB_FAKE+SRC[i:j]+"""
+  i=SHELLGEN.index("function outboxOps()");j=SHELLGEN.index("function _sha256Bytes")
+  k=SHELLGEN.index("let _swAckSeq=0;");m=SHELLGEN.index("function acctSwitchClear")
+  n=SHELLGEN.index("function cacheBind");o=SHELLGEN.index("async function queueOp")
+  q=SHELLGEN.index("async function offlineBrain")
+  sw=SWGEN  # fix128: generated SW (capability-real13 factored raw)
+  js=IDB_FAKE+SHELLGEN[i:j]+"""
 let sid="tok-aaa";let _acctGen=0;const store={};
 global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v,
  removeItem:k=>delete store[k],
@@ -76,7 +74,7 @@ async function fetchJsonTimeout(u,opt){_pageBody=opt&&opt.body;return _fetchRes}
 function toast(){}function add(){}
 const _msgs=[];const _w={postMessage:d=>_msgs.push(d)};
 async function swReady(){return{active:_w}}
-"""+SRC[k:m]+SRC[n:o]+SRC[o:q]+sw+"""
+"""+SHELLGEN[k:m]+SHELLGEN[n:o]+SHELLGEN[o:q]+sw+"""
 (async()=>{
  const assert=(c,msg)=>{if(!c)throw new Error(msg)};
  const msg=async d=>{let w;_handlers.message({data:d,source:{postMessage:()=>{}},waitUntil:p=>w=p});await w};

@@ -8,9 +8,9 @@ SRC=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 try:
  import ast as _ast,re as _re
  _t=_ast.parse(SRC);_k=[n for n in _t.body if (isinstance(n,_ast.FunctionDef) and n.name=='_cap13e') or (isinstance(n,_ast.Assign) and isinstance(n.targets[0],_ast.Name) and (n.targets[0].id in ('SW_JS','_HTML_SHELL','_CAP16','_CAP17','_N','_F','_T') or _re.match(r'_CAP13_\d+$',n.targets[0].id)))]
- _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','')
+ _ns={};exec(compile(_ast.Module(body=_k,type_ignores=[]),'app','exec'),_ns);SRC=SRC+'\n'+_ns.get('_HTML_SHELL','')+'\n'+_ns.get('SW_JS','');SWGEN=_ns.get('SW_JS','');SHELLGEN=_ns.get('_HTML_SHELL','')
 except Exception:
- pass
+ SWGEN='';SHELLGEN=''
 class Web17(unittest.TestCase):
  def test_scope_id_server(self):
   g=app.personal_state();g2=app.personal_state(session=g["session"])
@@ -36,11 +36,11 @@ console.log("ok17");"""
   r=subprocess.run([node,"-e",js],capture_output=True,text=True,timeout=30)
   self.assertEqual(r.returncode,0,r.stderr);self.assertIn("ok17",r.stdout)
  def test_partial_render_identity_preserved(self):
-  self.assertEqual(SRC.count('if("account"in st)account=st.account||null;'),2)
-  self.assertEqual(SRC.count('if("scope_id"in st)_scopeId=st.scope_id||"";'),2)
+  self.assertEqual(SHELLGEN.count('if("account"in st)account=st.account||null;'),2)
+  self.assertEqual(SHELLGEN.count('if("scope_id"in st)_scopeId=st.scope_id||"";'),2)
   self.assertNotIn('account=st.account||null;_homeId=',SRC)
-  self.assertEqual(SRC.count("scopeId0=_scopeId;"),2)
-  self.assertEqual(SRC.count("acctRel(name0,sid0,home0,scope0,scopeId0)"),4)
+  self.assertEqual(SHELLGEN.count("scopeId0=_scopeId;"),2)
+  self.assertEqual(SHELLGEN.count("acctRel(name0,sid0,home0,scope0,scopeId0)"),4)
  def test_health_warning_truth(self):
   self.assertIn("scope-id+partial-render-identity+receipt-warning-truth-v17",SRC)
   self.assertIn("receipt_key_ephemeral_signed_artifacts",SRC)
