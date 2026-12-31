@@ -3495,3 +3495,17 @@ parity vs capability-real24 main, aggregate pinned in
 tests/test_capability_real25.py); alias/delta shapes and
 the reserved set are unchanged.
 Landed != live; billing_blocked, no card.
+
+## capability-real26 — jianghu generation tables xz storage
+
+The jianghu _Vxx_CLAIM/_EXACT/_TITLES/... generation tables
+were plain literals (jianghu.py 15,045,997 bytes; 14.4MB in
+241 lines over 3KB, templates repeated across generations).
+294 tables / 307,659 entries are now one xz/base64 JSON blob
+decoded in place at import with exact type/order preserved
+(jianghu.py 1,484,805 bytes, -90.1%; local import
+2.34s -> 0.65s). Every table is identical (294/294 names
+type+value parity vs capability-real25 main, aggregate
+pinned in tests/test_capability_real26.py); guards and
+claim search unchanged.
+Landed != live; billing_blocked, no card.
