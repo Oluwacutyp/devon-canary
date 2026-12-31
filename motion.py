@@ -16,84 +16,128 @@ import unicodedata
 import re as _re_mod
 import shape_guard as _shape_guard  # capability-real1
 def _mandatory_literal(pat):
-    """fix107: longest literal substring every match must contain.
-    Conservative textual scan: runs inside alternation branches,
-    lookarounds, or optional atoms are discarded; a quantifier
-    breaks literal adjacency. None = no safe prefilter."""
+    """fix107/108: literal condition every match must satisfy.
+
+    Returns a str (match must contain it), a tuple of strs (match
+    must contain at least one -- alternation branches), or None
+    (no safe prefilter). Conservative textual scan: runs inside
+    lookarounds or optional atoms are discarded; a quantifier
+    breaks literal adjacency; an alternation contributes only
+    when every branch has its own mandatory condition."""
     if _re_mod.search(r"\(\?[aiLmsux-]*x", pat): return None  # verbose
-    # frame: [has_alt, runs, cur, kind]
-    frames=[[False,[],[],'normal']]
-    i=0; n=len(pat); last=None  # ('char',frame) | ('group',parent,runs_added)
+    def _qual(run):
+        return len(run) >= 3 and run.isascii() and \
+            any(ch.isalpha() for ch in run)
+    def _best(conds):
+        conds = [c for c in conds if c and all(_qual(a) for a in c)]
+        if not conds: return None
+        return max(conds, key=lambda c: (min(len(a) for a in c),
+                                         -len(c)))
+    def _union(branches):
+        # branches: list of condition-lists, one per alternative.
+        alts = []
+        for conds in branches:
+            b = _best(conds)
+            if b is None: return None
+            alts.extend(b)
+        # drop alts subsumed by a shorter kept alt (exact: the
+        # longer alt present implies the shorter is present)
+        kept = []
+        for a in sorted(set(alts), key=len):
+            if not any(k in a for k in kept): kept.append(a)
+        if not kept or len(kept) > 64: return None
+        return tuple(kept)
+    # frame: [branches, conds, cur, kind]
+    frames = [[[], [], [], 'normal']]
+    i = 0; n = len(pat); last = None
     def flush(fr):
-        if fr[2]: fr[1].append(''.join(fr[2])); fr[2]=[]
-    while i<n:
-        c=pat[i]; fr=frames[-1]
-        if c=='\\':
-            nxt=pat[i+1] if i+1<n else ''
+        if fr[2]:
+            run = ''.join(fr[2]); fr[2] = []
+            if _qual(run): fr[1].append((run,))
+    while i < n:
+        c = pat[i]; fr = frames[-1]
+        if c == '\\':
+            nxt = pat[i + 1] if i + 1 < n else ''
             if nxt and not nxt.isalnum():
-                fr[2].append(nxt); last=('char',fr); i+=2
+                fr[2].append(nxt); last = ('char', fr); i += 2
             else:
-                flush(fr); last=None; i+=2
-                if nxt=='x': i+=2
-                elif nxt=='u': i+=4
-                elif nxt=='U': i+=8
-                elif nxt=='N':
-                    j=pat.find('}',i); i=(j+1 if j>=0 else n)
+                flush(fr); last = None; i += 2
+                if nxt == 'x': i += 2
+                elif nxt == 'u': i += 4
+                elif nxt == 'U': i += 8
+                elif nxt == 'N':
+                    j = pat.find('}', i); i = (j + 1 if j >= 0 else n)
             continue
-        if c=='[':
-            flush(fr); last=None; i+=1
-            if i<n and pat[i]=='^': i+=1
-            if i<n and pat[i]==']': i+=1
-            while i<n and pat[i]!=']':
-                if pat[i]=='\\': i+=1
-                i+=1
-            i+=1; continue
-        if c=='(':
-            flush(fr); kind='normal'; j=i+1
-            if pat.startswith(('(?=','(?!','(?<=','(?<!'),i): kind='look'
-            m=_re_mod.match(r'\(\?(?:[aiLmsux-]*:|P<[^>]+>|P=[^)]*\)|#[^)]*\)|\([^)]*\))',pat[i:])
+        if c == '[':
+            flush(fr); last = None; i += 1
+            if i < n and pat[i] == '^': i += 1
+            if i < n and pat[i] == ']': i += 1
+            while i < n and pat[i] != ']':
+                if pat[i] == '\\': i += 1
+                i += 1
+            i += 1; continue
+        if c == '(':
+            flush(fr); kind = 'normal'; j = i + 1
+            if pat.startswith(('(?=', '(?!', '(?<=', '(?<!'), i):
+                kind = 'look'
+            m = _re_mod.match(
+                r'\(\?(?:[aiLmsux-]*:|P<[^>]+>|P=[^)]*\)|#[^)]*\)|\([^)]*\))',
+                pat[i:])
             if m:
-                if pat[i+2] in 'P#' and m.group(0).endswith(')'):
-                    flush(fr); last=None; i+=m.end(); continue
-                j=i+m.end()
-            elif pat.startswith('(?',i):
-                # flag-only (?i) or unknown: treat as look (discard contents)
-                kind='look'; j=i+2
-            frames.append([False,[],[],kind]); last=None; i=j; continue
-        if c==')':
+                if pat[i + 2] in 'P#' and m.group(0).endswith(')'):
+                    flush(fr); last = None; i += m.end(); continue
+                j = i + m.end()
+            elif pat.startswith('(?', i):
+                kind = 'look'; j = i + 2
+            frames.append([[], [], [], kind]); last = None; i = j
+            continue
+        if c == ')':
             flush(fr)
-            if len(frames)==1: i+=1; continue
-            done=frames.pop(); parent=frames[-1]
-            runs=[] if (done[0] or done[3]=='look') else list(done[1])
-            parent[1].extend(runs)
-            last=('group',parent,runs); i+=1; continue
-        if c=='|':
-            flush(fr); fr[0]=True; fr[1]=[]; last=None; i+=1; continue
+            if len(frames) == 1: i += 1; continue
+            done = frames.pop(); parent = frames[-1]
+            added = []
+            if done[3] != 'look':
+                if done[0]:
+                    u = _union(done[0] + [done[1]])
+                    if u: added = [u]
+                else:
+                    added = list(done[1])
+            parent[1].extend(added)
+            last = ('conds', parent, added); i += 1; continue
+        if c == '|':
+            flush(fr); fr[0].append(fr[1]); fr[1] = []
+            last = None; i += 1; continue
         if c in '?*+':
             if c in '?*' and last:
-                if last[0]=='char' and last[1][2]: last[1][2].pop()
-                elif last[0]=='group':
-                    for r in last[2]:
-                        if r in last[1][1]: last[1][1].remove(r)
-            flush(fr); last=None; i+=1; continue
-        if c=='{':
-            m=_re_mod.match(r'\{(\d+)(?:,(\d*))?\}',pat[i:])
+                if last[0] == 'char' and last[1][2]: last[1][2].pop()
+                elif last[0] == 'conds':
+                    for cond in last[2]:
+                        if cond in last[1][1]: last[1][1].remove(cond)
+            flush(fr); last = None; i += 1; continue
+        if c == '{':
+            m = _re_mod.match(r'\{(\d+)(?:,(\d*))?\}', pat[i:])
             if m:
-                if int(m.group(1))==0 and last:
-                    if last[0]=='char' and last[1][2]: last[1][2].pop()
-                    elif last[0]=='group':
-                        for r in last[2]:
-                            if r in last[1][1]: last[1][1].remove(r)
-                flush(fr); last=None; i+=m.end(); continue
-            fr[2].append(c); last=('char',fr); i+=1; continue
+                if int(m.group(1)) == 0 and last:
+                    if last[0] == 'char' and last[1][2]:
+                        last[1][2].pop()
+                    elif last[0] == 'conds':
+                        for cond in last[2]:
+                            if cond in last[1][1]:
+                                last[1][1].remove(cond)
+                flush(fr); last = None; i += m.end(); continue
+            fr[2].append(c); last = ('char', fr); i += 1; continue
         if c in '^$.':
-            flush(fr); last=None; i+=1; continue
-        fr[2].append(c); last=('char',fr); i+=1
+            flush(fr); last = None; i += 1; continue
+        fr[2].append(c); last = ('char', fr); i += 1
     flush(frames[0])
-    if frames[0][0]: return None
-    runs=[r for r in frames[0][1] if len(r)>=3 and r.isascii()
-          and any(ch.isalpha() for ch in r)]
-    return max(runs,key=len) if runs else None
+    top = frames[0]
+    if top[0]:
+        u = _union(top[0] + [top[1]])
+        if u is None: return None
+        return u[0] if len(u) == 1 else u
+    b = _best(top[1])
+    if b is None: return None
+    return b[0] if len(b) == 1 else b
 
 class _ReCache:
     """Compiled-pattern cache: _clean runs thousands of re.sub
@@ -180,12 +224,19 @@ class _ReCache:
             lit = self._lit[key] = _mandatory_literal(pat)
         if not lit:
             return False
+        # fix108: lit may be a tuple (alternation: match must
+        # contain at least one); absent iff every alt is absent.
         if flags & _re_mod.I or "(?i" in pat:
             if not s.isascii():
                 return False  # re.I unicode folds (Kelvin, long s)
             if self._low[0] is not s:
                 self._low = (s, s.lower())
-            return lit.lower() not in self._low[1]
+            low = self._low[1]
+            if isinstance(lit, tuple):
+                return not any(a.lower() in low for a in lit)
+            return lit.lower() not in low
+        if isinstance(lit, tuple):
+            return not any(a in s for a in lit)
         return lit not in s
     def sub(self, pat, repl, s, count=0, flags=0):
         if self._absent(pat, s, flags): return s

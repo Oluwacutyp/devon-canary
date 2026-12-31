@@ -75,7 +75,7 @@ class DoorsReservedFix11(unittest.TestCase):
         app._parse_page("https://e.example/", "<form>" * 3000)
         self.assertLess(time.time() - t0, 10)
     def test_reactive_delete_not_blocked_by_inflight(self):
-        chats = app.HTML.split("async function chatsGo")[1].split(
+        chats = app.HTML.split("chatsGo(action,chatId,title){")[1].split(
             "async function selectChat")[0]
         self.assertIn("optimisticChat", app.HTML)
         self.assertNotIn("inflight", chats)
