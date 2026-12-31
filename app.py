@@ -61827,3 +61827,423 @@ def _import_identity_reconcile(me, ident_in, meta_in=None,
         else:
             stats["skipped"] += 1
     return stats
+
+
+# frontier-browser4: browser-card delegate-scope routing.
+# Broken before (browser3 residual): a waiting_owner handoff
+# paused the isolated delegate session, but the in-chat card /
+# browser page still addressed the owner's own session scope --
+# status showed the owner page and card controls drove the
+# wrong Chrome session, so the owner could not actually
+# complete login/captcha in the delegate session from the UI.
+# Fixed generically (any site/job): while a handoff waits in
+# the caller's own home, card/page/chat browser controls route
+# to the delegate scope whose hash matches the persisted
+# handoff record (never a client-supplied scope, never another
+# home's row, never the fetch fallback). Devon-driven or
+# destructive actions pause named instead of silently acting
+# on the owner session; the brain goal loop is blocked while
+# waiting so Devon cannot drive the paused session. Resume
+# from the card attests and runs the browser3 live
+# verification (wall gone + screenshot) -- it never marks done
+# by itself, and a still-walled session is re-paused.
+# Password typing refusal and the confirm gate stay in the
+# engine. Landed != live.
+_BROWSER_CARD_DELEGATE_ACTIONS = {
+    "status", "tabs", "screenshot", "extract", "click",
+    "click_xy", "type", "key", "press", "scroll", "hover",
+    "drag", "select", "check", "uncheck", "upload", "back",
+    "forward", "reload", "tab_new", "tab_switch", "tab_close",
+    "takeover", "resume", "confirm", "cancel"}
+_BROWSER_CARD_PAUSED_WHILE_HANDOFF = {
+    "navigate", "open", "follow", "search", "submit", "task",
+    "goal", "act", "close", "clear", "cookies", "history",
+    "recall", "forget_page", "provision", "download",
+    "snapshot", "network", "console", "performance", "audit",
+    "wait_for", "list_pages", "fill_form"}
+_BROWSER_BRAIN_ACTIVE = threading.local()
+def _browser_waiting_handoffs(me):
+    if not isinstance(me, dict):
+        return []
+    return [r for r in _delegate_rows(me)
+            if (r.get("browser_handoff") or {}).get("state")
+            == "waiting_owner"]
+def _browser_delegate_scope_for(owner_scope, me, row):
+    """Delegate scope verified against the persisted handoff
+    hash. Candidates cover the seed shapes the runner may
+    have used; a hash matching none refuses routing rather
+    than driving the wrong session."""
+    ho = row.get("browser_handoff") or {}
+    want = str(ho.get("scope_hash") or "")
+    seeds = []
+    for seed in (str((me or {}).get("scope_id") or ""),
+                 _scope_id_of(owner_scope), ""):
+        if seed not in seeds:
+            seeds.append(seed)
+    for seed in seeds:
+        scope = _browser_delegate_scope({"scope_id": seed})
+        if want and hashlib.sha256(
+                scope.encode()).hexdigest()[:16] == want:
+            return scope, seed
+    if not want:
+        seed = _scope_id_of(owner_scope)
+        return _browser_delegate_scope({"scope_id": seed}), seed
+    return None, None
+def _browser_handoff_instructions(row):
+    ho = row.get("browser_handoff") or {}
+    host = ho.get("host") or "the site"
+    return ("Delegate handoff [" + row["id"] + "] waiting: "
+            "drive THIS delegate session in the card/page "
+            "(not your own browser tab) to finish "
+            "login/captcha for " + host + "; Devon never "
+            "types credentials. When done tap Resume Devon "
+            "or say 'browser handoff done " + row["id"] +
+            "' -- completion is verified live (wall gone + "
+            "screenshot) before remaining steps run.")
+def _browser_card_handoff_ctx(session, owner_key, kw):
+    owner_scope = kw.get("_scope") or scope_of(
+        session, owner_key)[0]
+    if str(owner_scope).startswith("browser-delegate:"):
+        return None
+    home = load_home()
+    scopes = home.get("scopes") if isinstance(home, dict) \
+        else None
+    me = scopes.get(owner_scope) if isinstance(
+        scopes, dict) else None
+    if not isinstance(me, dict):
+        return None
+    waiting = _browser_waiting_handoffs(me)
+    explicit = str(kw.get("_delegate_row") or
+                   kw.get("delegate_row") or "").strip()
+    if explicit:
+        row = next((r for r in waiting
+                    if r["id"] == explicit), None)
+        if row is None:
+            raise ValueError(
+                "browser_handoff_not_waiting: no waiting "
+                "handoff with that id in your home; nothing "
+                "routed")
+    elif waiting:
+        row = waiting[0]
+    else:
+        return None
+    scope, seed = _browser_delegate_scope_for(
+        owner_scope, me, row)
+    if scope is None:
+        raise ValueError(
+            "browser_handoff_scope_mismatch: persisted "
+            "handoff does not match this home's delegate "
+            "session; refusing to drive the wrong session")
+    return {"owner_scope": owner_scope, "home": home,
+            "me": me, "row": row, "delegate_scope": scope,
+            "seed": seed, "waiting": waiting}
+def _browser_delegate_status_out(ctx, detail=""):
+    scope = ctx["delegate_scope"]
+    page, tabs, log = {}, [], []
+    sess = _BROWSER_SESSIONS.get(scope)
+    live = sess is not None
+    if sess is not None:
+        tabs = [{"url": t.get("url", ""),
+                 "title": t.get("title", ""),
+                 "favicon": t.get("favicon", ""),
+                 "loading": bool(t.get("loading")),
+                 "scroll_y": int(t.get("scroll_y") or 0),
+                 "active": i == sess.active}
+                for i, t in enumerate(sess.tabs)]
+        log = list(sess.log[-20:])
+        if sess.lock.acquire(timeout=0.2):
+            try:
+                page = sess.snapshot() or {}
+            except Exception:
+                page = {}
+            finally:
+                sess.lock.release()
+        if not page.get("url") and tabs:
+            active = next((t for t in tabs if t["active"]),
+                          tabs[0])
+            page = {"url": active["url"],
+                    "title": active["title"]}
+    else:
+        # Read-only: never create a home scope or a Chrome
+        # session just to render status.
+        scopes = ctx["home"].get("scopes") or {}
+        prof = ((scopes.get(scope) or {}).get("browser")
+                or {})
+        page = dict(prof.get("last") or {})
+        for i, t in enumerate(prof.get("card_tabs") or []):
+            stack = t.get("stack") or []
+            idx = t.get("idx", 0)
+            url = stack[idx] if stack and \
+                0 <= idx < len(stack) else ""
+            if url:
+                tabs.append({
+                    "url": url, "title": t.get("title", ""),
+                    "favicon": t.get("favicon", ""),
+                    "loading": False,
+                    "scroll_y": int(t.get("scroll") or 0),
+                    "active": i == int(
+                        prof.get("card_active") or 0)})
+        log = list(prof.get("log") or [])[-20:]
+    engine = _browser_engine()
+    instructions = _browser_handoff_instructions(ctx["row"])
+    out = {"ok": engine == "cdp-chrome", "engine": engine,
+           "page": page, "tabs": tabs, "log": log,
+           "steps": [{"action": "status",
+                      "detail": detail or instructions,
+                      "intent": detail or instructions,
+                      "before": page.get("url", ""),
+                      "after": page.get("url", ""),
+                      "ok": engine == "cdp-chrome",
+                      "ms": 0, "hash": ""}],
+           "running": None, "session_live": live,
+           "can_back": bool(page.get("url")),
+           "can_forward": False,
+           "honest_limits": instructions}
+    if engine != "cdp-chrome":
+        out["error"] = (
+            "browser_handoff_engine_unavailable: real "
+            "Chrome engine is not available, so the "
+            "delegate session cannot be driven from the "
+            "card; nothing was routed to your own session "
+            "or the fetch fallback")
+    elif not live:
+        out["honest_limits"] = (
+            instructions + " Delegate session is not live "
+            "in memory; tap Screenshot/Take over to reopen "
+            "the same delegate profile.")
+    return out
+def _browser_annotate_delegate(out, ctx, action, state=None):
+    row = ctx["row"]
+    ho = row.get("browser_handoff") or {}
+    instructions = _browser_handoff_instructions(row)
+    info = {"row_id": row["id"], "host": ho.get("host", ""),
+            "state": state or ho.get("state", ""),
+            "routed": True,
+            "session_scope_hash": hashlib.sha256(
+                ctx["delegate_scope"].encode()
+            ).hexdigest()[:16],
+            "completion_command":
+                "browser handoff done " + row["id"],
+            "instructions": instructions}
+    out["delegate_handoff"] = info
+    if info["state"] == "waiting_owner":
+        out["takeover"] = {
+            "url": (out.get("page") or {}).get("url", ""),
+            "shared_session": True,
+            "delegate_session": True,
+            "instructions": instructions}
+        out["honest_limits"] = instructions
+    card = _bdeck.card_from_out(out, action or "browser")
+    card["delegate_handoff"] = info
+    if info["state"] == "waiting_owner":
+        card["takeover"] = {
+            "url": (out.get("page") or {}).get("url", ""),
+            "shared_session": True,
+            "delegate_session": True,
+            "instructions": instructions}
+    out["card"] = card
+    return out
+def _browser_persist_delegate_card(out, ctx, action, chat_id):
+    with _home_lock:
+        home = load_home()
+        me = _me_of(home, ctx["owner_scope"])
+        thread = _active_chat(me, chat_id)
+        page = out.get("page") or {}
+        turn = {"t": _stamp(),
+                "ts": int(_now().timestamp() * 1000),
+                "you": "[browser control] " + str(action or ""),
+                "devon": "🌐 %s (%s)" % (
+                    page.get("title", "Browser"),
+                    page.get("url", "")),
+                "tool": "browser." + str(action or ""),
+                "browser_card": _bdeck.persisted_card(
+                    out["card"])}
+        thread["messages"] = (
+            list(thread.get("messages") or []) + [turn])[-100:]
+        thread["updated"] = turn["t"]
+        me["chat"] = list(thread["messages"])
+        save_home(home)
+        out["chat_total"] = len(thread["messages"])
+        out["chat_id"] = thread["id"]
+        out["chats"] = _chat_meta(me)
+    return out
+def _browser_delegate_resume(ctx):
+    """Card Resume while waiting = owner attestation +
+    browser3 live verification. Never done by itself."""
+    if _browser_engine() != "cdp-chrome":
+        raise ValueError(
+            "browser_handoff_engine_unavailable: cannot "
+            "verify handoff completion without the real "
+            "Chrome engine; handoff stays waiting")
+    me, row = ctx["me"], ctx["row"]
+    me["scope_id"] = ctx["seed"]
+    att = browser_handoff_complete(me, row["id"])
+    if not att.get("ok"):
+        raise ValueError(
+            "browser_handoff_not_waiting: " +
+            str(att.get("reason") or "attestation refused"))
+    ran = delegate_run(me)
+    with _home_lock:
+        home = load_home()
+        home.setdefault("scopes", {})[
+            ctx["owner_scope"]] = me
+        save_home(home)
+    rows = {r["id"]: r for r in _delegate_rows(me)}
+    done_row = rows.get(row["id"]) or row
+    summary = str((done_row.get("receipt") or {}).get(
+        "summary") or "")
+    state = (done_row.get("browser_handoff") or {}).get(
+        "state") or done_row.get("state", "")
+    if done_row.get("state") != "done" and \
+            state == "waiting_owner":
+        # Verification failed: re-pause the same session so
+        # the owner keeps driving it, Devon stays paused.
+        try:
+            _browser_real("takeover",
+                          _scope=ctx["delegate_scope"])
+        except Exception:
+            pass
+    ctx = dict(ctx, row=done_row)
+    out = _browser_delegate_status_out(ctx, summary)
+    out["ok"] = done_row.get("state") == "done"
+    out["delegate_result"] = {
+        "row_id": row["id"], "state": done_row.get("state"),
+        "summary": summary,
+        "receipt": done_row.get("receipt") or {}}
+    if done_row.get("state") == "done":
+        out["takeover"] = None
+        out["honest_limits"] = summary
+        return _browser_annotate_delegate(
+            out, ctx, "resume", state="done")
+    out["error"] = summary
+    return _browser_annotate_delegate(out, ctx, "resume")
+_browser_action_prev_fb4 = browser_action
+def browser_action(action, session="", owner_key="", url="",
+                   form=0, fields=None, limit=20, depth=2,
+                   text="", **kw):
+    act = str(action or "").lower()
+    if act == "stop_loop":
+        return _browser_action_prev_fb4(
+            action, session, owner_key, url=url, form=form,
+            fields=fields, limit=limit, depth=depth,
+            text=text, **kw)
+    ctx = _browser_card_handoff_ctx(session, owner_key, kw)
+    if ctx is None:
+        return _browser_action_prev_fb4(
+            action, session, owner_key, url=url, form=form,
+            fields=fields, limit=limit, depth=depth,
+            text=text, **kw)
+    row = ctx["row"]
+    if getattr(_BROWSER_BRAIN_ACTIVE, "on", False):
+        raise ValueError(
+            "browser_handoff_waiting: Devon brain is paused "
+            "while handoff [" + row["id"] + "] waits for "
+            "the owner in the delegate session")
+    if act in _BROWSER_CARD_PAUSED_WHILE_HANDOFF:
+        raise ValueError(
+            "browser_handoff_waiting: browser card/page is "
+            "routed to the delegate session while handoff "
+            "[" + row["id"] + "] waits; '" + act + "' is "
+            "Devon-driven or destructive and stays paused "
+            "until the handoff completes or is cancelled. "
+            + _browser_handoff_instructions(row))
+    if act not in _BROWSER_CARD_DELEGATE_ACTIONS:
+        return _browser_action_prev_fb4(
+            action, session, owner_key, url=url, form=form,
+            fields=fields, limit=limit, depth=depth,
+            text=text, **kw)
+    persist = bool(kw.pop("_persist_card", False))
+    chat_id = str(kw.pop("_chat_id", "") or "")
+    if act in ("status", "tabs"):
+        out = _browser_annotate_delegate(
+            _browser_delegate_status_out(ctx), ctx, act)
+    elif act == "resume":
+        out = _browser_delegate_resume(ctx)
+    elif act == "cancel":
+        sess = _BROWSER_SESSIONS.get(ctx["delegate_scope"])
+        if sess is not None:
+            sess.pending = None
+        out = _browser_delegate_status_out(
+            ctx, "cancelled in delegate session — nothing "
+                 "submitted")
+        out["ok"] = _browser_engine() == "cdp-chrome"
+        out = _browser_annotate_delegate(out, ctx, act)
+    else:
+        if _browser_engine() != "cdp-chrome":
+            raise ValueError(
+                "browser_handoff_engine_unavailable: real "
+                "Chrome engine is not available, so the "
+                "delegate session cannot be driven from "
+                "the card; nothing was routed to your own "
+                "session or the fetch fallback")
+        if act == "type" and "value" in kw:
+            fields = dict(fields or {},
+                          value=kw.get("value"))
+        out = _browser_real(
+            act, _scope=ctx["delegate_scope"], url=url,
+            form=form, fields=fields,
+            selector=str(kw.get("selector") or ""),
+            text=text or str(kw.get("text") or ""),
+            key=str(kw.get("key") or ""),
+            dy=int(kw.get("dy") or 0),
+            tab=int(kw.get("tab") or 0),
+            target=str(kw.get("target") or ""),
+            value=str(kw.get("value") or ""),
+            checked=kw.get("checked", True),
+            toggle=bool(kw.get("toggle")),
+            token=str(kw.get("token") or ""),
+            timeout_ms=int(kw.get("timeout_ms") or 8000))
+        if not isinstance(out, dict):
+            out = {"ok": False,
+                   "error": "browser_step_failed: " + act}
+        out = _browser_annotate_delegate(out, ctx, act)
+    if persist and chat_id:
+        out = _browser_persist_delegate_card(
+            out, ctx, act, chat_id)
+    return out
+_browser_brain_goal_prev_fb4 = _browser_brain_goal
+def _browser_brain_goal(goal, me, scope, owner_key=""):
+    waiting = _browser_waiting_handoffs(me)
+    if waiting:
+        row = waiting[0]
+        dscope, seed = _browser_delegate_scope_for(
+            scope, me, row)
+        if dscope is None:
+            raise ValueError(
+                "browser_handoff_scope_mismatch: persisted "
+                "handoff does not match this home's "
+                "delegate session; brain stays paused")
+        ctx = {"owner_scope": scope, "home": load_home(),
+               "me": me, "row": row,
+               "delegate_scope": dscope, "seed": seed,
+               "waiting": waiting}
+        out = _browser_delegate_status_out(
+            ctx, _browser_handoff_instructions(row))
+        out["ok"] = False
+        out["answer"] = _browser_handoff_instructions(row)
+        out["goal_status"] = "needs_handoff"
+        out["steps"] = out.get("steps") or []
+        return _browser_annotate_delegate(out, ctx, "goal")
+    _BROWSER_BRAIN_ACTIVE.on = True
+    try:
+        return _browser_brain_goal_prev_fb4(
+            goal, me, scope, owner_key)
+    finally:
+        _BROWSER_BRAIN_ACTIVE.on = False
+_browser_delegate_status_prev_fb4 = browser_delegate_status
+def browser_delegate_status(me):
+    st = _browser_delegate_status_prev_fb4(me)
+    waiting = st.get("waiting_handoff") or []
+    if waiting:
+        row = waiting[0]
+        st["card_route"] = {
+            "routed": True, "row_id": row["id"],
+            "host": (row.get("browser_handoff") or {}).get(
+                "host", ""),
+            "completion_command":
+                "browser handoff done " + row["id"],
+            "instructions":
+                _browser_handoff_instructions(row)}
+    else:
+        st["card_route"] = {"routed": False}
+    return st

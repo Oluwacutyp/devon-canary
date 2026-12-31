@@ -1738,3 +1738,28 @@ connector joins them), accented places fold to registry spelling via
 Parity over every deleted entry plus unseen phrases is in the lane
 report; tests: `tests/test_honesty9.py`. Landed != live;
 billing_blocked, no card.
+
+## Frontier browser4 — browser-card delegate-scope routing
+
+Browser3's residual discharged: while a `waiting_owner`
+handoff exists in the caller's own home, the in-chat browser
+card / browser page / chat browser controls route to the
+isolated delegate session whose scope hash matches the
+persisted handoff record — never a client-supplied scope,
+another home's row, the owner's own session, or the fetch
+fallback. Status shows the delegate page/tabs/log with
+takeover instructions and the completion command;
+click/type/key/scroll/tabs/screenshot/extract/confirm/cancel
+drive that session (engine password refusal and confirm gate
+unchanged). Devon-driven or destructive actions
+(navigate/search/submit/task/clear/cookies/…) pause named
+`browser_handoff_waiting` instead of silently acting on the
+owner session, and the brain goal loop is blocked while
+waiting so Devon cannot drive the paused session. Card
+Resume attests and runs browser3 live verification (wall
+gone + screenshot); a still-walled session returns to
+waiting and is re-paused, never marked done by attestation.
+Engine unavailable refuses named with no owner/fetch
+fallback. `browser_delegate_status` surfaces `card_route`.
+Tests: `tests/test_frontier_browser4.py`.
+Landed ≠ live; billing_blocked, no card.
