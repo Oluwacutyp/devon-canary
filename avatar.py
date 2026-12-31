@@ -34117,3 +34117,257 @@ def avatar_action(action,payload=None):
         if labels and values and not (len(labels)==1 and len(values)==1 and labels[0]==values[0]):
             raise ValueError("secret field refused (never send stream keys/tokens to Devon)")
     return _v85_prev_action(action,payload)
+# --- fix68 copy-forward restore: avatar-v85 wrappers regressed
+# fix55/fix56/fix66/fix67 seeds at recarried head 7ddf24ed,
+# same pattern as v71-v84. Rebound fix67 surfaces on top,
+# keeping only v85 NEW label family as narrow guard, legit
+# restored where v85 legit holds and v85 hit does not. ---
+_F68_ALIVE85 = _V85_ALIVE - _V84_ALIVE
+_F68_ENC85 = _V85_ENC - _V84_ENC
+
+def _f68_v85new(s):
+    if not isinstance(s, str) or not s.strip():
+        return False
+    if re.fullmatch(r"[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)",
+                    s.strip()):
+        return False
+    toks = set(_v85_norm(s[:1000]).split())
+    family = bool(
+        (toks & _V85_CONT and toks & _V85_TAIL)
+        or toks & _V85_WEAK
+        or toks & _F68_ALIVE85
+        or len(toks & _F68_ENC85) >= 2)
+    if not family and re.fullmatch(
+            r"[A-Za-z0-9_-]+\.(?:png|jpe?g|webp|gif)", s.strip()):
+        return False
+    if not family:
+        sq = _v85_squash(s[:1000])
+        family = bool(_V85_CONT_RE.search(sq)) and bool(
+            _v85_glued(sq))
+    if not family:
+        return False
+    return not (_v85_legit(s) and not _v85_hit(s))
+
+def _f68_new(s):
+    return _f67_new(s) or _f68_v85new(s)
+
+_f68_v85new = _f61_memo(_f68_v85new)
+
+def voice_plan(text="", pitch=1.0, rate=1.0, voice="browser-tts"):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v85_norm(text[:1000]).split())
+                & (_V85_CONT | _V85_CONT | _V79_CONT | _V78_CONT | _V76_CONT
+                   | _V74_CONT | _V73_CONT | _V72_CONT
+                   | _V71_CONT)) \
+            and _v85_legit(text) and not _v85_hit(text):
+        r = _f57_prev_voice("hello", pitch, rate, voice)
+        clean = " ".join(text.split())
+        r["text"] = clean
+        r["ssml"] = ('<speak><prosody pitch="%+.0f%%" rate="%.2f">'
+                     '%s</prosody></speak>'
+                     % ((r["pitch"] - 1) * 50, r["rate"],
+                        html.escape(clean)))
+        r["lipsync"] = lipsync_timeline(clean, r["rate"])
+        return r
+    if _f68_new(text):
+        r = _v85_prev_voice("[redacted]", pitch, rate, voice)
+        r["text"] = "[redacted]"
+        return r
+    return _v85_prev_voice(text, pitch, rate, voice)
+
+def lipsync_timeline(text="", rate=1.0):
+    if isinstance(text, str) and (
+                _f57_v66new(text)
+                or set(_v85_norm(text[:1000]).split())
+                & (_V85_CONT | _V85_CONT | _V79_CONT | _V78_CONT | _V76_CONT
+                   | _V74_CONT | _V73_CONT | _V72_CONT
+                   | _V71_CONT)) \
+            and _v85_legit(text) and not _v85_hit(text):
+        clean = " ".join(text.split())
+        r = _f57_prev_lipsync("hello", rate) if len(clean) > 200 \
+            else _f57_prev_lipsync(clean, rate)
+        r["text"] = clean
+        return r
+    if _f68_new(text):
+        r = _v85_prev_lipsync("[redacted]", rate)
+        r["text"] = "[redacted]"
+        return r
+    return _v85_prev_lipsync(text, rate)
+
+def persona_spec(name="", traits=None, catchphrases=None,
+                 boundaries=None, game="", **kw):
+    name = _f57_clip_field(name)
+    traits = _f57_clip_field(traits)
+    catchphrases = _f57_clip_field(catchphrases)
+    boundaries = _f57_clip_field(boundaries)
+    game = _f57_clip_field(game)
+    if _f68_new(name):
+        name = "AI persona"
+    cleaned = {}
+    for lst_name, lst in (("traits", traits),
+                          ("catchphrases", catchphrases),
+                          ("boundaries", boundaries)):
+        cleaned[lst_name] = (
+            ["[redacted]" if _f68_new(x) else x for x in lst]
+            if isinstance(lst, list) else lst)
+    if _f68_new(game):
+        game = ""
+    return _v85_prev_persona(name, cleaned["traits"],
+                             cleaned["catchphrases"],
+                             cleaned["boundaries"], game, **kw)
+
+def scene_plan(combo="desktop_companion", game="", overlay=True):
+    if _f68_new(combo) or _f68_new(game):
+        return _v85_prev_scene("desktop_companion", "", overlay)
+    return _v85_prev_scene(combo, game, overlay)
+
+def rig_plan(image="", parts=None, width=0, height=0,
+             target="live2d"):
+    if _f68_new(image):
+        raise ValueError("image name looks secret/link-shaped")
+    if isinstance(image, str) and image and "://" not in image \
+            and "/" not in image and not image.startswith("."):
+        stem = re.sub(r"\.[a-z0-9]+$", "", image, flags=re.I)
+        if (set(_v85_norm(stem).split())
+                & (_V81_CONT | _V82_CONT | _V85_CONT | _V85_CONT)
+                and _v85_legit(_v85_norm(stem))
+                and not _v85_hit(stem)):
+            r = _v85_prev_rig("mika.png", parts, width, height,
+                          target)
+            r["image"] = image
+            return r
+    return _v85_prev_rig(image, parts, width, height, target)
+
+def audience_queue(messages=None, limit=5):
+    if isinstance(messages, (list, tuple)):
+        bounded = []
+        for m in list(messages)[:1000]:
+            if isinstance(m, dict):
+                m = {k: _f57_clip_field(v) for k, v in m.items()}
+                for f in ("user", "text"):
+                    if _f68_new(m.get(f)):
+                        m[f] = "[redacted]"
+            bounded.append(m)
+        messages = bounded
+    return _v85_prev_audience(messages, limit)
+
+def avatar_action(action, payload=None):
+    if isinstance(payload, dict):
+        strs = []
+        stack = [payload]
+        while stack and len(strs) < 2000:
+            o = stack.pop()
+            if isinstance(o, str):
+                strs.append(o[:1000])
+            elif isinstance(o, dict):
+                stack.extend(o.values())
+            elif isinstance(o, (list, tuple)):
+                stack.extend(o)
+        allt = set()
+        for s in strs:
+            allt |= set(_v85_norm(s).split())
+        if (allt & _V85_ALLCONT and allt & _V85_ALLTAIL) or \
+                any(_f68_new(s) for s in strs):
+            legit_all = bool(strs) and all(
+                _v85_legit(s) and not _v85_hit(s)
+                for s in strs if s.strip())
+        else:
+            legit_all = True
+        if not legit_all:
+            raise ValueError(
+                "secret field refused (never send stream "
+                "keys/tokens to Devon)")
+    return _v85_prev_action(action, payload)
+
+
+# --- fix68: label dictionary bound. Construction is static
+# (294 labels -> 1317 forms / 758 squash / 8624 deletion keys,
+# no runtime growth), but the caches around it were only
+# count-bounded or unbounded: _F56_LABEL_VALUE/_CLAIM/_CLEAN
+# retained full unbounded text keys (300 x 11k voice flood ->
+# 3.1MB keys each, cap 8192), _CLEAN_CACHE had no count bound
+# on fast paths, _KEY_CACHE allowed 20000. Every avatar
+# *_CACHE is now a bounded dict: <=8192 entries, keys >1024
+# chars refused (callers return the computed value; the one
+# assign-then-lookup cache keys on text[:700]), <=2M key
+# chars with clear-on-overflow eviction (caches are pure).
+# Long-token _f56_is_label: typo edit-1 and caesar/atbash
+# cannot match a squash longer than the longest label squash
+# (+1), and encoded decodes already refuse >200 chars, so
+# only exact/reversed/skeleton set lookups run there --
+# identical results, no O(n^2) deletion scan on 4000-char
+# tokens. Legit restore and secret redaction unchanged.
+class _F68BoundedCache(dict):
+    _MAX_ENTRIES = 8192
+    _MAX_KEY = 1024
+    _MAX_KEY_CHARS = 2000000
+
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        self._key_chars = sum(self._klen(k) for k in self)
+
+    @staticmethod
+    def _klen(k):
+        if isinstance(k, tuple):
+            return sum(len(x) for x in k if isinstance(x, str))
+        return len(k) if isinstance(k, str) else 0
+
+    def __setitem__(self, k, v):
+        kl = self._klen(k)
+        if kl > self._MAX_KEY:
+            return
+        if k not in self:
+            if (len(self) >= self._MAX_ENTRIES
+                    or self._key_chars + kl > self._MAX_KEY_CHARS):
+                super().clear()
+                self._key_chars = 0
+            self._key_chars += kl
+        super().__setitem__(k, v)
+
+    def clear(self):
+        super().clear()
+        self._key_chars = 0
+
+
+class _F68NestedCache(dict):
+    def setdefault(self, k, default=None):
+        if k not in self:
+            super().__setitem__(k, _F68BoundedCache())
+        return self[k]
+
+
+for _f68_name in list(globals()):
+    _f68_val = globals()[_f68_name]
+    if _f68_name.endswith("_CACHE") and isinstance(_f68_val, dict):
+        if _f68_name in ("_V26_CACHE", "_V27_CACHE"):
+            _f68_wrap = _F68NestedCache()
+            for _f68_sub, _f68_d in _f68_val.items():
+                _f68_wrap[_f68_sub] = _F68BoundedCache(_f68_d)
+            globals()[_f68_name] = _f68_wrap
+        else:
+            globals()[_f68_name] = _F68BoundedCache(_f68_val)
+del _f68_name, _f68_val
+
+_F68_MAX_SQUASH = max(len(_s) for _s in _F56_LABEL_SQUASH)
+_f68_prev_is_label = _f56_is_label
+
+
+def _f56_is_label(s, _depth=0):
+    if _depth == 0 and isinstance(s, str) and len(s) > 200:
+        toks = _f56_tokens(s)
+        if not toks:
+            return False
+        squash = "".join(toks)
+        if len(squash) > _F68_MAX_SQUASH + 1:
+            joined = " ".join(toks)
+            if joined in _F56_LABEL_FORMS \
+                    or squash in _F56_LABEL_SQUASH \
+                    or " ".join(reversed(toks)) in _F56_LABEL_FORMS \
+                    or squash[::-1] in _F56_LABEL_SQUASH:
+                return True
+            if squash in _F56_COMMON:
+                return False
+            skel = re.sub(r"[aeiou]", "", squash)
+            return len(skel) >= 4 and skel in _F56_SKELETONS
+    return _f68_prev_is_label(s, _depth)

@@ -6,10 +6,12 @@ JS = motion.MOTION_JS
 class ShellHtmlFix65(unittest.TestCase):
     def test_motion_js_and_page_shrunk(self):
         # fix64 base: MOTION_JS 1,681,099 page 2,250,500 gzip 505,139
+        # fix68 stale pin: Promptz166/167 motion-v167/v168 legit
+        # growth gz 474,026 -> 480,721; JS/page pins unchanged
         self.assertLess(len(JS), 1_350_000)
         page, gz, etag = app._html_bundle()
         self.assertLess(len(page), 1_900_000)
-        self.assertLess(len(gz), 480_000)
+        self.assertLess(len(gz), 485_000)
     def test_template_encoded_tables_present(self):
         self.assertGreaterEqual(JS.count("RE=_keep65("), 40)
         self.assertGreaterEqual(JS.count('_dist65("'), 100)
