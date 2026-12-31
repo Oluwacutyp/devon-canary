@@ -77074,3 +77074,90 @@ def _brief_reply(me, browser_tz=None, *a, **k):
     except Exception:
         pass
     return out
+
+# fix114: place-form siblings (Merlin hardest). Form sweep
+# 41 forms x 52 _AMBIG24 places: multiword bare san salvador/
+# santa fe/santo domingo answered a single zone in 19 forms
+# (what-time-at/current/local/time-now/clock/date/timezone-of/
+# bare-prefix/suffix forms) that single-word bare places and
+# controls already answered ambiguous; "what is the time in X"
+# single-zoned all seven bare places; "current/local time X"
+# dropped the place and answered own time (sydney/qualified
+# too); "date X"/"X today" fell back unrouted; suffix forms
+# appended "; local: don't recognise that place" junk after a
+# correct zone. Qualified/dominant-primary unchanged; unknown
+# rests (current time complexity/garble, date night ideas)
+# untouched via resolve/ambig guard.
+_time_reply_prev_f114 = _time_reply
+_F114_PREFIX = ("what time is it at", "current time in",
+                "local time in", "time now in", "what's time in",
+                "tell me the time in", "time for", "clock in",
+                "what hour is it in", "date in", "timezone of",
+                "what is the time in",
+                "what is the current time in",
+                "what's the current time in",
+                "what is current time in", "time", "now")
+_F114_SUFFIX = ("local time", "current time", "clock", "date",
+                "now")
+def _f114_amb(p, me, tz, depth):
+    return ("'" + p + "' is ambiguous — spans multiple time "
+            "zones; which one? Your time is "
+            + _time_reply_prev_f114(me, tz, "time", depth))
+def _f114_place(rest):
+    return rest in _F113_BARE or rest in _AMBIG24 \
+        or bool(_valid_tz(rest))
+def _f114_match(x):
+    # returns (kind, rest) or None
+    for pre in _F114_PREFIX:
+        if x.startswith(pre + " "):
+            rest = x[len(pre) + 1:]
+            if rest.endswith(" now"):
+                rest = rest[:-4]
+            if rest in _F113_BARE:
+                return ("ambig", rest)
+    for suf in _F114_SUFFIX:
+        if x.endswith(" " + suf):
+            rest = x[:-(len(suf) + 1)]
+            if rest in _F113_BARE:
+                return ("ambig", rest)
+    _m = re.fullmatch(r"(current|local) time (.+)", x)
+    if _m and _m.group(2) in _F113_BARE:
+        return ("ambig", _m.group(2))
+    if _m and _f114_place(_m.group(2)):
+        return (_m.group(1) + " time in", _m.group(2))
+    _m = re.fullmatch(r"what is current time in (.+)", x)
+    if _m and _f114_place(_m.group(1)):
+        return ("time in", _m.group(1))
+    _m = re.fullmatch(r"date (.+)", x)
+    if _m and _m.group(1) in _F113_BARE:
+        return ("ambig", _m.group(1))
+    if _m and _f114_place(_m.group(1)):
+        return ("date in", _m.group(1))
+    _m = re.fullmatch(r"(.+) today", x)
+    if _m and _m.group(1) in _F113_BARE:
+        return ("ambig", _m.group(1))
+    if _m and _f114_place(_m.group(1)):
+        return ("date in", _m.group(1))
+    return None
+def _time_reply(me, tz, low, _depth=0):
+    if isinstance(low, str) and _depth == 0:
+        _hit = _f114_match(_f113_norm(low))
+        if _hit:
+            if _hit[0] == "ambig":
+                return _f114_amb(_hit[1], me, tz, _depth)
+            return _time_reply_prev_f114(
+                me, tz, _hit[0] + " " + _hit[1], _depth)
+    _out = _time_reply_prev_f114(me, tz, low, _depth)
+    if isinstance(_out, str):
+        _out = re.sub(r"; (?:local|clock|date|now|current): don't recognise that place",
+                      "", _out)
+    return _out
+class _TimeRouteFix114:
+    def __init__(self, inner):
+        self.inner = inner
+        self.pattern = getattr(inner, "pattern", "")
+    def fullmatch(self, low, *a, **k):
+        if isinstance(low, str) and _f114_match(_f113_norm(low)):
+            return re.match(r".+", low)
+        return self.inner.fullmatch(low, *a, **k)
+_TIME_RE = _TimeRouteFix114(_TIME_RE)
