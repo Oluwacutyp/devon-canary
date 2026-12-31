@@ -3462,3 +3462,20 @@ merlin-challenge65: generic multi-place shapes; no entries re-added.
 Parity over every deleted entry plus unseen
 phrases is in the lane report; tests: `tests/test_honesty65.py`.
 Landed != live; billing_blocked, no card.
+
+## capability-real24 — facet pattern family-shared storage
+
+Measured largest table families after the _CORE/_MULTI phrase
+chain exhausted: lexicon_deck.py 35.1MB, jianghu.py 15.0MB,
+lexicon_deck80.py 13.9MB, glassfx.py 10.3MB, app.py 6.7MB,
+facet_patterns.py 4.3MB. The 119 facet patterns are 17 families
+x 7 templates sharing one word list per family, so per-pattern
+gzip stored the same lists ~7x. Each family is now one xz blob
+(length-prefixed) under its first key in facet_patterns.py
+(4,316,941 -> 399,762 bytes, -90.7%); the other six keys per
+family hold xz1ref markers and app._pat() decodes lazily per
+family (gzip shape still decodable as fallback). Every decoded
+pattern is byte-identical (119/119 sha256 parity vs challenge65
+main, aggregate pinned in tests/test_capability_real24.py);
+guards remain set guards, import stays lazy.
+Landed != live; billing_blocked, no card.

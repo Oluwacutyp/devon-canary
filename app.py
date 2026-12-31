@@ -1202,16 +1202,41 @@ class _LazyReserved:
     def __len__(self): return len(self._real())
     def __iter__(self): return iter(self._real())
 _PAT_CACHE = {}
+def _pat_blob(key):
+    entry = _deck_index().get("pat:" + key)
+    blob = _deck_slice(entry) if entry is not None else None
+    if blob is None:
+        import facet_patterns as _fp
+        blob = _fp.PATTERNS[key]
+    return blob
 def _pat(key):
-    """Decode one extracted facet regex pattern, cached after first use."""
+    """Decode one extracted facet regex pattern, cached after first use.
+
+    capability-real24: facet_patterns.py stores each 7-pattern
+    family once as an xz blob under its first key ("xz1:..."),
+    the other keys hold "xz1ref:<family>"; decoded patterns are
+    byte-identical to the former per-pattern gzip values, which
+    remain decodable as a fallback shape.
+    """
     v = _PAT_CACHE.get(key)
     if v is None:
-        entry = _deck_index().get("pat:" + key)
-        blob = _deck_slice(entry) if entry is not None else None
-        if blob is None:
-            import facet_patterns as _fp
-            blob = _fp.PATTERNS[key]
-        v = gzip.decompress(base64.b64decode(blob)).decode()
+        blob = _pat_blob(key)
+        if blob.startswith("xz1ref:"):
+            fam = int(blob[7:])
+            blob = _pat_blob("p%d" % (fam * 7))
+        if blob.startswith("xz1:"):
+            import lzma as _lzma
+            raw = _lzma.decompress(base64.b64decode(blob[4:]))
+            idx = int(key[1:]) % 7
+            pos = 0
+            for _i in range(idx + 1):
+                ln = int.from_bytes(raw[pos:pos + 4], "big")
+                pos += 4
+                chunk = raw[pos:pos + ln]
+                pos += ln
+            v = chunk.decode()
+        else:
+            v = gzip.decompress(base64.b64decode(blob)).decode()
         _PAT_CACHE[key] = v
     return v
 # Facet guards are giant word-list alternations: the 119 patterns
