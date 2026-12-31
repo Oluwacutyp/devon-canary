@@ -986,7 +986,6 @@ def _fyp_status():
     if _fyp._loaded: return _fyp.fyp_status()
     snap = dict(_FYP_STATUS_SNAPSHOT)
     snap["themes"] = list(snap["themes"]); return snap
-_callauth = _LazyModule("callauth")  # callauth-v2 fei-xmd
 _silenttech = _LazyModule("silenttech")  # silenttech-v1 vcard pills
 _glassfx = _LazyModule("glassfx")  # glassfx-v3 halfxai wired
 _jianghu = _LazyModule("jianghu")  # jianghu-v7 living world
@@ -79934,7 +79933,7 @@ class _TimeRouteFix113:
         return self.inner.fullmatch(low, *a, **k)
 _TIME_RE = _TimeRouteFix113(_TIME_RE)
 _brief_reply_prev_f113 = _brief_reply
-def _brief_reply(me, browser_tz=None, *a, **k):
+def _brief_reply(me, browser_tz=_N, *a, **k):
     if not isinstance(me, dict):
         me = {}
     out = _brief_reply_prev_f113(me, browser_tz, *a, **k)
@@ -80112,3 +80111,39 @@ class _TimeRouteFix115:
             return re.match(r".+", low)
         return self.inner.fullmatch(low, *a, **k)
 _TIME_RE = _TimeRouteFix115(_TIME_RE)
+
+# fix116: census completion (Merlin hardest) defect closures.
+# Census at fix115 head: 542 files, 400 pass / 115 fail /
+# 27 zero. Isolated re-verdict of other-fails found:
+# (1) "time in accra and kumasi" dropped both names when
+#     both places share one zone (lagos/abuja sibling);
+#     space/comma forms kept names, "and" form did not.
+# (2) fix113 layer literal browser_tz=None broke the
+#     census101 singleton-default pin (fixed in place to
+#     the _N alias, identical object).
+# (3) duplicated _callauth lazy anchor (copy-forward block)
+#     broke callauth wiring count (duplicate removed).
+_time_reply_prev_f116 = _time_reply
+def _f116_same_zone(low):
+    x = _f113_norm(low)
+    _m = re.fullmatch(r"(?:time in|time at) (.+)", x) or \
+        re.fullmatch(r"(.+) time", x)
+    if not _m:
+        return None
+    _parts = [p.strip() for p in
+              re.split(r" and |, ", _m.group(1)) if p.strip()]
+    if len(_parts) < 2:
+        return None
+    _tzs = [_valid_tz(p) for p in _parts]
+    if not _tzs[0] or len(set(_tzs)) != 1:
+        return None
+    return _parts
+def _time_reply(me, tz, low, _depth=0):
+    if isinstance(low, str) and _depth == 0:
+        _parts = _f116_same_zone(low)
+        if _parts:
+            _one = _time_reply_prev_f116(
+                me, tz, "time in " + _parts[0], _depth)
+            if isinstance(_one, str) and _valid_tz(_parts[0]) in _one:
+                return "/".join(_parts) + ": " + _one
+    return _time_reply_prev_f116(me, tz, low, _depth)
