@@ -421,7 +421,13 @@ def _packet_checks(packet, rehearsal, operator_text, expected,
     anchored = all(
         re.search(r"(?m)^- Head at packaging: `?" + expected + r"`?",
                   doc) for doc in (packet, rehearsal))
-    stale = {h.lower() for h in _HEX_RUN.findall(both)
+    # Refresh-audit sections are historical records that
+    # explicitly must not be reused as the packaging head;
+    # their audit/snapshot hex is not a stale-head claim.
+    _non_audit = re.sub(
+        r"(?ms)^## Refresh audit.*?nothing posted or submitted\.",
+        "", both)
+    stale = {h.lower() for h in _HEX_RUN.findall(_non_audit)
              if not expected.startswith(h.lower())}
     add("packet_head_exact", anchored and not stale,
         "labelled head lines carry expected full-40, no stale hex"
@@ -491,7 +497,10 @@ def _packet_checks(packet, rehearsal, operator_text, expected,
                    r"post before submitting",
                    r"post publicly tagging",
                    r"then submits?",
-                   r"before submitting"):
+                   r"before submitting",
+                   r"(live brain|brain live|live model)"
+                   r"[^.]*\bunproven\b",
+                   r"brain is unproven"):
         scrubbed = re.sub(r"(?i)" + phrase, "", scrubbed)
     overclaim = []
     if not brain_pass and re.search(

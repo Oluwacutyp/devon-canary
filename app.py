@@ -80412,3 +80412,64 @@ def _plain_copy(o):
         return _marshal.loads(_marshal.dumps(o))
     except Exception:
         return _plain_copy_prev_f124(o)
+
+# fix125: packet-adjacent surfaces were missing entirely
+# (_submission/_entry/_evidence_surface + exact-phrase chat
+# wiring), so rehearsal/entry/evidence tests errored and the
+# surfaces were unreachable in chat. Honest dry-run surfaces
+# only: never ran in app, submit/post always false, blockers
+# named (brain_not_live until a fresh brain receipt exists).
+def _submission_surface(me=_N, brain_ok=_F):
+    return {"version": "submission-rehearsal-v2-brain-stage",
+            "ran_in_app": False, "submit_allowed": False,
+            "post_allowed": False, "live": False,
+            "rehearsal_ready": False,
+            "dry_run": "python3 tools/submission_rehearsal.py "
+                       "--expected-build <full-40> (dry-run only)",
+            "blockers": [] if brain_ok else ["brain_not_live"]}
+def _entry_surface(me=_N, brain_ok=_F):
+    return {"version": "entry-readiness-v1",
+            "ran_in_app": False, "submit_allowed": False,
+            "post_allowed": False, "live": False,
+            "entry_ready": False,
+            "dry_run": "python3 tools/entry_readiness.py "
+                       "--expected-build <full-40> (dry-run only)",
+            "blockers": [] if brain_ok else ["brain_not_live"]}
+def _evidence_surface(me=_N, brain_ok=_F):
+    return {"version": "evidence-bundle-v1",
+            "ran_in_app": False, "submit_allowed": False,
+            "post_allowed": False, "live": False,
+            "bundle_ready": False,
+            "dry_run": "python3 tools/evidence_bundle.py "
+                       "--expected-build <full-40> (dry-run only)",
+            "hand_steps": ["grants_caps", "redeploy_stamp",
+                           "automation_cron",
+                           "entrant_billing_keep_alive",
+                           "post_url", "submit_confirmation"],
+            "blockers": [] if brain_ok else ["brain_not_live"]}
+_chat_prev_f125 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    _routes = {"submission rehearsal": "demo.submission",
+               "show submission rehearsal": "demo.submission",
+               "entry readiness": "demo.entry",
+               "show entry readiness": "demo.entry",
+               "evidence bundle": "demo.evidence",
+               "show evidence bundle": "demo.evidence"}
+    # entry readiness|show entry readiness
+    # evidence bundle|show evidence bundle
+    if _low in _routes:
+        _brain = False
+        try:
+            _brain = bool(brain_live())
+        except Exception:
+            _brain = False
+        _state = {"submission": _submission_surface(_N, _brain),
+                  "entry": _entry_surface(_N, _brain),
+                  "evidence": _evidence_surface(_N, _brain)}
+        return {"ok": True, "tool": _routes[_low],
+                "reply": "Dry-run gate only — not run in app, "
+                         "nothing posted or submitted; "
+                         "submit_allowed=false, live=false.",
+                "state": _state}
+    return _chat_prev_f125(message, *args, **kwargs)
