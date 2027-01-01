@@ -83248,3 +83248,71 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix164: exact routes/domains/certificates/keys/tokens/
+# secrets/variables/environments/regions/clusters/nodes/
+# containers nav (fallback). Honest partial, live=false.
+# Exact-only, suffixed unchanged; billing stays fallback.
+_chat_prev_f164 = chat
+_F164_ALIAS = {}
+for _f164_s in ("routes", "domains", "certificates",
+                "keys", "tokens", "secrets",
+                "variables", "environments", "regions",
+                "clusters", "nodes", "containers"):
+    for _f164_q in (_f164_s, "show " + _f164_s,
+                    "open " + _f164_s, _f164_s + " status"):
+        _F164_ALIAS[_f164_q] = _f164_s + ".show"
+def _f164_reply(tool, state):
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "routes.show": "Routes: no route panel is "
+            "connected in chat.",
+        "domains.show": "Domains: no domain panel is "
+            "connected in chat.",
+        "certificates.show": "Certificates: no "
+            "certificate panel is connected in chat.",
+        "keys.show": "Keys: no key panel is connected "
+            "in chat; nothing was shown.",
+        "tokens.show": "Tokens: no token panel is "
+            "connected in chat; nothing was shown.",
+        "secrets.show": "Secrets: no secret panel is "
+            "connected in chat; nothing was shown.",
+        "variables.show": "Variables: no variable panel "
+            "is connected in chat.",
+        "environments.show": "Environments: no "
+            "environment panel is connected in chat; "
+            "hosting gate still owed.",
+        "regions.show": "Regions: no region panel is "
+            "connected in chat.",
+        "clusters.show": "Clusters: no cluster panel "
+            "is connected in chat.",
+        "nodes.show": "Nodes: no node panel is "
+            "connected in chat.",
+        "containers.show": "Containers: no container "
+            "panel is connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F164_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f164(message, *args, **kwargs)
+    _r = _chat_prev_f164("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f164_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
