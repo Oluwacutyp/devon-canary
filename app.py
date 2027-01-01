@@ -81825,3 +81825,62 @@ def chat(message, *args, **kwargs):
                            " live=false.").strip()
         return _d
     return _chat_prev_f143(message, *args, **kwargs)
+
+
+# fix144: exact-door family completeness (Merlin hardest)
+# Probed 237 suffixes x 8 surfaces: prior 24 suffixes
+# exact, remaining navigation/info nouns fell to
+# fallback, brain variants identity-hijacked; bare
+# surface and show/open/check/view/display prefixes
+# likewise. Closed family now: 24 prior + 48 new
+# suffixes, bare, prefixed exact, trailing ?!. only.
+# Suffixed phrases (please/of ...) delegate unchanged;
+# live=false; brain groq-only never fallback.
+_chat_prev_f144 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    _low = _low.rstrip("?!.")
+    _base = {"brain": "brain status",
+             "operator": "operator runbook",
+             "submission": "submission rehearsal",
+             "entry": "entry readiness",
+             "evidence": "evidence bundle",
+             "rehearsal": "rehearsal",
+             "demo": "demo script",
+             "automation": "automation readiness"}
+    _suf = ("status", "probe", "health", "check", "verify",
+            "audit", "readiness", "report", "summary", "gate",
+            "proof", "verdict", "state", "info", "details",
+            "overview", "panel", "board", "card", "dashboard",
+            "console", "page", "view", "screen", "surface",
+            "door", "route", "tool", "mode", "help", "guide",
+            "manual", "docs", "about", "intro", "menu", "home",
+            "center", "centre", "hub", "desk", "office",
+            "section", "tab", "window", "snapshot", "preview",
+            "plan", "steps", "walkthrough", "tour", "brief",
+            "briefing", "digest", "log", "history", "record",
+            "notes", "data", "metrics", "stats", "monitor",
+            "diagnostics", "results", "score", "review",
+            "settings", "config", "profile", "interface",
+            "layout", "model")
+    _alias = {}
+    for _s, _t in _base.items():
+        _alias[_s] = _t
+        for _x in _suf:
+            _alias[_s + " " + _x] = _t
+        for _p in ("show", "open", "check", "view", "display"):
+            _alias[_p + " " + _s] = _t
+            for _x in _suf:
+                _alias[_p + " " + _s + " " + _x] = _t
+    if _low in _alias:
+        _d = _chat_prev_f144(_alias[_low], *args, **kwargs)
+        if isinstance(_d, dict) \
+                and "brain" not in _low.split()[:2] \
+                and "live=false" not in str(
+                    _d.get("reply") or "") \
+                and "recorded_signed_receipt=False" not in str(
+                    _d.get("reply") or ""):
+            _d["reply"] = (str(_d.get("reply") or "") +
+                           " live=false.").strip()
+        return _d
+    return _chat_prev_f144(message, *args, **kwargs)
