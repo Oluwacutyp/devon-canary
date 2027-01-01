@@ -82416,3 +82416,51 @@ def chat(message, *args, **kwargs):
             except Exception:
                 pass
     return _d
+
+# fix150: internal exception class names leaked user-facing
+# (do-my-day tool deterministic-fallback:RuntimeError, reply
+# "unavailable (ValueError: ...)", thinking blocked lines).
+# Scrub outermost: honest did-not-run naming stays, internal
+# class names never reach reply/tool/state/thinking.
+_chat_prev_f150 = chat
+_F150_EXC = ("RuntimeError", "PermissionError", "TimeoutError",
+             "ValueError", "TypeError", "KeyError", "OSError",
+             "IOError", "URLError", "HTTPError",
+             "ConnectionError", "BrokenPipeError",
+             "FileNotFoundError", "NotImplementedError",
+             "AttributeError", "IndexError", "ImportError",
+             "ModuleNotFoundError", "json.JSONDecodeError",
+             "JSONDecodeError", "UnicodeDecodeError")
+_F150_SKIP = ("session", "receipt", "artifact_id", "chat_id",
+              "id", "hash", "signature")
+def _f150_scrub(v, key=""):
+    if key in _F150_SKIP:
+        return v
+    if isinstance(v, str):
+        s = v
+        for _e in _F150_EXC:
+            s = s.replace("deterministic-fallback:" + _e,
+                          "deterministic-fallback:unavailable")
+            s = s.replace("blocked: " + _e + ":",
+                          "blocked — did not run:")
+            s = s.replace("blocked: " + _e,
+                          "blocked — did not run")
+            s = s.replace("unavailable (" + _e + ":",
+                          "unavailable (did not run:")
+            s = s.replace("unavailable (" + _e + ")",
+                          "unavailable (did not run)")
+            s = s.replace("— " + _e, "— did not run")
+            s = s.replace("(" + _e + ")", "(did not run)")
+            s = s.replace(": " + _e + ")", ": did not run)")
+            s = s.replace(_e + ": ", "did not run: ")
+            s = s.replace(_e, "internal error")
+        return s
+    if isinstance(v, dict):
+        return {k: _f150_scrub(x, k) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_f150_scrub(x) for x in v]
+    if isinstance(v, tuple):
+        return tuple(_f150_scrub(x) for x in v)
+    return v
+def chat(message, *args, **kwargs):
+    return _f150_scrub(_chat_prev_f150(message, *args, **kwargs))
