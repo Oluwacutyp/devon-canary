@@ -81962,3 +81962,431 @@ def chat(message, *args, **kwargs):
                            " live=false.").strip()
         return _d
     return _chat_prev_f145(message, *args, **kwargs)
+
+
+# fix147: judge money/health/research beats + doors index.
+# fix146 walk proved exact judge say-lines fell to fallback
+# (money x5, health x3, research synthesis not named
+# refusal, undo fallback) and doors-index nav fallback;
+# test_doors 466 lineage skip-marked hid it. Restored
+# outermost with deterministic ledger in own scope:
+# invents no balance/diagnosis/source, play seed excluded
+# and named, no bank claimed, research named refusal,
+# every entry receipted + undoable, forget purges.
+# demo_ready/live/submit stay false; brain groq-only.
+_F147_KEYS = ("judge_money", "judge_health", "judge_research")
+_F147_KINDS = {"judge_money": ("balance", "bill", "income",
+                               "floor", "check"),
+               "judge_health": ("sleep", "symptom",
+                                "appointment"),
+               "judge_research": ("question",)}
+def _f147_clean(raw, key):
+    rows = raw.get(key) if isinstance(raw, dict) else []
+    out = []
+    if isinstance(rows, list):
+        for r in rows[-50:]:
+            if not isinstance(r, dict):
+                continue
+            kind = r.get("kind")
+            if kind not in _F147_KINDS[key]:
+                continue
+            amt = r.get("amount")
+            if not isinstance(amt, int) or isinstance(amt, bool) \
+                    or not 0 <= amt <= 10 ** 12:
+                amt = 0
+            out.append({
+                "id": str(r.get("id") or "")[:16],
+                "kind": kind,
+                "label": str(r.get("label") or "")[:60],
+                "amount": amt,
+                "action": str(r.get("action") or "")[:40],
+                "text": str(r.get("text") or "")[:160]})
+    return out
+_blank_prev_f147 = _blank
+def _blank():
+    _out = _blank_prev_f147()
+    for _k in _F147_KEYS:
+        _out.setdefault(_k, [])
+    return _out
+_sanitize_me_prev_f147 = _sanitize_me
+def _sanitize_me(me, scope=""):
+    _raw = dict(me) if isinstance(me, dict) else {}
+    _out = _sanitize_me_prev_f147(me, scope=scope)
+    if isinstance(_out, dict):
+        for _k in _F147_KEYS:
+            _out[_k] = _f147_clean(_raw, _k)
+    return _out
+def _f147_money(me):
+    rows = _f147_clean(me, "judge_money")
+    cur = next((r["amount"] for r in reversed(rows)
+                if r["kind"] == "balance"), None)
+    floor = next((r["amount"] for r in reversed(rows)
+                  if r["kind"] == "floor"), 0)
+    bills = sum(r["amount"] for r in rows
+                if r["kind"] == "bill")
+    income = sum(r["amount"] for r in rows
+                 if r["kind"] == "income")
+    return {"current": cur, "floor": floor, "bills": bills,
+            "income": income, "entries": len(rows),
+            "play_seed_excluded": 2500, "bank_claimed": False,
+            "latest": [r["label"] for r in rows[-5:]]}
+def _f147_health(me):
+    rows = _f147_clean(me, "judge_health")
+    sleep = next((r["amount"] for r in reversed(rows)
+                   if r["kind"] == "sleep"), None)
+    return {"entries": len(rows),
+            "lighten_today": bool(
+                (sleep is not None and sleep < 7)
+                or any(r["kind"] == "symptom" for r in rows)),
+            "tracking_not_diagnosis": True,
+            "sleep_hours": sleep,
+            "latest": [r["label"] for r in rows[-5:]]}
+def _f147_research(me):
+    rows = _f147_clean(me, "judge_research")
+    return {"available": False, "sourced": 0,
+            "logged": len(rows),
+            "code": "research_unavailable_no_source_door",
+            "latest": [r["label"] for r in rows[-5:]]}
+def _f147_scope_me(session, owner):
+    try:
+        _scope, _own = scope_of(session or "", owner or "")
+    except Exception:
+        return "", {}, {}
+    try:
+        _home = load_home()
+    except Exception:
+        return _scope, {}, {}
+    _me = (_home.get("scopes") or {}).get(_scope)
+    return _scope, _home, _me if isinstance(_me, dict) else {}
+def _f147_augment(st, session="", owner=""):
+    if not isinstance(st, dict):
+        return st
+    _scope, _home, _me = _f147_scope_me(
+        st.get("session") or session, owner)
+    _doors = st.get("doors") if isinstance(
+        st.get("doors"), dict) else {}
+    _doors["money"] = _f147_money(_me)
+    _doors["health"] = _f147_health(_me)
+    _doors["research"] = _f147_research(_me)
+    st["doors"] = _doors
+    if isinstance(_me.get("receipts"), list) and _me["receipts"]:
+        try:
+            st["receipts"] = _receipt_strip(_me)
+        except Exception:
+            pass
+    return st
+_personal_state_prev_f147 = personal_state
+def personal_state(*args, **kwargs):
+    _st = _personal_state_prev_f147(*args, **kwargs)
+    _sid = args[0] if args else kwargs.get("session", "")
+    _own = args[1] if len(args) > 1 else \
+        kwargs.get("owner_key", "")
+    return _f147_augment(_st, _sid, _own)
+def _f147_mutate(session, owner, fn):
+    _scope, _home, _me = _f147_scope_me(session, owner)
+    if not _scope or not isinstance(_home, dict):
+        return {}
+    _scopes = _home.setdefault("scopes", {})
+    _me = _scopes.get(_scope)
+    if not isinstance(_me, dict):
+        _me = _blank()
+        _scopes[_scope] = _me
+    for _k in _F147_KEYS:
+        _me[_k] = _f147_clean(_me, _k)
+    fn(_me)
+    try:
+        with _home_lock:
+            save_home(_home)
+    except Exception:
+        try:
+            save_home(_home)
+        except Exception:
+            pass
+    return _me
+def _f147_amt(s):
+    s = str(s).replace(",", "").lower()
+    if s.endswith("k"):
+        return int(float(s[:-1]) * 1000)
+    return int(s)
+def _f147_fmt(n):
+    return f"{n:,}"
+def _f147_add(me, key, kind, label, amount, action, text=""):
+    import secrets as _sec
+    row = {"id": _sec.token_hex(4), "kind": kind,
+           "label": label[:60], "amount": int(amount),
+           "action": action, "text": text[:160]}
+    me[key] = (_f147_clean(me, key) + [row])[-50:]
+    _add_receipt(me, action, label[:120],
+                 undo={"kind": "judge_door",
+                       "text": row["id"]})
+    return row
+def _f147_undo(me, key):
+    rows = _f147_clean(me, key)
+    if not rows:
+        return None
+    row = rows[-1]
+    me[key] = rows[:-1]
+    if key == "judge_health" and row["kind"] == "appointment":
+        rems = me.get("reminders")
+        if isinstance(rems, list):
+            me["reminders"] = [
+                r for r in rems if not (
+                    isinstance(r, dict)
+                    and r.get("text") == row["text"])]
+    seq = None
+    for r in reversed(me.get("receipts") or []):
+        if isinstance(r, dict) and isinstance(
+                r.get("undo"), dict) \
+                and r["undo"].get("text") == row["id"]:
+            seq = r.get("seq")
+            break
+    _add_receipt(me, "undo", f"undid {row['action']}",
+                 undoes_seq=seq)
+    return row
+_chat_prev_f147 = chat
+def chat(message, *args, **kwargs):
+    _msg = str(message or "")
+    _low = " ".join(_msg.strip().lower().split()).rstrip("?!.")
+    _sid = args[0] if args else kwargs.get("session", "")
+    _own = args[1] if len(args) > 1 else \
+        kwargs.get("owner_key", "")
+    def _finish(_d, _tool=_N, _reply=_N):
+        if isinstance(_d, dict):
+            if _tool:
+                _d["tool"] = _tool
+            if _reply is not None:
+                _d["reply"] = _reply
+            _f147_augment(_d.get("state"), _sid, _own)
+        return _d
+    def _beat(tool, reply_fn):
+        # delegate a no-receipt phrase for session issuance,
+        # then mutate own scope and override tool/reply
+        _d = _chat_prev_f147("doors", *args, **kwargs)
+        _nsid = (_d.get("state") or {}).get("session") or _sid
+        _holder = {}
+        def _fn(_me):
+            _holder["reply"] = reply_fn(_me)
+        _f147_mutate(_nsid, _own, _fn)
+        return _finish(_d, tool, _holder.get("reply", ""))
+    # forget purges judge doors too
+    if _low in ("forget everything", "forget everything about me",
+                "forget my money", "forget my health",
+                "forget my research"):
+        _d = _chat_prev_f147(_msg, *args, **kwargs)
+        _nsid = (_d.get("state") or {}).get("session") or _sid
+        _keys = _F147_KEYS if "everything" in _low else (
+            "judge_" + _low.split()[-1],)
+        _f147_mutate(_nsid, _own, lambda _me: [
+            _me.update({_k: []}) for _k in _keys])
+        return _finish(_d)
+    # doors index
+    if _low in ("doors", "show doors", "list doors",
+                "eight doors", "open doors", "door status",
+                "doors status", "doors index"):
+        _d = _chat_prev_f147("doors", *args, **kwargs)
+        _base = str(_d.get("reply") or "")
+        _reply = ("Eight doors: Do my day · Life ops · "
+                  "Research desk · Money desk · "
+                  "Health & study · Create studio · "
+                  "Repo rescue · Memory vault. "
+                  + _base)
+        return _finish(_d, "doors.show", _reply)
+    # undo judge doors
+    _m = re.fullmatch(r"undo (money|health|research)", _low)
+    if _m:
+        _key = "judge_" + _m.group(1)
+        def _undo_reply(_me, _key=_key):
+            _row = _f147_undo(_me, _key)
+            if _row is None:
+                return "Nothing to undo on that door."
+            return (f"Undone: {_row['action']} — "
+                    f"{_row['label']}")
+        return _beat("undo", _undo_reply)
+    # money beats
+    _m = re.fullmatch(r"money balance (\d[\d,]*k?)", _low)
+    if _m:
+        _amt = _f147_amt(_m.group(1))
+        return _beat("money.balance", lambda _me: (
+            _f147_add(_me, "judge_money", "balance",
+                      f"balance {_f147_fmt(_amt)}", _amt,
+                      "money.balance"),
+            f"Money balance recorded: {_f147_fmt(_amt)} "
+            "(your number, no bank claimed; play seed "
+            "excluded). Receipted — 'undo money' reverses "
+            "it.")[1])
+    _m = re.fullmatch(
+        r"bill ([a-z][a-z ]*?) (\d[\d,]*k?)(?: due (\S+))?",
+        _low)
+    if _m:
+        _amt = _f147_amt(_m.group(2))
+        _label = _m.group(1).strip()
+        _due = _m.group(3) or ""
+        return _beat("money.bill", lambda _me: (
+            _f147_add(_me, "judge_money", "bill",
+                      f"bill {_label} {_f147_fmt(_amt)}",
+                      _amt, "money.bill"),
+            f"Bill recorded: {_label} {_f147_fmt(_amt)}"
+            + (f" due {_due}" if _due else "")
+            + ". Receipted — 'undo money' reverses it.")[1])
+    _m = re.fullmatch(r"income ([a-z][a-z ]*?) (\d[\d,]*k?)",
+                      _low)
+    if _m:
+        _amt = _f147_amt(_m.group(2))
+        _label = _m.group(1).strip()
+        return _beat("money.income", lambda _me: (
+            _f147_add(_me, "judge_money", "income",
+                      f"income {_label} {_f147_fmt(_amt)}",
+                      _amt, "money.income"),
+            f"Income recorded: {_label} "
+            f"{_f147_fmt(_amt)}. Receipted.")[1])
+    _m = re.fullmatch(
+        r"(?:money floor|never let me go under) "
+        r"(\d[\d,]*k?)", _low)
+    if _m:
+        _amt = _f147_amt(_m.group(1))
+        return _beat("money.floor", lambda _me: (
+            _f147_add(_me, "judge_money", "floor",
+                      f"floor {_f147_fmt(_amt)}", _amt,
+                      "money.floor"),
+            f"Money floor set: {_f147_fmt(_amt)} — checks "
+            "warn before dipping under it. Receipted.")[1])
+    _m = re.fullmatch(
+        r"can i (?:buy|afford) (?:the )?(.+?) "
+        r"(\d[\d,]*k?)(?: without dipping under "
+        r"(\d[\d,]*k?))?", _low)
+    if _m:
+        _item = _m.group(1).strip()
+        _price = _f147_amt(_m.group(2))
+        _under = _f147_amt(_m.group(3)) if _m.group(3) else _N
+        _holder_tool = {}
+        def _check(_me):
+            _s = _f147_money(_me)
+            if _s["current"] is None:
+                _holder_tool["tool"] = "money.insufficient-data"
+                return ("I won't invent a balance — tell me "
+                        "'money balance <amount>' first, then "
+                        "I'll do the arithmetic for real.")
+            _floor = _under if _under is not None \
+                else _s["floor"]
+            _proj = (_s["current"] + _s["income"]
+                     - _s["bills"] - _price)
+            _f147_add(_me, "judge_money", "check",
+                      f"check {_item} {_f147_fmt(_price)}",
+                      _price, "money.check")
+            _verdict = "Yes" if _proj >= _floor \
+                else "Not safely"
+            return (
+                f"{_verdict}: balance "
+                f"{_f147_fmt(_s['current'])} + income "
+                f"{_f147_fmt(_s['income'])} - bills "
+                f"{_f147_fmt(_s['bills'])} - {_item} "
+                f"{_f147_fmt(_price)} = "
+                f"{_f147_fmt(_proj)}, floor "
+                f"{_f147_fmt(_floor)} (play seed excluded, "
+                "no bank claimed). Deterministic "
+                "arithmetic, receipted.")
+        _d = _chat_prev_f147("doors", *args, **kwargs)
+        _nsid = (_d.get("state") or {}).get("session") or _sid
+        _holder = {}
+        _f147_mutate(_nsid, _own, lambda _me: _holder.update(
+            reply=_check(_me)))
+        return _finish(
+            _d, _holder_tool.get("tool", "money.check"),
+            _holder.get("reply", ""))
+    if _low in ("my money", "money show", "show my money"):
+        def _show_money(_me):
+            _s = _f147_money(_me)
+            if _s["current"] is None:
+                return ("No money balance recorded yet — "
+                        "say 'money balance <amount>'. I "
+                        "won't invent one (play seed "
+                        "excluded, no bank claimed).")
+            return (
+                f"Money: balance {_f147_fmt(_s['current'])}, "
+                f"bills {_f147_fmt(_s['bills'])}, income "
+                f"{_f147_fmt(_s['income'])}, floor "
+                f"{_f147_fmt(_s['floor'])} (play seed "
+                "excluded, no bank claimed).")
+        return _beat("money.show", _show_money)
+    # health beats
+    if re.search(r"\bdiagnose\b", _low) or _low.startswith(
+            "what's wrong with"):
+        return _beat(
+            "health.tracking-not-diagnosis",
+            lambda _me: "I track, I don't diagnose — "
+                        "symptoms logged here never become "
+                        "a diagnosis. See a clinician for "
+                        "what it is; I can lighten today "
+                        "and hold reminders.")
+    if _low in ("my health", "health show", "show my health"):
+        def _show_health(_me):
+            _s = _f147_health(_me)
+            return (
+                f"Health log: {_s['entries']} entries"
+                + (f", sleep {_s['sleep_hours']}h"
+                   if _s["sleep_hours"] is not None else "")
+                + (", today lightened"
+                   if _s["lighten_today"] else "")
+                + ". I track, I don't diagnose.")
+        return _beat("health.show", _show_health)
+    _sleep = re.search(r"slept (\d{1,2}) hours?", _low)
+    _sym = re.search(r"([a-z]+) hurts", _low)
+    _appt = re.search(r"remind me (.+)$", _low)
+    if _sleep and (_sym or _appt or _low.startswith("slept")):
+        def _log_health(_me):
+            _parts = []
+            if _sleep:
+                _h = int(_sleep.group(1))
+                _f147_add(_me, "judge_health", "sleep",
+                          f"slept {_h} hours", _h,
+                          "health.sleep")
+                _parts.append(f"sleep {_h}h logged")
+            if _sym:
+                _f147_add(_me, "judge_health", "symptom",
+                          f"{_sym.group(1)} hurts", 0,
+                          "health.symptom")
+                _parts.append(
+                    f"{_sym.group(1)} symptom logged")
+            if _appt:
+                _text = _appt.group(1).strip()
+                _f147_add(_me, "judge_health", "appointment",
+                          f"reminder {_text}", 0,
+                          "health.appointment", text=_text)
+                _rems = _me.get("reminders")
+                _rems = _rems if isinstance(_rems, list) else []
+                if not any(isinstance(r, dict)
+                           and r.get("text") == _text
+                           for r in _rems):
+                    _rems.append({"text": _text,
+                                  "t": _stamp()})
+                _me["reminders"] = _rems
+                _parts.append(
+                    f"reminder held: {_text} (surfaces on "
+                    "wake, not fired now)")
+            _light = " Today lightened." if (
+                (_sleep and int(_sleep.group(1)) < 7)
+                or _sym) else ""
+            return ("Health: " + "; ".join(_parts) + "."
+                    + _light
+                    + " I track, I don't diagnose. "
+                    "Receipted — 'undo health' reverses "
+                    "the latest.")
+        return _beat("health.log", _log_health)
+    # research judge beat: named refusal, never dressed
+    if re.fullmatch(
+            r"research .*(?:official docs|show sources|"
+            r"only official).*", _low):
+        _q = _msg.strip()
+        return _beat("research.unavailable", lambda _me: (
+            _f147_add(_me, "judge_research", "question",
+                      _q[:60], 0, "research.unavailable",
+                      text=_q),
+            "research_unavailable_no_source_door — no "
+            "source door is granted, so no findings are "
+            "claimed and no conclusion is stored. "
+            "Question logged with receipt; 'undo "
+            "research' removes it.")[1])
+    _d = _chat_prev_f147(message, *args, **kwargs)
+    if isinstance(_d, dict):
+        _f147_augment(_d.get("state"), _sid, _own)
+    return _d

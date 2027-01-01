@@ -17,8 +17,8 @@ deploys, posts, submits, or pays.
 2. Redeploy the Sprite to that exact head; env names only:
    `DEVON_BUILD_SHA=<full-40>`, `DEVON_OWNER_KEY`,
    `DEVON_RECEIPT_KEY`, `DEVON_CANARY`, `DEVON_MOCK` unset.
-3. Grants (owner hand): Gemini primary + Groq fallback Custom
-   API connectors + GitHub, scoped to this Sprite, spend caps,
+3. Grants (owner hand): Groq primary Custom API connector
+   + GitHub, scoped to this Sprite, spend caps,
    keys off-Sprite; then `DEVON_BRAIN=1`
    (`docs/BRAIN-FALLBACK.md`). Automation:
    `DEVON_AUTOMATION=1` + strong key + Sprites cron wake.
@@ -36,8 +36,8 @@ deploys, posts, submits, or pays.
    1/6/7; the doors are the extended cut, not a second demo.
 
 Honest blocked states, say them on camera, never dress them:
-stale stamp `blocked_build_stamp` · brain legs missing
-`blocked_brain_not_live` / one leg `blocked_fallback_not_proven`
+stale stamp `blocked_build_stamp` · brain receipt missing
+`blocked_brain_not_live`
 · research `research_unavailable_no_source_door` · coding run
 `coding_execution_not_granted` · design image
 `design_image_not_granted` · reminder held until wake, not
@@ -90,15 +90,13 @@ did not happen — name the miss, do not improvise.
    → reminder surfaces only now (`surfaced_at` stamped, wake
    receipt names it), next move from real state, conflicts
    named. Diagnosis ask gets: "I track, I don't diagnose."
-7. **Brain probe + fallback** — `brain status` (chain
-   gemini→groq, legs, caps), `brain probe` → fresh signed
-   `brain.provider` receipt, chain `["gemini"]`, usage +
-   latency named; `brain probe fallback` → Gemini really
-   attempted and rejected, Groq answers, chain
-   `["gemini", "groq"]`. Deterministic doors above already
+7. **Brain probe** — `brain status` (Groq primary,
+   caps), `brain probe` → fresh signed validated Groq
+   receipt, usage + latency named; live is earned only
+   by that receipt, never by fallback. Deterministic doors above already
    won before the brain was consulted; brain is reply-only,
    executes no writes, cap checked before any call. No fresh
-   leg = `brain_not_live` stays named — a key's presence
+   receipt = `brain_not_live` stays named — a key's presence
    earns nothing.
 8. **Proof** — `show proof` → chain valid, tamper copy
    caught, blockers named, no key values. Stamp==main is
@@ -112,7 +110,7 @@ door state — show it only in a throwaway guest.
 ## Submission copy — DO NOT PASTE until live proof
 
 Gated: paste nothing below until step 0 passes live
-(`demo_ready: true`, both brain legs fresh, post URL saved,
+(`demo_ready: true`, validated Groq receipt fresh, post URL saved,
 `tools/submission_rehearsal.py` = `rehearsal_pass`, then
 `docs/ENTRY-READINESS.md` + `tools/evidence_bundle.py`
 compile clean). Refresh head/test-count at packaging from
@@ -124,8 +122,8 @@ Sprite alive through Jan 7.
 Draft (refresh, then paste): "Devon does your day from a Fly
 Sprite — coding, design, research, money, health and life-day
 doors on one screen, every action receipted and undoable,
-corrections becoming standing rules, Gemini-primary/
-Groq-fallback brain with both legs receipted, and honest
+corrections becoming standing rules, Groq-primary
+brain live only on a validated receipt (never fallback), and honest
 named refusals where a grant is still owed. @flydotio"
 
 Final gates stay: `docs/ENTRY-READINESS.md`,
