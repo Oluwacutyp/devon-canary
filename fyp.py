@@ -478,7 +478,7 @@ def voice_clone_consent(p):
                 if re.fullmatch(r"\d{4}",raw) and int(raw) > date.today().year-18: raise ValueError("voice clone of minor refused")
         if kk in ("classof","graduationyear","graduatingclass","gradyear","graduation","classyear") and isinstance(vv,(int,str)) and not isinstance(vv,bool):
             m=re.search(r"(19|20)\d{2}",str(vv))
-            if m and int(m.group(0)) > date.today().year+3: raise ValueError("voice clone of minor refused")
+            if m and int(m.group(0)) > date.today().year: raise ValueError("voice clone of minor refused")
         if kk in ("age","subjectage","ageyears","subjectageyears","ageinyears","yearsold","currentage") and isinstance(vv,list):
             for av in vv:
                 if isinstance(av,(int,float)) and not isinstance(av,bool) and av < 18: raise ValueError("voice clone of minor refused")
@@ -596,7 +596,7 @@ def voice_clone_consent(p):
     _born=re.search(r"\bborn\s+in\s+((?:19|20)\d{2})\b",scope_norm)
     if _born and int(_born.group(1)) > date.today().year-18: raise ValueError("scope describes refused use")
     _class=re.search(r"\bclass\s+of\s+((?:19|20)\d{2})\b",scope_norm)
-    if _class and int(_class.group(1)) > date.today().year+3: raise ValueError("scope describes refused use")
+    if _class and int(_class.group(1)) > date.today().year: raise ValueError("scope describes refused use")
     def _expiry():
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?|Z)?",expiry): raise ValueError("expiry must be ISO date")
         try: exp=date.fromisoformat(expiry[:10])

@@ -81884,3 +81884,81 @@ def chat(message, *args, **kwargs):
                            " live=false.").strip()
         return _d
     return _chat_prev_f144(message, *args, **kwargs)
+
+# fix145: exact-door variant forms (the/possessive/hyphen/
+# slash/colon/reversed/of/plural/prefixed-the/go-to/launch/
+# run/start/what-is) fell to fallback, brain variants
+# identity-hijacked, hyphen forms time-hijacked. Exact
+# variant aliases outermost; suffixed delegate unchanged;
+# live=false; brain groq-only never fallback.
+_chat_prev_f145 = chat
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower().split())
+    _low = _low.strip("()[]{}\"'").rstrip("?!.").strip(
+        "()[]{}\"'")
+    _base = {"brain": "brain status",
+             "operator": "operator runbook",
+             "submission": "submission rehearsal",
+             "entry": "entry readiness",
+             "evidence": "evidence bundle",
+             "rehearsal": "rehearsal",
+             "demo": "demo script",
+             "automation": "automation readiness"}
+    _suf = ("status", "probe", "health", "check", "verify",
+            "audit", "readiness", "report", "summary", "gate",
+            "proof", "verdict", "state", "info", "details",
+            "overview", "panel", "board", "card", "dashboard",
+            "console", "page", "view", "screen", "surface",
+            "door", "route", "tool", "mode", "help", "guide",
+            "manual", "docs", "about", "intro", "menu", "home",
+            "center", "centre", "hub", "desk", "office",
+            "section", "tab", "window", "snapshot", "preview",
+            "plan", "steps", "walkthrough", "tour", "brief",
+            "briefing", "digest", "log", "history", "record",
+            "notes", "data", "metrics", "stats", "monitor",
+            "diagnostics", "results", "score", "review",
+            "settings", "config", "profile", "interface",
+            "layout", "model")
+    _alias = {}
+    for _s, _t in _base.items():
+        _alias[_s] = _t
+        _alias["the " + _s] = _t
+        _alias["what is " + _s] = _t
+        _alias["what is the " + _s] = _t
+        for _p in ("show", "open", "check", "view", "display",
+                   "go to", "goto", "launch", "run", "start"):
+            _alias[_p + " the " + _s] = _t
+            _alias[_p + " " + _s] = _t
+        for _x in _suf:
+            _alias[_s + " " + _x] = _t
+            _alias["the " + _s + " " + _x] = _t
+            _alias[_s + "'s " + _x] = _t
+            _alias["the " + _s + "'s " + _x] = _t
+            _alias[_s + "-" + _x] = _t
+            _alias[_s + "/" + _x] = _t
+            _alias[_s + ": " + _x] = _t
+            _alias[_x + " of " + _s] = _t
+            _alias["the " + _x + " of " + _s] = _t
+            _alias[_x + " " + _s] = _t
+            _alias[_s + " " + _x + "s"] = _t
+            _alias[_s + " " + _x + "es"] = _t
+            _alias["what is " + _s + " " + _x] = _t
+            _alias["what is the " + _s + " " + _x] = _t
+            for _p in ("show", "open", "check", "view",
+                       "display", "go to", "goto", "launch",
+                       "run", "start"):
+                _alias[_p + " the " + _s + " " + _x] = _t
+                _alias[_p + " " + _s + " " + _x] = _t
+    if _low in _alias:
+        _d = _chat_prev_f145(_alias[_low], *args, **kwargs)
+        if isinstance(_d, dict) \
+                and "brain" not in _low.replace("-", " ") \
+                    .replace("/", " ").split() \
+                and "live=false" not in str(
+                    _d.get("reply") or "") \
+                and "recorded_signed_receipt=False" not in str(
+                    _d.get("reply") or ""):
+            _d["reply"] = (str(_d.get("reply") or "") +
+                           " live=false.").strip()
+        return _d
+    return _chat_prev_f145(message, *args, **kwargs)
