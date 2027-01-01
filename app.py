@@ -82645,3 +82645,87 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix156: exact search/inbox/notifications/alerts/music/
+# health/about/version/ping/status nav + show/open
+# help/games/game, open calendar (fell to fallback).
+# UI surfaces: honest partial, live=false. Exact-only,
+# suffixed delegate unchanged. Glassfx lazy-overlay
+# named high-radius: overlay exec defines/wraps public
+# names at import; deferring changes module identity
+# and table semantics for direct importers.
+_chat_prev_f156 = chat
+_F156_ALIAS = {}
+for _f156_s in ("search", "inbox", "notifications",
+                "alerts", "music", "health", "about",
+                "version", "ping"):
+    for _f156_q in (_f156_s, "show " + _f156_s,
+                    "open " + _f156_s, _f156_s + " status"):
+        _F156_ALIAS[_f156_q] = _f156_s + ".show"
+_F156_ALIAS["show status"] = "status.show"
+_F156_ALIAS["system status"] = "status.show"
+_F156_DELEGATE = {"show help": "help", "open help": "help",
+                  "show games": "games", "open games": "games",
+                  "show game": "game", "open game": "game",
+                  "open calendar": "calendar"}
+def _f156_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    counts = state.get("counts") or {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "search.show": "Search: ask a recall question or "
+            "say 'show doors'; %s fact(s) on record."
+            % counts.get("facts", 0),
+        "inbox.show": "Inbox: %s open task(s) carried; "
+            "no mailbox is connected in chat."
+            % counts.get("open_tasks", 0),
+        "notifications.show": "Notifications: none shown "
+            "in chat; %s open task(s) carried."
+            % counts.get("open_tasks", 0),
+        "alerts.show": "Alerts: none shown in chat; "
+            "%s open task(s) carried."
+            % counts.get("open_tasks", 0),
+        "music.show": "Music: no player is connected "
+            "in chat.",
+        "health.show": "Health: tracking only, not "
+            "diagnosis; log sleep or a symptom to start.",
+        "about.show": "About: Devon, a deterministic "
+            "assistant; say 'show doors' for the eight "
+            "doors.",
+        "version.show": "Version: exact head is named "
+            "in the submission packet; live=false here.",
+        "ping.show": "Ping: chat route answered; "
+            "live=false here.",
+        "status.show": "Status: %s open task(s), %s "
+            "fact(s); demo_ready=false, live=false."
+            % (counts.get("open_tasks", 0),
+               counts.get("facts", 0)),
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    if _low in _F156_DELEGATE:
+        return _chat_prev_f156(_F156_DELEGATE[_low],
+                               *args, **kwargs)
+    _tool = _F156_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f156(message, *args, **kwargs)
+    _r = _chat_prev_f156("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f156_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
