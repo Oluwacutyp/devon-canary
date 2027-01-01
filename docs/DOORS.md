@@ -96,7 +96,8 @@ month/day anchor (Feb29 -> Feb28, anchor kept), `prioritize task X`
 Research source door not granted
 (`research_source_door_not_granted`, named in `state.doors`, not a
 demo_ready blocker — the 60s demo is coding-first). Brain live
-(both Gemini/Groq legs), GitHub fresh call, automation cron,
+(Groq primary, live only on a validated Groq receipt, never
+fallback), GitHub fresh call, automation cron,
 redeploy stamp == main, entrant/post/submit remain owed exactly as
 before; doors waive no gate. Landed ≠ live.
 

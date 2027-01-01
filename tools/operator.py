@@ -13,8 +13,8 @@ and rehearsal stages to report demo_ready with no blockers.
 Honesty: aggregate receipt is a SELF-REPORTED LOG (unkeyed hash,
 accidental-edit detection only; anyone can mint one — never proof
 alone). live_proven only for the pinned Sprite host with all
-stages passing (brain_measure both legs: Gemini primary + Groq
-fallback; one leg = blocked_fallback_not_proven, none =
+stages passing (brain Groq primary, live only on a validated
+Groq receipt, never fallback; none =
 blocked_brain_not_live, exit 3, never demo_ready); localhost is
 local_proven; any other https host is
 unverified_host and proves neither. Expected build is
@@ -47,12 +47,12 @@ CHECKLIST = [
     "3. Set env on the Sprite, DEVON_MOCK unset (names only, values never in "
     "chat/receipts): DEVON_BUILD_SHA=<full-40 main head>, "
     "DEVON_OWNER_KEY, DEVON_RECEIPT_KEY, DEVON_CANARY.",
-    "4. Brain grants (death/Merlin hand): Gemini primary + "
-    "Groq fallback Custom API connectors + GitHub, scoped to "
-    "this Sprite, spend caps, keys off-Sprite "
-    "(docs/BRAIN-FALLBACK.md). brain_measure is stage 4 of "
-    "this gate: both legs required (Gemini primary + Groq "
-    "fallback); owner scope via --owner-key-env NAME.",
+    "4. Brain grant (death/Merlin hand): Groq primary, live "
+    "only on a validated Groq receipt, never fallback — Groq "
+    "Custom API connector + GitHub, scoped to this Sprite, "
+    "spend caps, keys off-Sprite. brain_measure is stage 4 of "
+    "this gate: validated Groq receipt required; owner scope "
+    "via --owner-key-env NAME.",
     "5. Automation: DEVON_AUTOMATION=1 + strong "
     "DEVON_AUTOMATION_KEY (>=32 mixed) + Sprites cron POSTing "
     "/api/automation/wake with header + fresh nonce "
@@ -236,7 +236,7 @@ def _validate_stage(name, receipt, base, expected,
 
 def _validate_brain(receipt, base, expected, digest,
                     expected_scope="guest"):
-    """Brain stage: both legs or blocked, never dressed. Checks
+    """Brain stage: validated Groq receipt or blocked, never dressed. Checks
     (not beats) all pass, legs structure rechecked via
     brain_measure._leg_ok, verdict/legs/blockers consistent."""
     verdict = receipt.get("verdict")

@@ -40,8 +40,8 @@ receipts only and can never pass
 exact keys, recomputed hash, verdict/blocker consistency via the
 same validators as the operator/submission/entry gates — fresh
 (<=3600s), bound to the same full-40 head and the exact pinned
-live host, brain both legs (Gemini primary + Groq fallback) in
-both guest and owner scope, timestamps inside one 3600s window in
+live host, brain Groq primary, live only on a validated Groq receipt,
+never fallback, in both guest and owner scope, timestamps inside one 3600s window in
 operator <= submission <= entry order, five distinct receipt
 hashes, live honesty (brain_live, fresh connector, automation
 configured) rechecked after checks, and every hand step
@@ -51,10 +51,10 @@ minted-shape receipts fail by name. Missing hand steps give
 
 ## Hand steps — attested or verified, never claimed done
 
-- `grants_caps`: Gemini + Groq Custom API connectors scoped to
+- `grants_caps`: Groq Custom API connector scoped to
   this Sprite, spend/rate caps through Jan 7, keys off-Sprite
-  (death hand). Operator-attested; brain legs prove calls, not
-  caps.
+  (death hand). Operator-attested; the validated Groq receipt
+  proves the call, not caps.
 - `redeploy_stamp`: verified from the live health gate only,
   never attested.
 - `automation_cron`: DEVON_AUTOMATION + strong key + Sprites

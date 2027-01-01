@@ -4,7 +4,7 @@
 Runs entirely locally, no network/payment/deploy/post/submit:
 1. Storyboard timing: 60-90s beats contiguous, each with say-line,
    expected receipt and honesty line.
-2. Connector proof dry-run: GitHub/Gemini/Groq/automation MOCKS,
+2. Connector proof dry-run: GitHub/Groq/automation MOCKS (brain Groq primary, live only on a validated Groq receipt, never fallback),
    every mock labelled MOCK_NOT_PROOF, fresh=false,
    counts_as_proof=false. A mock claiming proof fails the harness.
 3. Operator demo_ready honesty: drives tools/operator.py

@@ -13,8 +13,8 @@ bundle_ready only when every receipt is valid (exact keys,
 recomputed hash, verdict/blocker consistency via the same
 validators the earlier gates use), fresh (<=3600s, future <=300s),
 bound to the same full-40 head and the exact pinned live host,
-brain both legs (Gemini primary + Groq fallback) in BOTH guest
-and owner scope, receipt timestamps inside one 3600s window in
+brain Groq primary, live only on a validated Groq receipt,
+never fallback, in BOTH guest and owner scope, receipt timestamps inside one 3600s window in
 operator <= submission <= entry order, live health honesty
 (brain_live, fresh connector, automation configured) rechecked
 after checks, and every hand step attested/present. Hand steps
@@ -45,17 +45,18 @@ HAND_STEPS = ("grants_caps", "redeploy_stamp", "automation_cron",
               "entrant_billing_keep_alive", "post_url",
               "submit_confirmation")
 CHECKLIST = [
-    "1. Death hand: Gemini primary + Groq fallback Custom API "
-    "connectors scoped to this Sprite, spend/rate caps through "
-    "Jan 7, keys off-Sprite (docs/BRAIN-FALLBACK.md). Attest "
-    "--grants-caps-confirmed; brain legs prove calls, not caps.",
+    "1. Death hand: Groq primary, live only on a validated Groq "
+    "receipt, never fallback — Groq Custom API connector scoped "
+    "to this Sprite, spend/rate caps through Jan 7, keys "
+    "off-Sprite. Attest --grants-caps-confirmed; the validated "
+    "receipt proves the call, not caps.",
     "2. Redeploy Sprite to GitHub main full-40 fetched at run "
     "time; health build_sha==head, build_exact true, mock false, "
     "day " + DAY + ". Verified from live gate, never attested.",
     "3. Operator hand: DEVON_AUTOMATION=1 + strong "
     "DEVON_AUTOMATION_KEY + Sprites cron wake recorded; attest "
     "--automation-cron-confirmed.",
-    "4. Run operator (both brain legs guest), brain_measure "
+    "4. Run operator (validated Groq receipt guest), brain_measure "
     "owner scope (--owner-key-env NAME), submission rehearsal, "
     "entry readiness at the same head inside one hour.",
     "5. Death/Anu hand: entrant/billing/keep-alive through "

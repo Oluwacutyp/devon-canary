@@ -22,7 +22,7 @@ by death/Anu before submitting — named hand steps, never assumed.
   `day: today-board-v47-doors32`, `mock: false`) and
   `tools/operator.py` must aggregate-pass with `demo_ready: true`
   before record/post/submit. Landed ≠ live.
-- Honest brain: Groq primary, live only on a validated Groq receipt, never fallback; no model key wired yet, deterministic routing +
+- Honest brain: Groq primary, live only on a validated Groq receipt, never fallback; no validated Groq receipt yet, deterministic routing +
   real tools, named on screen instead of faked (Merlin brain +
   connector grants owed, death hand). Connector gateway-cached
   until a fresh call is proven; fixture data never called fresh.
@@ -61,7 +61,7 @@ Code: https://github.com/Oluwacutyp/devon-canary
 ### Bluesky
 
 <!-- post:bluesky -->
-Devon does your day on a Fly Sprite for Hack-mas @flydotio. Messy ask executed, undoable receipt, corrections obeyed as rules, next move surfaced, missing tools birthed on her disk. No model key wired yet.
+Devon does your day on a Fly Sprite for Hack-mas @flydotio. Messy ask executed, undoable receipt, corrections obeyed, next move surfaced, tools birthed on her disk. Groq primary, never fallback.
 Live: https://devon-canary-camdj.sprites.app
 Code: https://github.com/Oluwacutyp/devon-canary
 <!-- /post:bluesky -->
@@ -79,9 +79,9 @@ generates a missing tool, tests it on the Sprite, writes it into
 your scope on disk, and uses it immediately. GitHub work runs
 through the Sprites connector with the credential off-Sprite;
 guests never see private work. Memory has provenance and
-supersession; secret-shaped chat is refused. Honest brain: no
-model key wired yet, deterministic routing + real tools, named
-on screen.
+supersession; secret-shaped chat is refused. Honest brain: Groq primary, live only on a validated Groq
+receipt, never fallback; no validated receipt yet,
+deterministic routing + real tools, named on screen.
 
 Live demo: https://devon-canary-camdj.sprites.app
 Code: https://github.com/Oluwacutyp/devon-canary
@@ -100,7 +100,7 @@ obeys, proactive morning wake, and tool-birth on her own disk
 honestly). GitHub via the Sprites connector, credential
 off-Sprite. Proof underneath: hash-chained receipts,
 judge-sabotage catch + repair, build-stamp gate (landed is not
-live, walk refuses stale builds). No model key wired yet —
+live, walk refuses stale builds). Brain Groq primary, live only on a validated Groq receipt, never fallback —
 deterministic + real tools, labelled.
 
 Live: https://devon-canary-camdj.sprites.app
@@ -116,7 +116,7 @@ Devon — she does your day, living on a Sprite
 
 Description:
 <!-- form:description -->
-Devon does your day from a Fly Sprite. One screen: chat, today board, receipt strip, born tools. Give her a messy ask — she plans and executes, receipts it hash-chained, and undo reverses it for real. Correct her ("no — rent is the 3rd, and never comment without asking") and she supersedes the fact and obeys the standing rule on the next ask. She surfaces your next move from real state (manual morning wake until the automation cron is recorded — named, not faked), and when a tool doesn't exist she births it: generates the organ, runs its own test on the Sprite, writes code+test+catalog into your scope on disk, registers it, and executes it immediately with the data source named honestly. GitHub work runs through the Sprites connector, credential never entering the Sprite (fresh-call proof owed while the connector reports gateway-cached — named); guests never see private repos, owner scope needs the owner key. Memory underneath: per-user, provenance, supersession, secret-shaped chat refused. Proof drawer: tamper catch + repair, build-stamp gate — landed is not live and her live-walk refuses stale builds. Honest brain: Groq primary, live only on a validated Groq receipt, never fallback; no model key wired yet, deterministic routing + real tools, named on screen instead of faked. Python stdlib only, built during Hack-mas.
+Devon does your day from a Fly Sprite. One screen: chat, today board, receipt strip, born tools. Give her a messy ask — she plans and executes, receipts it hash-chained, and undo reverses it for real. Correct her ("no — rent is the 3rd, and never comment without asking") and she supersedes the fact and obeys the standing rule on the next ask. She surfaces your next move from real state (manual morning wake until the automation cron is recorded — named, not faked), and when a tool doesn't exist she births it: generates the organ, runs its own test on the Sprite, writes code+test+catalog into your scope on disk, registers it, and executes it immediately with the data source named honestly. GitHub work runs through the Sprites connector, credential never entering the Sprite (fresh-call proof owed while the connector reports gateway-cached — named); guests never see private repos, owner scope needs the owner key. Memory underneath: per-user, provenance, supersession, secret-shaped chat refused. Proof drawer: tamper catch + repair, build-stamp gate — landed is not live and her live-walk refuses stale builds. Honest brain: Groq primary, live only on a validated Groq receipt, never fallback; no validated Groq receipt yet, deterministic routing + real tools, named on screen instead of faked. Python stdlib only, built during Hack-mas.
 <!-- /form:description -->
 
 Code:

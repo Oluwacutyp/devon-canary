@@ -273,7 +273,7 @@ def _validate_operator(receipt, expected, now=None,
             or any(health.get(k) != v
                    for k, v in gate_fields.items())):
         problems.append("operator_health")
-    # Brain honesty: both legs via the brain_measure stage, or
+    # Brain honesty: validated Groq receipt via brain_measure, or
     # the named blocker must block. Env model_key earns nothing.
     brain_stage = next((s for s in stages if isinstance(s, dict)
                         and s.get("stage") == "brain_measure"), {})
@@ -515,10 +515,9 @@ def _packet_checks(packet, rehearsal, operator_text, expected,
             scrubbed):
         overclaim.append("brain_live_dressed")
     flat = re.sub(r"\s+", " ", both.lower())
-    honest_brain = ("no model key" in flat
-                    or ("gemini primary" in flat
-                        and "groq fallback" in flat
-                        and "both legs" in flat))
+    honest_brain = ("groq primary" in flat
+                    and "validated groq receipt" in flat
+                    and "never fallback" in flat)
     if not honest_brain:
         overclaim.append("honest_brain_line_missing")
     if re.search(r"(?i)(connector fresh\b|fresh connector call|"

@@ -82390,3 +82390,29 @@ def chat(message, *args, **kwargs):
     if isinstance(_d, dict):
         _f147_augment(_d.get("state"), _sid, _own)
     return _d
+
+# fix149: operator/submission/entry/evidence exact-status
+# replies lacked state.session (fix146/148 minor), breaking
+# session carry-forward from those doors. Inject the signed
+# session for the caller's scope; honesty flags unchanged.
+_chat_prev_f149 = chat
+_F149_PHRASES = ("operator runbook", "show operator runbook",
+                 "submission rehearsal",
+                 "show submission rehearsal",
+                 "entry readiness", "show entry readiness",
+                 "evidence bundle", "show evidence bundle")
+def chat(message, *args, **kwargs):
+    _d = _chat_prev_f149(message, *args, **kwargs)
+    _low = " ".join(str(message or "").strip().lower().split())
+    if _low in _F149_PHRASES and isinstance(_d, dict):
+        _st = _d.get("state")
+        if isinstance(_st, dict) and not _st.get("session"):
+            _sid = args[0] if args else kwargs.get("session", "")
+            _own = args[1] if len(args) > 1 else \
+                kwargs.get("owner_key", "")
+            try:
+                _scope, _is_owner = scope_of(_sid or "", _own or "")
+                _st["session"] = _signed_session(_scope)
+            except Exception:
+                pass
+    return _d

@@ -29,7 +29,7 @@ Aggregate pass requires every stage pass; `demo_ready` additionally
 requires all stages `demo_ready` with no blockers. Pass with
 blockers named is not demo_ready. Brain runtime + coding/design doors have landed (doors18);
 **`demo_ready` is still false live** until redeploy to exact
-main, Gemini/Groq grants+caps, and the automation cron land —
+main, the Groq grant+caps, and the automation cron land —
 aggregate pass with blockers named is today's ceiling, named
 not dressed. Ordered judge walk: `docs/JUDGE-DEMO.md`.
 
@@ -75,10 +75,10 @@ from GitHub main at run time, never from a stale packet/receipt.
 3. Env names only (values never in chat/receipts):
    `DEVON_BUILD_SHA=<full-40>`, `DEVON_OWNER_KEY` (`DEVON_MOCK` unset),
    `DEVON_RECEIPT_KEY`, `DEVON_CANARY`.
-4. Brain grants: Gemini primary + Groq fallback Custom API
-   connectors + GitHub, scoped, spend caps, keys off-Sprite
-   (docs/BRAIN-FALLBACK.md). `brain_measure` is stage 4 of
-   the operator gate: both legs required, owner scope via
+4. Brain grant: Groq primary, live only on a validated Groq receipt,
+   never fallback — Groq Custom API connector + GitHub, scoped,
+   spend caps, keys off-Sprite. `brain_measure` is stage 4 of
+   the operator gate: validated Groq receipt required, owner scope via
    `--owner-key-env NAME`.
 5. Automation: `DEVON_AUTOMATION=1` + strong
    `DEVON_AUTOMATION_KEY` (≥32 mixed) + Sprites cron POSTing
