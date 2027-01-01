@@ -41,7 +41,8 @@ class Cap18(unittest.TestCase):
         # singleton defaults (fix133/134 _via/_finish, fix135
         # fresh_at) = 471; _F +2 fix133-137 layers +1 fix134
         # anon default factored = 52.
-        self.assertEqual(self.uses['_N'], 471)
+        # fix154 census: +3 _N sites in fix147-153 layers = 474.
+        self.assertEqual(self.uses['_N'], 474)
         self.assertEqual(self.uses['_F'], 52)
 
     def test_no_singleton_defaults_remain(self):
