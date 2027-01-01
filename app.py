@@ -82464,3 +82464,21 @@ def _f150_scrub(v, key=""):
     return v
 def chat(message, *args, **kwargs):
     return _f150_scrub(_chat_prev_f150(message, *args, **kwargs))
+
+# fix152: exact coding/design nav aliases (bare/door/status/
+# open fell to fallback, fix151 named; show coding/design
+# already worked). Exact-only, suffixed delegate unchanged.
+_chat_prev_f152 = chat
+_F152_ALIAS = {"coding": "show coding",
+               "coding door": "show coding",
+               "coding status": "show coding",
+               "open coding": "show coding",
+               "design": "show design",
+               "design door": "show design",
+               "design status": "show design",
+               "open design": "show design"}
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    return _chat_prev_f152(_F152_ALIAS.get(_low, message),
+                           *args, **kwargs)

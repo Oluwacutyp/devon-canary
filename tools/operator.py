@@ -64,8 +64,9 @@ CHECKLIST = [
     "https://" + PINNED_LIVE_HOST + " --expected-build <full-40> "
     "--receipt operator.json  (exit 3 = stamp blocked, zero "
     "stages ran; do not record/post/submit).",
-    "8. demo_ready needs every stage pass incl. brain both "
-    "legs + no blockers (automation/connector included). "
+    "8. demo_ready needs every stage pass incl. brain Groq "
+    "primary, live only on a validated Groq receipt, never "
+    "fallback, + no blockers (automation/connector included). "
     "Brain blocked = exit 3, named not dressed. "
     "Only on aggregate pass with demo_ready true: record the "
     "60s demo in ?demo=1 fresh guest (owner key off camera), "

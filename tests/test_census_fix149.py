@@ -15,7 +15,13 @@ STALE = ("Gemini primary", "Gemini-primary", "Groq fallback",
 class Fix149(unittest.TestCase):
     def test_submission_docs_groq_primary(self):
         for name in DOCS:
+            # fix152: root copies of most docs are untracked
+            # (docs/ only in repo, fix149 named); check root
+            # only where tracked, docs/ always.
             for rel in (name, "docs/" + name):
+                if not (ROOT / rel).exists():
+                    assert rel == name, rel
+                    continue
                 text = " ".join((ROOT / rel).read_text().split())
                 for bad in STALE:
                     self.assertNotIn(bad, text, rel + " " + bad)

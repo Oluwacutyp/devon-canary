@@ -378,7 +378,7 @@ def run_bundle(expected_build, receipts, attestations=(),
         checks.append({
             "check": "operator_receipt_valid",
             "pass": not problems,
-            "detail": "pass/demo_ready/both-legs guest/fresh ok"
+            "detail": "pass/demo_ready/groq-primary validated-receipt guest/fresh ok, never fallback"
             if not problems else ",".join(problems)})
         sproblems = entry._validate_submission(
             receipts.get("submission"), expected, now)

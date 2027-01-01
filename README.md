@@ -281,12 +281,13 @@ restarts) in the Sprite env, then just `python3 app.py`.
   `check-env` names-only, `verify-wake` fake-leg shape/freshness;
   docs/AUTOMATION.md) — prep only, cron install/grants/redeploy
   stay operator hand steps, never claimed.
-- **Brain runtime + fallback measurement** (`brain status`,
-  `brain probe`, `brain probe fallback`, `ask brain …` chat,
+- **Brain runtime + measurement** (`brain status`,
+  `brain probe`, `ask brain …` chat,
   `state.brain` incl. `runtime`, health `brain_runtime:
-  brain-runtime-v1`, `brain_chain: ["gemini", "groq"]`,
-  `docs/BRAIN-FALLBACK.md`): Gemini primary `gemini-2.5-flash` →
-  Groq fallback `openai/gpt-oss-120b` (model env overrides
+  brain-runtime-v1`,
+  `docs/BRAIN-FALLBACK.md`): Groq primary
+  `openai/gpt-oss-120b`, live only on a validated Groq
+  receipt, never fallback (model env overrides
   validated), OpenAI-compatible via Sprites Custom API connector
   gateways (keys off-Sprite; env key named fallback). Two-phase
   lock-safe: reserve per-scope daily spend (default 50 calls /
@@ -295,18 +296,17 @@ restarts) in the Sprite env, then just `python3 app.py`.
   receipt under lock. Reply-only (no model-executed writes),
   standing-rule guard + secret redaction in/out, own-scope context
   only, provider error bodies discarded (named status only),
-  usage-missing fails the leg (never estimated). Forced fallback
-  really attempts Gemini with an invalid probe model, then Groq,
-  so `chain_attempted` stays honest. Enabled only by
+  usage-missing fails the leg (never estimated); a fallback
+  or swapped-provider reply earns nothing. Enabled only by
   `DEVON_BRAIN=1` after grants+caps; env keys alone never enable
   spend; mock/fake earns nothing. `brain.live` is earned
   per-scope only by a fresh signed `brain.provider` receipt
   (chain/latency/usage/cap, <=3600s); enabled/configured earns
   nothing and `brain_not_live` blocks until then. Measure
   gate-first: `python3 tools/brain_measure.py --expected-build
-  <full-40> --receipt brain.json` (blocked stamp/brain/fallback =
-  exit 3; pass needs both legs: `brain probe` then
-  `brain probe fallback` in the measured scope).
+  <full-40> --receipt brain.json` (blocked stamp/brain =
+  exit 3; pass needs a validated Groq receipt in the
+  measured scope; fallback earns nothing).
 
 ## 60-second demo script
 
@@ -483,8 +483,9 @@ fixture sample content is labelled `fixture: true`.
   --receipt operator.json` gates once on the exact stamp (blocked
   = exit 3, zero stages; unreachable = exit 1), then runs
   live_walk → demo_evidence → rehearse → brain_measure
-  (both legs Gemini primary + Groq fallback; one leg =
-  blocked_fallback_not_proven, none = blocked_brain_not_live,
+  (Groq primary, live only on a validated Groq receipt,
+  never fallback; no validated receipt =
+  blocked_brain_not_live,
   exit 3, never demo_ready) against the same build,
   stamp re-fetched after stages. Aggregate pass needs every stage;
   `demo_ready` also needs every stage ready with no blockers.
