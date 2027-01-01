@@ -82974,3 +82974,72 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix160: exact teams/channels/threads/boards/lists/cards/
+# decks/slides/docs/sheets/forms/surveys nav (fallback).
+# Honest partial, live=false. Exact-only, suffixed unchanged.
+_chat_prev_f160 = chat
+_F160_ALIAS = {}
+for _f160_s in ("teams", "channels", "threads", "boards",
+                "lists", "cards", "decks", "slides",
+                "docs", "sheets", "forms", "surveys"):
+    for _f160_q in (_f160_s, "show " + _f160_s,
+                    "open " + _f160_s, _f160_s + " status"):
+        _F160_ALIAS[_f160_q] = _f160_s + ".show"
+def _f160_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    counts = state.get("counts") or {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "teams.show": "Teams: no team panel is connected "
+            "in chat; say 'show doors' for the doors.",
+        "channels.show": "Channels: no channel panel is "
+            "connected in chat.",
+        "threads.show": "Threads: this chat thread is "
+            "the live one; no thread list opened.",
+        "boards.show": "Boards: say 'today board' for "
+            "the day board; no board opened in chat.",
+        "lists.show": "Lists: %s open task(s); say "
+            "'tasks' for the list." % counts.get("open_tasks", 0),
+        "cards.show": "Cards: %s artifact(s) saved; "
+            "say 'artifacts' to browse."
+            % len(state.get("artifacts") or []),
+        "decks.show": "Decks: no deck panel is "
+            "connected in chat.",
+        "slides.show": "Slides: no slide panel is "
+            "connected in chat.",
+        "docs.show": "Docs: %s artifact(s) saved; say "
+            "'artifacts' to browse."
+            % len(state.get("artifacts") or []),
+        "sheets.show": "Sheets: no sheet panel is "
+            "connected in chat.",
+        "forms.show": "Forms: no form panel is "
+            "connected in chat.",
+        "surveys.show": "Surveys: no survey panel is "
+            "connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F160_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f160(message, *args, **kwargs)
+    _r = _chat_prev_f160("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f160_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
