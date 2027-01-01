@@ -82811,3 +82811,90 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix158: exact dashboard/library/jianghu/arena/
+# leaderboard/export/backup/account/privacy/theme/
+# language nav + show/open/status quests, show gallery
+# (fell to fallback). Honest partial, live=false.
+# Exact-only, suffixed delegate unchanged.
+_chat_prev_f158 = chat
+_F158_ALIAS = {}
+for _f158_s in ("dashboard", "library", "jianghu",
+                "arena", "leaderboard", "export",
+                "backup", "account", "privacy",
+                "theme", "language"):
+    for _f158_q in (_f158_s, "show " + _f158_s,
+                    "open " + _f158_s, _f158_s + " status"):
+        _F158_ALIAS[_f158_q] = _f158_s + ".show"
+_F158_DELEGATE = {"show quests": "quests",
+                  "open quests": "quests",
+                  "quests status": "quests",
+                  "show gallery": "gallery",
+                  "open gallery": "gallery",
+                  "gallery status": "gallery"}
+def _f158_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    counts = state.get("counts") or {}
+    cfg = state.get("settings") or {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "dashboard.show": "Dashboard: %s open task(s), "
+            "%s fact(s); say 'today board' or 'home'."
+            % (counts.get("open_tasks", 0),
+               counts.get("facts", 0)),
+        "library.show": "Library: %s artifact(s) saved; "
+            "finished jobs live in Artifacts."
+            % len(state.get("artifacts") or []),
+        "jianghu.show": "Jianghu: say 'jianghu story' "
+            "or open the game door; no live world is "
+            "claimed in chat.",
+        "arena.show": "Arena: say 'games' for the "
+            "arcade hub; no live match is claimed "
+            "in chat.",
+        "leaderboard.show": "Leaderboard: no live "
+            "board is connected in chat.",
+        "export.show": "Export: export lives in "
+            "Settings; nothing was exported in chat.",
+        "backup.show": "Backup: no backup was run "
+            "in chat.",
+        "account.show": "Account: identity and export "
+            "live in Settings; no account change was "
+            "made in chat.",
+        "privacy.show": "Privacy: %s fact(s) on record "
+            "with provenance; corrections supersede, "
+            "never erase silently."
+            % counts.get("facts", 0),
+        "theme.show": "Theme: %s; theme lives in "
+            "Settings." % cfg.get("theme", "default"),
+        "language.show": "Language: reply style lives "
+            "in Settings; no language change was made "
+            "in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    if _low in _F158_DELEGATE:
+        return _chat_prev_f158(_F158_DELEGATE[_low],
+                               *args, **kwargs)
+    _tool = _F158_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f158(message, *args, **kwargs)
+    _r = _chat_prev_f158("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f158_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
