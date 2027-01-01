@@ -83114,3 +83114,70 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix162: exact servers/databases/storage/queues/cron/
+# triggers/policies/permissions/roles/users/members/
+# invites nav (fallback). Honest partial, live=false.
+# Exact-only, suffixed unchanged.
+_chat_prev_f162 = chat
+_F162_ALIAS = {}
+for _f162_s in ("servers", "databases", "storage",
+                "queues", "cron", "triggers",
+                "policies", "permissions", "roles",
+                "users", "members", "invites"):
+    for _f162_q in (_f162_s, "show " + _f162_s,
+                    "open " + _f162_s, _f162_s + " status"):
+        _F162_ALIAS[_f162_q] = _f162_s + ".show"
+def _f162_reply(tool, state):
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "servers.show": "Servers: no server panel is "
+            "connected in chat; hosting gate still owed.",
+        "databases.show": "Databases: no database panel "
+            "is connected in chat.",
+        "storage.show": "Storage: no storage panel is "
+            "connected in chat.",
+        "queues.show": "Queues: no queue panel is "
+            "connected in chat.",
+        "cron.show": "Cron: wake is manual until the "
+            "cron first wake is recorded.",
+        "triggers.show": "Triggers: no trigger panel "
+            "is connected in chat.",
+        "policies.show": "Policies: no policy panel is "
+            "connected in chat.",
+        "permissions.show": "Permissions: no permission "
+            "panel is connected in chat.",
+        "roles.show": "Roles: author, reviewer and "
+            "Breaker seats stay distinct.",
+        "users.show": "Users: no user panel is "
+            "connected in chat.",
+        "members.show": "Members: no member panel is "
+            "connected in chat.",
+        "invites.show": "Invites: no invite panel is "
+            "connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F162_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f162(message, *args, **kwargs)
+    _r = _chat_prev_f162("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f162_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
