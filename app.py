@@ -82898,3 +82898,79 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix159: exact workspaces/repository/deployment/hosting/
+# changelog/roadmap/support/feedback/drafts/archive/agents/
+# tools nav (fell to fallback). Honest partial, live=false.
+# Exact-only, suffixed delegate unchanged.
+_chat_prev_f159 = chat
+_F159_ALIAS = {}
+for _f159_s in ("workspaces", "repository", "deployment",
+                "hosting", "changelog", "roadmap",
+                "support", "feedback", "drafts",
+                "archive", "agents", "tools"):
+    for _f159_q in (_f159_s, "show " + _f159_s,
+                    "open " + _f159_s, _f159_s + " status"):
+        _F159_ALIAS[_f159_q] = _f159_s + ".show"
+def _f159_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    counts = state.get("counts") or {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "workspaces.show": "Workspaces: %s artifact(s) "
+            "saved; work lives in Artifacts and chat."
+            % len(state.get("artifacts") or []),
+        "repository.show": "Repository: say 'github' "
+            "for the repo door; no repo change was "
+            "made in chat.",
+        "deployment.show": "Deployment: hosting gate "
+            "still owed; nothing was deployed in chat "
+            "and landed is not live.",
+        "hosting.show": "Hosting: hosting gate still "
+            "owed; no host change was made in chat.",
+        "changelog.show": "Changelog: no changelog "
+            "panel is connected in chat.",
+        "roadmap.show": "Roadmap: %s open task(s); "
+            "say 'today board' for the next move."
+            % counts.get("open_tasks", 0),
+        "support.show": "Support: say 'help' for "
+            "commands; no ticket was opened in chat.",
+        "feedback.show": "Feedback: name it in chat "
+            "and it is receipted; nothing was sent "
+            "outside chat.",
+        "drafts.show": "Drafts: no draft panel is "
+            "connected in chat.",
+        "archive.show": "Archive: %s fact(s) on record "
+            "with provenance; nothing was archived "
+            "in chat." % counts.get("facts", 0),
+        "agents.show": "Agents: deterministic routing "
+            "ran this reply; brain live is earned only "
+            "by a validated Groq receipt, never fallback.",
+        "tools.show": "Tools: say 'show doors' for the "
+            "eight doors; born tools live in Artifacts.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F159_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f159(message, *args, **kwargs)
+    _r = _chat_prev_f159("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f159_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
