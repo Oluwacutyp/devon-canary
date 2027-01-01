@@ -83450,3 +83450,42 @@ def chat(message, *args, **kwargs):
         "reply \u2014 only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix167: exact milestones/sprints/backlogs/versions/features/
+# branches/commits/incidents/leads/deals/campaigns/analytics
+# nav (fallback). Honest partial, live=false. Exact-only,
+# suffixed unchanged; billing stays fallback.
+_chat_prev_f167 = chat
+_F167_ALIAS = {}
+for _f167_s in ('milestones', 'sprints', 'backlogs', 'versions', 'features', 'branches', 'commits', 'incidents', 'leads', 'deals', 'campaigns', 'analytics'):
+    for _f167_q in (_f167_s, "show " + _f167_s,
+                    "open " + _f167_s, _f167_s + " status"):
+        _F167_ALIAS[_f167_q] = _f167_s + ".show"
+def _f167_reply(tool, state):
+    tail = (" (partial \u2014 panel not opened in chat; "
+            "live=false)")
+    facts = {'milestones.show': 'Milestones: no milestone panel is connected in chat.', 'sprints.show': 'Sprints: no sprint panel is connected in chat.', 'backlogs.show': 'Backlogs: no backlog panel is connected in chat.', 'versions.show': 'Versions: no version panel is connected in chat; no version is claimed.', 'features.show': 'Features: no feature panel is connected in chat.', 'branches.show': 'Branches: no branch panel is connected in chat; nothing was fetched.', 'commits.show': 'Commits: no commit panel is connected in chat; nothing was fetched.', 'incidents.show': 'Incidents: no incident panel is connected in chat.', 'leads.show': 'Leads: no lead panel is connected in chat.', 'deals.show': 'Deals: no deal panel is connected in chat; no amount is claimed.', 'campaigns.show': 'Campaigns: no campaign panel is connected in chat; nothing was sent.', 'analytics.show': 'Analytics: no analytics panel is connected in chat; no metric is claimed.'}
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F167_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f167(message, *args, **kwargs)
+    _r = _chat_prev_f167("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f167_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan \u2014 steps:\n\u2022 Answer via route: %s\n\n"
+        "Decisions\n\u2022 Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n\u2713 %s \u2014 %s\n\n"
+        "Depth\n\u2022 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "\u2022 No model reasoning was exposed for this "
+        "reply \u2014 only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r

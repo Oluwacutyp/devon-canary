@@ -414,3 +414,28 @@ packet beats). FILL placeholders above stay unfilled until
 packaging at the then-exact head; this audit head must not be
 reused as the packaging head.
 `submit_allowed: false`, `live: false` unchanged; nothing posted or submitted.
+
+## Refresh audit (fix167, 2027-01-01, landed ≠ live)
+
+Audited at exact main `8ba7cdf9d2568667167adff856000b37d48e3bfe`
+(fix166 consolidated re-verdict; full tree 670 entries, 599
+test files; census net 564 pass / 4 fail / 30 zero, remaining
+fails exactly the 4 registry files). Fixes through fix166 are
+landed on main, none live-proven: hosting gate HTTP 402,
+exact-head CI and Stephanie live tap still owed.
+Recorded-demo snapshot
+`afceb329dc9edc4e42d7b10698f3e1265eaf96a1`: current main is
+233 commits ahead of it (compare recomputed at refresh;
+fix165's 231 is stale); the live gap unmeasurable while the
+host answers 402 (no build stamp reachable), so no live gap
+number is claimed. Video is a local recording only — NOT LIVE
+/ NOT SUBMITTED. SW `devon-v99` and day
+`today-board-v47-doors32` pins rechecked current in app.py at
+refresh head. Full demo walk re-verdicted at refresh head:
+judge beats honest, proof chain valid, demo_ready false, no
+live claims. Registry 17 ids / 4 files remain registered
+superseded (Gemini-primary brain runtime, wake source,
+packet beats). FILL placeholders above stay unfilled until
+packaging at the then-exact head; this audit head must not be
+reused as the packaging head.
+`submit_allowed: false`, `live: false` unchanged; nothing posted or submitted.
