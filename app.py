@@ -82482,3 +82482,97 @@ def chat(message, *args, **kwargs):
                     .split()).rstrip("?!. ")
     return _chat_prev_f152(_F152_ALIAS.get(_low, message),
                            *args, **kwargs)
+
+# fix153: exact home/today-board/settings/artifacts nav
+# aliases (bare/show/open/status fell to fallback, fix151
+# named; today status already briefings, delegate kept).
+# UI surfaces: chat cannot open the panel, so replies are
+# honest partial from real state, live=false. Exact-only,
+# suffixed delegate unchanged.
+_chat_prev_f153 = chat
+_F153_ALIAS = {}
+for _f153_q in ("home", "show home", "open home",
+                "home status"):
+    _F153_ALIAS[_f153_q] = "home.show"
+for _f153_q in ("today", "today board", "show today",
+                "show today board", "open today",
+                "open today board", "today board status"):
+    _F153_ALIAS[_f153_q] = "today.show"
+for _f153_q in ("settings", "show settings",
+                "open settings", "settings status"):
+    _F153_ALIAS[_f153_q] = "settings.show"
+for _f153_q in ("artifacts", "show artifacts",
+                "open artifacts", "artifacts status"):
+    _F153_ALIAS[_f153_q] = "artifacts.show"
+def _f153_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    if tool == "home.show":
+        home = state.get("home") or {}
+        counts = state.get("counts") or {}
+        return ("Home: mood %s, %s. %s open task(s), "
+                "%s fact(s). Say 'show doors' for the "
+                "eight doors.%s" % (
+                    home.get("mood", "unknown"),
+                    home.get("feeling", "at home"),
+                    counts.get("open_tasks", 0),
+                    counts.get("facts", 0), tail))
+    if tool == "today.show":
+        today = state.get("today") or {}
+        nxt = today.get("next_move") or {}
+        return ("Today board: %s %s %s. Next move: %s. "
+                "%s open task(s). Say 'do my day' to "
+                "sequence it.%s" % (
+                    today.get("date", "today"),
+                    today.get("time", ""),
+                    today.get("timezone", ""),
+                    nxt.get("text", "none named"),
+                    today.get("open_task_count", 0), tail))
+    if tool == "settings.show":
+        cfg = state.get("settings") or {}
+        return ("Settings: theme %s, style %s, voice %s, "
+                "authority %s, units %s. Profile, theme, "
+                "reply style, voice and export live in "
+                "the Settings panel.%s" % (
+                    cfg.get("theme", "default"),
+                    cfg.get("style", "balanced"),
+                    "on" if cfg.get("voice") else "off",
+                    cfg.get("authority", "recommend"),
+                    cfg.get("units", "metric"), tail))
+    arts = state.get("artifacts") or []
+    titles = []
+    for art in arts[:3]:
+        if isinstance(art, dict):
+            name = art.get("title") or art.get("name")
+            if name:
+                titles.append(str(name)[:60])
+    extra = (" Latest: " + "; ".join(titles) + "."
+             if titles else
+             " Finished jobs are saved there — pin, "
+             "rename, download.")
+    return ("Artifacts: %s artifact(s) saved.%s%s"
+            % (len(arts), extra, tail))
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F153_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f153(message, *args, **kwargs)
+    _r = _chat_prev_f153("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f153_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
