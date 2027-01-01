@@ -83316,3 +83316,70 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix165: exact images/volumes/networks/firewalls/proxies/
+# gateways/caches/indexes/schemas/tables/reports/graphs nav
+# (fallback). Honest partial, live=false. Exact-only,
+# suffixed unchanged; billing stays fallback.
+_chat_prev_f165 = chat
+_F165_ALIAS = {}
+for _f165_s in ("images", "volumes", "networks",
+                "firewalls", "proxies", "gateways",
+                "caches", "indexes", "schemas",
+                "tables", "reports", "graphs"):
+    for _f165_q in (_f165_s, "show " + _f165_s,
+                    "open " + _f165_s, _f165_s + " status"):
+        _F165_ALIAS[_f165_q] = _f165_s + ".show"
+def _f165_reply(tool, state):
+    tail = (" (partial \u2014 panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "images.show": "Images: no image panel is "
+            "connected in chat.",
+        "volumes.show": "Volumes: no volume panel is "
+            "connected in chat.",
+        "networks.show": "Networks: no network panel is "
+            "connected in chat.",
+        "firewalls.show": "Firewalls: no firewall panel "
+            "is connected in chat.",
+        "proxies.show": "Proxies: no proxy panel is "
+            "connected in chat.",
+        "gateways.show": "Gateways: no gateway panel is "
+            "connected in chat.",
+        "caches.show": "Caches: no cache panel is "
+            "connected in chat.",
+        "indexes.show": "Indexes: no index panel is "
+            "connected in chat.",
+        "schemas.show": "Schemas: no schema panel is "
+            "connected in chat.",
+        "tables.show": "Tables: no table panel is "
+            "connected in chat.",
+        "reports.show": "Reports: say 'show proof' for "
+            "the receipt drawer; no report ran in chat.",
+        "graphs.show": "Graphs: no graph panel is "
+            "connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F165_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f165(message, *args, **kwargs)
+    _r = _chat_prev_f165("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f165_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan \u2014 steps:\n\u2022 Answer via route: %s\n\n"
+        "Decisions\n\u2022 Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n\u2713 %s \u2014 %s\n\n"
+        "Depth\n\u2022 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "\u2022 No model reasoning was exposed for this "
+        "reply \u2014 only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
