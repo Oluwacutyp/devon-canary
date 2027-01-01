@@ -83043,3 +83043,74 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix161: exact workflows/automations/integrations/connectors/
+# plugins/extensions/widgets/webhooks/pipelines/builds/
+# releases/snapshots nav (fallback). Honest partial,
+# live=false. Exact-only, suffixed unchanged.
+_chat_prev_f161 = chat
+_F161_ALIAS = {}
+for _f161_s in ("workflows", "automations", "integrations",
+                "connectors", "plugins", "extensions",
+                "widgets", "webhooks", "pipelines",
+                "builds", "releases", "snapshots"):
+    for _f161_q in (_f161_s, "show " + _f161_s,
+                    "open " + _f161_s, _f161_s + " status"):
+        _F161_ALIAS[_f161_q] = _f161_s + ".show"
+def _f161_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "workflows.show": "Workflows: %s workflow(s) in "
+            "state; no workflow panel opened in chat."
+            % len(state.get("workflows") or []),
+        "automations.show": "Automations: wake is manual "
+            "until the cron first wake is recorded; no "
+            "automation panel opened in chat.",
+        "integrations.show": "Integrations: no "
+            "integration panel is connected in chat.",
+        "connectors.show": "Connectors: %s connector(s) "
+            "in state; credentials never enter chat."
+            % len(state.get("connectors") or []),
+        "plugins.show": "Plugins: no plugin panel is "
+            "connected in chat.",
+        "extensions.show": "Extensions: no extension "
+            "panel is connected in chat.",
+        "widgets.show": "Widgets: no widget panel is "
+            "connected in chat.",
+        "webhooks.show": "Webhooks: no webhook panel is "
+            "connected in chat.",
+        "pipelines.show": "Pipelines: no pipeline panel "
+            "is connected in chat.",
+        "builds.show": "Builds: exact-head CI still "
+            "owed; no build claimed green in chat.",
+        "releases.show": "Releases: nothing released "
+            "live from chat; landed is not live.",
+        "snapshots.show": "Snapshots: no snapshot panel "
+            "is connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F161_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f161(message, *args, **kwargs)
+    _r = _chat_prev_f161("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f161_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
