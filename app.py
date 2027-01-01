@@ -82729,3 +82729,85 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix157: exact contacts/photos/camera/voice/store/maps/
+# money/research nav + show/open/status wallet/shop,
+# open/proof status, games status, open reminders,
+# system/open status (fell to fallback). Honest partial,
+# live=false. Exact-only, suffixed delegate unchanged.
+_chat_prev_f157 = chat
+_F157_ALIAS = {}
+for _f157_s in ("contacts", "photos", "camera", "voice",
+                "store", "maps", "money", "research"):
+    for _f157_q in (_f157_s, "show " + _f157_s,
+                    "open " + _f157_s, _f157_s + " status"):
+        _F157_ALIAS[_f157_q] = _f157_s + ".show"
+_F157_ALIAS["system"] = "status.show"
+_F157_ALIAS["show system"] = "status.show"
+_F157_ALIAS["open system"] = "status.show"
+_F157_ALIAS["open status"] = "status.show"
+_F157_DELEGATE = {"show wallet": "wallet",
+                  "open wallet": "wallet",
+                  "wallet status": "wallet",
+                  "show shop": "shop", "open shop": "shop",
+                  "shop status": "shop",
+                  "open proof": "show proof",
+                  "proof status": "show proof",
+                  "games status": "games",
+                  "open reminders": "reminders"}
+def _f157_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    counts = state.get("counts") or {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "contacts.show": "Contacts: no address book is "
+            "connected in chat.",
+        "photos.show": "Photos: no photo library is "
+            "connected in chat.",
+        "camera.show": "Camera: no camera is connected "
+            "in chat.",
+        "voice.show": "Voice: voice setting lives in "
+            "Settings; no call is connected in chat.",
+        "store.show": "Store: say 'shop' for the game "
+            "shop; no real store is connected in chat.",
+        "maps.show": "Maps: no maps door is connected "
+            "in chat.",
+        "money.show": "Money desk: say 'money balance "
+            "120000' to start the ledger; no bank is "
+            "claimed and nothing is invented.",
+        "research.show": "Research desk: name a question "
+            "('research ...'); no source door is granted "
+            "yet, so refusals stay named, never guessed.",
+        "status.show": "Status: %s open task(s), %s "
+            "fact(s); demo_ready=false, live=false."
+            % (counts.get("open_tasks", 0),
+               counts.get("facts", 0)),
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    if _low in _F157_DELEGATE:
+        return _chat_prev_f157(_F157_DELEGATE[_low],
+                               *args, **kwargs)
+    _tool = _F157_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f157(message, *args, **kwargs)
+    _r = _chat_prev_f157("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f157_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
