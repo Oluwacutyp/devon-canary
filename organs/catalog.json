@@ -1,0 +1,13 @@
+{
+  "organs": [
+    {
+      "organ": "repo_health_30d",
+      "kind": "repo_health",
+      "desc": "score repo health from activity, issues, stars; flag stale",
+      "code_sha256": "2f558ebdcfec6e0effca037bd1b4e0c268ca41bdc80acee5dda911184cff454f",
+      "test": "PASS",
+      "test_ms": 13,
+      "born_from": "yo Devon I need a tool that scores my repos health and flags stale ones after 30 days, we dont have that \u2014 birth it and ship a PR proving it"
+    }
+  ]
+}
