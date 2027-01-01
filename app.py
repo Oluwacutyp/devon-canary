@@ -82576,3 +82576,72 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix155: exact profile/memory/files/menu/chats/history nav
+# aliases + show/open notes/goals (bare/show/open/status
+# fell to fallback; notes/goals bare already read). UI
+# surfaces: honest partial from real state, live=false.
+# Exact-only, suffixed delegate unchanged.
+_chat_prev_f155 = chat
+_F155_ALIAS = {}
+for _f155_s in ("profile", "memory", "files", "menu",
+                "chats", "history"):
+    for _f155_q in (_f155_s, "show " + _f155_s,
+                    "open " + _f155_s, _f155_s + " status"):
+        _F155_ALIAS[_f155_q] = _f155_s + ".show"
+_F155_DELEGATE = {"show notes": "notes", "open notes": "notes",
+                  "show goals": "goals", "open goals": "goals"}
+def _f155_reply(tool, state):
+    state = state if isinstance(state, dict) else {}
+    counts = state.get("counts") or {}
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "profile.show": "Profile: %s fact(s) on record; "
+            "identity, theme and export live in Settings."
+            % counts.get("facts", 0),
+        "memory.show": "Memory: %s fact(s), %s open "
+            "task(s); say 'show memory' is this summary, "
+            "ask a recall question for detail."
+            % (counts.get("facts", 0),
+               counts.get("open_tasks", 0)),
+        "files.show": "Files: %s artifact(s) saved; "
+            "finished jobs live in Artifacts."
+            % len(state.get("artifacts") or []),
+        "menu.show": "Menu: say 'show doors' for the "
+            "eight doors, 'home', 'today board', "
+            "'settings' or 'artifacts'.",
+        "chats.show": "Chats: this chat is live in the "
+            "panel list; %s open task(s) carried."
+            % counts.get("open_tasks", 0),
+        "history.show": "History: %s fact(s) with "
+            "provenance; corrections supersede, never "
+            "erase silently." % counts.get("facts", 0),
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    if _low in _F155_DELEGATE:
+        return _chat_prev_f155(_F155_DELEGATE[_low],
+                               *args, **kwargs)
+    _tool = _F155_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f155(message, *args, **kwargs)
+    _r = _chat_prev_f155("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f155_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r

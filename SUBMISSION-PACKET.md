@@ -172,8 +172,8 @@ local recording only — NOT LIVE / NOT SUBMITTED. SW
 current in app.py at refresh head. FILL placeholders above
 stay unfilled until packaging at the then-exact head; this
 audit head must not be reused as the packaging head.
-`submit_allowed: false`, `live: false` unchanged; nothing
-posted or submitted.
+`submit_allowed: false`, `live: false` unchanged;
+nothing posted or submitted.
 
 ## Refresh audit (fix124, 2026-12-31, landed ≠ live)
 
@@ -261,3 +261,30 @@ packet beats). FILL placeholders above stay unfilled until
 packaging at the then-exact head; this audit head must not be
 reused as the packaging head. `submit_allowed: false`,
 `live: false` unchanged; nothing posted or submitted.
+
+## Refresh audit (fix155, 2026-12-31, landed ≠ live)
+
+Audited at exact main `e1654432bf3a131dadf0153c6ccc225061947934`
+(fix154 consolidated re-verdict; full tree 658 entries, 587
+test files; census net 551 pass / 5 fail / 30 zero, remaining
+fails the 4 registry files plus capability_real18 stale pin
+closed in fix154). Fixes through fix154 are landed on main,
+none live-proven: hosting gate HTTP 402, exact-head CI and
+Stephanie live tap still owed. Recorded-demo snapshot
+`afceb329dc9edc4e42d7b10698f3e1265eaf96a1`: current main is
+221 commits ahead of it (compare recomputed at refresh;
+fix143's 212 is stale); the live gap unmeasurable while the
+host answers 402 (no build stamp reachable), so no live gap
+number is claimed. Video is a local recording only — NOT LIVE
+/ NOT SUBMITTED. SW `devon-v99` and day
+`today-board-v47-doors32` pins rechecked current in app.py at
+refresh head. Glassfx import timing root-caused at refresh
+head: ~1.86s idle, compile-bound overlay exec (v80–v82)
+plus lzma/json unpack; thresholds 2.15/2.2s not weakened,
+timing fails under batch load only. Registry 17 ids / 4
+files remain registered superseded (Gemini-primary brain
+runtime, wake source, packet beats). FILL placeholders
+above stay unfilled until packaging at the then-exact head;
+this audit head must not be reused as the packaging head.
+`submit_allowed: false`, `live: false` unchanged;
+nothing posted or submitted.
