@@ -83181,3 +83181,70 @@ def chat(message, *args, **kwargs):
         "reply — only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix163: exact invoices/payments/subscriptions/plans/usage/
+# quotas/limits/logs/metrics/traces/audits/endpoints nav
+# (fallback). Honest partial, live=false. Exact-only,
+# suffixed unchanged; billing stays fallback.
+_chat_prev_f163 = chat
+_F163_ALIAS = {}
+for _f163_s in ("invoices", "payments", "subscriptions",
+                "plans", "usage", "quotas", "limits",
+                "logs", "metrics", "traces", "audits",
+                "endpoints"):
+    for _f163_q in (_f163_s, "show " + _f163_s,
+                    "open " + _f163_s, _f163_s + " status"):
+        _F163_ALIAS[_f163_q] = _f163_s + ".show"
+def _f163_reply(tool, state):
+    tail = (" (partial — panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "invoices.show": "Invoices: no invoice panel is "
+            "connected in chat; nothing was billed.",
+        "payments.show": "Payments: no payment panel is "
+            "connected in chat; no payment was made.",
+        "subscriptions.show": "Subscriptions: no "
+            "subscription panel is connected in chat.",
+        "plans.show": "Plans: say 'today board' for the "
+            "day plan; no plan panel opened in chat.",
+        "usage.show": "Usage: brain live is earned only "
+            "by a validated Groq receipt, never fallback.",
+        "quotas.show": "Quotas: no quota panel is "
+            "connected in chat.",
+        "limits.show": "Limits: no limit panel is "
+            "connected in chat.",
+        "logs.show": "Logs: receipts are hash-chained; "
+            "say 'show proof' for the drawer.",
+        "metrics.show": "Metrics: exact-head CI still "
+            "owed; no metric claimed green in chat.",
+        "traces.show": "Traces: no trace panel is "
+            "connected in chat.",
+        "audits.show": "Audits: say 'show proof' for "
+            "the receipt chain; no audit ran in chat.",
+        "endpoints.show": "Endpoints: no endpoint panel "
+            "is connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F163_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f163(message, *args, **kwargs)
+    _r = _chat_prev_f163("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f163_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan — steps:\n• Answer via route: %s\n\n"
+        "Decisions\n• Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n✓ %s — %s\n\n"
+        "Depth\n• 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "• No model reasoning was exposed for this "
+        "reply — only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
