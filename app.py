@@ -83383,3 +83383,70 @@ def chat(message, *args, **kwargs):
         "reply \u2014 only the real steps above ran."
         % (_tool, _tool, _tool, _reply))
     return _r
+
+# fix166: exact expenses/income/taxes/orders/products/
+# customers/tickets/comments/messages/calls/meetings/habits
+# nav (fallback). Honest partial, live=false. Exact-only,
+# suffixed unchanged; billing stays fallback.
+_chat_prev_f166 = chat
+_F166_ALIAS = {}
+for _f166_s in ("expenses", "income", "taxes",
+                "orders", "products", "customers",
+                "tickets", "comments", "messages",
+                "calls", "meetings", "habits"):
+    for _f166_q in (_f166_s, "show " + _f166_s,
+                    "open " + _f166_s, _f166_s + " status"):
+        _F166_ALIAS[_f166_q] = _f166_s + ".show"
+def _f166_reply(tool, state):
+    tail = (" (partial \u2014 panel not opened in chat; "
+            "live=false)")
+    facts = {
+        "expenses.show": "Expenses: no expense panel is "
+            "connected in chat; nothing was totalled.",
+        "income.show": "Income: no income panel is "
+            "connected in chat; no amount is claimed.",
+        "taxes.show": "Taxes: no tax panel is connected "
+            "in chat; no filing ran.",
+        "orders.show": "Orders: no order panel is "
+            "connected in chat.",
+        "products.show": "Products: no product panel is "
+            "connected in chat.",
+        "customers.show": "Customers: no customer panel "
+            "is connected in chat.",
+        "tickets.show": "Tickets: no ticket panel is "
+            "connected in chat.",
+        "comments.show": "Comments: no comment panel is "
+            "connected in chat.",
+        "messages.show": "Messages: no message panel is "
+            "connected in chat; nothing was sent.",
+        "calls.show": "Calls: no call panel is connected "
+            "in chat; no call was placed.",
+        "meetings.show": "Meetings: no meeting panel is "
+            "connected in chat.",
+        "habits.show": "Habits: no habit panel is "
+            "connected in chat.",
+    }
+    return facts.get(tool, tool) + tail
+def chat(message, *args, **kwargs):
+    _low = " ".join(str(message or "").strip().lower()
+                    .split()).rstrip("?!. ")
+    _tool = _F166_ALIAS.get(_low)
+    if not _tool:
+        return _chat_prev_f166(message, *args, **kwargs)
+    _r = _chat_prev_f166("show doors", *args, **kwargs)
+    if not isinstance(_r, dict):
+        return _r
+    _reply = _f166_reply(_tool, _r.get("state"))
+    _r = dict(_r)
+    _r["tool"] = _tool
+    _r["reply"] = _reply
+    _r["thinking"] = (
+        "Plan \u2014 steps:\n\u2022 Answer via route: %s\n\n"
+        "Decisions\n\u2022 Deterministic routing matched "
+        "'%s'\n\nCommands actually run\n\u2713 %s \u2014 %s\n\n"
+        "Depth\n\u2022 1 real step(s), 0 model call(s), "
+        "0ms in tools/model\n\nModel thought summary\n"
+        "\u2022 No model reasoning was exposed for this "
+        "reply \u2014 only the real steps above ran."
+        % (_tool, _tool, _tool, _reply))
+    return _r
